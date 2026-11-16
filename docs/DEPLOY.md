@@ -1,0 +1,74 @@
+# Deploying Second Look
+
+## 1. Create the GitHub App
+
+Settings → Developer settings → GitHub Apps → *New GitHub App* (or use the manifest in
+`deploy/github-app-manifest.json`):
+
+- **Webhook URL**: `https://<your-app>.fly.dev/webhooks/github`
+- **Webhook secret**: a random string (`openssl rand -hex 32`); it becomes `GITHUB_WEBHOOK_SECRET`
+- **Repository permissions**: Contents *read*, Metadata *read*, Pull requests *read & write*,
+  Checks *read & write*, Issues *read* (needed for the `@second-look review` command)
+- **Subscribe to events**: Pull request, Issue comment
+- Generate a **private key** (`.pem`) and note the **App ID** and the app **slug**.
+
+## 2. Database
+
+Any Postgres ≥ 13. On Fly: `fly postgres create` then `fly postgres attach`, or use Neon/Supabase and set
+`DATABASE_URL`. Migrations run automatically when `web` boots (`secondlook migrate` runs them by hand).
+
+## 3. Deploy to Fly.io
+
+```bash
+fly launch --no-deploy --copy-config --name <your-app>
+fly volumes create secondlook_data --size 30 --region iad      # worker: mirrors, env cache, docker images
+fly secrets set \
+  DATABASE_URL='postgres://…' \
+  GITHUB_APP_ID=123456 GITHUB_APP_SLUG=second-look \
+  GITHUB_PRIVATE_KEY="$(cat second-look.private-key.pem)" \
+  GITHUB_WEBHOOK_SECRET=… \
+  ANTHROPIC_API_KEY=… \
+  DASHBOARD_TOKEN=$(openssl rand -hex 16)
+fly deploy
+fly scale count web=1 worker=1
+```
+
+`fly.toml` defines two process groups. `web` is small. `worker` is a `performance-2x` / 8 GB machine
+with a volume; its entrypoint starts an inner `dockerd`, so verification tests run in throw-away
+containers with no network. Check with `fly logs -i <worker machine>` for `worker started`.
+
+Other hosts: anything that runs a container plus Docker for the worker works (a VM with Docker,
+`docker compose`). On platforms without nested containers (Cloud Run, Render), run the worker with
+`SANDBOX_BACKEND=unshare` and the language toolchains installed in the image. That gives weaker filesystem
+isolation (see ARCHITECTURE.md), or you can run the worker on a separate VM.
+
+## 4. Install and smoke-test
+
+1. Install the app on a repository (App settings → Install App).
+2. Optionally add `.secondlook.yml` (see `docs/CONFIG.md`).
+3. Open a PR. Within seconds the dashboard (`https://<your-app>.fly.dev/?token=<DASHBOARD_TOKEN>`) shows
+   a `queued` → `running` review; the PR gets a "Second Look" check run, and comments only if something
+   survives verification.
+4. GitHub → App settings → Advanced shows every delivery; "Redeliver" should produce a `duplicate`
+   outcome (idempotency check).
+
+### Acceptance demo (public repo)
+
+`docs/demo/` contains a tiny Python project and a PR patch with an off-by-one bug:
+
+```bash
+gh repo create <you>/second-look-demo --public --clone && cd second-look-demo
+cp -r ../SecondLook/docs/demo/project/. . && git add -A && git commit -m init && git push -u origin main
+git checkout -b tweak && git apply ../SecondLook/docs/demo/bug.patch && git commit -am "Avoid negative slicing" && git push -u origin tweak
+gh pr create --fill
+```
+
+Expected: one inline comment on `mylib/seq.py`, tier **confirmed** (the generated test fails on the PR
+and passes on `main`), with a `suggestion` block containing the fix.
+
+## 5. Local development
+
+```bash
+docker compose up --build          # Postgres + web + worker (worker uses the host's Docker)
+npx smee-client -u https://smee.io/<channel> -t http://localhost:8080/webhooks/github
+```

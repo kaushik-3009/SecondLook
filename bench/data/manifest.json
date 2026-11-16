@@ -1,0 +1,521 @@
+{
+  "generated": "2026-11-16T07:29:45Z",
+  "command": "python bench/mine.py",
+  "options": {
+    "per_repo": 12,
+    "seed": 1337,
+    "max_commits": 5000,
+    "repos": "default"
+  },
+  "git_version": "git version 2.43.0",
+  "cache_dir": "${SECONDLOOK_CACHE:-~/.cache/secondlook}/repos/<owner>__<name> (bare clones)",
+  "filters": {
+    "bug_src_files": [
+      1,
+      3
+    ],
+    "bug_src_lines": [
+      1,
+      40
+    ],
+    "bug_pure_insertion_max_added": 12,
+    "clean_src_files": [
+      1,
+      4
+    ],
+    "clean_src_lines": [
+      3,
+      80
+    ],
+    "max_test_patch_lines": 600,
+    "default_per_repo": 12,
+    "bug_share_per_repo": "ceil(2/3 * per_repo)",
+    "default_max_commits": 5000,
+    "fix_regex": "\\b(fix(es|ed|ing)?|hotfix|bug(s|fix)?|crash(es|ed|ing)?|incorrect(ly)?|wrong(ly)?|regression|off[- ]by[- ]one|panic(s|ked|king)?|nil|null pointer|nil pointer|race|leak(s|ing)?|broken|corrupt(s|ed|ion)?|erroneous(ly)?|mistaken(ly)?|resolve[sd]? (an? )?(issue|problem)|infinite loop|deadlock|overflow|error when|fails? (to|when|on|if|with)|failing|does ?n[o']t work|not working|should ?n[o']t|ignored|properly|correctly)\\b",
+    "exclude_regex": "\\b(docs?|documentation|readme|typos?|spelling|grammar|lint(s|er|ing)?|flake8|ruff|\\w*lint\\w*|complaints|nits?|xo|prettier|black|isort|gofmt|golangci|vet|staticcheck|ci|travis|appveyor|circleci|github actions|workflows?|bump(ed|s)?|deps|dependenc(y|ies)|dependabot|renovate|upgrade|release|changelog|changes\\.rst|history\\.md|version bump|bump version|license|copyright|whitespace|formatting|code style|style|function name|revert(s|ed)?|merge|wip|benchmarks?|examples?|type hints?|typings?|typehints?|mypy|pyright|annotations?|tsd|\\.d\\.ts|flaky|tests? only|test suite|coverage|tox|nox|setup\\.py|pyproject|package\\.json|go\\.mod|go\\.sum|build|compile warnings?|deprecat(e|ed|ion|ions)|comments?|pep ?-?8|long lines?|line length|indent(ation)?|imports?|warnings?|(fix(es|ed|ing)?|failing|broken|flaky) (the |some |a |failing |broken )*(unit )?tests?|tests? (pass|fail)(es|ing)?|small fixes|minor fixes|various fixes|checks|perf(ormance)?|kludge|hack|python ?2|py2)\\b",
+    "clean_regex": "^(feat(ure)?|add(s|ed|ing)?|support(s|ed)?|refactor(s|ed|ing)?|improve(s|d|ment)?|allow(s|ed)?|implement(s|ed)?|introduce(s|d)?|enable(s|d)?|expose(s|d)?|extend(s|ed)?|new|optimi[sz]e(s|d)?|perf|simplif(y|ies|ied)|make|rename(s|d)?|move(s|d)?|enhance(s|d|ment)?|accept(s|ed)?|use|let|provide(s|d)?|cleanup|clean up|speed up|reduce|replace(s|d)?|split|extract(s|ed)?|rewrite|rework(s|ed)?|cache|avoid|update(s|d)?)\\b",
+    "excluded_conventional_prefixes": [
+      "bench",
+      "build",
+      "chore",
+      "ci",
+      "deps",
+      "doc",
+      "docs",
+      "lint",
+      "release",
+      "revert",
+      "style",
+      "test",
+      "tests",
+      "types",
+      "typing"
+    ],
+    "test_path_regex": {
+      "python": "(^|/)(tests?|testing|testsuite|typing_tests)/|(^|/)test_[^/]*\\.py$|_tests?\\.py$|(^|/)conftest\\.py$",
+      "js": "(^|/)(tests?|__tests__|spec|specs|test-d|fixtures)/|\\.(test|spec|test-d)\\.[cm]?[jt]sx?$|(^|/)tests?([A-Z_-][^/]*)?\\.[cm]?[jt]sx?$",
+      "go": "_test\\.go$|(^|/)testdata/"
+    },
+    "non_source_regex": "(^|/)(docs?|examples?|_examples|example|benchmarks?|bench|scripts?|tools|vendor|node_modules|dist|build|coverage|site|website|\\.github|\\.circleci|third_party|thirdparty|artwork|media)/|[.-]min\\.js$|\\.d\\.ts$|\\.bundle\\.js$|(^|/)(setup|noxfile|fabfile|tasks|conftest|_version|version)\\.py$|(^|/)(gulpfile|gruntfile|jakefile|karma\\.conf|webpack\\.config|rollup\\.config|babel\\.config|jest\\.config|vite\\.config|vitest\\.config|\\.eslintrc|eslint\\.config)\\.[cm]?[jt]s$|(^|/)(karma|webpack|rollup|babel|jest|gulp|grunt)([.-][\\w-]+)?\\.[cm]?[jt]s$|\\.pb\\.go$|_gen\\.go$|(^|/)fuzz\\.go$|zz_generated|(^|/)doc\\.go$",
+    "source_extensions": {
+      "python": [
+        ".py"
+      ],
+      "js": [
+        ".js",
+        ".mjs",
+        ".cjs",
+        ".ts",
+        ".mts",
+        ".cts",
+        ".tsx",
+        ".jsx"
+      ],
+      "go": [
+        ".go"
+      ]
+    }
+  },
+  "repos": [
+    {
+      "repo": "pallets/click",
+      "language_group": "python",
+      "head_sha": "e38188e9e205005d5af5f9e59df51904c984586a",
+      "commits_scanned": 2188,
+      "candidates": {
+        "bug": 173,
+        "clean": 166
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": null
+    },
+    {
+      "repo": "python-attrs/attrs",
+      "language_group": "python",
+      "head_sha": "2a1fb86d44816afcc60e86d57956ce3604820326",
+      "commits_scanned": 1837,
+      "candidates": {
+        "bug": 52,
+        "clean": 76
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": null
+    },
+    {
+      "repo": "more-itertools/more-itertools",
+      "language_group": "python",
+      "head_sha": "ceafee8ce96f4bc1eb74c528bc247c91d648a0bb",
+      "commits_scanned": 1825,
+      "candidates": {
+        "bug": 81,
+        "clean": 309
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": null
+    },
+    {
+      "repo": "dateutil/dateutil",
+      "language_group": "python",
+      "head_sha": "a78cbd81d5d03b5f126eb36edb92bca78972c804",
+      "commits_scanned": 1260,
+      "candidates": {
+        "bug": 74,
+        "clean": 111
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": "(^|/)zoneinfo/"
+    },
+    {
+      "repo": "marshmallow-code/marshmallow",
+      "language_group": "python",
+      "head_sha": "777ff66039fd939fc509226a33586bc3209df301",
+      "commits_scanned": 3039,
+      "candidates": {
+        "bug": 199,
+        "clean": 299
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": null
+    },
+    {
+      "repo": "pytoolz/toolz",
+      "language_group": "python",
+      "head_sha": "451af60dec590a6010e2babdbf391ea8f815122f",
+      "commits_scanned": 949,
+      "candidates": {
+        "bug": 26,
+        "clean": 117
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": "(^|/)bench/"
+    },
+    {
+      "repo": "jd/tenacity",
+      "language_group": "python",
+      "head_sha": "aac059c906170ee7b6ce1aa086a226f3aded5c99",
+      "commits_scanned": 528,
+      "candidates": {
+        "bug": 35,
+        "clean": 55
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": null
+    },
+    {
+      "repo": "Delgan/loguru",
+      "language_group": "python",
+      "head_sha": "28349be3cd740867bc947eef741c69370ca45735",
+      "commits_scanned": 1068,
+      "candidates": {
+        "bug": 83,
+        "clean": 135
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": null
+    },
+    {
+      "repo": "pallets/werkzeug",
+      "language_group": "python",
+      "head_sha": "0f43c6ebd426039e4b99ec22535c2c8a2ec2f69f",
+      "commits_scanned": 4554,
+      "candidates": {
+        "bug": 498,
+        "clean": 382
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": "(^|/)(debug/shared|examples)/"
+    },
+    {
+      "repo": "expressjs/express",
+      "language_group": "js",
+      "head_sha": "43fca52d28a422c8be48fd489cbd4f2d6152bab6",
+      "commits_scanned": 5000,
+      "candidates": {
+        "bug": 233,
+        "clean": 440
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": null
+    },
+    {
+      "repo": "yargs/yargs",
+      "language_group": "js",
+      "head_sha": "f444858808bc11e9910fc5ed0d0322dc40d5638e",
+      "commits_scanned": 1648,
+      "candidates": {
+        "bug": 188,
+        "clean": 115
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": null
+    },
+    {
+      "repo": "sindresorhus/ky",
+      "language_group": "js",
+      "head_sha": "3541888878c4d303a8bc2ad61815f4e048f55a5d",
+      "commits_scanned": 592,
+      "candidates": {
+        "bug": 83,
+        "clean": 54
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": null
+    },
+    {
+      "repo": "lodash/lodash",
+      "language_group": "js",
+      "head_sha": "2b5e6f7399a7b48005140b5d5c6bc6c0e62919a8",
+      "commits_scanned": 5000,
+      "candidates": {
+        "bug": 112,
+        "clean": 700
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": "(^|/)(fp|perf|lib)/|(^|/)lodash\\.(min|core)\\.js$"
+    },
+    {
+      "repo": "date-fns/date-fns",
+      "language_group": "js",
+      "head_sha": "a9739fb3e5384a810e90d7376446f6d84ecc5029",
+      "commits_scanned": 2451,
+      "candidates": {
+        "bug": 86,
+        "clean": 97
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": "(^|/)(locale|fp|_lib/test|docs|scripts|examples|tmp)/"
+    },
+    {
+      "repo": "chalk/chalk",
+      "language_group": "js",
+      "head_sha": "72110019e147683f60e13fa0ff5c14a0c27cd9fe",
+      "commits_scanned": 360,
+      "candidates": {
+        "bug": 20,
+        "clean": 18
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": null
+    },
+    {
+      "repo": "mde/ejs",
+      "language_group": "js",
+      "head_sha": "88bd19074205f01df65dc9f118fb1a0000c40ec8",
+      "commits_scanned": 2728,
+      "candidates": {
+        "bug": 34,
+        "clean": 52
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": "^(?!lib/(ejs|utils)\\.js$)"
+    },
+    {
+      "repo": "validatorjs/validator.js",
+      "language_group": "js",
+      "head_sha": "9ff342479591ca5a43cb30000195bcf55c1bbed9",
+      "commits_scanned": 1942,
+      "candidates": {
+        "bug": 198,
+        "clean": 133
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": "^validator(\\.min)?\\.js$|^(lib|es)/"
+    },
+    {
+      "repo": "jshttp/cookie",
+      "language_group": "js",
+      "head_sha": "a437ef03993af559900010f62c294647589c29db",
+      "commits_scanned": 394,
+      "candidates": {
+        "bug": 9,
+        "clean": 13
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": null
+    },
+    {
+      "repo": "spf13/cobra",
+      "language_group": "go",
+      "head_sha": "adbc8813901bba65827259daa8e22ff94ec1f30e",
+      "commits_scanned": 992,
+      "candidates": {
+        "bug": 78,
+        "clean": 96
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": null
+    },
+    {
+      "repo": "spf13/pflag",
+      "language_group": "go",
+      "head_sha": "046b0d889369e6f70ae31483dffad578ffb10e2e",
+      "commits_scanned": 300,
+      "candidates": {
+        "bug": 38,
+        "clean": 38
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": null
+    },
+    {
+      "repo": "gorilla/mux",
+      "language_group": "go",
+      "head_sha": "db9d1d0073d27a0a2d9a8c1bc52aa0af4374d265",
+      "commits_scanned": 272,
+      "candidates": {
+        "bug": 21,
+        "clean": 29
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": null
+    },
+    {
+      "repo": "go-chi/chi",
+      "language_group": "go",
+      "head_sha": "c64ed7d6635f33a8b2feaff7dcfa55677023ac7d",
+      "commits_scanned": 774,
+      "candidates": {
+        "bug": 64,
+        "clean": 102
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": null
+    },
+    {
+      "repo": "urfave/cli",
+      "language_group": "go",
+      "head_sha": "d5c06cb04479eeacbbb9378ea26261b6be516320",
+      "commits_scanned": 2732,
+      "candidates": {
+        "bug": 259,
+        "clean": 211
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": "(^|/)autocomplete/"
+    },
+    {
+      "repo": "stretchr/testify",
+      "language_group": "go",
+      "head_sha": "87a7b9d57689f6579db2da795ab8deeab29cb724",
+      "commits_scanned": 990,
+      "candidates": {
+        "bug": 137,
+        "clean": 104
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": "(^|/)_codegen/|_forward\\.go$|_format\\.go$"
+    },
+    {
+      "repo": "BurntSushi/toml",
+      "language_group": "go",
+      "head_sha": "d733fc535e4a9f3c454e421a87b90ade5d49bf31",
+      "commits_scanned": 444,
+      "candidates": {
+        "bug": 41,
+        "clean": 36
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": "(^|/)internal/toml-test/"
+    },
+    {
+      "repo": "Masterminds/semver",
+      "language_group": "go",
+      "head_sha": "dd2b995c61c39ddd668b23ac919b04d607be35ab",
+      "commits_scanned": 188,
+      "candidates": {
+        "bug": 17,
+        "clean": 24
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": null
+    },
+    {
+      "repo": "gin-gonic/gin",
+      "language_group": "go",
+      "head_sha": "0f09c3a9b4626d9fe9979cf4d0521d6ae32ab646",
+      "commits_scanned": 1807,
+      "candidates": {
+        "bug": 153,
+        "clean": 218
+      },
+      "selected": {
+        "bug": 8,
+        "clean": 4
+      },
+      "path_exclude_regex": null
+    }
+  ],
+  "counts": {
+    "total": 324,
+    "by_language": {
+      "go": {
+        "bug": 72,
+        "clean": 36
+      },
+      "javascript": {
+        "bug": 60,
+        "clean": 33
+      },
+      "python": {
+        "bug": 72,
+        "clean": 36
+      },
+      "typescript": {
+        "bug": 12,
+        "clean": 3
+      }
+    },
+    "by_language_group": {
+      "python": {
+        "bug": 72,
+        "clean": 36
+      },
+      "js": {
+        "bug": 72,
+        "clean": 36
+      },
+      "go": {
+        "bug": 72,
+        "clean": 36
+      }
+    }
+  }
+}

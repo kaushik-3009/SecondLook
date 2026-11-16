@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Review {{ r.id }} · Second Look{% endblock %}
+{% block body %}
+<p><a href="/">← Dashboard</a></p>
+<h1>{{ r.repo_full_name }}#{{ r.pr_number }} @ <code>{{ r.head_sha[:7] }}</code></h1>
+<p class="sub"><span class="pill s-{{ r.status }}">{{ r.status }}</span> {{ r.status_reason or '' }} · trigger {{ r.trigger }} · latency {{ '%.1fs'|format(r.latency_ms/1000) if r.latency_ms else '—' }} · ${{ '%.4f'|format(r.cost_usd) }} · sandbox {{ r.sandbox_seconds }}s
+{% if r.error %}<br><span class="s-failed">{{ r.error }}</span>{% endif %}</p>
+<h2>Findings ({{ r.findings|length }})</h2>
+{% for f in r.findings %}
+<div class="panel" style="margin-bottom:10px">
+<b>{{ f.title }}</b> <span class="pill">{{ f.severity }}</span> <span class="pill t-{{ f.tier }}">{{ f.tier }}</span>
+{% if f.posted %}<span class="pill s-completed">posted</span>{% else %}<span class="pill">dropped: {{ f.dropped_reason }}</span>{% endif %}
+<div class="sub" style="margin:4px 0">{{ f.path }}:{{ f.line }} · {{ f.category }} · llm conf {{ '%.2f'|format(f.llm_confidence or 0) }} · score {{ f.score }}</div>
+<div>{{ f.body }}</div>
+{% if f.scenario %}<div class="sub" style="margin-top:4px">Scenario: {{ f.scenario }}</div>{% endif %}
+{% if f.verification %}<details><summary>Verification ({{ f.verification.get('outcome', 'n/a') }})</summary><pre>{{ f.verification | tojson(indent=1) }}</pre></details>{% endif %}
+</div>
+{% else %}<p class="sub">No candidates.</p>{% endfor %}
+<h2>LLM calls</h2>
+<div class="panel"><table><tr><th>Stage</th><th>Model</th><th class="num">In</th><th class="num">Out</th><th class="num">Cost</th><th class="num">Latency</th></tr>
+{% for c in r.llm_calls %}<tr><td>{{ c.stage }}</td><td>{{ c.model }}</td><td class="num">{{ c.input_tokens }}</td><td class="num">{{ c.output_tokens }}</td><td class="num">${{ '%.4f'|format(c.cost_usd) }}</td><td class="num">{{ '%.1fs'|format(c.latency_ms/1000) }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

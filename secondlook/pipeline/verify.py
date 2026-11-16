@@ -1,0 +1,263 @@
+"""Stage 2: try to confirm each candidate by executing a targeted test.
+
+For each candidate:
+  1. The LLM writes a test asserting correct behaviour (should FAIL if the bug is real).
+  2. Run it offline in the sandbox against HEAD. Infrastructure failures (import /
+     compile / collection errors) get up to `max_repairs` repair rounds.
+  3. If it fails on HEAD, run the same test against BASE (differential testing):
+     a test that also fails before the PR is evidence of a broken expectation or a
+     pre-existing bug, not a bug this PR introduced.
+  4. A judge LLM reads claim + test + both outputs and rules confirmed /
+     not_demonstrated / test_invalid. Being strict here is where precision comes from.
+
+Tiers: confirmed (proven by execution) > plausible (couldn't execute, but a skeptic
+pass upheld it) > unverified > refuted (test passed on HEAD, or judged invalid twice).
+"""
+from __future__ import annotations
+
+import logging
+import os
+import re
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from ..context import ReviewContext, language_of
+from ..llm import LLM, Ledger, LLMError
+from ..sandbox import RunResult, Sandbox
+from . import prompts
+from .types import Candidate
+
+log = logging.getLogger(__name__)
+
+INFRA_PATTERNS = {
+    "python": [r"ModuleNotFoundError", r"ImportError while importing", r"ERROR collecting", r"SyntaxError",
+               r"IndentationError", r"no tests ran", r"fixture '.*' not found", r"file or directory not found",
+               r"usage: .*pytest", r"command not found"],
+    "go": [r"\[build failed\]", r"\[setup failed\]", r"no test files", r"cannot find package", r"undefined: ",
+           r"syntax error", r"imported and not used", r"declared and not used", r"no required module",
+           r"testing: warning: no tests to run", r"command not found", r"module lookup disabled",
+           r"cannot find module providing package", r"missing go\.sum entry", r"go: updates to go\.mod needed",
+           r"requires go >= ", r"go: downloading .*\n.*dial tcp"],
+    "javascript": [r"SyntaxError", r"Cannot find module", r"ERR_MODULE_NOT_FOUND", r"ERR_REQUIRE_ESM",
+                   r"No tests found", r"is not defined\b.*\n.*at .*secondlook", r"command not found",
+                   r"Cannot use import statement outside a module", r"TS\d{4}:"],
+}
+INFRA_PATTERNS["typescript"] = INFRA_PATTERNS["javascript"]
+
+
+def classify(language: str, res: RunResult) -> str:
+    """pass | fail | infra"""
+    if res.error or res.timed_out:
+        return "infra"
+    if res.exit_code == 0:
+        # `go test -run` with a mismatched name passes vacuously.
+        if language == "go" and "no tests to run" in res.output:
+            return "infra"
+        if language == "python" and re.search(r"\b0 passed|no tests ran", res.output):
+            return "infra"
+        return "pass"
+    if language == "python" and res.exit_code in (2, 3, 4, 5):
+        return "infra"
+    for pat in INFRA_PATTERNS.get(language, []):
+        if re.search(pat, res.output):
+            return "infra"
+    return "fail"
+
+
+def _numbered_file(repo_dir: str, path: str, center: int, radius: int = 400) -> str:
+    p = Path(repo_dir) / path
+    if not p.exists():
+        return "(file not found)"
+    lines = p.read_text(errors="replace").splitlines()
+    lo, hi = max(0, center - radius), min(len(lines), center + radius)
+    return "\n".join(f"{i+1:>5}  {lines[i]}" for i in range(lo, hi))
+
+
+def _claim(c: Candidate) -> str:
+    return (f"Suspected bug in `{c.path}` line {c.line}-{c.end_line} ({c.severity}, {c.category}): {c.title}\n"
+            f"Explanation: {c.explanation}\nFailing scenario: {c.failing_scenario}")
+
+
+class Verifier:
+    def __init__(self, llm: LLM, sandbox: Sandbox | None, ledger: Ledger, *, max_repairs: int = 2,
+                 judge_llm: LLM | None = None, check_cancelled=lambda: None, sandbox_cfg=None,
+                 setup_env: dict | None = None):
+        self.setup_env = setup_env or {}
+        self.llm, self.sandbox, self.ledger = llm, sandbox, ledger
+        self.judge = judge_llm or llm
+        self.max_repairs = max_repairs
+        self.check_cancelled = check_cancelled
+        self.sandbox_cfg = sandbox_cfg
+        self.sandbox_seconds = 0.0
+        self._prepared: dict[str, RunResult] = {}
+        self._prep_lock = threading.Lock()
+        from ..config import get_settings
+
+        self.env_cache = os.environ.get("SECONDLOOK_ENV_CACHE") or os.path.join(get_settings().workdir, "envcache")
+
+    # ------------------------------------------------------------------
+    def prepare(self, head_dir: str, base_dir: str | None, language: str) -> bool:
+        if not self.sandbox:
+            return False
+        with self._prep_lock:  # candidates verify in parallel; install once
+            return self._prepare_locked(head_dir, base_dir, language)
+
+    def _prepare_locked(self, head_dir: str, base_dir: str | None, language: str) -> bool:
+        cfg = self.sandbox_cfg
+        ok = True
+        for d in filter(None, [head_dir, base_dir]):
+            if d in self._prepared:
+                continue
+            r = self.sandbox.prepare(d, language, image=getattr(cfg, "image", None), setup=getattr(cfg, "setup", None),
+                                     env_cache=self.env_cache, env=self.setup_env)
+            self.sandbox_seconds += r.duration
+            self._prepared[d] = r
+            ok = ok and r.exit_code == 0
+        return ok
+
+    def verify_all(self, cands: list[Candidate], ctx: ReviewContext, head_dir: str, base_dir: str | None,
+                   *, parallelism: int = 3, skeptic: bool = True) -> None:
+        def one(c: Candidate) -> None:
+            try:
+                self.check_cancelled()
+                self.verify(c, ctx, head_dir, base_dir, skeptic=skeptic)
+            except LLMError as e:
+                c.verification.setdefault("errors", []).append(str(e))
+            except Exception as e:  # noqa: BLE001 - one bad candidate must not sink the review
+                if type(e).__name__ == "Cancelled":
+                    raise
+                log.exception("verification crashed")
+                c.verification.setdefault("errors", []).append(f"{type(e).__name__}: {e}")
+
+        with ThreadPoolExecutor(max_workers=max(1, parallelism)) as ex:
+            list(ex.map(one, cands))
+
+    # ------------------------------------------------------------------
+    def verify(self, c: Candidate, ctx: ReviewContext, head_dir: str, base_dir: str | None, *, skeptic: bool = True) -> None:
+        language = language_of(c.path) or "unknown"
+        v = c.verification
+        v["language"] = language
+        can_execute = bool(self.sandbox) and language in ("python", "go", "javascript", "typescript")
+        if can_execute:
+            self.prepare(head_dir, base_dir, language)
+            outcome = self._execute(c, ctx, head_dir, base_dir, language)
+            v["outcome"] = outcome
+            if outcome in ("confirmed", "refuted"):
+                c.tier = outcome
+                return
+            if outcome == "preexisting":
+                c.tier = "plausible"
+                return
+        else:
+            v["outcome"] = "not_executed"
+        # Could not settle it by execution: a skeptic pass decides plausible vs unverified.
+        if skeptic:
+            s = self.judge.json_call(
+                stage="skeptic", system=prompts.SKEPTIC_SYSTEM,
+                user=f"{_claim(c)}\n\nCode of `{c.path}`:\n{_numbered_file(head_dir, c.path, c.line, 250)}\n\n"
+                     f"PR context:\n{ctx.render()[:60000]}",
+                schema=prompts.SKEPTIC_SCHEMA, ledger=self.ledger, max_tokens=16000)
+            v["skeptic"] = s
+            if s.get("upheld") and float(s.get("confidence", 0)) >= 0.7:
+                c.tier = "plausible"
+            elif not s.get("upheld"):
+                c.tier = "refuted" if v.get("outcome") == "not_executed" else "unverified"
+                c.dropped_reason = c.dropped_reason or "skeptic_refuted"
+
+    def _write_test(self, c: Candidate, ctx: ReviewContext, head_dir: str, history: list[str]) -> dict:
+        user = [
+            _claim(c),
+            f"\nSource of `{c.path}` at the PR head (line-numbered):\n```\n{_numbered_file(head_dir, c.path, c.line)}\n```",
+        ]
+        if history:
+            user.append("\n" + prompts.REPAIR_PREAMBLE + "\n" + "\n---\n".join(history[-2:]))
+        return self.llm.json_call(stage="write_test", system=prompts.WRITE_TEST_SYSTEM, user="\n".join(user),
+                                  user_prefix=self._shared_prefix(ctx), schema=prompts.WRITE_TEST_SCHEMA,
+                                  ledger=self.ledger, max_tokens=24000)
+
+    @staticmethod
+    def _shared_prefix(ctx: ReviewContext) -> str:
+        """Identical for every candidate of a PR, so it is prompt-cached."""
+        parts = ["PR diff:\n" + "\n".join(f.annotated() for f in ctx.files)[:30000]]
+        if ctx.test_framework:
+            parts.append(f"Test setup: {ctx.test_framework}")
+        example = next(iter(ctx.tests.items()), None)
+        if example:
+            parts.append(f"Example existing test `{example[0]}`:\n```\n{example[1][:8000]}\n```")
+        return "\n\n".join(parts)
+
+    def _run(self, repo_dir: str, language: str, t: dict) -> RunResult:
+        cfg = self.sandbox_cfg
+        res = self.sandbox.run(repo_dir, language, t["command"], {t["test_path"]: t["test_code"]},
+                               image=getattr(cfg, "image", None), timeout=getattr(cfg, "timeout", None))
+        self.sandbox_seconds += res.duration
+        return res
+
+    def _execute(self, c: Candidate, ctx: ReviewContext, head_dir: str, base_dir: str | None, language: str) -> str:
+        v = c.verification
+        history: list[str] = []
+        attempts = []
+        for attempt in range(self.max_repairs + 1):
+            self.check_cancelled()
+            t = self._write_test(c, ctx, head_dir, history)
+            if not t.get("testable"):
+                v["untestable_reason"] = t.get("reason", "")
+                return "untestable"
+            orig = t.get("test_path", "")
+            t["test_path"] = _safe_test_path(head_dir, orig, language)
+            if orig and t["test_path"] != orig:
+                t["command"] = t.get("command", "").replace(orig, t["test_path"])
+            if not t["test_path"] or not t.get("command"):
+                return "untestable"
+            head = self._run(head_dir, language, t)
+            kind = classify(language, head)
+            attempts.append({"test": t, "head": head.to_dict(), "head_class": kind})
+            v["attempts"] = attempts
+            if kind == "infra":
+                history.append(f"Test `{t['test_path']}`:\n```\n{t['test_code'][:6000]}\n```\n"
+                               f"Command: {t['command']}\nExit {head.exit_code}. Output (tail):\n{head.output[-3000:]}")
+                continue
+            if kind == "pass":
+                return "refuted"
+            # Fails on HEAD. Differential run on BASE.
+            base_kind, base = "n/a", None
+            if base_dir:
+                base = self._run(base_dir, language, t)
+                base_kind = classify(language, base)
+                attempts[-1].update(base=base.to_dict(), base_class=base_kind)
+            verdict = self.judge.json_call(
+                stage="judge", system=prompts.JUDGE_SYSTEM,
+                user=(f"{_claim(c)}\n\nTest `{t['test_path']}`:\n```\n{t['test_code'][:10000]}\n```\n"
+                      f"Expected manifestation: {t.get('bug_manifestation', '')}\n\n"
+                      f"HEAD (PR code) exit={head.exit_code}:\n{head.output[-4000:]}\n\n"
+                      + (f"BASE (before PR) exit={base.exit_code} [{base_kind}]:\n{base.output[-2500:]}\n\n" if base else
+                         "BASE: not available\n\n")
+                      + f"Code under test:\n{_numbered_file(head_dir, c.path, c.line, 120)}"),
+                schema=prompts.JUDGE_SCHEMA, ledger=self.ledger, max_tokens=12000)
+            attempts[-1]["judge"] = verdict
+            if verdict["verdict"] == "confirmed":
+                if base_kind == "fail" and verdict.get("introduced_by_pr") != "yes":
+                    return "preexisting"
+                v["test"] = t
+                return "confirmed"
+            if verdict["verdict"] == "not_demonstrated":
+                return "refuted"
+            history.append(f"Test `{t['test_path']}`:\n```\n{t['test_code'][:6000]}\n```\n"
+                           f"A reviewer judged this test invalid: {verdict.get('explanation', '')}\n"
+                           f"Output tail:\n{head.output[-2000:]}")
+        return "inconclusive"
+
+
+def _safe_test_path(repo_dir: str, path: str, language: str) -> str:
+    path = os.path.normpath(path.strip().lstrip("/"))
+    if path.startswith("..") or not path or path == ".":
+        return ""
+    p = Path(repo_dir) / path
+    if p.exists():  # never overwrite an existing file
+        stem, ext = os.path.splitext(path)
+        if language == "go" and stem.endswith("_test"):
+            path = f"{stem[:-5]}_sl{os.getpid() % 1000}_test{ext}"
+        else:
+            path = f"{stem}_sl{ext}"
+    return path

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Second Look{% endblock %}</title>
+<style>
+:root{--bg:#f7f7f5;--panel:#fff;--ink:#1b1c1e;--muted:#6b6f76;--line:#e4e4e0;--accent:#2f6fde;--good:#1f8a4c;--bad:#c2410c;--warn:#a16207;--bar:#2f6fde}
+@media (prefers-color-scheme:dark){:root{--bg:#121315;--panel:#1b1c1f;--ink:#e8e8e6;--muted:#9a9ea6;--line:#2c2e33;--accent:#7aa7ff;--good:#4ade80;--bad:#fb923c;--warn:#facc15;--bar:#7aa7ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:20px 16px 60px}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:28px 0 10px}
+.sub{color:var(--muted);margin:0 0 18px}.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}.tile .k{color:var(--muted);font-size:12px}
+.tile .v{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}.tile .h{color:var(--muted);font-size:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:500;font-size:12px}td.num,th.num{text-align:right}a{color:var(--accent);text-decoration:none}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;border:1px solid var(--line)}
+.s-completed{color:var(--good)}.s-failed{color:var(--bad)}.s-cancelled,.s-skipped{color:var(--muted)}.s-running,.s-queued{color:var(--warn)}
+.t-confirmed{color:var(--good)}.t-refuted{color:var(--bad)}.t-plausible{color:var(--warn)}
+.bars div{display:flex;align-items:center;gap:8px;margin:4px 0}.bars span.l{width:150px;color:var(--muted);font-size:12px}
+.bars span.b{height:10px;background:var(--bar);border-radius:3px}.two{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+@media (max-width:760px){.two{grid-template-columns:1fr}}pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:var(--bg);padding:8px;border-radius:6px;max-height:340px;overflow:auto}
+</style></head><body><main>{% block body %}{% endblock %}</main></body></html>

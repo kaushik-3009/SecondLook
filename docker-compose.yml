@@ -1,0 +1,42 @@
+# Local development: Postgres + web + worker.
+#   cp .env.example .env   # fill in GitHub App + Anthropic credentials
+#   docker compose up --build
+# Expose the web port to GitHub with e.g. `smee` or `cloudflared tunnel`.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: secondlook
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 3s
+
+  web:
+    build: .
+    command: web
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/secondlook
+    ports: ["8080:8080"]
+    depends_on: {db: {condition: service_healthy}}
+
+  worker:
+    build: .
+    command: worker
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/secondlook
+      SANDBOX_BACKEND: docker
+      # Sandbox containers are started by the *host* docker daemon, so the work
+      # dir must be bind-mounted at the same path on both sides.
+      SECONDLOOK_WORKDIR: /tmp/secondlook-work
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /tmp/secondlook-work:/tmp/secondlook-work
+    depends_on: {db: {condition: service_healthy}}
+
+volumes:
+  pgdata:

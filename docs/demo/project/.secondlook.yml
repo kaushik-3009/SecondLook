@@ -1,0 +1,3 @@
+severity_threshold: medium
+min_tier: confirmed
+max_comments: 3

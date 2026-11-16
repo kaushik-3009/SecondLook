@@ -1,0 +1,52 @@
+# Fly.io deployment. See docs/DEPLOY.md.
+#   fly launch --no-deploy --copy-config --name <your-app>
+#   fly secrets set DATABASE_URL=... GITHUB_APP_ID=... GITHUB_PRIVATE_KEY="$(cat key.pem)" \
+#       GITHUB_WEBHOOK_SECRET=... ANTHROPIC_API_KEY=... DASHBOARD_TOKEN=...
+#   fly deploy
+app = "second-look"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  SECONDLOOK_MODEL = "claude-opus-5-5"
+  SANDBOX_BACKEND = "docker"
+  WORKER_CONCURRENCY = "2"
+  SECONDLOOK_WORKDIR = "/data/work"
+
+[processes]
+  web = "web"
+  worker = "worker"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["web"]
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "15s"
+    method = "GET"
+    path = "/readyz"
+    timeout = "5s"
+
+# Persistent disk for the worker: repo mirrors, dependency env cache, docker images.
+[[mounts]]
+  source = "secondlook_data"
+  destination = "/data"
+  processes = ["worker"]
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+  processes = ["web"]
+
+[[vm]]
+  size = "performance-2x"
+  memory = "8gb"
+  processes = ["worker"]

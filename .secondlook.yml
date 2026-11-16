@@ -1,0 +1,23 @@
+# Second Look reviewing itself (dogfooding).
+severity_threshold: medium
+min_tier: plausible
+max_comments: 4
+ignore_paths:
+  - "bench/data/**"
+  - "bench/runs/**"
+  - "bench/cache/**"
+  - "docs/**"
+conventions: |
+  Python 3.11+. Database access goes through secondlook/db.py helpers inside a transaction.
+  Anything that talks to GitHub must go through secondlook/github/client.py (rate limiting).
+  Never log or persist installation tokens or API keys.
+rules:
+  - id: no-token-leak
+    description: Installation tokens, private keys and API keys must never be logged, written to disk, or embedded in URLs.
+    severity: high
+  - id: tx-helpers
+    description: SQL must be executed through db.tx()/db.execute()/db.fetch*, never with ad-hoc connections.
+    severity: medium
+    paths: ["secondlook/**"]
+sandbox:
+  timeout: 240

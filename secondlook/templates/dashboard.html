@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Second Look</h1>
+<p class="sub">Last {{ o.window_days }} days · queue: {{ o.queue.get('queued', 0) }} queued, {{ o.queue.get('running', 0) }} running, {{ o.queue.get('failed', 0) }} dead-lettered · oldest wait {{ '%.0f'|format(o.queue.oldest_queued_seconds) }}s</p>
+<div class="grid">
+  <div class="tile"><div class="k">Reviews completed</div><div class="v">{{ o.reviews.completed or 0 }}</div><div class="h">{{ o.reviews.cancelled or 0 }} superseded · {{ o.reviews.failed or 0 }} failed</div></div>
+  <div class="tile"><div class="k">Inline comments</div><div class="v">{{ o.feedback.comments }}</div><div class="h">threads opened · {{ o.findings.candidates }} candidates checked, {{ o.findings.confirmed }} selections confirmed by execution</div></div>
+  <div class="tile"><div class="k">Accept rate (👍 &gt; 👎)</div><div class="v">{{ '%.0f%%'|format(o.feedback.accept_rate*100) if o.feedback.accept_rate is not none else '—' }}</div><div class="h">{{ o.feedback.reacted }} comments with reactions</div></div>
+  <div class="tile"><div class="k">Dismiss rate</div><div class="v">{{ '%.0f%%'|format(o.feedback.dismiss_rate*100) if o.feedback.dismiss_rate is not none else '—' }}</div><div class="h">👎 majority</div></div>
+  <div class="tile"><div class="k">Flagged lines changed</div><div class="v">{{ '%.0f%%'|format(o.feedback.lines_changed_rate*100) if o.feedback.lines_changed_rate is not none else '—' }}</div><div class="h">{{ o.feedback.changed }} of {{ o.feedback.changed_known }} known</div></div>
+  <div class="tile"><div class="k">Latency p50 / p95</div><div class="v">{{ '%.0f'|format(o.latency_ms.p50/1000) if o.latency_ms.p50 else '—' }}s / {{ '%.0f'|format(o.latency_ms.p95/1000) if o.latency_ms.p95 else '—' }}s</div><div class="h">webhook → comments posted</div></div>
+  <div class="tile"><div class="k">Cost per PR (avg)</div><div class="v">{{ '$%.2f'|format(o.cost_usd.avg_per_pr) if o.cost_usd.avg_per_pr is not none else '—' }}</div><div class="h">p95 {{ '$%.2f'|format(o.cost_usd.p95_per_pr) if o.cost_usd.p95_per_pr is not none else '—' }} · total ${{ o.cost_usd.total or 0 }}</div></div>
+  <div class="tile"><div class="k">Sandbox time / PR</div><div class="v">{{ o.sandbox_seconds_avg or '—' }}s</div><div class="h">avg, completed reviews</div></div>
+</div>
+
+<div class="two">
+<div><h2>Verification tiers (all candidates)</h2><div class="panel bars">
+{% set mx = (o.tiers|map(attribute='n')|max) if o.tiers else 1 %}
+{% for t in o.tiers %}<div><span class="l t-{{ t.tier }}">{{ t.tier }}</span><span class="b" style="width:{{ (t.n / mx * 60)|round(1) }}%"></span><span>{{ t.n }} ({{ t.posted }} posted)</span></div>{% else %}<p class="sub">No findings yet.</p>{% endfor %}
+</div></div>
+<div><h2>Why candidates were not posted</h2><div class="panel bars">
+{% set mx2 = (o.drop_reasons|map(attribute='n')|max) if o.drop_reasons else 1 %}
+{% for d in o.drop_reasons %}<div><span class="l">{{ d.reason }}</span><span class="b" style="width:{{ (d.n / mx2 * 60)|round(1) }}%"></span><span>{{ d.n }}</span></div>{% else %}<p class="sub">Nothing yet.</p>{% endfor %}
+</div></div>
+</div>
+
+<h2>Daily</h2>
+<div class="panel"><table><tr><th>Day</th><th class="num">Reviews</th><th class="num">Comments</th><th class="num">Cost</th><th class="num">p50 latency</th></tr>
+{% for d in o.daily|reverse %}<tr><td>{{ d.day }}</td><td class="num">{{ d.reviews }}</td><td class="num">{{ d.posted }}</td><td class="num">${{ d.cost }}</td><td class="num">{{ '%.0fs'|format(d.p50/1000) if d.p50 else '—' }}</td></tr>{% else %}<tr><td colspan="5" class="sub">No reviews yet.</td></tr>{% endfor %}
+</table></div>
+
+<h2>LLM cost by stage</h2>
+<div class="panel"><table><tr><th>Stage</th><th>Model</th><th class="num">Calls</th><th class="num">Cost</th><th class="num">Avg latency</th></tr>
+{% for s in o.stage_cost %}<tr><td>{{ s.stage }}</td><td>{{ s.model }}</td><td class="num">{{ s.calls }}</td><td class="num">${{ s.cost }}</td><td class="num">{{ '%.1fs'|format(s.latency/1000) }}</td></tr>{% else %}<tr><td colspan="5" class="sub">No calls yet.</td></tr>{% endfor %}
+</table></div>
+
+{% if bench %}
+<h2>Benchmark (committed results)</h2>
+<div class="panel"><table><tr><th>Run</th><th class="num">Recall</th><th class="num">Precision (auto)</th><th class="num">False comments / clean PR</th><th class="num">p50 / p95 latency</th><th class="num">Cost / PR</th></tr>
+{% for name, m in bench.runs.items() %}<tr><td>{{ name }}</td><td class="num">{{ '%.1f%%'|format(m.recall*100) }}</td><td class="num">{{ '%.1f%%'|format(m.precision_auto*100) if m.precision_auto is not none else '—' }}</td><td class="num">{{ '%.2f'|format(m.false_comments_per_clean_pr) }}</td><td class="num">{{ '%.0f'|format(m.latency_p50) }}s / {{ '%.0f'|format(m.latency_p95) }}s</td><td class="num">${{ '%.3f'|format(m.cost_per_pr) }}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+
+<h2>Recent reviews</h2>
+<div class="panel"><table><tr><th>#</th><th>PR</th><th>SHA</th><th>Status</th><th class="num">Cand.</th><th class="num">Confirmed</th><th class="num">Posted</th><th class="num">Latency</th><th class="num">Cost</th></tr>
+{% for r in recent %}<tr><td><a href="/reviews/{{ r.id }}">{{ r.id }}</a></td><td><a href="https://github.com/{{ r.repo_full_name }}/pull/{{ r.pr_number }}">{{ r.repo_full_name }}#{{ r.pr_number }}</a></td><td><code>{{ r.sha }}</code></td>
+<td><span class="pill s-{{ r.status }}" title="{{ r.status_reason or '' }}">{{ r.status }}</span></td><td class="num">{{ r.n_candidates }}</td><td class="num">{{ r.n_confirmed }}</td><td class="num">{{ r.n_posted }}</td>
+<td class="num">{{ '%.0fs'|format(r.latency_ms/1000) if r.latency_ms else '—' }}</td><td class="num">${{ '%.3f'|format(r.cost_usd) }}</td></tr>{% else %}<tr><td colspan="9" class="sub">No reviews yet. Install the app on a repository and open a pull request.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

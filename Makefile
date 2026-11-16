@@ -1,0 +1,62 @@
+# Second Look - common tasks.
+PY ?= python
+RUNS ?= full no-verify no-context sonnet
+SAMPLE ?=
+JOBS ?= 3
+SAMPLE_ARG = $(if $(SAMPLE),--sample $(SAMPLE),)
+
+.PHONY: help install test bench bench-replay bench-run bench-all oracle mine dilute label dev web worker migrate docker
+
+help:
+	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-14s %s\n", $$1, $$2}'
+
+install: ## install the package + dev deps
+	$(PY) -m pip install -e '.[dev]'
+
+test: ## run the test suite (needs a local Postgres; see tests/conftest.py)
+	$(PY) -m pytest -q
+
+bench: ## THE reproduction command: score every committed run from committed data (no network, no API key)
+	$(PY) -m bench.score
+
+bench-replay: ## re-execute committed runs end to end from the committed LLM cache (needs Docker, no API key)
+	@for r in $(RUNS); do $(PY) -m bench.run --name x --replay-of $$r --jobs $(JOBS) || exit 1; done
+	$(PY) -m bench.score
+
+bench-run: ## run the main configuration against the API (ANTHROPIC_API_KEY): make bench-run SAMPLE=120
+	$(PY) -m bench.run --name full $(SAMPLE_ARG) --jobs $(JOBS)
+
+bench-all: ## main run + the three ablations, then score
+	$(PY) -m bench.run --name full $(SAMPLE_ARG) --jobs $(JOBS)
+	$(PY) -m bench.run --name no-verify --no-verify $(SAMPLE_ARG) --jobs $(JOBS)
+	$(PY) -m bench.run --name no-context --no-context $(SAMPLE_ARG) --jobs $(JOBS)
+	$(PY) -m bench.run --name sonnet --model claude-sonnet-5-5 $(SAMPLE_ARG) --jobs $(JOBS)
+	$(PY) -m bench.run --name heuristic --reviewer heuristic
+	$(PY) -m bench.score
+
+oracle: ## run the fixes' own regression tests in the sandbox (validates benchmark + sandbox, no API key)
+	$(PY) -m bench.oracle --jobs $(JOBS) $(SAMPLE_ARG)
+
+mine: ## re-mine the benchmark from git history (bench/data/instances.jsonl)
+	$(PY) bench/mine.py
+
+dilute: ## build the diluted benchmark (bench/data/instances_diluted.jsonl)
+	$(PY) -m bench.dilute
+
+label: ## hand-label unmatched comments of the main run
+	$(PY) -m bench.label --run full --n 40
+
+dev: ## Postgres + web + worker via docker compose
+	docker compose up --build
+
+web: ## run the web service locally
+	$(PY) -m secondlook.cli web
+
+worker: ## run a worker locally
+	$(PY) -m secondlook.cli worker
+
+migrate:
+	$(PY) -m secondlook.cli migrate
+
+docker:
+	docker build -t secondlook .

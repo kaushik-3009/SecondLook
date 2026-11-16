@@ -1,0 +1,14 @@
+diff --git a/mylib/seq.py b/mylib/seq.py
+index 4d39604..adccd00 100644
+--- a/mylib/seq.py
++++ b/mylib/seq.py
+@@ -5,7 +5,8 @@ def last_n(items, n):
+     """Return the last n items of a list (all of them if n > len(items))."""
+     if n <= 0:
+         return []
+-    return items[-n:]
++    start = len(items) - n + 1
++    return items[max(start, 0):]
+ 
+ 
+ def chunked(items, size):
