@@ -31,10 +31,7 @@ def default_bucket() -> Bucket:
     return _default_bucket
 
 
-class GitHubError(Exception):
-    def __init__(self, status: int, message: str, retry_after: float | None = None):
-        super().__init__(f"GitHub {status}: {message}")
-        self.status, self.retry_after = status, retry_after
+from .errors import GitHubError  # noqa: E402,F401  (re-exported)
 
 
 class GitHub:

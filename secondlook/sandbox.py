@@ -24,6 +24,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -41,11 +42,17 @@ DEFAULT_IMAGES = {
 DEFAULT_SETUP = {
     "python": (
         "python -m venv /work/.slvenv && . /work/.slvenv/bin/activate && "
-        "pip install -q --disable-pip-version-check pytest 2>&1 | tail -2; "
-        "for f in requirements-dev.txt requirements_dev.txt requirements-test.txt requirements/test.txt test-requirements.txt requirements/tests.txt; do "
+        "pip install -q --disable-pip-version-check -U pip pytest 2>&1 | tail -2; "
+        "for f in requirements-dev.txt requirements_dev.txt requirements-test.txt requirements_test.txt "
+        "test-requirements.txt dev-requirements.txt requirements/*test*.txt requirements/dev*.txt "
+        "tests/requirements*.txt test/requirements*.txt; do "
         "  [ -f \"$f\" ] && pip install -q -r \"$f\" 2>&1 | tail -2; done; "
-        "pip install -q -e '.[test]' 2>/dev/null || pip install -q -e '.[tests]' 2>/dev/null || "
-        "pip install -q -e '.[testing]' 2>/dev/null || pip install -q -e '.[dev]' 2>/dev/null || pip install -q -e . 2>&1 | tail -3; "
+        # pip only *warns* about an unknown extra, so an `a || b || c` chain would stop at the
+        # first name. Install the project, then every test-like extra that exists.
+        "pip install -q -e . 2>&1 | tail -3; "
+        "for e in test tests testing dev; do pip install -q -e \".[$e]\" 2>&1 | grep -v 'does not provide the extra' | tail -2; done; "
+        # PEP 735 dependency groups (e.g. attrs: [dependency-groups] tests = [...]); pip >= 25.1.
+        "for g in test tests testing dev; do pip install -q --group \"$g\" 2>/dev/null; done; "
         "python -c 'import pytest'"
     ),
     # Pre-modules repos get a go.mod (module path from SL_GO_MODULE). Compiling the
@@ -53,8 +60,9 @@ DEFAULT_SETUP = {
     "go": "export GOFLAGS=-mod=mod GOMODCACHE=/work/.slgo/mod GOCACHE=/work/.slgo/cache GOTOOLCHAIN=auto "
           "GOPATH=/work/.slgo GOSUMDB=off; "
           "if [ ! -f go.mod ]; then go mod init \"${SL_GO_MODULE:-example.com/project}\" 2>&1 | tail -1; "
-          "go mod tidy -e 2>&1 | tail -3; fi; "
-          "go mod download 2>&1 | tail -3; go test -count=1 -run '^$' ./... 2>&1 | tail -5; test -f go.mod",
+          "go mod edit -go=1.16; go mod tidy -e 2>&1 | tail -3; fi; "
+          "go mod download 2>&1 | tail -3; go test -count=1 -run '^$' ./... 2>&1 | tail -5; "
+          "go list -deps -test ./... >/dev/null",
     "javascript": "if [ -f package-lock.json ]; then npm ci --no-audit --no-fund --ignore-scripts 2>&1 | tail -3; "
                   "else npm install --no-audit --no-fund --ignore-scripts 2>&1 | tail -3; fi; test -d node_modules",
 }
@@ -62,8 +70,10 @@ DEFAULT_SETUP["typescript"] = DEFAULT_SETUP["javascript"]
 
 ENV_PREFIX = {
     "python": "if [ -f /work/.slvenv/bin/activate ]; then . /work/.slvenv/bin/activate; fi; export PYTHONDONTWRITEBYTECODE=1;",
-    "go": "export GOFLAGS=-mod=mod GOMODCACHE=/work/.slgo/mod GOCACHE=/work/.slgo/cache GOTOOLCHAIN=auto GOPATH=/work/.slgo "
-          "GOPROXY=off GOSUMDB=off;",
+    # -vet=off: `go test` runs a vet subset whose checks tighten every release, so
+    # years-old code fails to "build" for reasons unrelated to the behaviour under test.
+    "go": "export GOFLAGS='-mod=mod -vet=off' GOMODCACHE=/work/.slgo/mod GOCACHE=/work/.slgo/cache GOTOOLCHAIN=auto "
+          "GOPATH=/work/.slgo GOPROXY=file:///work/.slgo/mod/cache/download GOSUMDB=off;",  # offline: serve from setup's cache
     "javascript": "export CI=1 NODE_OPTIONS=--max-old-space-size=1536;",
     "typescript": "export CI=1 NODE_OPTIONS=--max-old-space-size=1536;",
 }
@@ -83,8 +93,13 @@ MANIFESTS = {
 MANIFESTS["typescript"] = MANIFESTS["javascript"]
 
 
+ENV_CACHE_VERSION = 2
+
+
 def env_key(repo_dir: str, language: str, image: str, script: str) -> str:
-    h = hashlib.sha256(f"{language}|{image}|{script}".encode())
+    # Bump ENV_CACHE_VERSION when readiness checks change: older entries may hold
+    # environments that only *looked* prepared.
+    h = hashlib.sha256(f"{ENV_CACHE_VERSION}|{language}|{image}|{script}".encode())
     for m in MANIFESTS.get(language, []):
         p = Path(repo_dir) / m
         if p.exists():
@@ -153,8 +168,13 @@ class Sandbox:
         t0 = time.monotonic()
         try:
             p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, errors="replace")
-            return RunResult(p.returncode, (p.stdout + p.stderr), time.monotonic() - t0,
-                             error="docker failure" if p.returncode == 125 else None)
+            out = p.stdout + p.stderr
+            # Docker-level failures must never look like a failing test (that would
+            # "confirm" bugs): exit 125 = docker run error, 126/127 = can't exec, and the
+            # CLI exits 1 when the daemon is unreachable.
+            daemon_down = "Cannot connect to the Docker daemon" in out or "error during connect" in out
+            err = "docker failure" if p.returncode in (125, 126, 127) or daemon_down else None
+            return RunResult(p.returncode, out, time.monotonic() - t0, error=err)
         except subprocess.TimeoutExpired as e:
             subprocess.run(["docker", "rm", "-f", name], capture_output=True)
             out = (e.stdout or b"").decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
@@ -219,14 +239,15 @@ class Sandbox:
         if res.exit_code == 0:
             marker.write_text(str(time.time()))
             if cached:
-                tmp = cached.with_name(cached.name + f".tmp{os.getpid()}")
+                # Unique per call: several worker *threads* share a pid.
+                tmp = cached.with_name(f"{cached.name}.tmp{os.getpid()}-{threading.get_ident()}-{time.monotonic_ns()}")
                 shutil.rmtree(tmp, ignore_errors=True)
                 tmp.mkdir(parents=True, exist_ok=True)
                 for d in dirs:
                     if (Path(repo_dir) / d).exists():
                         subprocess.run(["cp", "-a", "--reflink=auto", str(Path(repo_dir) / d), str(tmp / d)], check=False)
-                (tmp / ".complete").write_text(res.output[-2000:])
                 try:
+                    (tmp / ".complete").write_text(res.output[-2000:])
                     tmp.rename(cached)
                 except OSError:
                     shutil.rmtree(tmp, ignore_errors=True)  # lost a race; someone else cached it

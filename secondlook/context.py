@@ -34,6 +34,26 @@ def language_of(path: str) -> str | None:
     return LANG_BY_EXT.get(os.path.splitext(path)[1].lower())
 
 
+def safe_read(root: str, rel: str, limit: int | None = None) -> str | None:
+    """Read a file of the PR checkout on the worker host, refusing symlinks and
+    anything that resolves outside the checkout. A PR can add `x.py -> /proc/self/environ`
+    or a link to the app's private key; without this, its contents would be pasted
+    into LLM prompts (and potentially echoed into a public comment)."""
+    base = os.path.realpath(root)
+    p = os.path.join(base, rel)
+    try:
+        if os.path.islink(p) or any(os.path.islink(os.path.join(base, *rel.split("/")[:i]))
+                                    for i in range(1, rel.count("/") + 1)):
+            return None
+        real = os.path.realpath(p)
+        if not real.startswith(base + os.sep) or not os.path.isfile(real):
+            return None
+        with open(real, errors="replace") as fh:
+            return fh.read(limit) if limit else fh.read()
+    except OSError:
+        return None
+
+
 def is_test_path(path: str) -> bool:
     return any(p.search(path) for p in TEST_PATTERNS)
 
@@ -228,7 +248,7 @@ def detect_test_framework(repo_dir: str) -> str:
     if (p / "package.json").exists():
         try:
             import json
-            pkg = json.loads((p / "package.json").read_text())
+            pkg = json.loads(safe_read(repo_dir, "package.json") or "{}")
             deps = {**pkg.get("devDependencies", {}), **pkg.get("dependencies", {})}
             fw = [f for f in ("jest", "vitest", "mocha", "ava", "tap", "node:test") if f in deps]
             notes.append(f"Node package `{pkg.get('name')}`; test script: `{pkg.get('scripts', {}).get('test', '')}`; frameworks: {fw or 'unknown'}; type={pkg.get('type', 'commonjs')}.")
@@ -254,7 +274,7 @@ def build(
     reviewed, skipped = [], []
     used = 0
     for f in files:
-        if f.deleted or f.is_binary or not f.hunks or cfg.ignored(f.path) or language_of(f.path) is None:
+        if f.deleted or f.is_binary or f.is_symlink or not f.hunks or cfg.ignored(f.path) or language_of(f.path) is None:
             skipped.append(f.path)
             continue
         size = len(f.annotated())
@@ -278,10 +298,9 @@ def build(
     ctx.test_framework = detect_test_framework(repo_dir)
     names: list[str] = []
     for f in reviewed:
-        fp = Path(repo_dir) / f.path
-        if not fp.exists():
+        src = safe_read(repo_dir, f.path)
+        if src is None:
             continue
-        src = fp.read_text(errors="replace")
         lang = language_of(f.path) or ""
         touched = f.added_lines or f.commentable_lines
         for name, s, e in enclosing_functions(src, lang, touched):
@@ -304,8 +323,7 @@ def build(
         for t in related_tests(repo_dir, f.path, names):
             if t in ctx.tests or any(t == r.path for r in reviewed):
                 continue
-            src = (Path(repo_dir) / t).read_text(errors="replace") if (Path(repo_dir) / t).exists() else ""
-            src = src[:12_000]
+            src = (safe_read(repo_dir, t, 12_000) or "")
             if used + len(src) > budget_chars:
                 break
             used += len(src)

@@ -1,0 +1,39 @@
+{
+ "instances": 214,
+ "go": {
+  "n": 72,
+  "ran": 70,
+  "discriminating": 45,
+  "discriminating_rate": 0.625,
+  "head_infra": 12,
+  "head_pass": 5,
+  "base_fail": 17
+ },
+ "js": {
+  "n": 71,
+  "ran": 71,
+  "discriminating": 26,
+  "discriminating_rate": 0.366,
+  "head_infra": 34,
+  "head_pass": 7,
+  "base_fail": 38
+ },
+ "python": {
+  "n": 71,
+  "ran": 71,
+  "discriminating": 30,
+  "discriminating_rate": 0.423,
+  "head_infra": 32,
+  "head_pass": 8,
+  "base_fail": 32
+ },
+ "all": {
+  "n": 214,
+  "ran": 212,
+  "discriminating": 101,
+  "discriminating_rate": 0.472,
+  "head_infra": 78,
+  "head_pass": 20,
+  "base_fail": 87
+ }
+}

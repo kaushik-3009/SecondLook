@@ -125,8 +125,33 @@ Generated tables: [`bench/results/REPORT.md`](../bench/results/REPORT.md). Curre
 | heuristic-plain | plain | 324 | 99.5% (98.5–100) | 66.6% | 1.00 |
 | full / no-verify / no-context / sonnet | diluted | — | *pending API key* | | |
 
-Oracle (Go subset, run here with the default isolated network): see `bench/results/oracle.json` and the
-note in `docs/STATUS.md`.
+**Oracle, all 214 bug PRs with a hidden test** (`make oracle-proxy` in this cloud environment;
+summary in `bench/results/oracle.json`, per-PR rows in `bench/runs/_oracle/results.jsonl`):
+
+| | Go | JS/TS | Python | All |
+|---|---|---|---|---|
+| **Fails on head, passes on base** (bug observable by execution) | **45/72 (62%)** | **26/71 (37%)** | **30/71 (42%)** | **101/214 (47%)** |
+| Couldn't build/run on either side | 9 | 34 | 31 | 74 |
+| Passes on both (test doesn't exercise the reverted change) | 5 | 7 | 8 | 20 |
+| Fails on both | 7 | 4 | 1 | 12 |
+| Other (asymmetric infra, no test command) | 6 | 0 | 1 | 7 |
+
+Why the rest don't run, from inspecting the outputs: code too old for today's toolchains (Python 2 syntax,
+pytest "yield tests", `imp`/`pkg_resources` removed from Python 3.12, Go code rejected by Go 1.24),
+upstream tests that call an API the fix itself added (they can't compile against the buggy code), JS repos
+whose dependency install fails under `npm ci --ignore-scripts` or needs a build step, and test-only
+dependencies the project never declared.
+
+What it means for the headline metrics:
+- **47% is the ceiling for "confirmed by execution" recall with the project's own tooling.** The reviewer
+  writes its own tests, so it isn't bound to the upstream test, but it runs in the same environments.
+- `confirmed`-tier precision is the interesting number on these 101 PRs; on the rest, the pipeline should
+  fall back to `plausible` (skeptic pass) or stay silent, which the tier breakdown in `REPORT.md` shows.
+
+Getting here fixed seven sandbox bugs, among them a dead Docker daemon reported as a *failing test*
+(which would have "confirmed" untested bugs), npm/DNS errors and Node loader errors counted as failures,
+pip silently skipping unknown extras, PEP 735 dependency groups not installed, and a cache-write race
+between worker threads.
 
 ## 6. Live metrics (dogfooding)
 

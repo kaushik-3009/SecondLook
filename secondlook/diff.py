@@ -28,6 +28,7 @@ class FileDiff:
     new_path: str | None
     hunks: list[Hunk] = field(default_factory=list)
     is_binary: bool = False
+    is_symlink: bool = False
 
     @property
     def path(self) -> str:
@@ -106,12 +107,22 @@ class FileDiff:
         return sum(1 for h in self.hunks for l in h.lines if l[:1] in "+-")
 
 
+def _unquote(p: str) -> str:
+    """Decode git's C-style quoted path ("caf\\303\\251.py" -> café.py)."""
+    import codecs
+
+    try:
+        return codecs.escape_decode(p[1:-1].encode("utf-8"))[0].decode("utf-8")
+    except (ValueError, UnicodeDecodeError):
+        return p[1:-1]
+
+
 def _strip(p: str) -> str | None:
     p = p.split("\t")[0].strip()
     if p == "/dev/null":
         return None
     if p.startswith('"') and p.endswith('"'):
-        p = p[1:-1]
+        p = _unquote(p)
     return p[2:] if p[:2] in ("a/", "b/") else p
 
 
@@ -120,7 +131,14 @@ def parse(diff_text: str) -> list[FileDiff]:
     cur: FileDiff | None = None
     hunk: Hunk | None = None
     remaining_old = remaining_new = 0
-    for raw in diff_text.splitlines():
+    # split("\n"), not splitlines(): the latter also breaks on form feed, \x1c-\x1e,
+    # \x85, U+2028/2029 and lone CR, which appear inside real source lines.
+    lines = diff_text.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    for raw in lines:
+        if raw.endswith("\r") and not (hunk is not None and (remaining_old > 0 or remaining_new > 0)):
+            raw = raw[:-1]
         if hunk is not None and (remaining_old > 0 or remaining_new > 0):
             if raw.startswith("\\"):
                 continue
@@ -135,7 +153,7 @@ def parse(diff_text: str) -> list[FileDiff]:
                 remaining_new -= 1
             continue
         if raw.startswith("diff --git "):
-            m = re.match(r'^diff --git ("?a/.*?"?) ("?b/.*"?)$', raw)
+            m = re.match(r'^diff --git ("a/.*?"|a/.*?) ("b/.*"|b/.*)$', raw)
             cur = FileDiff(old_path=_strip(m.group(1)) if m else None, new_path=_strip(m.group(2)) if m else None)
             files.append(cur)
             hunk = None
@@ -147,6 +165,10 @@ def parse(diff_text: str) -> list[FileDiff]:
             cur.is_binary = True
         elif raw.startswith("new file mode") and cur is not None:
             cur.old_path = None
+            cur.is_symlink = cur.is_symlink or raw.strip().endswith("120000")
+        elif cur is not None and (raw.startswith("new mode 120000") or
+                                  (raw.startswith("index ") and raw.strip().endswith(" 120000"))):
+            cur.is_symlink = True
         elif raw.startswith("deleted file mode") and cur is not None:
             cur.new_path = None
         elif (m := _HUNK.match(raw)) and cur is not None:

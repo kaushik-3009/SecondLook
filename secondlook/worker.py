@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import os
+import shutil
 import signal
 import threading
 import time
@@ -19,7 +20,7 @@ from . import checkout, db, poster, queue
 from . import repo_config as rc
 from .config import get_settings
 from .github.client import GitHub, GitHubError
-from .llm import LLM, Ledger
+from .llm import Ledger, make_llm
 from .pipeline.review import Cancelled, run_review
 from .pipeline.types import ReviewInputs, ReviewOptions
 from .sandbox import Sandbox
@@ -28,20 +29,32 @@ log = logging.getLogger(__name__)
 _stop = threading.Event()
 
 
-class Stale(Exception):
-    pass
+class Shutdown(Exception):
+    """The worker is stopping (deploy/SIGTERM): give the job back, don't mark anything."""
+
+
+class Control:
+    """Cancellation checkpoint for a running job: superseded, lease lost, or shutting down."""
+
+    def __init__(self, job: queue.Job):
+        self.job = job
+        self.lost = threading.Event()  # set by the heartbeat when we no longer hold the lease
+
+    def check(self) -> None:
+        if _stop.is_set():
+            raise Shutdown()
+        if self.lost.is_set() or queue.is_cancelled(self.job):
+            raise Cancelled()
 
 
 # ---------------------------------------------------------------- review
-def handle_review(job: queue.Job) -> None:
+def handle_review(job: queue.Job, ctl: Control | None = None) -> None:
     s = get_settings()
+    ctl = ctl or Control(job)
     p = job.payload
     repo, number, review_id, inst = p["repo"], p["pr"], p["review_id"], p["installation_id"]
     gh = GitHub(inst)
-
-    def check_cancelled() -> None:
-        if queue.is_cancelled(job.id) or _stop.is_set():
-            raise Cancelled()
+    check_cancelled = ctl.check
 
     pr = gh.pull(repo, number)
     head_sha, base_ref_sha = pr["head"]["sha"], pr["base"]["sha"]
@@ -63,104 +76,131 @@ def handle_review(job: queue.Job) -> None:
         return _finish_review(review_id, "skipped", "draft")
     if (pr.get("user") or {}).get("login") in cfg.skip_authors:
         return _finish_review(review_id, "skipped", "author_skipped")
-    budget = float(os.environ.get("INSTALLATION_MONTHLY_BUDGET_USD", "0") or 0)
-    if budget > 0:
-        spent = db.fetchone(
-            "SELECT coalesce(sum(cost_usd), 0) AS s FROM reviews WHERE installation_id=%s "
-            "AND queued_at >= date_trunc('month', now())", (inst,))["s"]
-        if float(spent) >= budget:
-            log.warning("installation %s over monthly budget ($%.2f >= $%.2f)", inst, spent, budget)
-            return _finish_review(review_id, "skipped", "budget_exceeded")
+    if over_budget(inst):
+        return _finish_review(review_id, "skipped", "budget_exceeded")
 
-    check_run_id = None
-    if os.environ.get("SECONDLOOK_CHECK_RUNS", "1") == "1":
-        try:
-            check_run_id = gh.create_check_run(repo, head_sha, status="in_progress",
-                                               output={"title": "Reviewing", "summary": "Second Look is reviewing this PR."})["id"]
-        except GitHubError as e:
-            log.info("check runs unavailable: %s", e)
-
-    url = gh.clone_url(repo)
-    token = getattr(gh, "git_token", lambda: None)()
+    check_run_id = _ensure_check_run(gh, repo, head_sha, review_id)
+    conclusion: tuple[str, str, str] = ("cancelled", "Review stopped", "The review did not finish (superseded or failed).")
     work = os.path.join(s.workdir, f"review-{review_id}")
-    mirror = checkout.mirror(s.workdir, repo, url, [head_sha, base_ref_sha], token=token)
-    head_dir = checkout.worktree(mirror, head_sha, os.path.join(work, "head"))
-    base_dir, diff_text = None, None
-    try:
-        merge_base = checkout._git("-C", mirror, "merge-base", head_sha, base_ref_sha).strip()
-        base_dir = checkout.worktree(mirror, merge_base, os.path.join(work, "base"))
-        # Same three-dot semantics as GitHub's PR diff, but no size limit (the
-        # API refuses diffs of very large PRs) and no extra API call.
-        diff_text = checkout._git("-C", mirror, "diff", "--no-color", "--no-ext-diff", "--no-renames",
-                                  "--src-prefix=a/", "--dst-prefix=b/", merge_base, head_sha)
-    except Exception as e:
-        log.warning("no base checkout: %s", e)
-    if diff_text is None:
-        diff_text = gh.pull_diff(repo, number)
-    check_cancelled()
-
-    sandbox = Sandbox(s.sandbox_backend, timeout=cfg.sandbox.timeout or s.sandbox_timeout,
-                      memory=s.sandbox_memory, cpus=s.sandbox_cpus) if cfg.sandbox.enabled else None
-    if sandbox and not sandbox.available():
-        log.warning("sandbox backend %s unavailable; verification falls back to skeptic review", s.sandbox_backend)
-        sandbox = None
-    llm = LLM(s.model, effort=s.effort)
-    judge = LLM(s.verify_model, effort=s.effort) if s.verify_model != s.model else llm
     ledger = Ledger()
-    hb = _Heartbeat(job.id)
-    hb.start()
     try:
-        result = run_review(
-            ReviewInputs(repo=repo, title=pr.get("title", ""), body=pr.get("body") or "", diff=diff_text,
-                         head_dir=head_dir, base_dir=base_dir, head_sha=head_sha),
-            cfg, llm, sandbox, ReviewOptions(), judge_llm=judge, check_cancelled=check_cancelled, ledger=ledger,
+        url = gh.clone_url(repo)
+        token = getattr(gh, "git_token", lambda: None)()
+        mirror = checkout.mirror(s.workdir, repo, url, [head_sha, base_ref_sha], token=token)
+        check_cancelled()
+        head_dir = checkout.worktree(mirror, head_sha, os.path.join(work, "head"))
+        base_dir, diff_text = None, None
+        try:
+            merge_base = checkout._git("-C", mirror, "merge-base", head_sha, base_ref_sha).strip()
+            base_dir = checkout.worktree(mirror, merge_base, os.path.join(work, "base"))
+            # Same three-dot semantics as GitHub's PR diff, but no size limit (the
+            # API refuses diffs of very large PRs) and no extra API call.
+            diff_text = checkout.git_diff(mirror, merge_base, head_sha)
+        except Exception as e:  # noqa: BLE001
+            log.warning("no base checkout: %s", e)
+        if diff_text is None:
+            diff_text = gh.pull_diff(repo, number)
+        check_cancelled()
+
+        sandbox = Sandbox(s.sandbox_backend, timeout=cfg.sandbox.timeout or s.sandbox_timeout,
+                          memory=s.sandbox_memory, cpus=s.sandbox_cpus) if cfg.sandbox.enabled else None
+        if sandbox and not sandbox.available():
+            log.warning("sandbox backend %s unavailable; verification falls back to skeptic review", s.sandbox_backend)
+            sandbox = None
+        llm = make_llm(s.model, effort=s.effort)
+        judge = make_llm(s.verify_model, effort=s.effort) if s.verify_model != s.model else llm
+        try:
+            result = run_review(
+                ReviewInputs(repo=repo, title=pr.get("title", ""), body=pr.get("body") or "", diff=diff_text,
+                             head_dir=head_dir, base_dir=base_dir, head_sha=head_sha),
+                cfg, llm, sandbox, ReviewOptions(), judge_llm=judge, check_cancelled=check_cancelled, ledger=ledger,
+            )
+        finally:
+            _record_llm_calls(review_id, ledger)
+
+        # Last line of defence against posting on a stale SHA.
+        check_cancelled()
+        if gh.pull(repo, number)["head"]["sha"] != head_sha:
+            _finish_review(review_id, "cancelled", "stale_sha_before_post")
+            conclusion = ("cancelled", "Superseded", "A newer commit was pushed; it is reviewed separately.")
+            return
+
+        finding_ids = _store_findings(review_id, result)
+        n_confirmed = sum(1 for c in result.posted if c.tier == "confirmed")
+        summary = _summary(result, cfg)
+
+        def lines_changed(row) -> bool | None:
+            try:
+                checkout.mirror(s.workdir, repo, url, [row["commit_sha"], head_sha], token=token)
+                changed = checkout.changed_lines_between(mirror, row["commit_sha"], head_sha, row["path"])
+                return any(abs(l - row["line"]) <= 2 for l in changed)
+            except Exception as e:  # noqa: BLE001
+                log.warning("lines_changed failed: %s", e)
+                return None
+
+        check_cancelled()
+        out = poster.post(gh, repo=repo, pr=number, head_sha=head_sha, review_id=review_id, installation_id=inst,
+                          findings=result.posted, finding_ids=finding_ids, summary=summary,
+                          lines_changed_fn=lines_changed, app_slug=s.app_slug)
+        conclusion = (("neutral" if result.posted else "success"),
+                      (f"{len(result.posted)} issue(s) found" if result.posted else "No issues found"), summary)
+
+        received = db.fetchone("SELECT queued_at FROM reviews WHERE id=%s", (review_id,))["queued_at"]
+        latency_ms = int((datetime.now(timezone.utc) - received).total_seconds() * 1000)
+        db.execute(
+            """UPDATE reviews SET status='completed', finished_at=now(), latency_ms=%s, input_tokens=%s, output_tokens=%s,
+                   cost_usd=%s, sandbox_seconds=%s, n_candidates=%s, n_confirmed=%s, n_posted=%s, github_review_id=%s,
+                   status_reason=%s WHERE id=%s""",
+            (latency_ms, ledger.input_tokens, ledger.output_tokens, ledger.cost, result.sandbox_seconds,
+             len(result.candidates), n_confirmed, len(result.posted), out.review_id,
+             f"created={out.created} updated={out.updated} reposted={out.reposted} resolved={out.resolved}", review_id),
         )
+    except Shutdown:
+        conclusion = None  # job is released and will be retried; keep the check run open for the retry
+        raise
     finally:
-        hb.stop()
-        _record_llm_calls(review_id, ledger)
-        import shutil
         shutil.rmtree(work, ignore_errors=True)
+        if ledger.calls:  # spend is recorded even when the review didn't complete
+            db.execute("UPDATE reviews SET cost_usd=%s, input_tokens=%s, output_tokens=%s WHERE id=%s AND status<>'completed'",
+                       (ledger.cost, ledger.input_tokens, ledger.output_tokens, review_id))
+        if check_run_id and conclusion:
+            try:
+                gh.update_check_run(repo, check_run_id, status="completed", conclusion=conclusion[0],
+                                    output={"title": conclusion[1], "summary": conclusion[2]})
+            except Exception as e:  # noqa: BLE001
+                log.warning("check run update failed: %s", e)
 
-    # Last line of defence against posting on a stale SHA.
-    check_cancelled()
-    if gh.pull(repo, number)["head"]["sha"] != head_sha:
-        _finish_review(review_id, "cancelled", "stale_sha_before_post")
-        return
 
-    finding_ids = _store_findings(review_id, result)
-    n_confirmed = sum(1 for c in result.posted if c.tier == "confirmed")
-    summary = _summary(result, cfg)
+def over_budget(inst: int) -> bool:
+    """Monthly spend cap per installation. Counts every LLM call (including
+    reviews that were later cancelled or failed), not just completed reviews."""
+    budget = float(os.environ.get("INSTALLATION_MONTHLY_BUDGET_USD", "0") or 0)
+    if budget <= 0:
+        return False
+    spent = db.fetchone(
+        """SELECT coalesce(sum(l.cost_usd), 0) AS s FROM llm_calls l JOIN reviews r ON r.id = l.review_id
+           WHERE r.installation_id=%s AND l.created_at >= date_trunc('month', now())""", (inst,))["s"]
+    if float(spent) >= budget:
+        log.warning("installation %s over monthly budget ($%.2f >= $%.2f)", inst, spent, budget)
+        return True
+    return False
 
-    def lines_changed(row) -> bool | None:
-        try:
-            checkout.mirror(s.workdir, repo, url, [row["commit_sha"], head_sha], token=token)
-            changed = checkout.changed_lines_between(mirror, row["commit_sha"], head_sha, row["path"])
-            return any(abs(l - row["line"]) <= 2 for l in changed)
-        except Exception as e:
-            log.warning("lines_changed failed: %s", e)
-            return None
 
-    out = poster.post(gh, repo=repo, pr=number, head_sha=head_sha, review_id=review_id, installation_id=inst,
-                      findings=result.posted, finding_ids=finding_ids, summary=summary,
-                      lines_changed_fn=lines_changed, app_slug=s.app_slug)
-    if check_run_id:
-        try:
-            gh.update_check_run(repo, check_run_id, status="completed", conclusion="neutral" if result.posted else "success",
-                                output={"title": f"{len(result.posted)} issue(s) found" if result.posted else "No issues found",
-                                        "summary": summary})
-        except GitHubError as e:
-            log.warning("check run update failed: %s", e)
-
-    received = db.fetchone("SELECT queued_at FROM reviews WHERE id=%s", (review_id,))["queued_at"]
-    latency_ms = int((datetime.now(timezone.utc) - received).total_seconds() * 1000)
-    db.execute(
-        """UPDATE reviews SET status='completed', finished_at=now(), latency_ms=%s, input_tokens=%s, output_tokens=%s,
-               cost_usd=%s, sandbox_seconds=%s, n_candidates=%s, n_confirmed=%s, n_posted=%s, github_review_id=%s,
-               status_reason=%s WHERE id=%s""",
-        (latency_ms, ledger.input_tokens, ledger.output_tokens, ledger.cost, result.sandbox_seconds,
-         len(result.candidates), n_confirmed, len(result.posted), out.review_id,
-         f"created={out.created} updated={out.updated} reposted={out.reposted} resolved={out.resolved}", review_id),
-    )
+def _ensure_check_run(gh, repo: str, head_sha: str, review_id: int) -> int | None:
+    """One check run per review, reused across retries."""
+    if os.environ.get("SECONDLOOK_CHECK_RUNS", "1") != "1":
+        return None
+    row = db.fetchone("SELECT check_run_id FROM reviews WHERE id=%s", (review_id,))
+    if row and row["check_run_id"]:
+        return row["check_run_id"]
+    try:
+        cid = gh.create_check_run(repo, head_sha, status="in_progress",
+                                  output={"title": "Reviewing", "summary": "Second Look is reviewing this PR."})["id"]
+    except GitHubError as e:
+        log.info("check runs unavailable: %s", e)
+        return None
+    db.execute("UPDATE reviews SET check_run_id=%s WHERE id=%s", (cid, review_id))
+    return cid
 
 
 def load_config_text(gh, repo: str, base_sha: str) -> str | None:
@@ -225,28 +265,43 @@ def _finish_review(review_id: int, status: str, reason: str) -> None:
 
 
 # ---------------------------------------------------------------- feedback
-def handle_feedback(job: queue.Job) -> None:
-    """Sweep reactions for our comments on recently active PRs."""
+def handle_feedback(job: queue.Job, ctl: Control | None = None) -> None:
+    """Sweep reactions for our comments on recently active PRs. Errors are
+    contained per installation, so one uninstalled app can't block the rest."""
+    ctl = ctl or Control(job)
     p = job.payload
     params: list = []
     where = "c.updated_at > now() - interval '30 days'"
     if p.get("repo"):
         where += " AND c.repo_full_name=%s AND c.pr_number=%s"
         params += [p["repo"], p["pr"]]
-    rows = db.fetchall(f"SELECT c.* FROM comments c WHERE {where} AND c.github_comment_id IS NOT NULL", params)
+    rows = db.fetchall(
+        f"""SELECT c.* FROM comments c LEFT JOIN installations i ON i.id = c.installation_id
+            WHERE {where} AND c.github_comment_id IS NOT NULL AND c.status <> 'deleted'
+              AND i.deleted_at IS NULL AND i.suspended_at IS NULL
+            ORDER BY c.installation_id, c.id""", params)
     s = get_settings()
     me = f"{s.app_slug}[bot]"
     clients: dict[int, GitHub] = {}
+    broken: set[int] = set()
     for row in rows:
-        gh = clients.setdefault(row["installation_id"], GitHub(row["installation_id"]))
+        ctl.check()
+        inst = row["installation_id"]
+        if inst in broken:
+            continue
+        gh = clients.setdefault(inst, GitHub(inst))
         try:
             reactions = gh.comment_reactions(row["repo_full_name"], row["github_comment_id"])
         except GitHubError as e:
-            if e.status == 404:
+            if e.status == 404 and "installation token" not in str(e):
                 db.execute("UPDATE comments SET status='deleted' WHERE id=%s", (row["id"],))
                 db.execute("INSERT INTO feedback(comment_id, kind) VALUES (%s,'deleted') ON CONFLICT DO NOTHING", (row["id"],))
                 continue
-            raise
+            if e.status in (403, 429) and "rate limit" in str(e):
+                raise  # whole sweep backs off and retries
+            log.warning("feedback sweep: skipping installation %s (%s)", inst, e)
+            broken.add(inst)
+            continue
         for r in reactions:
             actor = (r.get("user") or {}).get("login", "")
             if actor == me:
@@ -255,7 +310,7 @@ def handle_feedback(job: queue.Job) -> None:
             if kind:
                 db.execute("INSERT INTO feedback(comment_id, kind, actor) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING",
                            (row["id"], kind, actor))
-    if p.get("final") and p.get("repo"):
+    if p.get("final") and p.get("repo") and rows and rows[0]["installation_id"] not in broken:
         _final_lines_changed(p, rows, clients)
 
 
@@ -284,14 +339,19 @@ HANDLERS = {"review": handle_review, "feedback": handle_feedback}
 
 # ---------------------------------------------------------------- loop
 class _Heartbeat(threading.Thread):
-    def __init__(self, job_id: int, every: float = 30):
+    """Renews the job's lease for the whole duration of the handler. If the
+    renewal fails because we lost the lease, flags it so the next checkpoint aborts."""
+
+    def __init__(self, job: queue.Job, ctl: Control, every: float = 30):
         super().__init__(daemon=True)
-        self.job_id, self.every, self._ev = job_id, every, threading.Event()
+        self.job, self.ctl, self.every, self._ev = job, ctl, every, threading.Event()
 
     def run(self) -> None:
         while not self._ev.wait(self.every):
             try:
-                queue.heartbeat(self.job_id)
+                if not queue.heartbeat(self.job):
+                    self.ctl.lost.set()
+                    return
             except Exception:  # noqa: BLE001
                 log.exception("heartbeat failed")
 
@@ -305,14 +365,26 @@ def run_job(job: queue.Job) -> None:
         queue.fail(job, f"unknown job kind {job.kind}", retryable=False)
         return
     t0 = time.monotonic()
+    ctl = Control(job)
+    hb = _Heartbeat(job, ctl)
+    hb.start()
     try:
-        handler(job)
-        queue.complete(job.id)
+        handler(job, ctl)
+        if not queue.complete(job):
+            log.warning("job %s finished but its lease was lost; result kept, job state untouched", job.id)
         log.info("job %s %s done in %.1fs", job.id, job.kind, time.monotonic() - t0)
-    except Cancelled:
-        log.info("job %s cancelled (superseded)", job.id)
+    except Shutdown:
+        log.info("job %s released (worker shutting down)", job.id)
+        queue.release(job)
         if job.kind == "review":
-            _finish_review(job.payload["review_id"], "cancelled", "superseded")
+            db.execute("UPDATE reviews SET status='queued' WHERE id=%s AND status='running'", (job.payload["review_id"],))
+    except Cancelled:
+        if ctl.lost.is_set() and not queue.is_cancelled(job.id):
+            log.warning("job %s: lease lost to another worker; abandoning", job.id)
+        else:
+            log.info("job %s cancelled (superseded)", job.id)
+            if job.kind == "review":
+                _finish_review(job.payload["review_id"], "cancelled", "superseded")
     except GitHubError as e:
         retryable = e.status in (403, 429) or e.status >= 500
         st = queue.fail(job, str(e), retryable=retryable, retry_after=e.retry_after)
@@ -323,6 +395,8 @@ def run_job(job: queue.Job) -> None:
         log.exception("job %s failed (%s)", job.id, st)
         if st == "failed" and job.kind == "review":
             _fail_review(job, str(e))
+    finally:
+        hb.stop()
 
 
 def _fail_review(job, err: str) -> None:
@@ -356,6 +430,8 @@ def main(concurrency: int | None = None) -> None:
                 continue
             if job.attempts > job.max_attempts:
                 queue.fail(job, "exceeded max attempts (lease expired repeatedly)", retryable=False)
+                if job.kind == "review":
+                    _fail_review(job, "exceeded max attempts")
                 continue
             run_job(job)
 

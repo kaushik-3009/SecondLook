@@ -24,7 +24,7 @@ def test_queue_claim_complete_retry(database):
     database.execute("UPDATE jobs SET run_after = now() WHERE id=%s", (j,))
     job = queue.claim()
     assert job.attempts == 2
-    queue.complete(j)
+    assert queue.complete(job)
     assert database.fetchone("SELECT status FROM jobs WHERE id=%s", (j,))["status"] == "done"
 
 
@@ -37,8 +37,16 @@ def test_queue_dead_letter_and_expired_lease(database):
     k = queue.enqueue("review", {})
     queue.claim()
     database.execute("UPDATE jobs SET locked_until = now() - interval '1 second' WHERE id=%s", (k,))
+    stale = database.fetchone("SELECT locked_by FROM jobs WHERE id=%s", (k,))["locked_by"]
     again = queue.claim()  # a crashed worker's job is reclaimed
-    assert again.id == k and again.attempts == 2
+    assert again.id == k and again.attempts == 2 and again.lease != stale
+    # The original holder (if it was merely slow) has lost all rights over the job.
+    old = queue.Job(k, "review", {}, 1, 5, None, stale)
+    assert queue.is_cancelled(old) and not queue.heartbeat(old) and not queue.complete(old)
+    assert queue.fail(old, "late failure") == "lost"
+    assert not queue.is_cancelled(again) and queue.heartbeat(again)
+    queue.release(again)
+    assert database.fetchone("SELECT status, attempts FROM jobs WHERE id=%s", (k,)) == {"status": "queued", "attempts": 1}
 
 
 def test_queue_kind_filter_respects_expired_leases(database):

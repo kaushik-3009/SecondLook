@@ -12,8 +12,9 @@
 from __future__ import annotations
 
 import logging
-import socket
 import os
+import socket
+import uuid
 from dataclasses import dataclass
 from typing import Any
 
@@ -34,6 +35,7 @@ class Job:
     attempts: int
     max_attempts: int
     group_key: str | None
+    lease: str = ""   # unique per claim: a reclaimed job gets a new lease, the old holder loses its rights
 
 
 def enqueue(
@@ -83,6 +85,7 @@ def cancel_group(group_key: str, *, reason: str, conn: psycopg.Connection) -> in
 
 def claim(kinds: list[str] | None = None) -> Job | None:
     lease = get_settings().job_lease_seconds
+    token = f"{WORKER_ID}:{uuid.uuid4().hex[:12]}"
     with db.tx() as c:
         row = c.execute(
             """
@@ -101,29 +104,47 @@ def claim(kinds: list[str] | None = None) -> Job | None:
             FROM next WHERE j.id = next.id
             RETURNING j.id, j.kind, j.payload, j.attempts, j.max_attempts, j.group_key
             """,
-            {"kinds": kinds, "me": WORKER_ID, "lease": lease},
+            {"kinds": kinds, "me": token, "lease": lease},
         ).fetchone()
     if not row:
         return None
-    return Job(row["id"], row["kind"], row["payload"], row["attempts"], row["max_attempts"], row["group_key"])
+    return Job(row["id"], row["kind"], row["payload"], row["attempts"], row["max_attempts"], row["group_key"], token)
 
 
-def heartbeat(job_id: int) -> None:
-    db.execute(
-        "UPDATE jobs SET locked_until = now() + make_interval(secs => %s) WHERE id = %s AND status = 'running'",
-        (get_settings().job_lease_seconds, job_id),
+def heartbeat(job: Job) -> bool:
+    """Extend our lease. False means we no longer own the job (cancelled, or
+    reclaimed by another worker after our lease expired): stop working on it."""
+    n = db.execute(
+        "UPDATE jobs SET locked_until = now() + make_interval(secs => %s) "
+        "WHERE id = %s AND status = 'running' AND locked_by = %s",
+        (get_settings().job_lease_seconds, job.id, job.lease),
     )
+    return n > 0
 
 
-def is_cancelled(job_id: int) -> bool:
-    row = db.fetchone("SELECT status FROM jobs WHERE id = %s", (job_id,))
+def is_cancelled(job: Job | int) -> bool:
+    """True if the job was cancelled (superseded) or, for a Job, if we lost its lease."""
+    if isinstance(job, Job):
+        row = db.fetchone("SELECT status, locked_by FROM jobs WHERE id = %s", (job.id,))
+        return not row or row["status"] != "running" or row["locked_by"] != job.lease
+    row = db.fetchone("SELECT status FROM jobs WHERE id = %s", (job,))
     return bool(row and row["status"] == "cancelled")
 
 
-def complete(job_id: int) -> None:
+def complete(job: Job) -> bool:
+    return db.execute(
+        "UPDATE jobs SET status = 'done', finished_at = now(), locked_until = NULL "
+        "WHERE id = %s AND status = 'running' AND locked_by = %s",
+        (job.id, job.lease),
+    ) > 0
+
+
+def release(job: Job) -> None:
+    """Give a job back without penalty (worker shutting down)."""
     db.execute(
-        "UPDATE jobs SET status = 'done', finished_at = now(), locked_until = NULL WHERE id = %s AND status = 'running'",
-        (job_id,),
+        "UPDATE jobs SET status = 'queued', run_after = now(), attempts = greatest(attempts - 1, 0), "
+        "locked_until = NULL, locked_by = NULL WHERE id = %s AND status = 'running' AND locked_by = %s",
+        (job.id, job.lease),
     )
 
 
@@ -131,18 +152,19 @@ def fail(job: Job, error: str, *, retryable: bool = True, retry_after: float | N
     """Record a failure; returns the new status ('queued' for retry or 'failed')."""
     if retryable and job.attempts < job.max_attempts:
         backoff = retry_after if retry_after is not None else min(600, 5 * 2 ** (job.attempts - 1))
-        db.execute(
-            """UPDATE jobs SET status = 'queued', last_error = %s, locked_until = NULL,
+        n = db.execute(
+            """UPDATE jobs SET status = 'queued', last_error = %s, locked_until = NULL, locked_by = NULL,
                    run_after = now() + make_interval(secs => %s)
-               WHERE id = %s AND status = 'running'""",
-            (error[:4000], backoff, job.id),
+               WHERE id = %s AND status = 'running' AND locked_by = %s""",
+            (error[:4000], backoff, job.id, job.lease),
         )
-        return "queued"
-    db.execute(
-        "UPDATE jobs SET status = 'failed', last_error = %s, finished_at = now(), locked_until = NULL WHERE id = %s AND status = 'running'",
-        (error[:4000], job.id),
+        return "queued" if n else "lost"
+    n = db.execute(
+        "UPDATE jobs SET status = 'failed', last_error = %s, finished_at = now(), locked_until = NULL "
+        "WHERE id = %s AND status = 'running' AND locked_by = %s",
+        (error[:4000], job.id, job.lease),
     )
-    return "failed"
+    return "failed" if n else "lost"
 
 
 def stats() -> dict[str, Any]:

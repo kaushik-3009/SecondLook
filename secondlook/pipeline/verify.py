@@ -22,7 +22,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from ..context import ReviewContext, language_of
+from ..context import ReviewContext, language_of, safe_read
 from ..llm import LLM, Ledger, LLMError
 from ..sandbox import RunResult, Sandbox
 from . import prompts
@@ -38,10 +38,12 @@ INFRA_PATTERNS = {
            r"syntax error", r"imported and not used", r"declared and not used", r"no required module",
            r"testing: warning: no tests to run", r"command not found", r"module lookup disabled",
            r"cannot find module providing package", r"missing go\.sum entry", r"go: updates to go\.mod needed",
-           r"requires go >= ", r"go: downloading .*\n.*dial tcp"],
+           r"requires go >= ", r"toolchain not available", r"go: downloading .*\n.*dial tcp"],
     "javascript": [r"SyntaxError", r"Cannot find module", r"ERR_MODULE_NOT_FOUND", r"ERR_REQUIRE_ESM",
                    r"No tests found", r"is not defined\b.*\n.*at .*secondlook", r"command not found",
-                   r"Cannot use import statement outside a module", r"TS\d{4}:"],
+                   r"Cannot use import statement outside a module", r"TS\d{4}:", r"MODULE_NOT_FOUND",
+                   r"code: 'ERR_[A-Z_]+'", r"ERR_UNKNOWN_FILE_EXTENSION", r"esm-utils\.js", r"uncaught exceptions?\b",
+                   r"Error \[ERR_", r"npm (ERR!|error) code", r"EAI_AGAIN", r"getaddrinfo", r"ENOTFOUND"],
 }
 INFRA_PATTERNS["typescript"] = INFRA_PATTERNS["javascript"]
 
@@ -59,6 +61,8 @@ def classify(language: str, res: RunResult) -> str:
         return "pass"
     if language == "python" and res.exit_code in (2, 3, 4, 5):
         return "infra"
+    if not res.output.strip():
+        return "infra"  # a silent non-zero exit demonstrates nothing
     for pat in INFRA_PATTERNS.get(language, []):
         if re.search(pat, res.output):
             return "infra"
@@ -66,10 +70,10 @@ def classify(language: str, res: RunResult) -> str:
 
 
 def _numbered_file(repo_dir: str, path: str, center: int, radius: int = 400) -> str:
-    p = Path(repo_dir) / path
-    if not p.exists():
-        return "(file not found)"
-    lines = p.read_text(errors="replace").splitlines()
+    text = safe_read(repo_dir, path)
+    if text is None:
+        return "(file not available)"
+    lines = text.split("\n")
     lo, hi = max(0, center - radius), min(len(lines), center + radius)
     return "\n".join(f"{i+1:>5}  {lines[i]}" for i in range(lo, hi))
 

@@ -9,6 +9,7 @@ import httpx
 import jwt
 
 from ..config import get_settings
+from .errors import GitHubError
 
 
 def app_jwt(app_id: str, private_key: str, now: float | None = None) -> str:
@@ -45,7 +46,10 @@ class InstallationTokenCache:
             },
             timeout=30,
         )
-        r.raise_for_status()
+        if r.status_code >= 400:
+            # 404/403: installation deleted or suspended. Surface as GitHubError so
+            # callers' per-installation handling (and non-retry of 4xx) applies.
+            raise GitHubError(r.status_code, f"installation token: {r.text[:200]}")
         data = r.json()
         from datetime import datetime
 

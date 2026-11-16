@@ -201,3 +201,15 @@ def test_candidate_from_llm_normalises():
     c = Candidate.from_llm({"path": "./b/x.py", "line": 3, "end_line": 0, "confidence": 85,
                             "suggested_fix": {"start_line": 3, "end_line": 0, "replacement": "z"}})
     assert c.path == "x.py" and c.end_line == 3 and c.confidence == 0.85 and c.fix.end_line == 3
+
+
+def test_classify_js_loader_errors_and_silence():
+    assert classify("javascript", RunResult(1, "", 1)) == "infra"
+    assert classify("javascript", RunResult(1, "Error [ERR_REQUIRE_ESM]: require() of ES Module", 1)) == "infra"
+    assert classify("javascript", RunResult(1, "  code: 'MODULE_NOT_FOUND',", 1)) == "infra"
+    assert classify("javascript", RunResult(1, "TypeError: chalk.hasColor is not a function\n  1 failing", 1)) == "fail"
+
+
+def test_classify_npx_offline_download_is_infra():
+    out = "npm error code EAI_AGAIN\nnpm error request to https://registry.npmjs.org/jest failed"
+    assert classify("javascript", RunResult(1, out, 1)) == "infra"

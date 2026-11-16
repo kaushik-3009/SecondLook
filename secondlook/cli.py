@@ -25,6 +25,8 @@ def main(argv: list[str] | None = None) -> int:
     k = sub.add_parser("worker")
     k.add_argument("--concurrency", type=int)
     sub.add_parser("migrate")
+    sm = sub.add_parser("llm-smoke", help="quick check that a model works: JSON round-trip + stage-1 on the demo bug")
+    sm.add_argument("models", nargs="+")
     e = sub.add_parser("export-feedback", help="dump posted comments + live feedback as JSONL (live precision proxy)")
     e.add_argument("--days", type=int, default=90)
     e.add_argument("--out", default="-")
@@ -55,7 +57,68 @@ def main(argv: list[str] | None = None) -> int:
         return review_local(args)
     elif args.cmd == "export-feedback":
         return export_feedback(args)
+    elif args.cmd == "llm-smoke":
+        return llm_smoke(args.models)
     return 0
+
+
+DEMO_DIFF = """diff --git a/mylib/seq.py b/mylib/seq.py
+--- a/mylib/seq.py
++++ b/mylib/seq.py
+@@ -1,11 +1,12 @@
+ \"\"\"Small sequence helpers.\"\"\"
+
+
+ def last_n(items, n):
+     \"\"\"Return the last n items of a list (all of them if n > len(items)).\"\"\"
+     if n <= 0:
+         return []
+-    return items[-n:]
++    start = len(items) - n + 1
++    return items[max(start, 0):]
+
+
+ def chunked(items, size):
+"""
+
+
+def llm_smoke(models: list[str]) -> int:
+    """For each model: (1) a trivial structured-output call, (2) the real stage-1
+    prompt on the demo PR, which has one off-by-one bug at mylib/seq.py:9."""
+    import time
+
+    from . import repo_config as rc
+    from .context import ReviewContext
+    from .diff import parse
+    from .llm import Ledger, make_llm
+    from .pipeline import candidates as stage1
+
+    ok_all = True
+    for model in models:
+        print(f"== {model}")
+        llm = make_llm(model, effort="medium")
+        ledger = Ledger()
+        try:
+            t0 = time.monotonic()
+            out = llm.json_call(stage="smoke", system="Answer with JSON only.",
+                                user="What is 17 * 3? Also name the language of `fmt.Println`.",
+                                schema={"type": "object", "additionalProperties": False, "required": ["product", "language"],
+                                        "properties": {"product": {"type": "integer"}, "language": {"type": "string"}}},
+                                ledger=ledger, max_tokens=2000)
+            print(f"  json round-trip: {out}  ({time.monotonic() - t0:.1f}s)  {'OK' if out.get('product') == 51 else 'WRONG'}")
+            t0 = time.monotonic()
+            ctx = ReviewContext(repo="demo/mylib", title="Avoid negative slicing", body="", files=parse(DEMO_DIFF))
+            cands = stage1.propose(llm, ctx, ledger)
+            hit = any(c.path == "mylib/seq.py" and 8 <= c.line <= 10 for c in cands)
+            print(f"  stage 1: {len(cands)} candidate(s) in {time.monotonic() - t0:.1f}s; found the off-by-one: {'YES' if hit else 'NO'}")
+            for c in cands:
+                print(f"    - {c.path}:{c.line} [{c.severity}, conf {c.confidence:.2f}] {c.title}")
+            print(f"  tokens in/out: {ledger.input_tokens}/{ledger.output_tokens}, cost ${ledger.cost:.4f}")
+            ok_all &= hit
+        except Exception as ex:  # noqa: BLE001
+            ok_all = False
+            print(f"  FAILED: {type(ex).__name__}: {ex}")
+    return 0 if ok_all else 1
 
 
 def export_feedback(args) -> int:
@@ -93,7 +156,7 @@ def review_local(args) -> int:
     from . import checkout, poster
     from . import repo_config as rc
     from .config import get_settings
-    from .llm import LLM
+    from .llm import make_llm
     from .pipeline.review import run_review
     from .pipeline.types import ReviewInputs, ReviewOptions
     from .sandbox import Sandbox
@@ -116,7 +179,7 @@ def review_local(args) -> int:
     if not sandbox.available():
         print(f"sandbox {args.sandbox} unavailable; continuing without execution", file=sys.stderr)
         sandbox = None
-    llm = LLM(args.model or s.model, effort=s.effort)
+    llm = make_llm(args.model or s.model, effort=s.effort)
     title = git("log", "-1", "--format=%s", head).strip()
     res = run_review(ReviewInputs(repo=os.path.basename(repo), title=title, body="", diff=diff, head_dir=head_dir,
                                   base_dir=base_dir, head_sha=head), cfg, llm, sandbox,

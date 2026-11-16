@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 
 from .. import diff as diffmod
+from ..context import safe_read
 from ..repo_config import RepoConfig
 from .types import Candidate
 
@@ -72,9 +73,8 @@ def select(
                 c.comment_line = line
                 _anchor_fix(c, fd, cfg)
                 text = ""
-                if head_dir and (Path(head_dir) / c.path).exists():
-                    src = (Path(head_dir) / c.path).read_text(errors="replace").splitlines()
-                    text = src[line - 1] if 0 < line <= len(src) else ""
+                src = (safe_read(head_dir, c.path) or "").split("\n") if head_dir else []
+                text = _window(src, line)
                 c.compute_fingerprint(text or c.title)
         if c.dropped_reason is None:
             alive.append(c)
@@ -90,6 +90,17 @@ def select(
             continue
         kept.append(c)
     return kept
+
+
+def _window(src: list[str], line: int) -> str:
+    """Flagged line plus its nearest non-blank neighbours: identical-looking lines
+    (`return nil, err`) in different places get different fingerprints, while the
+    fingerprint still survives line-number shifts."""
+    if not (0 < line <= len(src)):
+        return ""
+    before = next((src[i] for i in range(line - 2, -1, -1) if src[i].strip()), "")
+    after = next((src[i] for i in range(line, len(src)) if src[i].strip()), "")
+    return "\n".join((before, src[line - 1], after))
 
 
 def _anchor_fix(c: Candidate, fd: diffmod.FileDiff, cfg: RepoConfig) -> None:

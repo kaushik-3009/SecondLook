@@ -28,13 +28,9 @@ Last updated: 2026-11-16.
    `python -m bench.label --run full --n 40` (~30 min of labelling) and `make bench`. Commit `bench/runs`,
    `bench/cache`, `bench/results`, `bench/labels`. After that, `make bench` reproduces everything
    offline and `make bench-replay` re-executes from the cache.
-2. **Oracle with network.** `make oracle` validates every benchmark bug against its upstream regression
-   test in the sandbox. In this build environment the setup containers had no internet egress, so only
-   repos whose dependencies were already satisfied could run (see `bench/results/oracle.json`). On a
-   normal machine with Docker, run `make oracle` as is. Behind an egress proxy, set
-   `SANDBOX_FORWARD_PROXY=1` and `SANDBOX_CA_BUNDLE=/path/ca.pem`; if the proxy is on localhost, also
-   set `SANDBOX_SETUP_NETWORK=host`, but only on a dev machine, since it gives the dependency-install step
-   host networking.
+2. **Oracle: done.** 101/214 bug PRs (47%) are confirmed by their upstream regression test in the
+   sandbox (Go 62%, JS 37%, Python 42%); see `docs/EVALUATION.md` §5. Re-run with `make oracle`
+   (normal network) or `make oracle-proxy` (behind an egress proxy on localhost; dev only).
 3. **GitHub App + deploy.** Follow `docs/DEPLOY.md` (create the App, `fly launch`, secrets, volume,
    `fly deploy`). Then install it on a couple of your own repos.
 4. **Acceptance demo.** Push `docs/demo/project` to a public repo and open a PR with `docs/demo/bug.patch`
@@ -42,6 +38,11 @@ Last updated: 2026-11-16.
 5. **Dogfooding (2 weeks).** Keep it installed on your active repos; react 👍/👎 on its comments. Then
    `secondlook export-feedback --out live.jsonl` and add the accept / lines-changed rates next to the
    benchmark numbers in `docs/EVALUATION.md` §6.
+
+An independent code review of the service found 13 issues (lease ownership, symlink reads, diff parsing
+with form feeds / non-ASCII paths, check runs left open, shutdown handling, config validation, fingerprint
+collisions, unbilled failed LLM calls, and more). All are fixed, with regression tests in
+`tests/test_review_fixes.py` and `tests/test_worker_e2e.py`.
 
 ## Known gaps / next steps
 
@@ -51,4 +52,5 @@ Last updated: 2026-11-16.
 - Context extraction for JS/TS/Go is regex + brace matching (no tree-sitter), which is good enough for
   function bodies but can miss arrow functions assigned in object literals.
 - Spend control is a single monthly cap per installation (`INSTALLATION_MONTHLY_BUDGET_USD`); reviews past
-  the cap are recorded as `skipped / budget_exceeded`. There is no per-repo cap.
+  the cap are recorded as `skipped / budget_exceeded`. It counts every LLM call, including reviews that
+  were later cancelled. It is a soft cap: reviews already running when it is crossed finish. There is no per-repo cap.

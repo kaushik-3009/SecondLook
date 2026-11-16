@@ -119,8 +119,8 @@ def post(gh, *, repo: str, pr: int, head_sha: str, review_id: int, installation_
                 gh.resolve_thread(th["thread_id"])
             except Exception as e:
                 out.errors.append(f"resolve: {e}")
+            # Keep the row (and the feedback attached to it); only the open thread is unique per fingerprint.
             db.execute("UPDATE comments SET status='resolved', updated_at=now() WHERE id=%s", (row["id"],))
-            db.execute("DELETE FROM comments WHERE id=%s", (row["id"],))  # free the fingerprint slot
             new_comments.append((c, body))
             out.reposted += 1
             continue
@@ -186,7 +186,7 @@ def post(gh, *, repo: str, pr: int, head_sha: str, review_id: int, installation_
                 """INSERT INTO comments (installation_id, repo_full_name, pr_number, fingerprint, github_comment_id,
                        github_node_id, path, line, commit_sha, body_hash, finding_id, first_review_id, last_review_id)
                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                   ON CONFLICT (repo_full_name, pr_number, fingerprint) DO UPDATE SET
+                   ON CONFLICT (repo_full_name, pr_number, fingerprint) WHERE status = 'open' DO UPDATE SET
                        github_comment_id=EXCLUDED.github_comment_id, line=EXCLUDED.line, commit_sha=EXCLUDED.commit_sha,
                        body_hash=EXCLUDED.body_hash, last_review_id=EXCLUDED.last_review_id, status='open', updated_at=now()""",
                 (installation_id, repo, pr, c.fingerprint, cm.get("id"), cm.get("node_id"), c.path, c.comment_line,

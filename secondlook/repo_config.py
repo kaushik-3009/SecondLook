@@ -131,15 +131,21 @@ def parse(text: str | None) -> RepoConfig:
     take("enabled", bool)
     take("severity_threshold", str, lambda v: v in SEVERITIES)
     take("min_tier", str, lambda v: v in TIERS)
-    take("max_comments", int, lambda v: 0 <= v <= 50)
+    take("max_comments", int, lambda v: not isinstance(v, bool) and 0 <= v <= 50)
+    if isinstance(raw.get("ignore_paths"), str):
+        raw["ignore_paths"] = [raw["ignore_paths"]]
     take("ignore_paths", list, lambda v: all(isinstance(x, str) for x in v))
     take("conventions", str)
     take("suggestions", bool)
     take("skip_drafts", bool)
-    take("skip_authors", list)
+    take("skip_authors", list, lambda v: all(isinstance(x, str) for x in v))
     if "rules" in raw:
-        for i, r in enumerate(raw.pop("rules") or []):
-            if not isinstance(r, dict) or "description" not in r:
+        rules = raw.pop("rules") or []
+        if not isinstance(rules, list):
+            cfg.errors.append("rules must be a list")
+            rules = []
+        for i, r in enumerate(rules):
+            if not isinstance(r, dict) or not isinstance(r.get("description"), str):
                 cfg.errors.append(f"rules[{i}] needs a description")
                 continue
             sev = r.get("severity", "medium")
@@ -147,17 +153,27 @@ def parse(text: str | None) -> RepoConfig:
                 cfg.errors.append(f"rules[{i}].severity invalid: {sev}")
                 sev = "medium"
             paths = r.get("paths") or ["**"]
-            cfg.rules.append(Rule(id=str(r.get("id") or f"rule-{i+1}"), description=str(r["description"]), severity=sev, paths=list(paths)))
+            if isinstance(paths, str):
+                paths = [paths]
+            if not isinstance(paths, list) or not all(isinstance(x, str) for x in paths):
+                cfg.errors.append(f"rules[{i}].paths must be a string or list of strings")
+                paths = ["**"]
+            cfg.rules.append(Rule(id=str(r.get("id") or f"rule-{i+1}"), description=r["description"], severity=sev, paths=paths))
     if "sandbox" in raw:
         sb = raw.pop("sandbox") or {}
         if isinstance(sb, dict):
-            cfg.sandbox = SandboxConfig(
-                enabled=bool(sb.get("enabled", True)),
-                image=sb.get("image"),
-                setup=sb.get("setup"),
-                test_command=sb.get("test_command"),
-                timeout=int(sb.get("timeout", 180)),
-            )
+            timeout = sb.get("timeout", 180)
+            if not isinstance(timeout, int) or isinstance(timeout, bool) or not 5 <= timeout <= 1800:
+                cfg.errors.append(f"sandbox.timeout must be an integer number of seconds (5-1800), got {timeout!r}")
+                timeout = 180
+            strs = {}
+            for k in ("image", "setup", "test_command"):
+                v = sb.get(k)
+                if v is not None and not isinstance(v, str):
+                    cfg.errors.append(f"sandbox.{k} must be a string")
+                    v = None
+                strs[k] = v
+            cfg.sandbox = SandboxConfig(enabled=sb.get("enabled", True) is not False, timeout=timeout, **strs)
         else:
             cfg.errors.append("sandbox must be a mapping")
     for k in raw:

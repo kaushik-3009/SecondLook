@@ -105,6 +105,10 @@ def check(inst: dict, sandbox: Sandbox, env_cache: str) -> dict:
                 rec["error"] = p.stderr[-400:]
                 return rec
             r = sandbox.run(d, inst["language"], cmd, {})
+            if r.error:
+                rec["status"] = "sandbox_error"  # not a result: retried on the next run
+                rec["error"] = r.error
+                return rec
             rec[f"{side}_class"] = classify(inst["language"], r)
             rec[f"{side}_exit"] = r.exit_code
             rec[f"{side}_tail"] = r.output[-1200:]
@@ -137,6 +141,9 @@ def main(argv=None) -> int:
     done = {r["id"]: r for r in common.read_jsonl(path) if r.get("status") == "ok"}
     todo = [i for i in insts if i["id"] not in done]
     sandbox = Sandbox(args.sandbox, timeout=args.timeout)
+    if not sandbox.available():
+        print(f"sandbox backend {args.sandbox!r} is not available (is the Docker daemon running?)", file=sys.stderr)
+        return 2
     env_cache = str(common.cache_root() / "envcache")
     keep = list(done.values())
     path.write_text("".join(json.dumps(r) + "\n" for r in keep))

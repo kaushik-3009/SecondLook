@@ -30,7 +30,7 @@ from bench import common  # noqa: E402
 from secondlook import diff as diffmod  # noqa: E402
 from secondlook import repo_config as rc  # noqa: E402
 from secondlook.context import language_of  # noqa: E402
-from secondlook.llm import LLM, Ledger  # noqa: E402
+from secondlook.llm import LLM, Ledger, make_llm  # noqa: E402
 from secondlook.pipeline.review import run_review  # noqa: E402
 from secondlook.pipeline.types import Candidate, ReviewInputs, ReviewOptions  # noqa: E402
 from secondlook.sandbox import Sandbox  # noqa: E402
@@ -207,8 +207,8 @@ def main(argv=None) -> int:
     llm = judge = None
     if args.reviewer == "secondlook":
         cache_dir = str(common.LLM_CACHE)
-        llm = LLM(args.model, effort=args.effort, cache_dir=cache_dir, replay_only=args.replay)
-        judge = LLM(args.judge_model, effort=args.effort, cache_dir=cache_dir, replay_only=args.replay) \
+        llm = make_llm(args.model, effort=args.effort, cache_dir=cache_dir, replay_only=args.replay)
+        judge = make_llm(args.judge_model, effort=args.effort, cache_dir=cache_dir, replay_only=args.replay) \
             if args.judge_model else llm
 
     total_cost = 0.0

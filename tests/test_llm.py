@@ -84,3 +84,34 @@ def test_haiku_has_no_server_fallbacks():
     LLM("claude-haiku-5-5", client=client).json_call(stage="s", system="S", user="U", schema=SCHEMA)
     beta, kw = client.calls[0]
     assert not beta and "fallbacks" not in kw
+
+
+def test_openrouter_request_and_response_mapping():
+    from secondlook.llm import OpenRouterLLM, make_llm
+
+    sent = {}
+
+    class Resp:
+        status_code = 200
+
+        def json(self):
+            return {"model": "baidu/ernie-5.5-flash-preview:free",
+                    "choices": [{"finish_reason": "stop", "message": {"content": "```json\n{\"x\": 7}\n```"}}],
+                    "usage": {"prompt_tokens": 120, "completion_tokens": 30, "prompt_tokens_details": {"cached_tokens": 20}}}
+
+    class Http:
+        def post(self, url, json, headers):
+            sent.update(url=url, body=json, headers=headers)
+            return Resp()
+
+    llm = make_llm("baidu/ernie-5.5-flash-preview:free", api_key="k", http=Http())
+    assert isinstance(llm, OpenRouterLLM)
+    ledger = Ledger()
+    assert llm.json_call(stage="s", system="SYS", user="U", schema=SCHEMA, ledger=ledger, user_prefix="P") == {"x": 7}
+    b = sent["body"]
+    assert sent["url"].endswith("/chat/completions") and sent["headers"]["Authorization"] == "Bearer k"
+    assert b["response_format"]["json_schema"]["schema"] == SCHEMA and b["provider"] == {"require_parameters": True}
+    assert b["messages"][0] == {"role": "system", "content": "SYS"} and b["messages"][1]["content"] == "P\n\nU"
+    u = ledger.calls[0]
+    assert (u.input_tokens, u.output_tokens, u.cache_read_tokens) == (100, 30, 20) and u.cost == 0.0
+    assert isinstance(make_llm("claude-opus-5-5"), LLM) and not isinstance(make_llm("claude-opus-5-5"), OpenRouterLLM)

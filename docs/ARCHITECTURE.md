@@ -67,7 +67,10 @@ cost, latency) · `gh_rate_buckets` (shared token buckets) · `installations`.
 | Failure | Behaviour |
 |---|---|
 | Duplicate delivery | Primary-key conflict, `200`-class no-op |
-| Worker crash mid-review | Lease expires → job reclaimed; partial state is only written at the end of a review |
+| Worker crash mid-review | Lease expires → job reclaimed with a *new lease token*; the old holder (if merely slow) can no longer complete, fail or heartbeat the job, and aborts at its next checkpoint, so nothing is posted twice |
+| Worker shutdown (deploy) | In-flight job is released back to the queue immediately without consuming an attempt; its check run stays open and is reused by the retry |
+| Review stops early (superseded, stale, error) | Worktrees removed and the check run completed as `cancelled` in a `finally`; LLM spend is still recorded on the review |
+| Symlink in the PR | Never followed: symlinked files are skipped and every host-side read goes through `context.safe_read` (no symlinks, must resolve inside the checkout) |
 | Force-push during a review | Group cancelled; worker raises `Cancelled` at next checkpoint; nothing posted |
 | GitHub 403/429 rate limit | Bucket blocked until reset/`retry-after`; job retried with that delay |
 | GitHub 5xx / network | Retried with jittered exponential backoff (client), then job-level backoff |
@@ -84,5 +87,7 @@ cost, latency) · `gh_rate_buckets` (shared token buckets) · `installations`.
   URL with a token, and no secrets are mounted or passed in the environment.
 - `unshare` backend: network-isolated via a user+net namespace, but filesystem isolation is weaker (runs
   as the worker's uid). Use it only where Docker is unavailable.
+- PR content is never read through symlinks on the worker host (a PR could link `x.py` to
+  `/proc/self/environ` or the private key and get it pasted into prompts).
 - Webhook secret, app private key and API keys come from the environment (Fly secrets). The dashboard is
   protected by `DASHBOARD_TOKEN`.

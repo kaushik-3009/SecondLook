@@ -5,7 +5,7 @@ SAMPLE ?=
 JOBS ?= 3
 SAMPLE_ARG = $(if $(SAMPLE),--sample $(SAMPLE),)
 
-.PHONY: help install test bench bench-replay bench-run bench-all oracle mine dilute label dev web worker migrate docker
+.PHONY: help install test bench bench-replay bench-run bench-all oracle oracle-proxy mine dilute label dev web worker migrate docker
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -36,6 +36,10 @@ bench-all: ## main run + the three ablations, then score
 
 oracle: ## run the fixes' own regression tests in the sandbox (validates benchmark + sandbox, no API key)
 	$(PY) -m bench.oracle --jobs $(JOBS) $(SAMPLE_ARG)
+
+oracle-proxy: ## oracle via this host's egress proxy (dev only: dependency installs get host networking)
+	SANDBOX_SETUP_NETWORK=host SANDBOX_FORWARD_PROXY=1 SANDBOX_CA_BUNDLE=/root/.ccr/ca-bundle.crt \
+	  $(PY) -m bench.oracle --jobs $(JOBS) $(SAMPLE_ARG)
 
 mine: ## re-mine the benchmark from git history (bench/data/instances.jsonl)
 	$(PY) bench/mine.py

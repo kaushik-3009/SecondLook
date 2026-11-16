@@ -24,11 +24,20 @@ def auth_env(token: str | None) -> dict[str, str]:
 
 
 def _git(*args: str, cwd: str | None = None, timeout: int = 600, env: dict | None = None) -> str:
-    p = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, timeout=timeout,
+    # Bytes in, decode ourselves: text=True would apply universal newlines and turn
+    # a lone CR inside a source line into a line break, corrupting diffs.
+    p = subprocess.run(["git", "-c", "core.quotePath=false", *args], cwd=cwd, capture_output=True, timeout=timeout,
                        env={**os.environ, "GIT_TERMINAL_PROMPT": "0", **(env or {})})
     if p.returncode != 0:
-        raise RuntimeError(f"git {' '.join(a if 'x-access-token' not in a else '<url>' for a in args)}: {p.stderr[-800:]}")
-    return p.stdout
+        err = p.stderr.decode("utf-8", "replace")
+        raise RuntimeError(f"git {' '.join(a if 'x-access-token' not in a else '<url>' for a in args)}: {err[-800:]}")
+    return p.stdout.decode("utf-8", "replace")
+
+
+def git_diff(repo_dir: str, base: str, head: str, *paths: str, context: int = 3) -> str:
+    """Unified diff with unquoted UTF-8 paths and a/ b/ prefixes regardless of user config."""
+    return _git("-C", repo_dir, "diff", "--no-color", "--no-ext-diff", "--no-renames", f"-U{context}",
+                "--src-prefix=a/", "--dst-prefix=b/", base, head, *(["--", *paths] if paths else []))
 
 
 @contextmanager
@@ -82,6 +91,6 @@ def changed_lines_between(repo_dir: str, old: str, new: str, path: str) -> set[i
     """Old-side line numbers of `path` modified between two commits."""
     from . import diff as diffmod
 
-    out = _git("-C", repo_dir, "diff", "-U0", old, new, "--", path)
+    out = git_diff(repo_dir, old, new, path, context=0)
     fds = diffmod.parse(out)
     return set().union(*(f.removed_old_lines for f in fds)) if fds else set()
