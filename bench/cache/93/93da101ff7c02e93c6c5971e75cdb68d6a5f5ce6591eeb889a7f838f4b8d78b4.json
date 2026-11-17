@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1791,
+  "output_tokens": 592,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 3789,
+  "cost_override": 0.00055638594,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "pytest is unavailable in the sandbox, so the test is rewritten using unittest (the repo already uses unittest style) and run with the standard library runner.",
+  "test_path": "dateutil/test/test_secondlook_to_decimal_infinite.py",
+  "test_code": "\"\"\"Regression test for GH 662: _to_decimal must reject non-finite values.\n\nDecimal() happily constructs Decimal('Infinity'), Decimal('-Infinity') and\nDecimal('NaN').  The parser relies on _to_decimal raising ValueError for such\ninputs (the GH 662 guard), otherwise non-finite Decimals flow into downstream\narithmetic (e.g. int(value) in _assign_hms) and raise opaque errors instead of\nthe clean ValueError.\n\"\"\"\nimport unittest\n\nfrom dateutil.parser._parser import parser\n\n\nclass TestToDecimalNonFinite(unittest.TestCase):\n    def setUp(self):\n        self.p = parser()\n\n    def test_rejects_infinity(self):\n        with self.assertRaises(ValueError):\n            self.p._to_decimal(\"Infinity\")\n\n    def test_rejects_negative_infinity(self):\n        with self.assertRaises(ValueError):\n            self.p._to_decimal(\"-Infinity\")\n\n    def test_rejects_nan(self):\n        with self.assertRaises(ValueError):\n            self.p._to_decimal(\"NaN\")\n\n    def test_accepts_finite(self):\n        self.assertEqual(self.p._to_decimal(\"12.5\"), Decimal(\"12.5\"))\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+  "command": "python -m unittest -v dateutil.test.test_secondlook_to_decimal_infinite 2>&1 | tail -40 || python -m unittest dateutil.test.test_secondlook_to_decimal_infinite 2>&1 | tail -40\npython - <<'EOF'\nimport unittest\nfrom dateutil.test.test_secondlook_to_decimal_infinite import TestToDecimalNonFinite\nimport sys\nres = unittest.TextTestRunner(verbosity=2).run(unittest.TestLoader().loadTestsFromTestCase(TestToDecimalNonFinite))\nsys.exit(0 if res.wasSuccessful() else 1)\nEOF\nexit $?; # primary run is the unittest command above; fallback kept simple: python -m unittest -v dateutil.test.test_secondlook_to_decimal_infinite",
+  "bug_manifestation": "On the PR head, parser()._to_decimal('Infinity') returns Decimal('Infinity') instead of raising ValueError, so all three rejection tests fail with ValueError not raised."
+ }
+}

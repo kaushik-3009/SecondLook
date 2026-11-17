@@ -1,0 +1,33 @@
+name: second-look
+# Second Look reviewing its own pull requests (GitHub Action mode).
+# Add an OPENROUTER_API_KEY repository secret to enable it; without it the job is skipped.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: second-look-${{ github.event.pull_request.number }}
+  cancel-in-progress: true   # a new push supersedes the review of the old commit
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.OPENROUTER_API_KEY != '' }}
+    steps:
+      - if: env.HAS_KEY == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - if: env.HAS_KEY == 'true'
+        uses: ./
+        with:
+          openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}
+          min-tier: confirmed
+          budget-usd: "0.10"
+      - if: env.HAS_KEY != 'true'
+        run: echo "Add an OPENROUTER_API_KEY repository secret to enable Second Look on this repository."

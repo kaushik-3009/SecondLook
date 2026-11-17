@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8096,
+  "output_tokens": 914,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 163766,
+  "cost_override": 0.0006838524,
+  "provider": "Darkbloom"
+ },
+ "output": {
+  "bug_manifestation": "The dump raises AttributeError (from getattr) instead of producing a dict that omits the missing attribute; on correct code the test passes and the traceback-free exit code is 0.",
+  "command": "python tests/test_secondlook_function_missing_attr.py",
+  "reason": "The previous run failed purely because pytest is not installed in the sandbox interpreter ('No module named pytest'). Rewriting the test with the stdlib unittest module avoids that infrastructure issue while still exercising Function._serialize through the public Schema.dump API. The pre-PR code wrapped _call_or_raise in try/except AttributeError and returned missing_, so a serialize callable that raises AttributeError (e.g. getattr(obj, 'name') on an object lacking the attribute) caused the field to be omitted; the PR removes that handling, so the AttributeError now propagates and dump() crashes. The test asserts the previously documented/observed correct behaviour.",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"fields.Function._serialize must convert AttributeError raised by the\nserialize callable into ``missing``, so that the key is simply omitted\nfrom the serialized output instead of crashing the whole dump.\"\"\"\nimport unittest\n\nfrom marshmallow import Schema, fields\n\n\nclass TestFunctionSerializeHandlesAttributeError(unittest.TestCase):\n\n    def test_function_serialize_returns_missing_when_attr_access_raises(self):\n        def serialize(obj):\n            return getattr(obj, 'name')\n\n        class S(Schema):\n            name = fields.Function(serialize=serialize)\n\n        class HasName(object):\n            def __init__(self):\n                self.name = 'alice'\n\n        class NoName(object):\n            pass\n\n        many = S(many=True)\n        result = many.dump([HasName(), NoName()])\n        # On correct behaviour the item lacking the attribute simply omits\n        # the key instead of raising AttributeError.\n        self.assertEqual(result.data, [{'name': 'alice'}, {}])\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "test_path": "tests/test_secondlook_function_missing_attr.py",
+  "testable": true
+ }
+}

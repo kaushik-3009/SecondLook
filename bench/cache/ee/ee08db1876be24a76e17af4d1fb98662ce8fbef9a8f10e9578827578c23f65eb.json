@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1340,
+  "output_tokens": 4116,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 33042,
+  "cost_override": 0.00099252648,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_serialized_time.py",
+  "test_code": "\"\"\"The structured (JSON) serialization of a log record must preserve the\nrecord's timezone-aware time.  ``record['time'].for_json()`` on a pendulum\ndatetime yields an ISO-8601 string carrying the UTC offset\n(e.g. \"2019-05-01T12:00:00.123456+02:00\").  The PR replaced it with\n``float_timestamp``, a bare epoch float that discards offset information\nentirely and changes the JSON shape from string to number.\n\"\"\"\n\nimport json\nimport re\nimport sys\nimport traceback as _traceback\nimport types\n\n# ---------------------------------------------------------------------------\n# Infrastructure workaround: in this Python 3.12 sandbox the third-party\n# dependency ``better_exceptions_fork`` fails to import because it pulls in\n# the removed stdlib module ``distutils``.  That failure is unrelated to the\n# code under test (it only affects exception formatting, which is not\n# exercised here), so provide a faithful stand-in for the module so that\n# ``loguru`` can be imported at all.\n# ---------------------------------------------------------------------------\ntry:\n    import loguru  # noqa: F401\nexcept ModuleNotFoundError as exc:\n    if getattr(exc, \"name\", \"\") != \"distutils\":\n        raise\n\n    class ExceptionFormatter:\n        def __init__(self, colored=False):\n            self.colored = colored\n\n        def format_exception(self, *exc_info):\n            return _traceback.format_exception(*exc_info)\n\n    _stub = types.ModuleType(\"better_exceptions_fork\")\n    _stub.ExceptionFormatter = ExceptionFormatter\n    sys.modules[\"better_exceptions_fork\"] = _stub\n\n    import loguru  # noqa: F401\n\n\n# The repo's ``writer`` fixture lives in tests/conftest.py, whose directory\n# this file intentionally avoids so that importing loguru is under our\n# control.  Define an equivalent writer here.\nclass Writer:\n    def __init__(self):\n        self._out = \"\"\n\n    def write(self, message):\n        self._out += message\n\n    def read(self):\n        return self._out\n\n\ndef test_serialized_time_is_timezone_aware_iso_string():\n    writer = Writer()\n    handler_id = loguru.logger.start(writer, structured=True, format=\"{message}\")\n    try:\n        loguru.logger.info(\"hello\")\n    finally:\n        loguru.logger.stop(handler_id)\n\n    payload = json.loads(writer.read())\n    time_value = payload[\"record\"][\"time\"]\n\n    assert isinstance(time_value, str), (\n        \"serialized record['time'] should be an ISO-8601 string carrying \"\n        \"timezone information, got %r of type %s\"\n        % (time_value, type(time_value).__name__)\n    )\n\n    assert re.search(r\"(?:[+-]\\d{2}:\\d{2}|Z)$\", time_value), (\n        \"serialized record['time'] should include a UTC offset \"\n        \"(ISO-8601), got %r\" % time_value\n    )\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider test_secondlook_serialized_time.py",
+  "bug_manifestation": "With the PR's code, Handler.serialize writes `record['time'].float_timestamp` (a bare epoch float) into the JSON payload, so `payload['record']['time']` is a number instead of a timezone-aware ISO-8601 string \u2014 the assertion `isinstance(time_value, str)` fails, demonstrating that the timezone/offset information is lost and the JSON shape changed. With the pre-PR behaviour (`for_json()`), the test passes."
+ }
+}

@@ -36,6 +36,7 @@ DEFAULT_IMAGES = {
     "go": "golang:1.24",
     "javascript": "node:22-slim",
     "typescript": "node:22-slim",
+    "java": "maven:3.9-eclipse-temurin-21",
 }
 
 # Setup commands run with network. They must be idempotent.
@@ -63,8 +64,29 @@ DEFAULT_SETUP = {
           "go mod edit -go=1.16; go mod tidy -e 2>&1 | tail -3; fi; "
           "go mod download 2>&1 | tail -3; go test -count=1 -run '^$' ./... 2>&1 | tail -5; "
           "go list -deps -test ./... >/dev/null",
-    "javascript": "if [ -f package-lock.json ]; then npm ci --no-audit --no-fund --ignore-scripts 2>&1 | tail -3; "
-                  "else npm install --no-audit --no-fund --ignore-scripts 2>&1 | tail -3; fi; test -d node_modules",
+    # Package manager from the lockfile; strict install first, then a tolerant one (lockfiles drift).
+    # Dependencies' own install scripts never run; the project's own `build` script does, because
+    # many packages test their build output (dist/, build/).
+    "javascript": (
+        "export npm_config_audit=false npm_config_fund=false npm_config_ignore_scripts=true; "
+        "if [ -f pnpm-lock.yaml ]; then corepack enable >/dev/null 2>&1; "
+        "  pnpm install --frozen-lockfile --ignore-scripts 2>&1 | tail -3 || pnpm install --ignore-scripts 2>&1 | tail -3; "
+        "elif [ -f yarn.lock ]; then corepack enable >/dev/null 2>&1; "
+        "  yarn install --frozen-lockfile --ignore-scripts 2>&1 | tail -3 || yarn install --ignore-scripts 2>&1 | tail -3; "
+        "elif [ -f package-lock.json ] && npm ci 2>&1 | tail -3 && [ -d node_modules ]; then :; "
+        "else npm install 2>&1 | tail -3; fi; "
+        "if node -e \"process.exit(require('./package.json').scripts?.build ? 0 : 1)\" 2>/dev/null; then "
+        "  npm_config_ignore_scripts=false timeout 300 npm run build 2>&1 | tail -5; fi; "
+        "test -d node_modules"
+    ),
+    # Maven or Gradle: resolve dependencies and compile tests once, into caches inside the checkout.
+    "java": (
+        "if [ -f pom.xml ]; then mvn -q -B -Dmaven.repo.local=/work/.slm2 -DskipTests "
+        "  dependency:go-offline test-compile 2>&1 | tail -10; "
+        "elif [ -f gradlew ]; then chmod +x gradlew; GRADLE_USER_HOME=/work/.slgradle ./gradlew --no-daemon -q testClasses 2>&1 | tail -10; "
+        "elif [ -f build.gradle ] || [ -f build.gradle.kts ]; then GRADLE_USER_HOME=/work/.slgradle gradle --no-daemon -q testClasses 2>&1 | tail -10; fi; "
+        "test -d /work/.slm2 || test -d /work/.slgradle"
+    ),
 }
 DEFAULT_SETUP["typescript"] = DEFAULT_SETUP["javascript"]
 
@@ -76,13 +98,16 @@ ENV_PREFIX = {
           "GOPATH=/work/.slgo GOPROXY=file:///work/.slgo/mod/cache/download GOSUMDB=off;",  # offline: serve from setup's cache
     "javascript": "export CI=1 NODE_OPTIONS=--max-old-space-size=1536;",
     "typescript": "export CI=1 NODE_OPTIONS=--max-old-space-size=1536;",
+    # Offline: Maven resolves only from the setup cache; Gradle runs --offline.
+    "java": "export MAVEN_OPTS='-Dmaven.repo.local=/work/.slm2' GRADLE_USER_HOME=/work/.slgradle "
+            "MAVEN_ARGS='-o -B -q' GRADLE_OPTS='-Dorg.gradle.offline=true';",
 }
 
 
 # Directories/files produced by setup that make a checkout "prepared". For Go,
 # go.mod/go.sum are included because setup may create or extend them.
 ENV_DIRS = {"python": [".slvenv"], "go": [".slgo", "go.mod", "go.sum"], "javascript": ["node_modules"],
-            "typescript": ["node_modules"]}
+            "typescript": ["node_modules"], "java": [".slm2", ".slgradle"]}
 MANIFESTS = {
     "python": ["pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", "requirements-dev.txt",
                "requirements_dev.txt", "requirements-test.txt", "requirements/test.txt", "requirements/tests.txt",
@@ -91,6 +116,8 @@ MANIFESTS = {
     "javascript": ["package.json", "package-lock.json", "yarn.lock", "pnpm-lock.yaml"],
 }
 MANIFESTS["typescript"] = MANIFESTS["javascript"]
+MANIFESTS["java"] = ["pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts",
+                     "gradle/wrapper/gradle-wrapper.properties", "gradle/libs.versions.toml"]
 
 
 ENV_CACHE_VERSION = 2
@@ -137,9 +164,12 @@ class Sandbox:
         return self.backend == "none"
 
     # ------------------------------------------------------------------
-    def _docker(self, workdir: str, image: str, script: str, *, network: bool, timeout: int) -> RunResult:
+    def _docker(self, workdir: str, image: str, script: str, *, network: bool, timeout: int,
+                run_network: str | None = None, env: dict | None = None) -> RunResult:
         name = f"sl-{hashlib.sha1(f'{workdir}{time.time()}'.encode()).hexdigest()[:12]}"
         extra: list[str] = []
+        for k, v in (env or {}).items():
+            extra += ["-e", f"{k}={v}"]
         if network:
             # Setup phase only. Behind a corporate/egress proxy, forward it and its CA.
             if os.environ.get("SANDBOX_FORWARD_PROXY") == "1":
@@ -155,7 +185,7 @@ class Sandbox:
                     extra += ["-e", f"{k}={tgt}"]
         cmd = [
             "docker", "run", "--rm", "--name", name,
-            "--network", (os.environ.get("SANDBOX_SETUP_NETWORK", "bridge") if network else "none"),
+            "--network", (os.environ.get("SANDBOX_SETUP_NETWORK", "bridge") if network else (run_network or "none")),
             *extra,
             "--memory", self.memory, "--cpus", self.cpus, "--pids-limit", "512",
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
@@ -197,9 +227,11 @@ class Sandbox:
             out = e.stdout.decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
             return RunResult(124, out + "\n[timed out]", time.monotonic() - t0, timed_out=True)
 
-    def _exec(self, workdir: str, image: str, script: str, *, network: bool, timeout: int) -> RunResult:
+    def _exec(self, workdir: str, image: str, script: str, *, network: bool, timeout: int,
+              run_network: str | None = None, env: dict | None = None) -> RunResult:
         if self.backend == "docker":
-            return self._docker(workdir, image, script, network=network, timeout=timeout)
+            return self._docker(workdir, image, script, network=network, timeout=timeout,
+                                run_network=run_network, env=env)
         if self.backend in ("unshare", "none"):
             return self._local(workdir, script, network=network, timeout=timeout)
         raise SandboxUnavailable(self.backend)
@@ -263,8 +295,12 @@ class Sandbox:
         *,
         image: str | None = None,
         timeout: int | None = None,
+        services: list | None = None,
+        env: dict | None = None,
     ) -> RunResult:
-        """Copy the prepared checkout, drop in `files`, run `command` offline."""
+        """Copy the prepared checkout, drop in `files`, run `command` offline. With
+        `services` (docker backend), the test shares a private *internal* network with
+        those containers (reachable by name, no route to the internet)."""
         tmp = tempfile.mkdtemp(prefix="sl-run-")
         work = os.path.join(tmp, "w")
         try:
@@ -276,10 +312,50 @@ class Sandbox:
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_text(content)
             script = f"{ENV_PREFIX.get(language, '')} {command}"
-            return self._exec(work, image or DEFAULT_IMAGES.get(language, "ubuntu:24.04"), script,
-                              network=False, timeout=timeout or self.timeout)
+            img = image or DEFAULT_IMAGES.get(language, "ubuntu:24.04")
+            if services and self.backend == "docker":
+                return self._run_with_services(work, img, script, timeout or self.timeout, services, env or {})
+            if env:
+                script = "".join(f"export {k}={shlex.quote(str(v))}; " for k, v in env.items()) + script
+            return self._exec(work, img, script, network=False, timeout=timeout or self.timeout)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+    def _run_with_services(self, work: str, image: str, script: str, timeout: int, services: list, env: dict) -> RunResult:
+        tag = hashlib.sha1(f"{work}{time.time()}".encode()).hexdigest()[:10]
+        net, started = f"sl-net-{tag}", []
+        t0 = time.monotonic()
+        try:
+            p = subprocess.run(["docker", "network", "create", "--internal", net], capture_output=True, text=True)
+            if p.returncode != 0:
+                return RunResult(-1, p.stderr, 0, error="could not create service network")
+            for svc in services:
+                cname = f"sl-svc-{tag}-{svc.name}"
+                cmd = ["docker", "run", "-d", "--rm", "--name", cname, "--network", net, "--network-alias", svc.name,
+                       "--memory", "1g", "--pids-limit", "512", "--security-opt", "no-new-privileges"]
+                for k, v in (svc.env or {}).items():
+                    cmd += ["-e", f"{k}={v}"]
+                cmd += [svc.image, *(shlex.split(svc.command) if svc.command else [])]
+                p = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+                if p.returncode != 0:
+                    return RunResult(-1, p.stderr[-1500:], time.monotonic() - t0, error=f"service {svc.name} failed to start")
+                started.append(cname)
+            for svc, cname in zip(services, started):
+                deadline = time.monotonic() + svc.wait_timeout
+                while svc.ready:
+                    if subprocess.run(["docker", "exec", cname, "sh", "-c", svc.ready], capture_output=True).returncode == 0:
+                        break
+                    if time.monotonic() > deadline:
+                        return RunResult(-1, f"{svc.name} not ready after {svc.wait_timeout}s", time.monotonic() - t0,
+                                         error=f"service {svc.name} not ready")
+                    time.sleep(1)
+            res = self._docker(work, image, script, network=False, timeout=timeout, run_network=net, env=env)
+            res.duration = time.monotonic() - t0
+            return res
+        finally:
+            for cname in started:
+                subprocess.run(["docker", "rm", "-f", cname], capture_output=True)
+            subprocess.run(["docker", "network", "rm", net], capture_output=True)
 
 
 def _limits() -> None:  # pragma: no cover - runs in child

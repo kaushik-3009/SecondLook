@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 460,
+  "output_tokens": 613,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 3389,
+  "cost_override": 0.00050486832,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/test_secondlook_includer.js",
+  "test_code": "'use strict';\n\n// Plain-node test (no mocha required): run with `node test/test_secondlook_includer.js`.\n// Verifies that rendering a template with an include of a nonexistent file,\n// while an `includer` callback is set, throws the proper\n// 'Could not find the include file' error rather than a confusing\n// 'Path must be a string without null bytes' / handleCache error.\n\nvar assert = require('assert');\nvar ejs = require('../lib/ejs');\nvar fs = require('fs');\nvar path = require('path');\nvar os = require('os');\n\nvar dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ejs-secondlook-'));\nvar mainPath = path.join(dir, 'main.ejs');\nfs.writeFileSync(mainPath, 'include missing.ejs');\n\nvar includerCalled = false;\nvar receivedFilename = 'not-called';\n\ntry {\n  ejs.render('include missing.ejs', {\n    filename: mainPath,\n    includer: function (p, filename) {\n      includerCalled = true;\n      receivedFilename = filename;\n      if (filename) {\n        return { filename: filename, template: 'ok' };\n      }\n      // falsy return: let EJS fall through\n    }\n  });\n} catch (err) {\n  assert.ok(includerCalled, 'includer should have been called');\n  assert.strictEqual(receivedFilename, undefined,\n    'includer should receive undefined filename for a missing include');\n  assert.ok(err.message.indexOf('Could not find the include file') !== -1,\n    'expected \"Could not find the include file\" error, got: ' + err.message);\n  process.exit(0);\n}\n\nconsole.error('expected render to throw, but it succeeded');\nprocess.exit(1);\n",
+  "command": "node test/test_secondlook_includer.js",
+  "bug_manifestation": "render throws 'Internal EJS error: no file name or template provided' / fs readFile error instead of 'Could not find the include file \"missing.ejs\"'"
+ }
+}

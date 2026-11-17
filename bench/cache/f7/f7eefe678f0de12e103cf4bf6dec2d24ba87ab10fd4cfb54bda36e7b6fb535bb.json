@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3824,
+  "output_tokens": 454,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4058,
+  "cost_override": 0.00024170256,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "yes",
+  "explanation": "The test's expectation is not backed by any documented contract. `Meta.ordered` inheritance across multiple bases is undocumented behavior; the PR deliberately changed the resolution so that a truthy `ordered` on any base is honored (the new generator skips falsy values). The failing scenario the claim describes is exactly the change the PR was intended to make \u2014 there is no documented or obvious promise that an explicit `False` on the first base must shadow `True` from a later base, especially since the old loop over `bases[::-1]` (reversed, i.e. last base first) actually gave precedence to the *last* base with the attribute, not the leftmost as the test asserts. Given the absence of a contract for this edge case and the plausible intent that `ordered=True` from any base makes the schema ordered, asserting the old leftmost/first-attribute-wins semantics is an unreasonable expectation rather than a demonstrated bug. The infrastructure shim for `collections.abc` is acceptable and unrelated."
+ }
+}

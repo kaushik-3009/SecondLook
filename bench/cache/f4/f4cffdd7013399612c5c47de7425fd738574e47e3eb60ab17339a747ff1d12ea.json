@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3222,
+  "output_tokens": 119,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1341,
+  "cost_override": 0.0001556478,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE failed with 'No module named pytest', so the test never executed against the code under test. No run demonstrates or refutes the claimed defect (the `self.container` AttributeError in `Dict._deserialize`). The failure is purely infrastructure/setup, and the bug claim itself describes a dead code path with no failing scenario on its own."
+ }
+}

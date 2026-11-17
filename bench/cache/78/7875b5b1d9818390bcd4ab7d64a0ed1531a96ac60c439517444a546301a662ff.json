@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1107,
+  "output_tokens": 10152,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 81393,
+  "cost_override": 0.00236291418,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "dateutil/test/test_secondlook_ymd_resolution.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Regression checks for the ymd-resolution refactor in dateutil.parser._parser\n(removal of ``_resolve_from_stridxs`` / the stridx fast path in\n``resolve_ymd`` and the new ``del self[mstridx]``), plus the isoparser\nchange allowing a comma as the fractional-second separator.\n\nWritten with the stdlib ``unittest`` runner so it executes without pytest.\n\"\"\"\nimport unittest\nfrom datetime import datetime\n\nfrom dateutil.parser import parse, isoparse\n\n\nclass TestSecondLookYmdResolution(unittest.TestCase):\n\n    def test_month_string_positions(self):\n        expected = datetime(2003, 9, 25)\n        for timestr in [\n            \"Sep-2003-25\",\n            \"Sep-25-2003\",\n            \"25-Sep-2003\",\n            \"2003-Sep-25\",\n            \"Sep 2003 25\",\n            \"Sep 25 2003\",\n            \"2003 Sep 25\",\n            \"25 2003 Sep\",\n        ]:\n            self.assertEqual(parse(timestr), expected, msg=timestr)\n\n    def test_month_string_with_day(self):\n        self.assertEqual(parse(\"10 Sep 2003\"), datetime(2003, 9, 10))\n        self.assertEqual(parse(\"Sep 10 2003\"), datetime(2003, 9, 10))\n        self.assertEqual(parse(\"2003 Sep 10\"), datetime(2003, 9, 10))\n\n    def test_all_numeric_ymd(self):\n        self.assertEqual(parse(\"2003-09-25\"), datetime(2003, 9, 25))\n        self.assertEqual(parse(\"2003.09.25\"), datetime(2003, 9, 25))\n        self.assertEqual(parse(\"20030925\"), datetime(2003, 9, 25))\n        self.assertEqual(parse(\"2003/09/25\"), datetime(2003, 9, 25))\n\n    def test_all_numeric_ymd_with_dayfirst(self):\n        self.assertEqual(parse(\"10-09-2003\", dayfirst=True),\n                         datetime(2003, 9, 10))\n        self.assertEqual(parse(\"13-01-2003\", dayfirst=True),\n                         datetime(2003, 1, 13))\n\n    def test_two_digit_year_with_month_string(self):\n        self.assertEqual(parse(\"99-Jan-01\"), datetime(1999, 1, 1))\n        self.assertEqual(parse(\"01-Jan-99\"), datetime(2001, 1, 1))\n\n    def test_year_first_three_numbers(self):\n        # A three-number date whose year is not the first token must not be\n        # mis-resolved (e.g. into month=10/day=2003/year=15).\n        self.assertEqual(parse(\"2003-09-25\", yearfirst=True),\n                         datetime(2003, 9, 25))\n\n\nclass TestSecondLookIsoCommaFraction(unittest.TestCase):\n\n    def test_comma_as_fractional_separator(self):\n        self.assertEqual(\n            isoparse(\"2003-09-25T10:49:41,5\"),\n            datetime(2003, 9, 25, 10, 49, 41, 500000),\n        )\n        self.assertEqual(\n            isoparse(\"2003-09-25T10:49:41,500000\"),\n            datetime(2003, 9, 25, 10, 49, 41, 500000),\n        )\n\n    def test_dot_as_fractional_separator_still_works(self):\n        self.assertEqual(\n            isoparse(\"2003-09-25T10:49:41.5\"),\n            datetime(2003, 9, 25, 10, 49, 41, 500000),\n        )\n\n\nif __name__ == \"__main__\":  # pragma: no cover\n    unittest.main()\n",
+  "command": "python -m unittest dateutil.test.test_secondlook_ymd_resolution -v",
+  "bug_manifestation": "None demonstrated: every three-value input with a month string is handled by the retained mstridx == 0/1/2 branches, and ystridx values are always > 100 (so > 31), which makes the generic heuristics agree with the removed stridx fast path. The `del self[mstridx]` happens after all index lookups in that branch and nothing reads the stridx attributes afterwards. The test therefore asserts correct behaviour and is expected to pass on HEAD; if the stridx-path removal or the list mutation does break some input, these format/flag combinations will surface it as a wrong date or an unexpected ValueError."
+ }
+}

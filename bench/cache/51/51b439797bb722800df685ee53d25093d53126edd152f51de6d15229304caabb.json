@@ -1,0 +1,85 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10527,
+  "output_tokens": 6741,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 66258,
+  "cost_override": 0.00166565322,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "loguru/_logger.py",
+    "line": 72,
+    "end_line": 73,
+    "severity": "high",
+    "category": "logic",
+    "title": "Fresh Logger() instances are no longer isolated: handlers/levels are now global class attributes",
+    "explanation": "Previously each `Logger()` instance had its own empty `_handlers`/`_levels` (sharing happened only explicitly through `bind`). Now `_handlers` and `_levels` are class attributes, so *every* new instance (e.g. a user creating `Logger()` for isolation, or the `bind()` result) shares the global logger's state. A concrete regression: `l2 = loguru._logger.Logger(); l2.stop()` pops and stops *all* of the module-level `logger`'s sinks \u2014 afterwards `loguru.logger.debug(...)` writes nothing, even though the user only touched a separate instance. Same for `l2.reset()` (clears global levels/handlers) or `l2.add_level(...)` polluting the global logger.",
+    "failing_scenario": "import loguru; from loguru._logger import Logger; sid = loguru.logger.start(sys.stderr); Logger().stop(); loguru.logger.debug('x')  # nothing is emitted; before this PR the fresh Logger had no handlers and the global sink was untouched",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 71,
+     "end_line": 73,
+     "replacement": "    _default_levels = {\n        \"TRACE\": (5, \"<cyan><bold>\", \"\u270f\ufe0f\"),       # Pencil\n        \"DEBUG\": (10, \"<blue><bold>\", \"\ud83d\udc1e\"),      # Lady Beetle\n        \"INFO\": (20, \"<bold>\", \"\u2139\ufe0f\"),             # Information\n        \"SUCCESS\": (25, \"<green><bold>\", \"\u2714\ufe0f\"),   # Heavy Check Mark\n        \"WARNING\": (30, \"<yellow><bold>\", \"\u26a0\ufe0f\"),  # Warning\n        \"ERROR\": (40, \"<red><bold>\", \"\u274c\"),        # Cross Mark\n        \"CRITICAL\": (50, \"<RED><bold>\", \"\u2620\ufe0f\"),    # Skull and Crossbones\n    }\n\n    _handlers_count = itertools.count()\n\n    def __init__(self):\n        self._handlers = {}\n        self._levels = self._default_levels.copy()\n        self.catch = Catcher(self)\n        self.extra = {}"
+    },
+    "rule_id": "state-isolation"
+   },
+   {
+    "path": "loguru/_logger.py",
+    "line": 79,
+    "end_line": 82,
+    "severity": "medium",
+    "category": "logic",
+    "title": "bind() no longer shares `catch` and now constructs a full Logger, coupling it to global class state",
+    "explanation": "The old implementation deliberately created a lightweight wrapper sharing `self.catch` (and the counter) with the parent, so the Catcher behaved identically on the bound logger. Now `bind()` calls `Logger()`, which builds a *new* `Catcher(self)` bound to the new instance. Any behavior tied to Catcher identity (e.g. `logger.catch` used as a decorator whose wrapped function is later called through a different logger reference) or future Catcher state is silently divergent between parent and bound logger. More importantly, `Logger()` pulls in the class-level `_handlers`/`_levels` (see the isolation issue), so `bind()` result is a full-weight logger coupled to global state instead of the intended reference-sharing described in the removed comment.",
+    "failing_scenario": "logger.catch decorated function stored, then parent logger state mutated: with the new code the bound logger's Catcher references a different object; combined with class-level `_handlers`, `logger.bind().stop()` removes the parent's sinks too.",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "loguru/_handler.py",
+    "line": 61,
+    "end_line": 61,
+    "severity": "medium",
+    "category": "api-misuse",
+    "title": "Serialized 'time' switched from timezone-aware ISO string to bare epoch float, losing timezone information",
+    "explanation": "`record['time'].for_json()` produced a timezone-aware ISO-8601 representation of the record time (pendulum datetime with its original offset). Replacing it with `float_timestamp` yields a UTC epoch float with no offset information, so consumers of the structured serialization can no longer recover the local time/offset of the record, and the output format changed entirely (string \u2192 number). Any test or consumer asserting the previous JSON shape now fails.",
+    "failing_scenario": "logger.start(sink, structured=True); logger.info('hi') \u2014 the serialized JSON previously contained a time string like '2019-05-01T12:00:00.123456+02:00'; now it contains 1556704800.123456 with no tz indication, breaking downstream parsing of the previous format.",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "loguru/_logger.py",
+    "line": 118,
+    "end_line": 119,
+    "severity": "low",
+    "category": "logic",
+    "title": "reset() mutates the class-level _levels dict, affecting all Logger instances simultaneously",
+    "explanation": "Since `_levels` is now a class attribute, `self._levels.clear()` in `reset()` wipes the levels dict shared by every logger (global, bound, and any other instance). Calling `reset()` on any one logger removes custom levels added via another logger and momentarily leaves all instances with an empty levels table; a concurrent `log()` between `clear()` and `update()` would raise `KeyError` in `log_function` (`_self._levels[level_name]`). Old code had per-instance levels, so resetting one logger never affected others.",
+    "failing_scenario": "l1 = Logger(); l1.add_level('FOO', 15); l2 = Logger(); l2.reset(); l1.log('FOO', 'x')  # KeyError: 'FOO' \u2014 before this PR l1 kept its custom level",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 116,
+     "end_line": 120,
+     "replacement": "    def reset(self):\n        self.stop()\n        self._levels = self._default_levels.copy()\n        self.extra.clear()"
+    },
+    "rule_id": "shared-mutable-state"
+   }
+  ]
+ }
+}

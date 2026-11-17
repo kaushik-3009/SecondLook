@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3494,
+  "output_tokens": 197,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1860,
+  "cost_override": 0.00018116604,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test could not actually run: both HEAD and BASE executions failed with 'No module named pytest', an infrastructure/setup failure rather than an assertion failure. Although the claimed defect looks plausible from reading the code (`memo.add(exc_value)` at line 251 would raise TypeError for an exception with `__hash__ = None`, and `exc_value in memo` at line 255 relies on `__eq__`/`__hash__` rather than identity), the test output provides no evidence of the bug: it never executed. Re-run with pytest available to confirm."
+ }
+}

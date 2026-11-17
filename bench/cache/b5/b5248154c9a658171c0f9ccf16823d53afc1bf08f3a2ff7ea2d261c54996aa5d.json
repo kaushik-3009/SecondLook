@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1754,
+  "output_tokens": 858,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 4635,
+  "cost_override": 0.00041626332,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Monotonic is an import-time dependency that was missing in the sandbox; we must stub it with sys.modules so the module can be imported and the real bug (statistics not shared across threads) can be tested.",
+  "test_path": "tenacity/tests/test_secondlook_stats_thread_local.py",
+  "test_code": "# Copyright 2016 Julien Danjou\n# Copyright 2016 Joshua Harlow\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n# http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n\nimport sys\nimport threading\nimport time\nimport unittest\n\n# tenacity imports `monotonic` at module import time; provide a compatible\n# stub if the real package is not installed in this environment.\nif 'monotonic' not in sys.modules:\n    try:\n        import monotonic  # noqa: F401\n    except ImportError:\n        import types\n        stub = types.ModuleType('monotonic')\n        stub.monotonic = time.monotonic\n        sys.modules['monotonic'] = stub\n\nfrom tenacity import Retrying, retry_always, stop_after_attempt\n\n\nclass TestSecondLookStatisticsThreadLocal(unittest.TestCase):\n\n    def test_statistics_readable_from_other_thread(self):\n        \"\"\"Statistics populated by a worker thread's retry loop must remain\n        readable from the thread that owns the Retrying object (e.g. a\n        monitoring/observer thread) without losing the data.\"\"\"\n        r = Retrying(retry=retry_always,\n                     stop=stop_after_attempt(3),\n                     sleep=lambda s: None)\n        errors = []\n\n        def worker():\n            try:\n                r.call(lambda: None)\n            except Exception as e:  # pragma: no cover\n                errors.append(e)\n\n        t = threading.Thread(target=worker)\n        t.start()\n        t.join()\n\n        self.assertFalse(errors, \"worker thread failed: %r\" % errors)\n        # Monitoring threads must still see the last-run statistics.\n        stats = r.statistics\n        self.assertEqual(stats.get(\"attempt_number\"), 3)\n        self.assertIn(\"start_time\", stats)\n        self.assertIn(\"idle_for\", stats)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tenacity/tests/test_secondlook_stats_thread_local.py",
+  "bug_manifestation": "The assertion `stats.get('attempt_number') == 3` fails because statistics are thread-local; the main thread's `_local.statistics` remains the empty dict created in `__init__`, never seeing the worker thread's statistics."
+ }
+}

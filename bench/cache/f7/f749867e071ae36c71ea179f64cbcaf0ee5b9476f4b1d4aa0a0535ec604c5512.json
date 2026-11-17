@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3780,
+  "output_tokens": 229,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3146,
+  "cost_override": 0.00019888704,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed with a Go module download error (`github.com/cpuguy83/go-md2man/v2@v2.0.0` cache miss), so the test never actually executed \u2014 this is an infrastructure/setup failure, not a failure caused by the claimed defect. Additionally, even on inspection the test would pass on HEAD: `InitDefaultCompletionCmd` contains a name-based idempotency guard (lines 547\u2013552, returning early if a command named/aliased `completion` already exists), so repeated direct calls plus the internal call in ExecuteC add the command only once. The suspected bug (duplicate registration due to missing guard) is speculative in the claim itself and is contradicted by the code shown."
+ }
+}

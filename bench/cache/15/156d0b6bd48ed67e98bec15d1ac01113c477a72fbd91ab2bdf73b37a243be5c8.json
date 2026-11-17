@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1264,
+  "output_tokens": 1460,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 10538,
+  "cost_override": 0.00069258816,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/res.format_secondlook.js",
+  "test_code": "// res.format({}) must produce a 406 Not Acceptable via next(err)\n'use strict'\n\nvar http = require('http')\nvar assert = require('assert')\nvar accepts = require('accepts')\nvar response = require('../lib/response')\n\nvar req = {\n  headers: { accept: 'text/html' },\n  accepts: function () {\n    var a = accepts(this)\n    return a.types.apply(a, arguments)\n  },\n  next: function (err) {\n    nextErr = err\n  }\n}\nvar nextErr\n\nvar res = Object.create(http.ServerResponse.prototype)\nObject.keys(response).forEach(function (key) {\n  res[key] = response[key]\n})\nres.req = req\n\ntry {\n  res.format({})\n} catch (err) {\n  assert.ifError(err)\n}\n\nassert(nextErr, 'expected next() to be called with a 406 error for empty res.format')\nassert.strictEqual(nextErr.status, 406,\n  'expected 406 error passed to next(), got status ' + nextErr.status)\n\nconsole.log('ok')\n",
+  "command": "node test/res.format_secondlook.js",
+  "bug_manifestation": "The PR's regression was found. With the buggy code, `res.format({})` throws a TypeError (`obj[key]` where key is a truthy array-coerced string and no handler exists) instead of passing a 406 error to `next()`; the test catches this and fails as required."
+ }
+}

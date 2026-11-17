@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1451,
+  "output_tokens": 4512,
+  "cache_read_tokens": 13824,
+  "cache_write_tokens": 0,
+  "latency_ms": 261163,
+  "cost_override": 0.00204131169,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/dateutil/rrule.py",
+    "line": 122,
+    "end_line": 123,
+    "severity": "high",
+    "category": "logic",
+    "title": "__setstate__ crashes when unpickling slotted subclasses with protocol 0/1",
+    "explanation": "`object.__reduce_ex__` serialises a class with `__slots__` differently depending on protocol: protocol 2+ produces `(state_dict, slots_dict)` where the slots component is a dict, but protocol 0/1 produce `(state_dict_or_None, slots_tuple)` where the slots component is a plain tuple of values (positions only, no names). The new `__setstate__` assumes the slots component is always a dict and calls `.items()` on it, so any `rrule` subclass that declares `__slots__` (the code path exercised by `TaggedRule` at tests/test_rrule.py:4953) raises `AttributeError: 'tuple' object has no attribute 'items'` when loaded with the default protocol. The new test fixture deliberately starts at protocol 2 for the subclass test, masking this. The pre-existing default `object.__setstate__` handled both formats; the override regresses it.",
+    "failing_scenario": "Define `class TaggedRule(rrule): __slots__ = ('tag',)`, set `rule.tag = 'x'`, then `pickle.loads(pickle.dumps(TaggedRule(DAILY, dtstart=datetime(2024,1,1), count=2), protocol=0))`. Current code raises `AttributeError`; it should restore the rule with the slot value (using zip over the slot names when the component is a tuple).",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 120,
+     "end_line": 123,
+     "replacement": "        if isinstance(state, tuple):\n            state, slots = state\n            if isinstance(slots, dict):\n                slot_items = slots.items()\n            else:\n                slot_items = zip(\n                    getattr(type(self), \"__slots__\", ()), slots)\n            for name, value in slot_items:\n                setattr(self, name, value)"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "tests/property/test_rrule_prop.py",
+    "line": 73,
+    "end_line": 73,
+    "severity": "medium",
+    "category": "logic",
+    "title": "str(restored) == str(original) compares default object reprs with distinct ids",
+    "explanation": "`dateutil.rrule.rrule` (and `rruleset`) do not define `__repr__`/`__str__` in this PR, so `str()` falls back to `<dateutil.rrule.rrule object at 0x...>`, which embeds the object's id. Two distinct objects (original and the unpickled/deep-copied one) will therefore never have equal `str()`, so this assertion fails for every hypothesis example where it is reached. Either the assertion is wrong, or the PR needs a `__repr__`/`__str__` implementation on rrulebase for it to be meaningful.",
+    "failing_scenario": "Run `test_rrule_roundtrip[disabled-pickle]` with any options: `str(original)` and `str(restored)` contain different memory addresses, so the assertion fails. It should either compare a defined serialization (e.g. `rrulestr`-style string) or the assertion should be removed.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 73,
+     "end_line": 73,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

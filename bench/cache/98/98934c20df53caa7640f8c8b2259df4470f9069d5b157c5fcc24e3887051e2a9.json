@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1412,
+  "output_tokens": 587,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 6989,
+  "cost_override": 0.00053971632,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "scheme_secondlook_test.go",
+  "test_code": "package gin\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// TestSecondLookSchemeHeaderCase verifies that Scheme() returns a canonical,\n// lowercased scheme even when proxy headers carry non-lowercase values (e.g.\n// \"HTTPS\"), matching the canonicalization net/url applies to URL.Scheme.\nfunc TestSecondLookSchemeHeaderCase(t *testing.T) {\n\tcases := []struct {\n\t\theader string\n\t\tvalue  string\n\t\twant   string\n\t}{\n\t\t{\"X-Forwarded-Proto\", \"HTTPS\", \"https\"},\n\t\t{\"X-Forwarded-Proto\", \"https\", \"https\"},\n\t\t{\"X-Forwarded-Protocol\", \"HTTPS\", \"https\"},\n\t\t{\"X-Url-Scheme\", \"HTTPS\", \"https\"},\n\t}\n\tfor _, tc := range cases {\n\t\tw := httptest.NewRecorder()\n\t\tc, _ := CreateTestContext(w)\n\t\tc.Request = httptest.NewRequest(http.MethodGet, \"/\", nil)\n\t\tc.Request.Header.Set(tc.header, tc.value)\n\t\tif got := c.Scheme(); got != tc.want {\n\t\t\tt.Errorf(\"Scheme() with %s: %q = %q, want %q\", tc.header, tc.value, got, tc.want)\n\t\t}\n\t}\n\t// no headers, no TLS -> http\n\tw := httptest.NewRecorder()\n\tc, _ := CreateTestContext(w)\n\tc.Request = httptest.NewRequest(http.MethodGet, \"/\", nil)\n\tif got := c.Scheme(); got != \"http\" {\n\t\tt.Errorf(\"Scheme() default = %q, want %q\", got, \"http\")\n\t}\n}\n",
+  "command": "GOFLAGS=-mod=vendor go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Assertion failure: Scheme() returns the raw header value \"HTTPS\" instead of the canonical \"https\"."
+ }
+}

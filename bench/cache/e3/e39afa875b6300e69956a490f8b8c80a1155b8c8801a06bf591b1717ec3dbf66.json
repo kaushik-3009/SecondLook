@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3435,
+  "output_tokens": 211,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1861,
+  "cost_override": 0.00018126306,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Neither HEAD nor BASE actually executed the test: the runner failed with `No module named pytest` in both environments, so the failure is purely an infrastructure/setup error, not a manifestation of the bug. The bug claim itself is plausible (the code at lines 1298\u20131305 yields outside any try/finally, so `context.reset(token)` is skipped when the with-block raises, contradicting the documented contract 'the extra dict will retrieve its initial state once the context manager is exited'), but the provided run cannot confirm it. The test's expectations are reasonable and match the documented behavior, but no valid execution evidence exists."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1923,
+  "output_tokens": 552,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4025,
+  "cost_override": 0.00018051066,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "no",
+  "explanation": "The tests never actually ran: both HEAD and BASE exited with 'No module named pytest', so the failure is infrastructure, not the claimed defect. Additionally, the claim is dubious for this codebase \u2014 the module is clearly Python 2-only (print statements, tuple parameter unpacking in collate, p.next() on the peekable class), where gen.next() in consumer() is the correct and working idiom (PEP 342 generators had .next() in Python 2). On Python 3 the module wouldn't even import due to its Python 2 syntax, which is unrelated to the consumer decorator. So the suspected bug is not demonstrated."
+ }
+}

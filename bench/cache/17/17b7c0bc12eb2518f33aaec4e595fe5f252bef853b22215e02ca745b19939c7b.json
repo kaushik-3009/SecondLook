@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2365,
+  "output_tokens": 729,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6364,
+  "cost_override": 0.00023113134,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/isDate_secondlook.js",
+  "test_code": "import { expect } from 'chai';\nimport isDate from '../src/lib/isDate';\n\ndescribe('isDate (secondlook)', () => {\n  it('should accept dot-delimited date formats (regression guard)', () => {\n    expect(isDate('2021.10.10', { format: 'YYYY.MM.DD', delimiters: ['.'] }),\n      'dot-separated format YYYY.MM.DD with matching input should be valid').to.equal(true);\n  });\n});\n",
+  "command": "node_modules/.bin/mocha --reporter dot --require @babel/register test/isDate_secondlook.js 2>/dev/null || node_modules/.bin/mocha --reporter dot test/isDate_secondlook.js",
+  "bug_manifestation": "isDate('2021.10.10', { format: 'YYYY.MM.DD', delimiters: ['.'] }) returns false because the format regex no longer accepts '.' as a delimiter, though it was accepted before the change."
+ }
+}

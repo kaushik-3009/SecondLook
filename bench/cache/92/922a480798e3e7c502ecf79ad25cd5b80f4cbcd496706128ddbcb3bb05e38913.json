@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3950,
+  "output_tokens": 185,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2431,
+  "cost_override": 0.0001979406,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The HEAD code at dicttoolz.py:268 calls `next(ks)` on an empty iterator, leaking StopIteration for `update_in({}, [], inc)`. The old implementation asserted `len(keys) > 0`, so asserting AssertionError is the correct historic contract (and empty keys is a documented-invalid input, since `keys` must locate a value). The test exercises the real function (no mocks beyond a package-path workaround for an unrelated import issue), fails on HEAD for exactly the claimed reason, and passes on BASE \u2014 so the regression was introduced by this PR."
+ }
+}

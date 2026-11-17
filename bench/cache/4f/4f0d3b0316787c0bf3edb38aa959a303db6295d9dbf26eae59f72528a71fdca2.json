@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8714,
+  "output_tokens": 321,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2587,
+  "cost_override": 0.00042080148,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "dateutil/test/test_secondlook_tzid_unknown.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Second-look test: unknown TZID in DTSTART should raise an error.\"\"\"\nimport unittest\n\nfrom dateutil.rrule import rrulestr\n\n\nclass SecondLookTzidUnknownTest(unittest.TestCase):\n    def test_unknown_tzid_raises(self):\n        # DTSTART specifies a TZID that cannot be resolved; this should\n        # raise rather than silently produce a naive dtstart.\n        with self.assertRaises(ValueError):\n            rrulestr('DTSTART;TZID=Nonexistent/Zone:19970902T090000\\n'\n                     'RRULE:FREQ=YEARLY;COUNT=1')\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider dateutil/test/test_secondlook_tzid_unknown.py",
+  "bug_manifestation": "rrulestr with 'DTSTART;TZID=Nonexistent/Zone:19970902T090000' silently uses a naive datetime(1997,9,2,9,0) as dtstart instead of raising ValueError about the unresolvable TZID."
+ }
+}

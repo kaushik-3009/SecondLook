@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1995,
+  "output_tokens": 587,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 7165,
+  "cost_override": 0.0004704381,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_dict_key_container.py",
+  "test_code": "\"\"\"Regression test: plain fields.Dict() must pass mappings through unchanged.\n\nThe PR's Dict._serialize/_deserialize reference an attribute ``self.key_container``\nthat is never assigned in ``Dict.__init__``, so calling these methods on a plain\n``fields.Dict()`` raises AttributeError instead of returning the mapping.\n\"\"\"\nimport unittest\n\nfrom marshmallow import fields\n\n\nclass TestSecondLookDictKeyContainer(unittest.TestCase):\n    def test_plain_dict_field_serialize_without_value_container(self):\n        field = fields.Dict()\n        # Expected: plain Dict passes mappings through unchanged on serialize\n        self.assertEqual(field._serialize({'a': 1}, 'attr', None), {'a': 1})\n\n    def test_plain_dict_field_deserialize_without_value_container(self):\n        field = fields.Dict()\n        # Expected: plain Dict passes mappings through unchanged on deserialize\n        self.assertEqual(field._deserialize({'a': 1}, 'attr', None), {'a': 1})\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "python tests/test_secondlook_dict_key_container.py",
+  "bug_manifestation": "When run, both tests fail with AttributeError: 'Dict' object has no attribute 'key_container', raised from Dict._serialize / Dict._deserialize (lines 1169 and 1181), because Dict.__init__ never assigns key_container. Expected behaviour (correct, asserted): fields.Dict()._serialize({'a': 1}, 'attr', None) == {'a': 1} and the same for _deserialize."
+ }
+}

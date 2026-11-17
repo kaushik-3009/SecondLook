@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11179,
+  "output_tokens": 390,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3809,
+  "cost_override": 0.00053586522,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_reinstall_handler.py",
+  "test_code": "```python\nfrom loguru._logger import Core, Logger\nimport loguru\n\n\ndef test_reinstall_keeps_previously_added_handler_removable():\n    # Handler registered on the global logger's current core\n    handler_id = loguru.logger.add(lambda m: None)\n\n    # Simulate reinstall(): the global logger's core is replaced by another\n    # Logger's core (as done by Logger.reinstall, which assigns logger._core).\n    other = Logger(\n        Core(), None, 0, False, False, False, False, True, [], {}\n    )\n    other.reinstall()\n\n    # The handler added before reinstall() should still be removable.\n    loguru.logger.remove(handler_id)\n```",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_reinstall_handler.py",
+  "bug_manifestation": "After Logger.reinstall() replaces the global logger's _core, handlers that were added before reinstall() (registered in the old core) become unremovable: logger.remove(id) raises ValueError('There is no such handler with id ...'), and their state is silently dropped. The test asserts the expected behaviour that a handler added prior to reinstall() remains removable."
+ }
+}

@@ -22,6 +22,7 @@
       <a href="/#how">How it works</a>
       <a href="/benchmarks" aria-current="page">Benchmarks</a>
       <a href="/docs">Docs</a>
+      <a href="/pricing">Pricing</a>
       <a href="/changelog">Changelog</a>
       <a class="btn primary" href="/docs#install">Get started</a>
     </nav>
@@ -54,7 +55,7 @@
           </tbody>
         </table>
       </div>
-      <p class="note" style="margin-top:12px">Precision counts a comment as correct only when it lands within three lines of the known fix, so it is a lower bound: a comment flagging a different real problem counts against us. ERNIE and Nemotron were measured on a 30-pull-request sample, so their intervals are wide.</p>
+      <p class="note" style="margin-top:12px">Precision counts a comment as correct only when it lands within three lines of the known fix, so it is a lower bound: a comment flagging a different real problem counts against us. ERNIE and Nemotron were measured on a 30-pull-request sample, so their intervals are wide. The "no test execution" run reuses the main run's first pass, so it has no separate time or cost.</p>
 
       <div class="split" style="margin-top:48px;align-items:start">
         <div class="chart">
@@ -78,6 +79,7 @@
             <p class="note">{{MAIN_LABEL}}, same run. Suspicions whose test passed were never posted.</p>
           </div>
 {{VERIFY_CARD}}
+{{POLICY_CARD}}
 {{CONTEXT_CARD}}
         </div>
       </div>
@@ -91,7 +93,7 @@
         <h2>{{MAIN_LABEL}}</h2>
         <div class="scroll">
           <table>
-            <thead><tr><th>Language</th><th class="num">Pull requests</th><th class="num">Bugs found</th><th class="num">Precision</th><th class="num">False / clean PR</th></tr></thead>
+            <thead><tr><th>Language</th><th class="num">Pull requests</th><th class="num">Bugs found</th><th class="num">Precision</th><th class="num">False/clean</th></tr></thead>
             <tbody>{{LANG_ROWS}}</tbody>
           </table>
         </div>
@@ -131,7 +133,7 @@
 <footer class="site-foot">
   <div class="wrap">
     <span>© 2026 Second Look · v<span data-metric="version">1.0.0</span></span>
-    <nav aria-label="Footer"><a href="/docs">Docs</a><a href="/benchmarks">Benchmarks</a><a href="/changelog">Changelog</a><a href="/docs#security">Security</a></nav>
+    <nav aria-label="Footer"><a href="/docs">Docs</a><a href="/pricing">Pricing</a><a href="/benchmarks">Benchmarks</a><a href="/changelog">Changelog</a><a href="/docs#security">Security</a></nav>
   </div>
 </footer>
 <script src="/site.js" defer></script>

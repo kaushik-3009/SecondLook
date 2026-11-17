@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1453,
+  "output_tokens": 567,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5102,
+  "cost_override": 0.00016370046,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "lib/yargs-factory.ts",
+    "line": 395,
+    "end_line": 398,
+    "severity": "high",
+    "category": "logic",
+    "title": "coerce no longer fires when the option is provided only via its alias",
+    "explanation": "The old code checked both the key and its aliases to decide whether to run the coerce callback, and coerced whichever key was present in argv. The new code only checks `hasOwnProperty(argv, keys)`, so if the user supplies the option only through an alias (e.g. `.option('x', {alias: 'y'}).coerce('x', fn)` invoked with `--y 5`), the coerce callback is silently skipped and the raw value is returned.",
+    "failing_scenario": "Build a parser with `yargs('--y 5').option('x', { alias: 'y', type: 'number' }).coerce('x', () => 42).parse()` (or via argv array). Previously argv.x === 42; now, because argv has only key `y`, `shouldCoerce` is false, no coercion runs, and argv.x is undefined/raw.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 392,
+     "end_line": 398,
+     "replacement": "         let aliases: Dictionary<string[]>;\n \n         // Skip coerce logic if related arg was not provided\n         aliases = yargs.getAliases();\n         const shouldCoerce = [keys, ...(aliases[keys] ?? [])].some(key =>\n           Object.prototype.hasOwnProperty.call(argv, key)\n         );\n         if (!shouldCoerce) {\n           return argv;\n         }"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

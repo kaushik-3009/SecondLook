@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1046,
+  "output_tokens": 1410,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 10804,
+  "cost_override": 0.00030033828,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/attr/_next_gen.py",
+    "line": 79,
+    "end_line": 82,
+    "severity": "high",
+    "category": "logic",
+    "title": "auto_attribs fallback broken for @define() decorator usage",
+    "explanation": "The refactor removed the `wrap` helper that deferred evaluation to class creation. In the old code, when `define()` was used with parentheses (`maybe_cls is None`), the returned `wrap` ran `do_it(cls, True)` at class-creation time and, on `UnannotatedAttributeError`, retried with `auto_attribs=False`. In the new code, when `maybe_cls` is None, `do_it(True)` (line 80) just returns a decorator from `attrs()` with `auto_attribs=True` baked in \u2014 no exception is raised yet, so the `except UnannotatedAttributeError` fallback is never reached. When that decorator is later applied to a class whose body contains plain (non-annotated) attribute assignments, `UnannotatedAttributeError` is raised at class creation with no retry. Example: `@define()` applied to a class containing `x = 1` (no annotation) \u2014 old code created the class fine with `auto_attribs=False`; new code raises `UnannotatedAttributeError`.",
+    "failing_scenario": "```\nimport attr\n\n@attr.define()\nclass C:\n    x = 1  # plain assignment, not an annotation\n```\nOld code: `C` is created with `x` ignored (auto_attribs=False fallback). New code: `UnannotatedAttributeError: Don't understand how to separate default values and types on class C` is raised at class definition.",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 79,
+     "end_line": 82,
+     "replacement": "    def wrap(cls):\n        try:\n            return do_it(True)\n        except UnannotatedAttributeError:\n            return do_it(False)\n\n    if maybe_cls is None:\n        return wrap\n    return wrap(maybe_cls)"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

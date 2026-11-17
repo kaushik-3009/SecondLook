@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2400,
+  "output_tokens": 1248,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 9679,
+  "cost_override": 0.00042064704,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_secondlook_test.go",
+  "test_code": "package toml\n\n// The repository snapshot at the PR head does not compile on its own:\n// parse.go was modified to handle inline tables, but the lexer token constants\n// (itemInlineTable, itemInlineTableEnd) and the parser helper (keyString) that\n// the new parse.go code depends on are missing from this snapshot. These stub\n// declarations exist purely so the package builds. The test below exercises\n// the real encoder (encode.go) and is unaffected by them.\n\nconst (\n\titemInlineTable    itemType = -1001\n\titemInlineTableEnd itemType = -1002\n)\n\nfunc (p *parser) keyString(it item) string { return it.val }\n\ntype SecondLookInner struct {\n\tName string\n}\n\ntype SecondLookOuter struct {\n\tInner *SecondLookInner\n\tVal   *int\n}\n\n// Correct behaviour: pointer fields must be encoded. A non-nil *int should be\n// written as a primitive key/value, and a non-nil pointer to a struct should\n// be encoded as a nested table. Before the deletion of the reflect.Ptr case in\n// encode(), this worked; after, it hits the default arm and returns an\n// \"unsupported type\" error.\nfunc TestSecondLookEncodePointerField(t *testing.T) {\n\tn := 42\n\tv := SecondLookOuter{\n\t\tInner: &SecondLookInner{Name: \"hi\"},\n\t\tVal:   &n,\n\t}\n\tvar buf strings.Builder\n\tif err := newEncoder(&buf).Encode(v); err != nil {\n\t\tt.Fatalf(\"Encode with pointer fields failed: %v\", err)\n\t}\n\tout := buf.String()\n\tif !strings.Contains(out, \"Val = 42\") {\n\t\tt.Errorf(\"expected encoded Val = 42, got:\\n%s\", out)\n\t}\n\tif !strings.Contains(out, \"Name = \\\"hi\\\"\") {\n\t\tt.Errorf(\"expected nested pointer struct field encoded, got:\\n%s\", out)\n\t}\n}\n\n// Nil pointer fields must be skipped without error.\nfunc TestSecondLookEncodeNilPointerField(t *testing.T) {\n\tv := SecondLookOuter{}\n\tvar buf strings.Builder\n\tif err := newEncoder(&buf).Encode(v); err != nil {\n\t\tt.Fatalf(\"Encode with nil pointer fields failed: %v\", err)\n\t}\n\tif strings.TrimSpace(buf.String()) != \"\" {\n\t\tt.Errorf(\"expected no output for all-nil struct, got:\\n%s\", buf.String())\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "On the PR head, encoding any struct with pointer fields fails: the deleted `case reflect.Ptr` means encode() falls through to the default arm and returns an \"unsupported type\" error for *int / *struct fields, so Marshal errors out instead of producing `Val = 42` and a nested `[Inner]` table. (The test file also contains stub lexer-constant/keyString declarations solely to make the inconsistent parse.go snapshot compile.)"
+ }
+}

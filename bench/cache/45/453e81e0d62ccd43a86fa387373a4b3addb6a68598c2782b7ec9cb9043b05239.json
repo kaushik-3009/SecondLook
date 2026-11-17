@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4295,
+  "output_tokens": 670,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3673,
+  "cost_override": 0.0003006333,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "more_itertools/more.py",
+    "line": 1170,
+    "end_line": 1170,
+    "severity": "high",
+    "category": "other",
+    "title": "Passing base_type=None now raises TypeError",
+    "explanation": "The default was moved from inside the function body into the parameter default. Any caller who explicitly passes base_type=None (previously the documented way to get the default behavior, and a plausible value) now evaluates isinstance(obj, None), which raises TypeError: isinstance() arg 2 must be a type or tuple of types. Previously None was normalized to (text_type, binary_type). Failing scenario: always_iterable([1, 2], base_type=None) raises TypeError instead of returning [1, 2].",
+    "failing_scenario": ">>> always_iterable([1, 2], base_type=None)\nTypeError: isinstance() arg 2 must be a type or tuple of types\nExpected: [1, 2] (previous behavior treated None as the string default).",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 1170,
+     "end_line": 1170,
+     "replacement": "    base_type = (text_type, binary_type) if base_type is None else base_type\n    if isinstance(obj, base_type) or not hasattr(obj, '__iter__'):"
+    },
+    "rule_id": "PR-SEC-001"
+   },
+   {
+    "path": "more_itertools/more.py",
+    "line": 1122,
+    "end_line": 1122,
+    "severity": "low",
+    "category": "other",
+    "title": "Single-type base_type strings break subclass special-casing silently changed",
+    "explanation": "Behavior is otherwise identical for callers using the default or a real tuple; the only changed code path is base_type=None. Note this is the same fix as above; this candidate is a variant: callers passing a single type (e.g. always_iterable(x, base_type=dict)) are unaffected. No additional failing scenario beyond the None case exists, so treat the None case as the single real defect.",
+    "failing_scenario": "None beyond the base_type=None case described above.",
+    "confidence": 0.1,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "PR-SEC-001"
+   }
+  ]
+ }
+}

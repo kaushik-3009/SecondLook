@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2439,
+  "output_tokens": 1126,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 6680,
+  "cost_override": 0.00068060322,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_timedelta_negative.py",
+  "test_code": "import datetime as dt\nimport sys\nimport types\n\n# The installed Python lacks `distutils` (removed in 3.12), which this version of\n# marshmallow imports. Provide a minimal shim so the module can be imported.\nif \"distutils\" not in sys.modules:\n    try:\n        import distutils.version  # noqa: F401\n    except ModuleNotFoundError:\n        distutils = types.ModuleType(\"distutils\")\n        version = types.ModuleType(\"distutils.version\")\n\n        class LooseVersion:\n            def __init__(self, v):\n                self.v = v\n\n            def __lt__(self, other):\n                return self._parts() < LooseVersion(other)._parts()\n\n            def __le__(self, other):\n                return self._parts() <= LooseVersion(other)._parts()\n\n            def __gt__(self, other):\n                return self._parts() > LooseVersion(other)._parts()\n\n            def __ge__(self, other):\n                return self._parts() >= LooseVersion(other)._parts()\n\n            def __eq__(self, other):\n                return self._parts() == LooseVersion(other)._parts()\n\n            def _parts(self):\n                return [\n                    int(p) if p.isdigit() else p for p in self.v.replace(\".\", \" \").split()\n                ]\n\n        version.LooseVersion = LooseVersion\n        distutils.version = version\n        sys.modules[\"distutils\"] = distutils\n        sys.modules[\"distutils.version\"] = version\n\nfrom marshmallow import fields, Schema\n\n\ndef test_timedelta_serialize_negative_floors():\n    field = fields.TimeDelta(precision=\"seconds\")\n    value = dt.timedelta(seconds=-1, microseconds=-500000)\n    assert field._serialize(value, \"attr\", None) == -2\n\n\ndef test_timedelta_dump_load_negative_roundtrip():\n    class S(Schema):\n        duration = fields.TimeDelta(precision=\"seconds\")\n\n    value = dt.timedelta(seconds=-1, microseconds=-500000)\n    dumped = S().dump({\"duration\": value})\n    assert dumped[\"duration\"] == -2, dumped\n    loaded = S().load({\"duration\": dumped[\"duration\"]})\n    assert loaded[\"duration\"] == value\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider test_secondlook_timedelta_negative.py",
+  "bug_manifestation": "the test file lives at repo root so pytest does not load tests/conftest.py (which imports tests.base and previously failed); the missing distutils module is stubbed before importing marshmallow. The tests then exercise TimeDelta._serialize directly and via Schema.dump, asserting the pre-PR floor-division behaviour for negative timedeltas."
+ }
+}

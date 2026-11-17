@@ -1,0 +1,85 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1575,
+  "output_tokens": 2498,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 19382,
+  "cost_override": 0.00052052418,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "lib/yargs-factory.ts",
+    "line": 1035,
+    "end_line": 1039,
+    "severity": "high",
+    "category": "logic",
+    "title": "`parse()` with no args no longer calls the parse callback (parseSync/parseCallback) or completion `setParsed`",
+    "explanation": "Previously, `parse()` with `typeof args === 'undefined'` fell through to the shared code block, which called `this.#completion!.setParsed(this.parsed)` and invoked `this.#parseFn(this.#exitError, parsed, this.#output)`. The new early-return path at lines 1035-1039 skips both. Any user who registers a callback via `parseSync()`/parse callback and calls `parse()` without explicit args (or with `undefined` args) will never get the callback invoked, and the completion engine keeps stale parsed state.",
+    "failing_scenario": "Test: `const spy = sinon.spy(); const y = yargs().parseCb ? null : null;` \u2014 concretely: `const y = Yargs(); const cb = sinon.spy(); y.parse(undefined, cb)`... in library form: `yargs(process.argv.slice(2)).parse()` where a callback was registered via `parseSync(undefined, cb)`-style API (`.parse(args, cb)` with args undefined). Before the PR, `cb` is invoked with the parsed argv; after the PR, `parse()` returns argv directly and the spy is never called.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 1034,
+     "end_line": 1039,
+     "replacement": "       if (typeof args === 'undefined') {\n         args = this.#processArgs;\n       }"
+    },
+    "rule_id": "candidate-2"
+   },
+   {
+    "path": "lib/yargs-factory.ts",
+    "line": 1038,
+    "end_line": 1038,
+    "severity": "high",
+    "category": "logic",
+    "title": "`this.parsed` restore happens before an async parse completes in the no-args path",
+    "explanation": "In the new early-return branch, `tmpParsed` is captured and `this.parsed = tmpParsed` is executed immediately after `kRunYargsParserAndExecuteCommands` returns \u2014 but that call can return a Promise (async parsing via `parseAsync`-style flows / promise-returning handlers chain). The old code restored `this.parsed` in a `.finally()` after the promise settled. Now, for a promise-returning parse with `args === undefined`, `kUnfreeze()` is called and `this.parsed` is overwritten before parsing actually finishes, so the subsequent parse runs against unfrozen state and `this.parsed` ends up reflecting the wrong (inner) parse once the promise resolves.",
+    "failing_scenario": "Test: `const y = yargs([]); y.command('x', '', {}, async () => { await sleep(10); }); const p = y.parse(); // returns promise; immediately after, y.parsed has been restored to the pre-parse value and instance is unfrozen while the inner parse is still pending` \u2014 a second `y.parse(['x'])` issued before the first resolves interleaves unfrozen state, which the old `.finally()` restore prevented.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "candidate-3"
+   },
+   {
+    "path": "lib/command.ts",
+    "line": 310,
+    "end_line": 340,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Promise result from `runCommand` is cast to a sync `Arguments` object",
+    "explanation": "The return type of `runDefaultCommand`/`runCommand` chain was narrowed to a non-promise result, but the underlying call can still return a Promise when a command handler or middleware defers (e.g. async handler causing the parse pipeline to return a promise). Line 339 `innerArgv: innerArgv as Arguments` silences the type error without handling it, so callers that previously `await`ed (or received a promise they awaited via the removed `isPromise` branch) now receive a Promise object treated as a fully-parsed argv, breaking property access like `argv._` downstream.",
+    "failing_scenario": "Test: define a command whose handler chain triggers a deferred parse (e.g. middleware returning a promise), run a nested/default command, and check that the value returned from `runDefaultCommand` used as `argv` has the expected keys (`argv._`, `argv.$0`). With the cast, it is a Promise, so `argv._` is `undefined`.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "candidate-4"
+   },
+   {
+    "path": "lib/yargs-factory.ts",
+    "line": 1066,
+    "end_line": 1066,
+    "severity": "medium",
+    "category": "logic",
+    "title": "`this.parsed` is no longer restored after explicit-args `parse()` calls",
+    "explanation": "The removal of `const tmpParsed = this.parsed;` (old line 1065) and the restores at old lines 1084/1088 means that after `parse(someArgs)` completes, `this.parsed` permanently holds the state from that call instead of the pre-parse state. If `this.parsed` is read later (e.g. a subsequent `parse()` with no args, or `yargs.parsed` access by the completion/help machinery) it now reflects the args passed to the explicit call rather than the state the instance was constructed with \u2014 a behavior change the PR seems to intend for the undefined-args path but which silently changes the explicit-args path too.",
+    "failing_scenario": "Test: `const y = yargs(); y.parse(['--foo', '1']); // y.parsed now reflects --foo, previously restored` then call a feature that reads `yargs.parsed` (e.g. completion generation or `getUsage`) and observe it sees `--foo` applied when it previously saw the original construction-time parse.",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "candidate-5"
+   }
+  ]
+ }
+}

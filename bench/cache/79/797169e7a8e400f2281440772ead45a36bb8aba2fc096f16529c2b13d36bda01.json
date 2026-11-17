@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3624,
+  "output_tokens": 237,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1722,
+  "cost_override": 0.00019385784,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never executed: on both HEAD and BASE, importing marshmallow fails with `ImportError: cannot import name 'Mapping' from 'collections'` because this environment runs Python 3.12, while the code (both before and after the PR) uses the Python-2-era `collections.Mapping`. The failure is an infrastructure/environment incompatibility unrelated to the claimed `ValidationError` nesting bug, so the output cannot demonstrate or refute it. Notably, the code under test on HEAD uses `self.container` and `self.key_container` (never initialized \u2014 only `value_container` is set in `__init__`), which supports the claimed defect, and the test's expectation (`messages['d'] == {'a': ['Not a valid integer.']}`) is correct per schema error-nesting contract \u2014 but the failing run must come from the actual test logic, not an import crash."
+ }
+}

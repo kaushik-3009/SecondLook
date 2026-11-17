@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4482,
+  "output_tokens": 323,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2825,
+  "cost_override": 0.00024519924,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_exception_recattr_eq.py",
+  "test_code": "import types\n\nfrom loguru import logger\n\n\ndef test_exception_recattr_equals_tuple(writer):\n    exception = None\n\n    def sink(message):\n        nonlocal exception\n        exception = message.record[\"exception\"]\n\n    logger.add(sink, catch=False)\n\n    try:\n        1 / 0\n    except ZeroDivisionError:\n        logger.exception(\"Exception\")\n\n    type_, value, traceback = exception\n    assert isinstance(traceback, types.TracebackType)\n\n    # ExceptionRecattr was previously a namedtuple, so it compared equal\n    # (and hashed) by value with a plain 3-tuple of its contents.\n    assert exception == (type_, value, traceback)\n    assert hash(exception) == hash((type_, value, traceback))\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_exception_recattr_eq.py",
+  "bug_manifestation": "On the PR's code, `record[\"exception\"] == (type_, value, traceback)` returns False because the new plain class lacks `__eq__` (falls back to identity), and it is also unhashable, so `hash(...)` raises TypeError. Before the PR it was a namedtuple and both assertions held."
+ }
+}

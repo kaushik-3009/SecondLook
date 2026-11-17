@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1038,
+  "output_tokens": 611,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 4456,
+  "cost_override": 0.00034149852,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The earlier run failed only because `ava`/`npx` was invoked in a way that tried to hit the network (or wasn't on PATH). The repo has ava as a devDependency, so it must be invoked via the local binary. The test itself deterministically exercises `streamResponse` with a zero-chunk response stream and asserts the correct behaviour: the final 100% progress event must still fire when the stream completes with no chunks (and with no prior empty-chunk flush callback), which the PR's new `if (previousChunk)` guard in `source/utils/body.ts` breaks.",
+  "test_path": "test/empty-stream-progress-secondlook.ts",
+  "test_code": "import test from 'ava';\nimport {streamResponse} from '../source/utils/body.js';\n\n// Regression test: when the response body stream completes without producing\n// any chunks, the final 100% progress event must still be delivered.\ntest('empty response stream still fires the final 100% progress event', async t => {\n\tconst progress: Array<{percent: number; transferredBytes: number}> = [];\n\n\tconst emptyStream = new ReadableStream<Uint8Array>({\n\t\tstart(controller) {\n\t\t\tcontroller.close();\n\t\t},\n\t});\n\n\tconst response = new Response(emptyStream, {\n\t\theaders: {'content-length': '0'},\n\t});\n\n\tconst streamedResponse = streamResponse(response, progressEvent => {\n\t\tprogress.push(progressEvent);\n\t});\n\n\tawait streamedResponse.text();\n\n\t// Correct behaviour: a final callback fires when the stream completes,\n\t// even if it delivered zero chunks.\n\tt.is(progress.length, 1);\n\tt.is(progress[0]!.percent, 1);\n\tt.is(progress[0]!.transferredBytes, 0);\n});\n",
+  "command": "./node_modules/.bin/ava test/empty-stream-progress-secondlook.ts --serial",
+  "bug_manifestation": "With the PR's `if (previousChunk)` guard in `flush()`, a response stream that produces zero chunks never calls `onProgress`, so the callback is never invoked and the test fails on `progress.length` (expected 1, actual 0). Before the change, `flush()` always fired `onProgress` with `previousChunk ?? new Uint8Array()`, producing one `{percent: 1, transferredBytes: 0}` event."
+ }
+}

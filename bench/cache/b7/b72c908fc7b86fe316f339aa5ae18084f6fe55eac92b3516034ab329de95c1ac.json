@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1977,
+  "output_tokens": 219,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2005,
+  "cost_override": 0.0001220967,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Neither HEAD nor BASE actually executed the tests \u2014 both exited with 'No module named pytest', so there is no assertion-level failure evidence at all. This is an infrastructure/environment failure, not a bug manifestation. Additionally, the test file itself is suspect: it calls `assert_equal` (a nose-style helper) without importing it and relies on `unittest2`, which would likely raise NameError even if collected. The claimed defect (Selection.format falls off the end and returns None for valid values, lines 549-551) looks plausible from the code, but the provided run does not demonstrate it."
+ }
+}

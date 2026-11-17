@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1374,
+  "output_tokens": 2104,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 16191,
+  "cost_override": 0.000814473,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_localstack_release.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Regression test: LocalStack.pop must release the local when the stack\nbecomes empty, so the current context is no longer bound to the stack and\nreferences to popped objects are not retained.\n\nThis historical codebase is Python 2 style, so the werkzeug package\n``__init__.py`` cannot be imported by a Python 3 interpreter.  We therefore\nstub out the minimal package/deps and load ``werkzeug/local.py`` directly.\n\"\"\"\nimport importlib.util\nimport os\nimport sys\nimport types\n\n# --- make the py2-only imports in werkzeug/local.py resolvable -------------\nif 'thread' not in sys.modules:\n    _thread = types.ModuleType('thread')\n    _thread.get_ident = __import__('_thread').get_ident\n    _thread.allocate_lock = __import__('_thread').allocate_lock\n    sys.modules['thread'] = _thread\n\n_pkg = types.ModuleType('werkzeug')\n_pkg.__path__ = []\nsys.modules.setdefault('werkzeug', _pkg)\n\n_wsgi = types.ModuleType('werkzeug.wsgi')\n_wsgi.ClosingIterator = type('ClosingIterator', (object,), {})\nsys.modules['werkzeug.wsgi'] = _wsgi\n\n_internal = types.ModuleType('werkzeug._internal')\ndef _patch_wrapper(f, w):\n    return f\n_internal._patch_wrapper = _patch_wrapper\nsys.modules['werkzeug._internal'] = _internal\n\n_source = os.path.join(\n    os.path.dirname(os.path.abspath(__file__)), os.pardir, 'werkzeug', 'local.py')\n_spec = importlib.util.spec_from_file_location('werkzeug_local_secondlook', _source)\n_mod = importlib.util.module_from_spec(_spec)\n_spec.loader.exec_module(_mod)\n\nLocalStack = _mod.LocalStack\n\n\ndef test_localstack_pop_releases_local():\n    ls = LocalStack()\n    ls.push(42)\n    assert ls.pop() == 42\n    # after popping the last item the local must no longer be bound\n    assert getattr(ls._local, 'stack', None) is None\n\n\ndef test_localstack_pop_empty_then_push():\n    ls = LocalStack()\n    assert ls.pop() is None\n    ls.push('x')\n    assert ls.top == 'x'\n    assert ls.pop() == 'x'\n    assert getattr(ls._local, 'stack', None) is None\n\n\ndef test_localstack_empty_pop_does_not_bind():\n    ls = LocalStack()\n    assert ls.pop() is None\n    assert getattr(ls._local, 'stack', None) is None\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_localstack_release.py",
+  "bug_manifestation": "With the PR's rewritten pop(), after `ls.push(42); ls.pop()` the Local still holds a `stack` attribute (an empty list) for the current context, so `getattr(ls._local, 'stack', None)` returns `[]` instead of `None`. The tests assert the old, documented behaviour: after the last pop the local is released (attribute gone, references collectable), so the tests fail on the PR code and would pass on the corrected implementation. The previous failures were infrastructure issues: the py2-only package ``__init__`` (``iteritems``) and the missing ``thread``/``dummy_thread`` modules under Python 3. The test now stubs those and loads ``werkzeug/local.py`` (which is itself valid Python 3) directly via importlib, exercising the real LocalStack implementation. Fixing this bug also requires the Python 3 compatibility shim for the ``thread`` import that the sandbox environment needs."
+ }
+}

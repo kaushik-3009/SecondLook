@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10746,
+  "output_tokens": 183,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1632,
+  "cost_override": 0.00048015396,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_scope_cleanup_on_exception.py",
+  "test_code": "import click\nimport pytest\n\n\ndef test_scope_cleans_up_when_body_raises():\n    called = []\n\n    @click.command()\n    def cli():\n        pass\n\n    ctx = click.Context(cli)\n\n    @ctx.call_on_close\n    def cb():\n        called.append(True)\n\n    with pytest.raises(ValueError):\n        with ctx.scope(cleanup=False):\n            raise ValueError()\n\n    with ctx.scope():\n        pass\n\n    assert called == [True]\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_scope_cleanup_on_exception.py",
+  "bug_manifestation": ""
+ }
+}

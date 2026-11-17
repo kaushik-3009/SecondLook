@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2711,
+  "output_tokens": 747,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 5002,
+  "cost_override": 0.00052935498,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "toolz/tests/test_secondlook_topk_falsy_key.py",
+  "test_code": "import importlib.util\nimport os\n\nimport pytest\n\n\n@pytest.fixture(scope=\"module\")\ndef itertoolz():\n    # Import toolz/itertoolz.py directly, bypassing the toolz package\n    # __init__ (which re-exports functoolz).\n    here = os.path.dirname(__file__)\n    path = os.path.join(here, \"..\", \"itertoolz.py\")\n    spec = importlib.util.spec_from_file_location(\n        \"_secondlook_itertoolz\", os.path.abspath(path)\n    )\n    mod = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(mod)\n    return mod\n\n\ndef test_topk_falsy_key_index(itertoolz):\n    # key=0 is falsy but not callable; it must still be converted to an\n    # itemgetter rather than passed through to heapq.nlargest as-is.\n    result = itertoolz.topk(2, [['a', 3], ['b', 1], ['c', 2]], key=0)\n    assert list(result) == [['c', 2], ['b', 1]]\n\n\ndef test_topk_falsy_key_list_index(itertoolz):\n    result = itertoolz.topk(1, [('x', 1), ('y', 5)], key=[0])\n    assert list(result) == [('y', 5)]\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider toolz/tests/test_secondlook_topk_falsy_key.py",
+  "bug_manifestation": "topk(k, seq, key=0) raises TypeError: 'int' object is not callable because the falsy key is no longer converted via getter()"
+ }
+}

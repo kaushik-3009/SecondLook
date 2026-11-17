@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 18754,
+  "output_tokens": 844,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6683,
+  "cost_override": 0.00093353436,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "dateutil/relativedelta.py",
+    "line": 252,
+    "end_line": 252,
+    "severity": "high",
+    "category": "logic",
+    "title": "weeks property with floor division breaks the setter round-trip for negative days",
+    "explanation": "The new `weeks` property uses floor division (`self.days // 7`), which for negative `days` yields a more negative week count than the old sign-preserving `abs(days) // 7`. The setter (line 256) computes `self.days = self.days - (self.weeks * 7) + value * 7`, so with negative days the round-trip is no longer identity and can even flip the sign of days.",
+    "failing_scenario": "Take `rd = relativedelta(days=-8)` so `rd.days == -8`. Old code: `rd.weeks == -1`; `rd.weeks = 0` gives `days = -8 - (-7) + 0 == -1` (days preserved as remainder). New code: `rd.weeks == -2` (since `-8 // 7 == -2`); `rd.weeks = 0` gives `days = -8 - (-14) + 0 == 6`, turning a negative delta into a positive one. Simply reading `weeks` and writing it back (`rd.weeks = rd.weeks`) changes `days` from -8 to 6.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 252,
+     "end_line": 252,
+     "replacement": "                weeks = abs(self.days) // 7\n                return -weeks if self.days < 0 else weeks"
+    },
+    "rule_id": "relativedelta.weeks.setter"
+   },
+   {
+    "path": "dateutil/relativedelta.py",
+    "line": 252,
+    "end_line": 252,
+    "severity": "medium",
+    "category": "logic",
+    "title": "weeks no longer satisfies weeks*7 <= days invariant",
+    "explanation": "Previously `weeks` was derived such that `weeks * 7` matched the sign and magnitude of `days` without crossing zero; floor division for negative `days` makes `weeks * 7 > days` (e.g., days=-1, weeks=-1, so weeks*7=-7 != -1), silently shifting remainder days into the weeks component in any code that decomposes a delta, including the setter at line 256 which will subtract up to 6 extra days-worth from `days`.",
+    "failing_scenario": "`relativedelta(days=-1).weeks` now returns `-1` (should be 0); `relativedelta(days=-1)` with `weeks` read-and-set becomes `days=6` instead of `-1`. Any persisted serialization that round-trips via weeks loses/gains days.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 252,
+     "end_line": 252,
+     "replacement": "                weeks = abs(self.days) // 7\n                return -weeks if self.days < 0 else weeks"
+    },
+    "rule_id": "relativedelta.weeks.sign"
+   }
+  ]
+ }
+}

@@ -6,6 +6,55 @@ configuration or the database schema (migrations are always additive and run aut
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-17
+
+Product release: GitHub Action, hosted sign-in and billing, test services, Java, and a posting policy chosen
+from the completed GLM-5.3-Flash benchmark.
+
+### Changed
+- **Posting policy** (measured): bugs proven by a failing test are posted; suspicions refuted by a passing test
+  are dropped; suspicions that couldn't be executed are posted only when the model's confidence is at least
+  `unproven_min_confidence` (default 0.85). The skeptic review is now opt-in. On pull requests held out from
+  tuning this raised precision from 57% to 62% and cut false comments per clean PR from 0.38 to 0.30, for 2.7
+  points of recall, and saves one model call per untested suspicion (`bench/policy.py`).
+
+### Added
+- **GLM-5.3-Flash benchmark, complete**: 275 pull requests (53% of bugs found, 59% precision, 0.31 false comments
+  per clean PR, $0.0027 per PR), a 275-PR no-execution ablation and a 39-PR no-context ablation, for $0.97 in
+  total. Labelling sheet for unmatched comments in `bench/labels/sheet-glm.md`.
+- `bench/policy.py`: replay posting policies over recorded candidates, with a held-out split; a test checks the
+  replay reproduces the scored run.
+- **GitHub Action mode** (`action.yml`, `secondlook action`): review pull requests from a workflow with no server
+  or database. Comments are tracked through fingerprint markers, so re-runs edit and resolve instead of
+  duplicating. Inputs for model, provider order, thresholds, spend cap and `fail-on`; outputs `findings`,
+  `confirmed` and `cost_usd`; a job summary with every suspicion and its outcome.
+- **Regression-test handoff**: reply `@second-look add test` to a confirmed comment and the test that proved the
+  bug is committed to the pull request's branch (collaborators only; never pushed to forks or over existing
+  files). Requires Contents write and the Pull request review comment event.
+- **Test services**: `sandbox.services` in `.secondlook.yml` starts containers (Postgres, Redis, …) for each test run
+  on a private *internal* Docker network, reachable by name with no route to the internet; `sandbox.env` sets
+  test environment variables. The test-writing model is told what's available.
+- **Java** (Maven and Gradle): dependencies resolved and tests compiled once per build file, test runs fully offline;
+  Java methods are extracted for review context.
+- **JavaScript/TypeScript setup**: npm, yarn or pnpm chosen from the lockfile; a strict install falls back to a
+  tolerant one; the project's own `build` script runs so tests of build output work. Dependencies' install scripts
+  still never run.
+- **Deep review** (`deep_review: true`): a second, recall-focused pass hunts for boundary, error-path, null-handling
+  and ordering bugs the first pass missed, without repeating what it already found. One extra model call; still
+  gated by verification. Benchmark it with `bench.run --hunt`.
+- **Sign in with GitHub** for the dashboard: GitHub OAuth through the App's own credentials, signed expiring
+  session cookies (the user's token is used once and discarded), and every dashboard view, stat and review page
+  scoped to the installations the user can access. `DASHBOARD_TOKEN` remains an operator view.
+- **Onboarding**: signed-in users without an installation are walked through installing the app; new
+  installations see a "waiting for your first pull request" state.
+- **Plans and billing** (hosted mode): per-installation plans with a monthly private-repository review quota
+  (public repositories are never limited), enforced before any model spend with a clear check-run message; Stripe
+  checkout and a signature-verified, idempotent webhook (`STRIPE_SECRET_KEY`, `STRIPE_PRICE_TEAM`,
+  `STRIPE_WEBHOOK_SECRET`). Inactive until configured.
+- **Pricing page** on the website (Open source, Team early access, Self-hosted).
+- Second Look reviews its own pull requests (`.github/workflows/second-look.yml`) once an `OPENROUTER_API_KEY`
+  secret is set.
+
 ## [0.4.0] - 2026-11-17
 
 Checkpoint release: product website and GLM-5.3-Flash support. The GLM benchmark run was still in
@@ -88,7 +137,8 @@ progress when this was cut (165 of 275 pull requests scored); its results here a
 - Benchmark mined from 27 repositories (324 PRs, Python / JS-TS / Go), scorer with bootstrap CIs, hand
   labelling, ablation runner, replay cache; deploy config for Fly.io, docker-compose, CI.
 
-[Unreleased]: https://github.com/kaushik-3009/SecondLook/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/kaushik-3009/SecondLook/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/kaushik-3009/SecondLook/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/kaushik-3009/SecondLook/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/kaushik-3009/SecondLook/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kaushik-3009/SecondLook/compare/v0.1.0...v0.2.0

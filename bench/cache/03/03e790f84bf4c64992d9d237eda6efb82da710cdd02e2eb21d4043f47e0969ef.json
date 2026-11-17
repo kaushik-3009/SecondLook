@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4079,
+  "output_tokens": 427,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3520,
+  "cost_override": 0.00024738714,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "unknown",
+  "explanation": "On HEAD the test fails exactly at the claimed point: `fresh = Logger()` then `fresh.stop()` returns 2 (the globally registered handler count, including the stderr handler and the test's sink), demonstrating that `_handlers` is now a class attribute shared with `loguru.logger`. The expectation that a fresh `Logger()` starts with no handlers and that stopping it doesn't remove the global logger's sinks is the documented pre-PR semantics and is reasonable. On BASE the test also fails, but for an unrelated reason \u2014 a `pendulum.Interval(microseconds=...)` TypeError inside `log_function` when `loguru.logger.debug` runs \u2014 so BASE does not demonstrate the isolation bug (nor cleanly prove the pre-PR instance-level state); the PR introduction is therefore not directly verified by BASE, but the HEAD failure is unambiguously due to the shared-state defect described in the claim."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2860,
+  "output_tokens": 403,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 3322,
+  "cost_override": 0.00047288736,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_rrule_str_roundtrip.py",
+  "test_code": "from datetime import datetime\n\nfrom dateutil.rrule import DAILY, rrule\n\n\ndef test_roundtrip_str_equality():\n    \"\"\"The PR's property test asserts str(restored) == str(original) after a\n    round-trip.  rrule defines no __repr__/__str__, so str() falls back to the\n    default object repr, which embeds the object's memory address.  Two\n    distinct objects can never have equal default reprs, so that assertion is\n    unsatisfiable: this test demonstrates it by asserting the (correct)\n    expected behaviour that str() survives a round-trip.\"\"\"\n    original = rrule(DAILY, dtstart=datetime(2024, 1, 1), count=5, cache=True)\n    list(original)  # populate the cache\n\n    restored = pickle.loads(pickle.dumps(original))\n\n    # Sanity: the round-trip preserves semantics.\n    assert list(restored) == list(original)\n\n    # The PR's property test claims str() survives a round-trip.\n    assert str(restored) == str(original)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_rrule_str_roundtrip.py",
+  "bug_manifestation": "Fails on the PR because rrule does not define __repr__/__str__, so str() of the unpickled object (a different instance) differs from str() of the original by the embedded memory address."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2001,
+  "output_tokens": 1278,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 9133,
+  "cost_override": 0.0006900795,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The sandbox lacks both pytest and the `six` package that `dateutil.relativedelta` imports at module load, so any direct import dies before exercising the code. The fix is to install a minimal in-process stub for the `six` module (it is infrastructure, not the code under test) before importing `dateutil.relativedelta`, then run with plain `unittest` via a standalone script. The trivially-identity round-trip test is removed; the test asserts the correct sign-preserving semantics: for `days == -8`, `weeks` must be `-1` (not the floor division `-2`), and setting `weeks = 0` must preserve the negative remainder (`days == -1`).",
+  "test_path": "test_secondlook_weeks_negative.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Second-look test for the relativedelta.weeks property with negative days.\n\nRun standalone (the sandbox may lack pytest and the six package):\n    python test_secondlook_weeks_negative.py -v\n\nA minimal ``six`` stub is installed because dateutil only uses it for\n``integer_types`` here, and the module under test cannot be imported without\nit in this environment.\n\"\"\"\nimport sys\nimport types\nimport unittest\n\n# --- minimal stand-in for the missing `six` dependency (infrastructure) ---\nif 'six' not in sys.modules:\n    _six = types.ModuleType('six')\n    _six.integer_types = (int,)\n    sys.modules['six'] = _six\n\nfrom dateutil.relativedelta import relativedelta\n\n\nclass WeeksNegativeTest(unittest.TestCase):\n    def testWeeksReadIsSignPreserving(self):\n        # days=-8 is one full week plus one day backwards; weeks must be -1,\n        # not the floor-division result -2.\n        rd = relativedelta(days=-8)\n        self.assertEqual(rd.weeks, -1)\n\n    def testWeeksSetterPreservesNegativeRemainder(self):\n        # Setting weeks to 0 should keep the sign-preserving day remainder.\n        rd = relativedelta(days=-8)\n        rd.weeks = 0\n        self.assertEqual(rd.days, -1)\n\n    def testWeeksSetterToMinusOne(self):\n        # Setting weeks to -1 on days=-8 must leave one extra negative day.\n        rd = relativedelta(days=-8)\n        rd.weeks = -1\n        self.assertEqual(rd.days, -8)\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "python test_secondlook_weeks_negative.py -v",
+  "bug_manifestation": "With the PR's floor-division `weeks` property, `relativedelta(days=-8).weeks` returns `-2` instead of `-1`, and setting `weeks = 0` on that object yields `days == 6` instead of the correct remainder `-1` \u2014 a negative delta is silently flipped to a positive one."
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1652,
+  "output_tokens": 1888,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 17774,
+  "cost_override": 0.00041260824,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "dateutil/parser/_parser.py",
+    "line": 461,
+    "end_line": 461,
+    "severity": "high",
+    "category": "logic",
+    "title": "Removing _resolve_from_stridxs breaks parsing of 3-token dates with two identified components (e.g. '2019 Jan 1')",
+    "explanation": "The deleted early-return in resolve_ymd (and the helper) handled the case len(self)==3 with exactly two known stridxs (e.g. '2019 Jan 1': ystridx=0, mstridx=1, dstridx=None). Previously this resolved to (2019, Jan, 1). Now the call falls through to the generic len_ymd==3 branch, which uses ystridx/mstridx heuristics that were written assuming the stridx path already handled these inputs, producing wrong y/m/d assignment or raising (e.g. 'Duplicate month' / wrong day), a behavioral regression for inputs like '2019 Jan 1', 'Jan 1 2019' with day-first variants, etc.",
+    "failing_scenario": "Parse '2019 Jan 1' (dateutil parser, no dayfirst). Old code: year=2019, month=1, day=1. New code: falls into the len_ymd==3 branch; with mstridx set, '2019' is no longer recognized as the year correctly in all branches, yielding month/day swaps or a parser error instead of the correct date.",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 461,
+     "end_line": 461,
+     "replacement": ""
+    },
+    "rule_id": "deleted-stridxs-resolution"
+   },
+   {
+    "path": "dateutil/parser/isoparser.py",
+    "line": 354,
+    "end_line": 355,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Empty bytes slice passes the separator membership check, skipping the 'continue' for end-of-string",
+    "explanation": "timestr[pos:pos+1] is b'' when pos is at the end of the string. Since b'' in b'.,' is True (empty bytes is 'contained' in any bytes), the check no longer continues when there is no microsecond separator \u2014 the old != b'.' comparison correctly continued. After the missing continue, pos += 1 and the parser proceeds to consume microsecond/tz tokens that do not exist, changing behavior for time strings that end right after the seconds component.",
+    "failing_scenario": "Call parse_isotime('10:30:00') (or with trailing tz like '10:30:00Z' reached via comp==3): old code hit `continue` (b'' != b'.') and terminated cleanly; new code treats the end-of-string as a decimal separator and advances pos, potentially returning a microsecond value or raising an error/wrong tz parse instead of the correct result.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 354,
+     "end_line": 355,
+     "replacement": ""
+    },
+    "rule_id": "bytes-empty-membership"
+   }
+  ]
+ }
+}

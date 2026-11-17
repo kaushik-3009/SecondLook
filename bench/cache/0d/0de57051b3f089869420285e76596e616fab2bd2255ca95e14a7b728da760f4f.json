@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8929,
+  "output_tokens": 1316,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 10667,
+  "cost_override": 0.00061099038,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_fish_completion_frame.py",
+  "test_code": "import click\nfrom click.shell_completion import CompletionItem, FishComplete\n\n\ndef test_fish_format_completion_is_single_line_frame():\n    \"\"\"The fish script iterates over $response line by line, so each\n    completion item must be emitted as exactly one line (the frame is\n    split into fields within that line, not across lines).  A frame of\n    the form 'type\\\\nvalue\\\\nhelp' would be delivered as three separate\n    loop iterations and parsed as three bogus completions.\n    \"\"\"\n    comp = FishComplete(click.Command(\"cli\"), {}, \"cli\", \"_TEST_COMPLETE\")\n\n    plain = comp.format_completion(CompletionItem(\"--name\", type=\"plain\"))\n    with_help = comp.format_completion(\n        CompletionItem(\"--name\", type=\"plain\", help=\"the name\")\n    )\n\n    assert \"\\n\" not in plain\n    assert \"--name\" in plain\n\n    assert \"\\n\" not in with_help\n    assert \"--name\" in with_help\n    assert \"the name\" in with_help\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_fish_completion_frame.py",
+  "bug_manifestation": "FishComplete.format_completion returns 'type\\nvalue\\nhelp'. Since 'complete()' joins items with '\\n' and the fish script iterates over $response (split on newlines), each field arrives as a separate loop iteration; 'string split' then sees a single-element metadata, so no completion is ever parsed correctly and value/help fragments are echoed as bogus candidates."
+ }
+}

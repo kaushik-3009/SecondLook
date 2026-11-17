@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3918,
+  "output_tokens": 973,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9237,
+  "cost_override": 0.00034015212,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\ntype secondLookInner struct {\n\tB int\n}\n\ntype secondLookOuter struct {\n\tA secondLookInner\n}\n\n// A nested struct must be written with a fully-qualified table header\n// ([A.C] style), not just the last key segment, otherwise the value ends\n// up in the wrong table and the output is not round-trippable.\ntype secondLookNested struct {\n\tA struct {\n\t\tC struct {\n\t\t\tB int\n\t\t}\n\t}\n}\n\nfunc TestSecondLookNestedTableHeader(t *testing.T) {\n\tvar buf bytes.Buffer\n\tif err := NewEncoder(&buf).Encode(secondLookNested{}); err != nil {\n\t\tt.Fatalf(\"encode failed: %v\", err)\n\t}\n\tgot := buf.String()\n\tt.Logf(\"encoded output:\\n%s\", got)\n\n\tif !bytes.Contains(buf.Bytes(), []byte(\"[A.C]\")) {\n\t\tt.Errorf(\"expected nested table header [A.C] in output, got:\\n%s\", got)\n\t}\n\n\t// Round-trip check: decoding the output must give the same structure.\n\tvar back secondLookNested\n\tif _, err := Parse(\"\", got); err != nil {\n\t\tt.Fatalf(\"re-parsing encoded output failed: %v\\noutput:\\n%s\", err, got)\n\t}\n\tdec, err := Parse(\"\", got)\n\tif err != nil {\n\t\tt.Fatalf(\"parse failed: %v\", err)\n\t}\n\tif err := Unmarshaler(dec, &back); err != nil {\n\t\tt.Fatalf(\"unmarshal failed: %v\", err)\n\t}\n\tif back.A.C.B != 0 {\n\t\tt.Errorf(\"round-trip lost value: got %+v\", back)\n\t}\n}\n\nfunc TestSecondLookSimpleNestedStruct(t *testing.T) {\n\tvar buf bytes.Buffer\n\tif err := NewEncoder(&buf).Encode(secondLookOuter{A: secondLookInner{B: 5}}); err != nil {\n\t\tt.Fatalf(\"encode failed: %v\", err)\n\t}\n\tgot := buf.String()\n\tt.Logf(\"encoded output:\\n%s\", got)\n\n\tif !bytes.Contains(buf.Bytes(), []byte(\"[A]\")) {\n\t\tt.Errorf(\"expected table header [A] in output, got:\\n%s\", got)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Nested struct tables emit `[C]` instead of `[A.C]`, so `B` lands in a top-level table `C` rather than nested under `A`; output is not round-trippable."
+ }
+}

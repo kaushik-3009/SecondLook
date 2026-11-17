@@ -22,6 +22,7 @@
       <a href="/#how">How it works</a>
       <a href="/benchmarks" aria-current="page">Benchmarks</a>
       <a href="/docs">Docs</a>
+      <a href="/pricing">Pricing</a>
       <a href="/changelog">Changelog</a>
       <a class="btn primary" href="/docs#install">Get started</a>
     </nav>
@@ -33,13 +34,13 @@
     <div class="head">
       <p class="eyebrow">Benchmarks</p>
       <h1 style="font-size:clamp(2.2rem,1.6rem + 2.4vw,3.2rem)">Real bugs. Real pull requests. Every number reproducible.</h1>
-      <p class="lede">We measure Second Look on bugs that real projects shipped and later fixed, plus clean pull requests to count false alarms. Here is how GLM-5.3-Flash does on 166 pull requests.</p>
+      <p class="lede">We measure Second Look on bugs that real projects shipped and later fixed, plus clean pull requests to count false alarms. Here is how GLM-5.3-Flash does on 275 pull requests.</p>
     </div>
     <div class="facts four">
-      <div class="fact"><b>62%</b><span>of comments point at the real bug</span></div>
-      <div class="fact"><b>0.22</b><span>comments per clean pull request</span></div>
-      <div class="fact"><b>56%</b><span>of bugs found and reported</span></div>
-      <div class="fact"><b>$0.0024</b><span>model cost per pull request</span></div>
+      <div class="fact"><b>59%</b><span>of comments point at the real bug</span></div>
+      <div class="fact"><b>0.31</b><span>comments per clean pull request</span></div>
+      <div class="fact"><b>53%</b><span>of bugs found and reported</span></div>
+      <div class="fact"><b>$0.0027</b><span>model cost per pull request</span></div>
     </div>
   </section>
 
@@ -50,31 +51,36 @@
         <table>
           <thead><tr><th>Reviewer</th><th class="num">Pull requests</th><th class="num">Bugs found (95% CI)</th><th class="num">Precision</th><th class="num">False / clean PR</th><th class="num">Median time</th><th class="num">Cost / PR</th></tr></thead>
           <tbody>
-<tr class="hl"><td>Second Look · GLM-5.3-Flash</td><td class="num">166</td><td class="num">56%<span class="muted"> (46%–66%)</span></td><td class="num">62%</td><td class="num">0.22</td><td class="num">45s</td><td class="num">$0.0024</td></tr>
+<tr class="hl"><td>Second Look · GLM-5.3-Flash</td><td class="num">275</td><td class="num">53%<span class="muted"> (46%–61%)</span></td><td class="num">59%</td><td class="num">0.31</td><td class="num">52s</td><td class="num">$0.0027</td></tr>
+<tr><td>GLM-5.3-Flash, no test execution</td><td class="num">275</td><td class="num">69%<span class="muted"> (62%–76%)</span></td><td class="num">61%</td><td class="num">0.41</td><td class="num">—</td><td class="num">—</td></tr>
+<tr><td>GLM-5.3-Flash, diff only (no repo context)</td><td class="num">39</td><td class="num">50%<span class="muted"> (29%–70%)</span></td><td class="num">57%</td><td class="num">0.13</td><td class="num">57s</td><td class="num">$0.0023</td></tr>
 <tr><td>Second Look · ERNIE 5.5 Flash</td><td class="num">30</td><td class="num">50%<span class="muted"> (27%–75%)</span></td><td class="num">69%</td><td class="num">0.08</td><td class="num">79s</td><td class="num">free</td></tr>
 <tr><td>Second Look · Nemotron 3.5 Super</td><td class="num">30</td><td class="num">22%<span class="muted"> (5%–43%)</span></td><td class="num">50%</td><td class="num">0.00</td><td class="num">92s</td><td class="num">free</td></tr>
-<tr><td>Naive baseline (comment on the largest change)</td><td class="num">275</td><td class="num">29%<span class="muted"> (22%–35%)</span></td><td class="num">17%</td><td class="num">1.00</td><td class="num">0s</td><td class="num">free</td></tr>
+<tr><td>Naive baseline (comment on the largest change)</td><td class="num">275</td><td class="num">29%<span class="muted"> (22%–35%)</span></td><td class="num">17%</td><td class="num">1.00</td><td class="num">—</td><td class="num">—</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note" style="margin-top:12px">Precision counts a comment as correct only when it lands within three lines of the known fix, so it is a lower bound: a comment flagging a different real problem counts against us. ERNIE and Nemotron were measured on a 30-pull-request sample, so their intervals are wide.</p>
+      <p class="note" style="margin-top:12px">Precision counts a comment as correct only when it lands within three lines of the known fix, so it is a lower bound: a comment flagging a different real problem counts against us. ERNIE and Nemotron were measured on a 30-pull-request sample, so their intervals are wide. The "no test execution" run reuses the main run's first pass, so it has no separate time or cost.</p>
 
       <div class="split" style="margin-top:48px;align-items:start">
         <div class="chart">
           <div class="metric"><h3>Precision <span>· comments that point at the real bug</span></h3>
-<div class="row"><span>GLM-5.3-Flash</span><div class="track"><div class="bar" style="width:62.2%"></div></div><span class="v">62%</span></div>
+<div class="row"><span>GLM-5.3-Flash</span><div class="track"><div class="bar" style="width:59.4%"></div></div><span class="v">59%</span></div>
+<div class="row"><span>GLM-5.3-Flash, no test execution</span><div class="track"><div class="bar alt" style="width:61.2%"></div></div><span class="v">61%</span></div>
 <div class="row"><span>ERNIE 5.5 Flash</span><div class="track"><div class="bar alt" style="width:69.2%"></div></div><span class="v">69%</span></div>
 <div class="row"><span>Nemotron 3.5 Super</span><div class="track"><div class="bar alt" style="width:50.0%"></div></div><span class="v">50%</span></div>
 <div class="row"><span>Naive baseline (comment on the largest change)</span><div class="track"><div class="bar base" style="width:17.4%"></div></div><span class="v">17%</span></div>
           </div>
           <div class="metric"><h3>False alarms <span>· comments per clean pull request</span></h3>
-<div class="row"><span>GLM-5.3-Flash</span><div class="track"><div class="bar" style="width:22.4%"></div></div><span class="v">0.22</span></div>
+<div class="row"><span>GLM-5.3-Flash</span><div class="track"><div class="bar" style="width:30.6%"></div></div><span class="v">0.31</span></div>
+<div class="row"><span>GLM-5.3-Flash, no test execution</span><div class="track"><div class="bar alt" style="width:40.7%"></div></div><span class="v">0.41</span></div>
 <div class="row"><span>ERNIE 5.5 Flash</span><div class="track"><div class="bar alt" style="width:8.3%"></div></div><span class="v">0.08</span></div>
 <div class="row"><span>Nemotron 3.5 Super</span><div class="track"><div class="bar alt" style="width:0.0%"></div></div><span class="v">0.00</span></div>
 <div class="row"><span>Naive baseline (comment on the largest change)</span><div class="track"><div class="bar base" style="width:100.0%"></div></div><span class="v">1.00</span></div>
           </div>
           <div class="metric"><h3>Bugs found <span>· pull requests where the real bug got a comment</span></h3>
-<div class="row"><span>GLM-5.3-Flash</span><div class="track"><div class="bar" style="width:55.6%"></div></div><span class="v">56%</span></div>
+<div class="row"><span>GLM-5.3-Flash</span><div class="track"><div class="bar" style="width:53.3%"></div></div><span class="v">53%</span></div>
+<div class="row"><span>GLM-5.3-Flash, no test execution</span><div class="track"><div class="bar alt" style="width:68.9%"></div></div><span class="v">69%</span></div>
 <div class="row"><span>ERNIE 5.5 Flash</span><div class="track"><div class="bar alt" style="width:50.0%"></div></div><span class="v">50%</span></div>
 <div class="row"><span>Nemotron 3.5 Super</span><div class="track"><div class="bar alt" style="width:22.2%"></div></div><span class="v">22%</span></div>
 <div class="row"><span>Naive baseline (comment on the largest change)</span><div class="track"><div class="bar base" style="width:28.7%"></div></div><span class="v">29%</span></div>
@@ -84,13 +90,24 @@
           <div class="card">
             <p class="eyebrow">Proof changes the odds</p>
             <div class="vs">
-              <div><span class="big ok">67%</span><span>precise when confirmed by a failing test (34 of 51)</span></div>
-              <div><span class="big meh">57%</span><span>precise when it could only be reasoned about (27 of 47)</span></div>
+              <div><span class="big ok">65%</span><span>precise when confirmed by a failing test (59 of 91)</span></div>
+              <div><span class="big meh">53%</span><span>precise when it could only be reasoned about (39 of 74)</span></div>
             </div>
             <p class="note">GLM-5.3-Flash, same run. Suspicions whose test passed were never posted.</p>
           </div>
-
-
+<div class="card"><p class="eyebrow">With vs without test execution</p>
+<div class="vs"><div><span class="big ok">59%</span><span>precision with it</span></div>
+<div><span class="big meh">61%</span><span>precision without it</span></div></div>
+<p class="note">False comments per clean pull request: 0.31 with, 0.41 without. Recall: 53% with, 69% without. Paired on the same 275 pull requests. Without execution, a suspicion is posted when the model is at least 60% confident.</p></div>
+<div class="card"><p class="eyebrow">What we changed after measuring</p>
+<p class="muted">A passing test turned out to be weak evidence, and a skeptical second opinion vetoed real bugs. Since v0.5.0, proven bugs are posted, refuted ones dropped, and bugs that can't be executed are posted only when the model is at least 85% sure.</p>
+<div class="vs"><div><span class="big ok">62%</span><span>precision, new policy</span></div>
+<div><span class="big meh">57%</span><span>precision, previous policy</span></div></div>
+<p class="note">On pull requests held out from tuning: false comments per clean PR 0.30 vs 0.38; bugs found 54% vs 57%. Replayed on the same recorded suspicions.</p></div>
+<div class="card"><p class="eyebrow">With vs without repository context</p>
+<div class="vs"><div><span class="big ok">60%</span><span>precision with it</span></div>
+<div><span class="big meh">57%</span><span>precision without it</span></div></div>
+<p class="note">False comments per clean pull request: 0.27 with, 0.13 without. Recall: 54% with, 50% without. Paired on the same 39 pull requests. Without context, the model sees only the diff.</p></div>
         </div>
       </div>
     </div>
@@ -103,8 +120,8 @@
         <h2>GLM-5.3-Flash</h2>
         <div class="scroll">
           <table>
-            <thead><tr><th>Language</th><th class="num">Pull requests</th><th class="num">Bugs found</th><th class="num">Precision</th><th class="num">False / clean PR</th></tr></thead>
-            <tbody><tr><td>Go</td><td class="num">103</td><td class="num">66%</td><td class="num">65%</td><td class="num">0.31</td></tr><tr><td>JavaScript / TS</td><td class="num">62</td><td class="num">34%</td><td class="num">58%</td><td class="num">0.07</td></tr><tr><td>Python</td><td class="num">1</td><td class="num">—</td><td class="num">0%</td><td class="num">2.00</td></tr></tbody>
+            <thead><tr><th>Language</th><th class="num">Pull requests</th><th class="num">Bugs found</th><th class="num">Precision</th><th class="num">False/clean</th></tr></thead>
+            <tbody><tr><td>Go</td><td class="num">103</td><td class="num">66%</td><td class="num">65%</td><td class="num">0.31</td></tr><tr><td>JavaScript / TS</td><td class="num">78</td><td class="num">36%</td><td class="num">59%</td><td class="num">0.14</td></tr><tr><td>Python</td><td class="num">94</td><td class="num">52%</td><td class="num">52%</td><td class="num">0.47</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -142,8 +159,8 @@
 
 <footer class="site-foot">
   <div class="wrap">
-    <span>© 2026 Second Look · v<span data-metric="version">0.4.0</span></span>
-    <nav aria-label="Footer"><a href="/docs">Docs</a><a href="/benchmarks">Benchmarks</a><a href="/changelog">Changelog</a><a href="/docs#security">Security</a></nav>
+    <span>© 2026 Second Look · v<span data-metric="version">0.5.0</span></span>
+    <nav aria-label="Footer"><a href="/docs">Docs</a><a href="/pricing">Pricing</a><a href="/benchmarks">Benchmarks</a><a href="/changelog">Changelog</a><a href="/docs#security">Security</a></nav>
   </div>
 </footer>
 <script src="/site.js" defer></script>

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1719,
+  "output_tokens": 1177,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 7650,
+  "cost_override": 0.00065995578,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_load_nondict.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Verify that Schema.load with non-dict input raises a ValidationError\n(and not a raw AttributeError) from the Unmarshaller's deserialize loop.\n\nPlaced at the repo root (not in tests/) so the repo's tests/conftest.py,\nwhich imports the marshmallow package at collection time, is not pulled in\nbefore we can apply a minimal import shim for the unrelated\nmarshmallow.validate -> marshmallow.compat zip_longest import.\n\"\"\"\n\n# Shim: the PR's validate.py imports zip_longest from marshmallow.compat;\n# provide it from the stdlib if the compat module lacks it, so that the\n# real marshmallow code under test can be imported. This only patches the\n# import environment, not the code under test.\nimport marshmallow.compat as _compat\n\nif not hasattr(_compat, 'zip_longest'):\n    try:\n        from itertools import zip_longest as _zip_longest\n    except ImportError:  # PY2\n        from itertools import izip_longest as _zip_longest\n    _compat.zip_longest = _zip_longest\n\nif not hasattr(_compat, 'text_type'):\n    try:\n        _compat.text_type = str\n    except Exception:\n        pass\n\nimport pytest\n\nfrom marshmallow import Schema, fields, ValidationError\n\n\nclass ExampleSchema(Schema):\n    name = fields.String()\n\n\n@pytest.mark.parametrize('bad_input', [\n    [1, 2, 3],\n    'not a dict',\n    42,\n])\ndef test_load_nondict_raises_validation_error(bad_input):\n    # Passing non-dict data to load must raise a ValidationError with a\n    # helpful message, not an AttributeError from calling .get on the data.\n    with pytest.raises(ValidationError) as excinfo:\n        ExampleSchema().load(bad_input)\n    assert 'Data must be a dict' in str(excinfo.value)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider test_secondlook_load_nondict.py",
+  "bug_manifestation": "Schema.load([1,2,3]) raises AttributeError ('list' object has no attribute 'get') instead of ValidationError('Data must be a dict, got a list')"
+ }
+}

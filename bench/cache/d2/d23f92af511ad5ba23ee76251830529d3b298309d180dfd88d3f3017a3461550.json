@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12516,
+  "output_tokens": 3038,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 24385,
+  "cost_override": 0.00107381736,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "dateutil/parser/isoparser.py",
+    "line": 354,
+    "end_line": 355,
+    "severity": "critical",
+    "category": "logic",
+    "title": "Empty-slice membership makes `not in self._MICRO_SEPS` true at end of string, breaking all fractional-second-free times",
+    "explanation": "`timestr[pos:pos+1] not in self._MICRO_SEPS` uses substring membership on bytes, not element membership. When the time string ends after seconds (e.g. b'12:30:15'), at comp==3 pos == len_str so `timestr[pos:pos+1]` is `b''`, and `b'' in b'.,'` is True. The parser then treats the end of string as a microsecond separator: it advances pos past the end, `us_str` is empty, `int(b'')`... actually split yields b'' so components[3] = 0, and pos becomes len_str+1, triggering `ValueError('Unused components in ISO string')`. Every time string without a fractional-second part (e.g. '2014-02-04T12:30:15') now fails to parse.",
+    "failing_scenario": "Call `isoparse('2014-02-04T12:30:15')`. Expected: `datetime(2014, 2, 4, 12, 30, 15)`. Actual: raises `ValueError: Unused components in ISO string`. Same for `parse_isotime('12:30:15')` and the whole existing test suite around times without sub-second digits.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 354,
+     "end_line": 355,
+     "replacement": "                if timestr[pos:pos + 1] not in (b'.', b','):\n                    continue"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "dateutil/parser/_parser.py",
+    "line": 473,
+    "end_line": 473,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Deleting the month element can shift indices relied on by the removed stridx resolution path",
+    "explanation": "The PR removes `_resolve_from_stridxs` and the stridx fast path in `resolve_ymd`, which previously handled the case of three ymd values with exactly two known string indices (e.g. year and day identified via ystridx/dstridx with no month string). Those inputs now fall through to the generic len_ymd == 3 branch, which uses heuristics (self[0] > 31, ystridx == 0, yearfirst/dayfirst) that can assign the wrong roles. Additionally `del self[mstridx]` at line 473 mutates the ymd list, so any subsequent index-based logic (including ystridx/mstridx/dstridx, which are not adjusted) is inconsistent with the new positions.",
+    "failing_scenario": "Parse a three-token date where ystridx and dstridx are set but mstridx is None and the generic heuristic misfires, e.g. a token sequence yielding ymd values [10, 2003, 15] with ystridx=1: old code resolved via stridxs to (2003, None, 10/15) consistently; new code takes the `self[0] > 31` False path at line 532/536 and may return month=10, day=2003, year=15, producing an invalid or wrong date. A concrete regression test is parsing a string like '10 2003 15' (year-first three-number date with dayfirst heuristics) and comparing month/day/year assignment before vs after this PR.",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

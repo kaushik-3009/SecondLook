@@ -9,7 +9,7 @@
   "description": "Reviews pull requests, runs targeted tests in a sandbox to confirm suspected bugs, and posts only high-confidence inline comments.",
   "public": false,
   "default_permissions": {
-    "contents": "read",
+    "contents": "write",
     "metadata": "read",
     "pull_requests": "write",
     "checks": "write",
@@ -17,6 +17,7 @@
   },
   "default_events": [
     "pull_request",
-    "issue_comment"
+    "issue_comment",
+    "pull_request_review_comment"
   ]
 }

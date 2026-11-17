@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2052,
+  "output_tokens": 265,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3529,
+  "cost_override": 0.00013359456,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": false,
+  "reason": "The suspected bug concerns zsh's runtime completion behavior: whether `_default` in the generated zsh completion script proposes file names when yargs returns no completions. Demonstrating this requires actually invoking zsh with a real interactive completion context (compinit, zsh/complete widget evaluation), which cannot be done deterministically offline in a unit test \u2014 the repo's test suite (mocha over test/*.cjs) exercises yargs logic and template string generation, not shell completion behavior inside zsh. Additionally, the behavioral claim is inherently subjective (the bash template already opts into `-o default`), so asserting template source text would only pin the string, not demonstrate the wrong completion behavior.",
+  "test_path": "",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": ""
+ }
+}

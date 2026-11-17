@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2505,
+  "output_tokens": 1919,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 19002,
+  "cost_override": 0.00064076166,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "binding/form_secondlook_test.go",
+  "test_code": "package binding\n\nimport (\n\t\"testing\"\n)\n\ntype secondLookDefaultStruct struct {\n\tName string `form:\"name,default=anon\"`\n}\n\n// A form field that is present but submitted as an empty string must fall\n// back to the `default=...` tag value instead of overwriting the struct\n// field with the zero value.\nfunc TestSecondLookEmptyFormValueUsesDefault(t *testing.T) {\n\tobj := &secondLookDefaultStruct{}\n\tform := map[string][]string{\"name\": {\"\"}}\n\tif err := mapForm(obj, form); err != nil {\n\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t}\n\tif obj.Name != \"anon\" {\n\t\tt.Fatalf(\"expected Name to fall back to default %q when field is submitted empty, got %q\", \"anon\", obj.Name)\n\t}\n}\n",
+  "command": "env -u GOMODCACHE -u GOFLAGS -u GOPROXY -u GOPATH go test -count=1 -run '^TestSecondLook' ./binding/",
+  "bug_manifestation": ""
+ }
+}

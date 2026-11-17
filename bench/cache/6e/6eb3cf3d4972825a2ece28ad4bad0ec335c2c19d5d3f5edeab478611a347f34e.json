@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3208,
+  "output_tokens": 264,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1941,
+  "cost_override": 0.00018147888,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Neither HEAD nor BASE actually executed the test: both failed with `No module named pytest`, i.e. a test-environment/infrastructure failure. There is no test output at all demonstrating the claimed ValidationError keying bug, and no HEAD vs BASE comparison is possible. (The shown `Dict` source does look broken \u2014 `self.container` and `self.key_container` are never set in `__init__` \u2014 so the bug claim is plausible, but the pipeline requires an actual failing test run on real code, which is absent here.)"
+ }
+}

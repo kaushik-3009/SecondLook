@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1423,
+  "output_tokens": 876,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 13036,
+  "cost_override": 0.00059281794,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Suspected bug is not real: the PR only adds entries to HTTP_STATUS_CODES, and nothing in werkzeug builds contiguous/frozenset lookups over it that would break. The test asserts the correct behaviour (new codes resolvable, and code->exception mapping in werkzeug.exceptions stays complete over the dict). Previous run failed only because pytest was missing; this test uses unittest and runs with plain python.",
+  "test_path": "test_secondlook_new_status_codes.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Second look: newly added HTTP status codes are correctly registered.\n\nAsserts the correct, expected behaviour: HTTP_STATUS_CODES contains the new\nRFC codes with proper reason phrases, and werkzeug.exceptions builds a\ncomplete code -> exception mapping over that dict.\n\"\"\"\nimport unittest\n\nfrom werkzeug import http\n\n\nclass TestSecondLookNewStatusCodes(unittest.TestCase):\n    NEW_CODES = {\n        103: \"Early Hints\",\n        208: \"Already Reported\",\n        425: \"Too Early\",\n        506: \"Variant Also Negotiates\",\n        508: \"Loop Detected\",\n        511: \"Network Authentication Failed\",\n    }\n\n    def test_new_codes_present_with_correct_reasons(self):\n        for code, reason in self.NEW_CODES.items():\n            self.assertEqual(http.HTTP_STATUS_CODES.get(code), reason)\n\n    def test_code_lookup_public_api(self):\n        # Public dict lookup works for old and new codes alike.\n        self.assertEqual(http.HTTP_STATUS_CODES[200], \"OK\")\n        self.assertEqual(http.HTTP_STATUS_CODES[425], \"Too Early\")\n\n    def test_exceptions_mapping_complete_over_status_codes(self):\n        # werkzeug.exceptions iterates HTTP_STATUS_CODES to build its\n        # code -> exception mapping; it must stay complete and correct.\n        from werkzeug import exceptions\n\n        for code in http.HTTP_STATUS_CODES:\n            self.assertIn(code, exceptions._find_exceptions)\n            exc_cls = exceptions._find_exceptions[code]\n            self.assertTrue(issubclass(exc_cls, exceptions.HTTPException))\n\n\nif __name__ == \"__main__\":\n    unittest.main()",
+  "command": "python test_secondlook_new_status_codes.py -v",
+  "bug_manifestation": ""
+ }
+}

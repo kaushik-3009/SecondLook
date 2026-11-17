@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3006,
+  "output_tokens": 144,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1903,
+  "cost_override": 0.00015122052,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never executed: pytest is not installed in the sandbox, and both HEAD and BASE failed with exit=1 ('No module named pytest'). This is an infrastructure/setup failure, not a demonstration of the bug. Additionally, the expectation itself is questionable: swallowing AttributeError from a user-supplied deserialize method is not a documented contract (no try/except exists in the shown code, and pre-PR behavior can't be verified), but the primary reason for rejection is that no test result was actually produced."
+ }
+}

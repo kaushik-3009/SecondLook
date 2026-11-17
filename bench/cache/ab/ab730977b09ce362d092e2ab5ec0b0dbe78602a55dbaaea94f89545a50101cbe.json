@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2336,
+  "output_tokens": 968,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 7617,
+  "cost_override": 0.00046050048,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_fi_identitycard.test.js",
+  "test_code": "describe('isIdentityCard FI', () => {\n  const checkDigits = '0123456789ABCDEFHJKLMNPRSTUVWXY';\n  const checkChar = (ddmmyy, serial) => checkDigits[(parseInt(ddmmyy, 10) * 1000 + parseInt(serial, 10)) % 31];\n\n  it('rejects a Finnish HETU with an impossible date (day 32, month 00)', () => {\n    // '320200' would be day 32, month 00, year 00 - not a real date.\n    expect(isIdentityCard(`320200-000${checkChar('320200', '000')}`, 'FI')).toBe(false);\n  });\n\n  it('rejects serial number 000', () => {\n    // date part 01.01.00 is valid, but individual number 000 is never issued\n    expect(isIdentityCard(`010100-000${checkChar('010100', '000')}`, 'FI')).toBe(false);\n  });\n\n  it('accepts a structurally valid HETU', () => {\n    expect(isIdentityCard(`010100-001${checkChar('010100', '001')}`, 'FI')).toBe(true);\n  });\n});\n",
+  "command": "npx vitest run test/secondlook_fi_identitycard.test.js --reporter basic",
+  "bug_manifestation": "isIdentityCard('320200-0008', 'FI') returns true even though the date part 320200 (day 32, month 00) is impossible, and '010100-000X' returns true with serial 000."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4728,
+  "output_tokens": 369,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2969,
+  "cost_override": 0.00026380728,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "no",
+  "explanation": "The test also fails on BASE (1 call instead of 0; RuntimeError from the exploding wait), i.e. the pre-PR code already invokes the wait callable on the final attempt. The PR therefore cannot have introduced this behaviour \u2014 the observed symptom is unchanged before and after, only differing in call count (1 vs 2), which is consistent with a pre-existing behaviour rather than a regression from this PR."
+ }
+}

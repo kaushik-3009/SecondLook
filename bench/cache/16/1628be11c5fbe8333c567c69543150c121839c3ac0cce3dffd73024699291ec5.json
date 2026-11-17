@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5810,
+  "output_tokens": 1285,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 11477,
+  "cost_override": 0.0004756554,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "marshmallow/fields.py",
+    "line": 214,
+    "end_line": 214,
+    "severity": "medium",
+    "category": "logic",
+    "title": "many=True drops preprocess (and postprocess/validators), so they are silently never applied",
+    "explanation": "The new `preprocess` parameter is only honored on the non-`many` code path. When `deserialize` is called with `many=True`, line 214 recurses into `self.deserialize(d, fields_dict, many=False)` without forwarding `preprocess`, `postprocess`, `validators`, or `strict`, so the early `return` bypasses all of them. A user who supplies a preprocessor with a collection gets silently wrong results (the preprocessor never runs). Same latent issue exists for postprocess, but `preprocess` is the feature this PR adds and it is broken for `many=True` from day one.",
+    "failing_scenario": "Call `unmarshal.deserialize([{'a': 10}], fields_dict, many=True, preprocess=[preprocessor])` with the same `fields_dict`/`preprocessor` as the new test. Current behavior: the preprocessor is never invoked and the result is `[OrderedDict([('a', 10)])]`. Expected: `OrderedDict([('a', 11)])` inside the list.",
+    "confidence": 0.82,
+    "suggested_fix": {
+     "start_line": 213,
+     "end_line": 214,
+     "replacement": "        if many and data is not None:\n            return [self.deserialize(d, fields_dict, many=False, preprocess=preprocess,\n                    postprocess=postprocess, strict=strict) for d in data]"
+    },
+    "rule_id": "NULL"
+   }
+  ]
+ }
+}

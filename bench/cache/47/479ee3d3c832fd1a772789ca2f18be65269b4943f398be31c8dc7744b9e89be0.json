@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1207,
+  "output_tokens": 2301,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 30879,
+  "cost_override": 0.00106233237,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_bind_catch.py",
+  "test_code": "import sys\nimport types\n\n# The sandbox Python (3.12) no longer ships `distutils`, which the\n# `better_exceptions_fork` dependency (imported by loguru._handler) needs at\n# import time.  Stub it minimally so the real code under test can be imported.\ntry:\n    import distutils.sysconfig  # noqa: F401\nexcept ModuleNotFoundError:\n    _pkg = types.ModuleType(\"distutils\")\n    _sub = types.ModuleType(\"distutils.sysconfig\")\n    _sub.get_python_lib = lambda *a, **k: \"/tmp\"\n    _pkg.sysconfig = _sub\n    sys.modules[\"distutils\"] = _pkg\n    sys.modules[\"distutils.sysconfig\"] = _sub\n\nfrom loguru import _logger\n\n\ndef test_bind_shares_catch_with_parent():\n    \"\"\"bind() must return a logger that shares the same Catcher object as\n    the parent logger, so catch-decorated code behaves identically.\"\"\"\n    logger = _logger.Logger()\n    bound = logger.bind()\n    assert bound.catch is logger.catch\n\n\ndef test_bound_logger_start_is_shared_with_parent():\n    \"\"\"The bind() documentation/comments state handlers are shared by\n    reference; a sink started on the bound logger must also emit for the\n    parent logger.\"\"\"\n    logger = _logger.Logger()\n    bound = logger.bind()\n    out = []\n    bound.start(out.append, format=\"{message}\")\n    logger.debug(\"hello\")\n    assert out == [\"hello\\n\"]\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider test_secondlook_bind_catch.py",
+  "bug_manifestation": "`bind()` now returns a full `Logger()` instance with its own `Catcher`, so `logger.bind().catch` is a different object than `logger.catch`. Because `catch` is no longer shared, the second assertion (start on bound logger visible to parent) also fails since `bound.start` writes to the class-level shared `_handlers`... actually handlers ARE shared via class attributes; the first assertion (`bound.catch is logger.catch`) is the one that deterministically fails on the PR code and passes on the original lightweight-wrapper implementation that explicitly did `logger.catch = self.catch`."
+ }
+}

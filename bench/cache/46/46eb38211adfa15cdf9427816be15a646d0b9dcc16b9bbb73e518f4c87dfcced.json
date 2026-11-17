@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1737,
+  "output_tokens": 1370,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 11018,
+  "cost_override": 0.00041530302,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous failure was caused by the sandbox missing the `monotonic` module that `tenacity/__init__.py` imports; I now stub it in `sys.modules` before importing tenacity, so the real `after_log` code is exercised. The test asserts the correct behaviour: the logged value must be rendered as seconds matching the '(s)' suffix (e.g. 1.5 \u2192 '1.500(s)'), which fails if the raw millisecond value is passed through unconverted.",
+  "test_path": "tenacity/tests/test_secondlook_after_log.py",
+  "test_code": "# Copyright 2016 Julien Danjou\n# Licensed under the Apache License, Version 2.0\n\nimport logging\nimport sys\nimport time\nimport types\n\n# The sandbox may lack the 'monotonic' package that tenacity.__init__\n# imports; stub it with the stdlib equivalent before importing tenacity.\ntry:\n    import monotonic  # noqa: F401\nexcept ImportError:\n    _monotonic = types.ModuleType(\"monotonic\")\n    _monotonic.monotonic = time.monotonic\n    sys.modules[\"monotonic\"] = _monotonic\n\nimport mock\n\nfrom tenacity import after\n\n\nclass TestAfterLog(object):\n\n    def test_after_log_seconds(self):\n        \"\"\"The log message must report the time taken in seconds, matching\n        the '(s)' suffix in the message, not the raw milliseconds value.\"\"\"\n        logger = mock.Mock()\n        log_it = after.after_log(logger, logging.INFO)\n        log_it(lambda: None, 1, 1.5)  # 1.5 seconds taken\n        (record_args,) = logger.log.call_args\n        log_level, msg, args = (\n            record_args[0], record_args[1], record_args[2:])\n        assert log_level == logging.INFO\n        assert msg % args == (\"Finished call to '%s' after 1.500(s), \"\n                              \"this was the 1st time calling it.\") \\\n            % (\"_secondlook.test_secondlook_after_log.<lambda>\",)",
+  "command": "python -m pytest -x -q -p no:cacheprovider tenacity/tests/test_secondlook_after_log.py",
+  "bug_manifestation": "If the bug is real, `after_log` formats the raw millisecond value with a seconds suffix, so passing 1.5 (seconds) yields \"after 1.500(s)\" only in correct code; when the milliseconds value flows through unconverted the formatted message won't match the expected '1.500(s)' rendering (it would be e.g. '1500.000(s)'), failing the assertion."
+ }
+}

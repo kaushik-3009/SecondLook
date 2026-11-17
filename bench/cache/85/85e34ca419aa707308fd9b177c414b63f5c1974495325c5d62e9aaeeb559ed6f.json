@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3927,
+  "output_tokens": 153,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1324,
+  "cost_override": 0.00019115514,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "no",
+  "explanation": "The test never ran on either HEAD or BASE: it fails during import because marshmallow's `from collections import Mapping` is incompatible with Python 3.12 (Mapping moved to collections.abc in Python 3.10). This is an environment/infrastructure failure, not a demonstration of the claimed AttributeError-fallback change. Additionally, the test's expectation is dubious on its own terms: swallowing AttributeError raised by a user-supplied deserialize method would mask genuine bugs in user code, and the docs never promise that raw values are passed through when the deserialize method raises AttributeError. The test could not be validated against the code under test."
+ }
+}

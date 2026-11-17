@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7897,
+  "output_tokens": 824,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5636,
+  "cost_override": 0.0004784571,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The buggy code path (`_DatetimeWithFold.replace`) only exists when `datetime` has no `fold` attribute (Python < 3.6). On modern Python the pre-3.6 branch is not even defined, so the test can only exercise the real code conditionally; on a Python < 3.6 sandbox it would fail with the TypeError described.",
+  "test_path": "dateutil/test/test_secondlook_replace_fold0.py",
+  "test_code": "# -*- coding: utf-8 import unittest\n\nfrom datetime import datetime\n\nfrom dateutil.tz._common import enfold\n\n\nclass SecondLookReplaceFoldZeroTest(unittest.TestCase):\n    def test_replace_fold_zero_returns_plain_datetime(self):\n        \"\"\"\n        enfold(dt, fold=0) on a _DatetimeWithFold instance calls\n        _DatetimeWithFold.replace(fold=0). The replace() implementation must\n        not pass the 'fold' keyword to the plain datetime constructor.\n        \"\"\"\n        from dateutil.tz import tzutc\n\n        dt = enfold(datetime(2015, 11, 1, 1, 30, tzinfo=tzutc()), fold=1)\n\n        if not hasattr(dt, 'replace') or type(dt).__name__ != '_DatetimeWithFold':\n            self.skipTest('Requires the pre-3.6 _DatetimeWithFold class')\n\n        result = dt.replace(fold=0)\n\n        self.assertEqual(\n            (result.year, result.month, result.day,\n             result.hour, result.minute, result.second),\n            (2015, 11, 1, 1, 30, 0)\n        )\n        self.assertEqual(result.tzinfo, dt.tzinfo)\n        self.assertEqual(getattr(result, 'fold', 0), 0)\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider dateutil/test/test_secondlook_replace_fold0.py",
+  "bug_manifestation": "On Python < 3.6, `enfold(dt, fold=0)` reaches `_DatetimeWithFold.replace(fold=0)`, where `dt_class` becomes plain `datetime` but the `fold` key stays in `kwargs`, so `datetime(**kwargs)` raises `TypeError: 'fold' is an invalid keyword argument for this function` instead of returning a plain datetime with fold=0."
+ }
+}

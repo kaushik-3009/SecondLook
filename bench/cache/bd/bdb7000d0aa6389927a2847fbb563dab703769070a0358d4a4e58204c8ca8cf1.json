@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10398,
+  "output_tokens": 283,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3953,
+  "cost_override": 0.00048390012,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_weeks_negative.py",
+  "test_code": "from datetime import datetime\n\nfrom dateutil.relativedelta import relativedelta\n\n\ndef test_weeks_property_negative_days_floor_division():\n    # days=-1 must not be reported as a full week of -1\n    rd = relativedelta(days=-1)\n    assert rd.weeks == 0\n\n    # weeks setter round-trip must preserve the delta\n    rd2 = relativedelta(days=-1)\n    w = rd2.weeks\n    rd2.weeks = w\n    assert rd2.days == -1\n\n    # a genuine negative multi-week delta must keep its remainder sign-consistent\n    rd3 = relativedelta(days=-15)\n    assert rd3.weeks == -2 and rd3.days == -15\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_weeks_negative.py",
+  "bug_manifestation": "`relativedelta(days=-1).weeks` returns -1 instead of 0, and reading then setting `weeks` corrupts `days` (e.g. -1 becomes 6), breaking the invariant that weeks*7 never overshoots the sign/magnitude of days."
+ }
+}

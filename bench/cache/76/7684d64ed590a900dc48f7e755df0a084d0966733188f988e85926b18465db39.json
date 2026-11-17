@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1949,
+  "output_tokens": 1728,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 11256,
+  "cost_override": 0.00067636998,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_logger_isolation.py",
+  "test_code": "import sys\nimport types\n\n# The sandbox environment lacks `distutils` (removed in Python 3.12), which\n# better_exceptions_fork imports transitively at import time.  Stub it out so\n# that `import loguru` (which installs a stderr handler) succeeds; the stub is\n# never exercised by the code under test.\n_distutils = types.ModuleType(\"distutils\")\n_sysconfig = types.ModuleType(\"distutils.sysconfig\")\n_sysconfig.get_config_var = lambda *a, **k: \"\"\n_sysconfig.get_python_lib = lambda *a, **k: \"\"\n_distutils.sysconfig = _sysconfig\nsys.modules.setdefault(\"distutils\", _distutils)\nsys.modules.setdefault(\"distutils.sysconfig\", _sysconfig)\n\nimport io\n\nimport loguru\nfrom loguru._logger import Logger\n\n\ndef test_fresh_logger_does_not_share_handlers_with_global_logger():\n    sink = io.StringIO()\n    handler_id = loguru.logger.start(sink, format=\"{message}\")\n\n    # A brand-new Logger instance must be independent from the module-level\n    # logger: it has no handlers of its own, and stopping it must not remove\n    # the global logger's sinks.\n    fresh = Logger()\n    assert fresh.stop() == 0\n\n    loguru.logger.debug(\"hello\")\n\n    assert sink.getvalue() == \"hello\\n\"\n\n    loguru.logger.stop(handler_id)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider test_secondlook_logger_isolation.py",
+  "bug_manifestation": "With class-level `_handlers`, `Logger().stop()` sees the shared class dict and clears every handler registered on `loguru.logger` (returning the global handler count instead of 0). The subsequent `loguru.logger.debug(\"hello\")` therefore writes nothing to the sink, so the assertion `sink.getvalue() == \"hello\\n\"` fails. Even before that, `fresh.stop() == 0` fails because it returns the number of globally registered handlers. On correct code, a fresh Logger owns its own empty handler dict, stops nothing, and the global sink keeps receiving messages."
+ }
+}

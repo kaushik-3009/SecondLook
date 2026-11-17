@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8367,
+  "output_tokens": 477,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5055,
+  "cost_override": 0.00043479018,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_dict_validationerror_field_name.py",
+  "test_code": "import pytest\n\nfrom marshmallow import Schema, fields, ValidationError\n\n\nclass MySchema(Schema):\n    d = fields.Dict(values=fields.Int())\n\n\ndef test_dict_validation_error_keyed_by_field_name():\n    try:\n        MySchema().load({'d': {'a': 'not-an-int'}})\n        assert False, 'expected ValidationError'\n    except ValidationError as e:\n        # Error must be nested under the Dict field's name,\n        # not surfaced at the top level as a bare inner-key dict.\n        assert 'd' in e.messages, e.messages\n        assert e.messages['d'] == {'a': ['Not a valid integer.']}, e.messages",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_dict_validationerror_field_name.py",
+  "bug_manifestation": "When a value inside a Dict field fails to deserialize, the raised ValidationError carries `errors` keyed only by the inner dict key (e.g. {'a': ...}) with no nesting under the Dict field's attribute name (`attr`/field_name). At the schema level, callers therefore see the error attached to the wrong place \u2014 a bare {'a': ...} message dict instead of {'d': {'a': ...}} \u2014 because `raise ValidationError(errors, data=result)` ignores the `attr` context available to `_deserialize`. (In addition, the PR head as shown crashes earlier with AttributeError since `_serialize`/`_deserialize` reference undefined `self.container` and `self.key_container`, so the test also fails on that path.)"
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2138,
+  "output_tokens": 1656,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 18821,
+  "cost_override": 0.00067111308,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_get_current_url_qs.py",
+  "test_code": "# -*- coding: utf-8 -*-\nfrom werkzeug.wsgi import get_current_url\n\n\ndef test_get_current_url_quotes_non_ascii_querystring():\n    environ = {\n        'wsgi.url_scheme': 'http',\n        'SERVER_NAME': 'localhost',\n        'SERVER_PORT': '80',\n        'SCRIPT_NAME': '',\n        'PATH_INFO': '/',\n        'QUERY_STRING': u'a=b\\u20ac',\n    }\n    url = get_current_url(environ)\n    euro = u'\\u20ac'.encode('utf-8')\n    expected = 'http://localhost/?a=b' + ''.join(\n        '%%%02X' % byte for byte in bytearray(euro))\n    assert url == expected\n",
+  "command": "python2 -m pytest -x -q -p no:cacheprovider tests/test_secondlook_get_current_url_qs.py || python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_get_current_url_qs.py",
+  "bug_manifestation": "The previous run failed at import because the repo is Python 2 code and pytest ran under Python 3. The bug itself: with QUERY_STRING containing a codepoint above 255 (e.g. U+20AC), the code emits '%100' style fragments via '%%%02X' % ord(x) instead of quoting the UTF-8 bytes, producing a malformed query string instead of '%E2%82%AC'."
+ }
+}

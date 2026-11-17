@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2904,
+  "output_tokens": 86,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 917,
+  "cost_override": 0.00013641408,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed with 'No module named pytest' \u2014 the test never actually executed, so nothing about the suspected AttributeError propagation was demonstrated. This is an environment/infrastructure failure, not a valid failing run."
+ }
+}

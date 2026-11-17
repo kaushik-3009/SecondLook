@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Second Look — code review that proves the bug</title>
-<meta name="description" content="Second Look reviews your pull requests, writes a test for every suspected bug and runs it in a sandbox. It only comments when the test fails on your change and passes on main.">
+<meta name="description" content="Second Look reviews your pull requests, writes a test for every suspected bug and runs it in a sandbox. Suspicions whose test passes are dropped, and proven bugs come with the failing test and a fix.">
 <meta property="og:title" content="Second Look — code review that proves the bug">
-<meta property="og:description" content="Every comment comes with a failing test and a one-click fix. Measured on 599 real pull requests.">
+<meta property="og:description" content="Proven bugs come with a failing test and a one-click fix. Measured on 275 real pull requests.">
 <meta property="og:image" content="/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -26,6 +26,7 @@
       <a href="/#how">How it works</a>
       <a href="/benchmarks">Benchmarks</a>
       <a href="/docs">Docs</a>
+      <a href="/pricing">Pricing</a>
       <a href="/changelog">Changelog</a>
       <a class="btn primary" href="/docs#install">Get started</a>
     </nav>
@@ -37,15 +38,15 @@
     <div>
       <p class="eyebrow">AI code review for GitHub</p>
       <h1 style="margin-top:14px">Code review that <em>proves the bug</em> before it comments.</h1>
-      <p class="lede">Second Look reads every pull request, writes a test for each bug it suspects and runs that test in an isolated sandbox, against your change and against main. If the test doesn't fail, you never hear about it.</p>
+      <p class="lede">Second Look reads every pull request, writes a test for each bug it suspects and runs that test in an isolated sandbox, against your change and against main. If its test passes, the suspicion is dropped. Want only proven bugs? One setting, and it posts nothing else.</p>
       <div class="cta">
         <a class="btn primary" href="/docs#install">Install on your repos</a>
         <a class="btn" href="/benchmarks">See the benchmarks</a>
       </div>
       <div class="facts">
-        <div class="fact"><b data-metric="confirmed_precision">67%</b><span>of test-confirmed comments point at a real bug</span></div>
-        <div class="fact"><b data-metric="fp_clean">0.22</b><span>comments per clean pull request</span></div>
-        <div class="fact"><b data-metric="cost_pr">$0.0024</b><span>model cost per pull request</span></div>
+        <div class="fact"><b data-metric="confirmed_precision">65%</b><span>of test-confirmed comments point at a real bug</span></div>
+        <div class="fact"><b data-metric="fp_clean">0.31</b><span>comments per clean pull request</span></div>
+        <div class="fact"><b data-metric="cost_pr">$0.0027</b><span>model cost per pull request</span></div>
       </div>
     </div>
 
@@ -110,7 +111,7 @@
       <div class="stack">
         <p class="eyebrow">Signal, not noise</p>
         <h2>Fewer comments. Each one earns its place.</h2>
-        <p class="lede">A reviewer that's wrong half the time trains everyone to skip it. Second Look's job is to stay quiet unless it can show you the failure.</p>
+        <p class="lede">A reviewer that's wrong half the time trains everyone to skip it. Second Look throws away every suspicion its own test refutes, and labels what it proved and what it only reasoned about.</p>
         <ul class="checklist">
           <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--add-bg)"/><path d="M5.5 9.2l2.2 2.2 4.6-4.8" fill="none" stroke="var(--pass)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Proof attached.</b> The test, its failing output and the passing run on main sit under every confirmed comment.</span></li>
           <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--add-bg)"/><path d="M5.5 9.2l2.2 2.2 4.6-4.8" fill="none" stroke="var(--pass)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>No repeat comments.</b> When you push again, existing comments are updated in place, never duplicated.</span></li>
@@ -180,12 +181,12 @@
         <div class="chart">
           <div class="metric">
             <h3>Precision <span>· comments that point at the real bug</span></h3>
-            <div class="row"><span>Second Look</span><div class="track"><div class="bar" data-wmetric="precision_w" style="width:62.2%"></div></div><span class="v" data-metric="precision">62%</span></div>
+            <div class="row"><span>Second Look</span><div class="track"><div class="bar" data-wmetric="precision_w" style="width:59.4%"></div></div><span class="v" data-metric="precision">59%</span></div>
             <div class="row"><span>Naive baseline</span><div class="track"><div class="bar base" style="width:17.4%"></div></div><span class="v">17%</span></div>
           </div>
           <div class="metric">
             <h3>False alarms <span>· comments per clean pull request</span></h3>
-            <div class="row"><span>Second Look</span><div class="track"><div class="bar" data-wmetric="fp_w" style="width:22.4%"></div></div><span class="v" data-metric="fp_clean2">0.22</span></div>
+            <div class="row"><span>Second Look</span><div class="track"><div class="bar" data-wmetric="fp_w" style="width:30.6%"></div></div><span class="v" data-metric="fp_clean2">0.31</span></div>
             <div class="row"><span>Naive baseline</span><div class="track"><div class="bar base" style="width:100%"></div></div><span class="v">1.00</span></div>
           </div>
           <a href="/benchmarks">Full methodology and results →</a>
@@ -193,8 +194,8 @@
         <div class="card">
           <p class="eyebrow">Why running the test matters</p>
           <div class="vs">
-            <div><span class="big ok" data-metric="confirmed_precision2">67%</span><span>precise when confirmed by a failing test</span></div>
-            <div><span class="big meh" data-metric="plausible_precision">57%</span><span>precise when it could only be reasoned about</span></div>
+            <div><span class="big ok" data-metric="confirmed_precision2">65%</span><span>precise when confirmed by a failing test</span></div>
+            <div><span class="big meh" data-metric="plausible_precision">53%</span><span>precise when it could only be reasoned about</span></div>
           </div>
           <p class="note">Same model, same pull requests. A suspicion whose test passes is never posted.</p>
         </div>
@@ -213,7 +214,7 @@
         <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h12M9 3v12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Your rules, per repository</h3><p>Severity and confidence thresholds, paths to skip, team conventions and custom rules, in one small config file on your main branch.</p></div>
         <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 13l4-4 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h3>Rate-limit aware</h3><p>Stays within GitHub's limits per installation across all workers, and within your model provider's limits.</p></div>
         <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 6v3l2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Durable by design</h3><p>Every webhook is verified, deduplicated and queued. Crashed work resumes and is never posted twice.</p></div>
-        <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 5h10M4 9h10M4 13h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Python, JavaScript, TypeScript, Go</h3><p>Dependencies install once per lockfile and are cached, so most reviews start running tests in seconds.</p></div>
+        <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 5h10M4 9h10M4 13h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Python, JavaScript, TypeScript, Go, Java</h3><p>Dependencies install once per lockfile and are cached, so most reviews start running tests in seconds. Databases and caches can run alongside your tests.</p></div>
         <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v14M2 9h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" transform="rotate(45 9 9)"/></svg></span><h3>Spend you control</h3><p>A monthly budget per installation. Reviews past the cap are skipped and recorded, never billed.</p></div>
       </div>
     </div>
@@ -227,7 +228,7 @@
         <p class="lede">Use Claude directly or any model on OpenRouter. Pick providers in order of price, and Second Look moves down the list when one is busy or down.</p>
       </div>
       <div class="models" style="margin-top:32px">
-        <div class="model"><span class="name">GLM-5.3-Flash</span><span class="price" data-metric="cost_pr2">≈ $0.0024 / PR</span><span class="note">Default. Fast and very cheap.</span></div>
+        <div class="model"><span class="name">GLM-5.3-Flash</span><span class="price" data-metric="cost_pr2">≈ $0.0027 / PR</span><span class="note">Default. Fast and very cheap.</span></div>
         <div class="model"><span class="name">ERNIE 5.5 Flash</span><span class="price">free tier</span><span class="note">50% recall in our benchmark sample.</span></div>
         <div class="model"><span class="name">Claude Opus 5.5</span><span class="price">$4 / $20 per M tokens</span><span class="note">Strongest reasoning for hard codebases.</span></div>
       </div>
@@ -257,8 +258,8 @@
 
 <footer class="site-foot">
   <div class="wrap">
-    <span>© 2026 Second Look · v<span data-metric="version">0.4.0</span></span>
-    <nav aria-label="Footer"><a href="/docs">Docs</a><a href="/benchmarks">Benchmarks</a><a href="/changelog">Changelog</a><a href="/docs#security">Security</a></nav>
+    <span>© 2026 Second Look · v<span data-metric="version">0.5.0</span></span>
+    <nav aria-label="Footer"><a href="/docs">Docs</a><a href="/pricing">Pricing</a><a href="/benchmarks">Benchmarks</a><a href="/changelog">Changelog</a><a href="/docs#security">Security</a></nav>
   </div>
 </footer>
 <script src="/site.js" defer></script>

@@ -83,7 +83,8 @@ def main() -> int:
             f'<tr{" class=\"hl\"" if n == main_run else ""}><td>{esc(LABELS[n])}</td><td class="num">{r["instances"]}</td>'
             f'<td class="num">{pct(r["recall"])}<span class="muted"> {"(" + pct(ci[0]) + "–" + pct(ci[1]) + ")" if ci else ""}</span></td>'
             f'<td class="num">{pct(r["precision_auto"])}</td><td class="num">{num(r["false_comments_per_clean_pr"])}</td>'
-            f'<td class="num">{r["latency_p50"]:.0f}s</td><td class="num">{money(r["cost_per_pr"])}</td></tr>')
+            + ('<td class="num">—</td><td class="num">—</td></tr>' if n in ("glm-no-verify", "heuristic") else
+               f'<td class="num">{r["latency_p50"]:.0f}s</td><td class="num">{money(r["cost_per_pr"])}</td></tr>'))
 
     plot = [(n, runs[n]) for n in avail if n in ("glm", "glm-no-verify", "ernie", "nemotron", "heuristic")]
     lang_rows = "".join(
@@ -105,6 +106,17 @@ def main() -> int:
 <div><span class="big meh">{pct(a["b"])}</span><span>precision without it</span></div></div>
 <p class="note">False comments per clean pull request: {num(b["a"])} with, {num(b["b"])} without. Recall: {pct(d["recall"]["a"])} with, {pct(d["recall"]["b"])} without. Paired on the same {d["shared_instances"]} pull requests. {esc(note)}</p></div>'''
 
+    policy_card = ""
+    ph = ROOT / "bench" / "results" / f"policy-holdout-{main_run}.json"
+    if ph.exists():
+        h = json.loads(ph.read_text())
+        a, b = h["v0.4"], h["v0.5"]
+        policy_card = f'''<div class="card"><p class="eyebrow">What we changed after measuring</p>
+<p class="muted">A passing test turned out to be weak evidence, and a skeptical second opinion vetoed real bugs. Since v0.5.0, proven bugs are posted, refuted ones dropped, and bugs that can't be executed are posted only when the model is at least {int(h["threshold"] * 100)}% sure.</p>
+<div class="vs"><div><span class="big ok">{pct(b["precision_auto"])}</span><span>precision, new policy</span></div>
+<div><span class="big meh">{pct(a["precision_auto"])}</span><span>precision, previous policy</span></div></div>
+<p class="note">On pull requests held out from tuning: false comments per clean PR {num(b["false_comments_per_clean_pr"])} vs {num(a["false_comments_per_clean_pr"])}; bugs found {pct(b["recall"])} vs {pct(a["recall"])}. Replayed on the same recorded suspicions.</p></div>'''
+
     page = (WEB / "_benchmarks.tmpl.html").read_text()
     repl = {
         "MAIN_LABEL": esc(LABELS[main_run].replace("Second Look · ", "")),
@@ -121,6 +133,7 @@ def main() -> int:
         "CONF_P": pct(conf.get("precision")), "CONF_N": f'{conf.get("correct", 0)} of {conf.get("posted", 0)}',
         "PLAUS_P": pct(plaus.get("precision")), "PLAUS_N": f'{plaus.get("correct", 0)} of {plaus.get("posted", 0)}',
         "VERIFY_CARD": delta_card("With vs without test execution", ver, "Without execution, a suspicion is posted when the model is at least 60% confident."),
+        "POLICY_CARD": policy_card,
         "CONTEXT_CARD": delta_card("With vs without repository context", ctxa, "Without context, the model sees only the diff."),
         "LANG_ROWS": lang_rows,
         "ORACLE_ROWS": orc,

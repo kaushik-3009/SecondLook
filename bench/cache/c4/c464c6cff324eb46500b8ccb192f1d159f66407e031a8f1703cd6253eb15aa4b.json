@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3212,
+  "output_tokens": 256,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2395,
+  "cost_override": 0.00018018792,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises the real `wait_exponential_jitter` and asserts correct behavior consistent with the PR's intent (all time parameters accepting `datetime.timedelta`). On HEAD it fails exactly as claimed: at line 270 the unconverted `initial` timedelta hits `+ jitter` (float), raising `TypeError`. On BASE the failure occurs earlier (jitter also unconverted there), confirming the PR converted `max`/`jitter`/`min` but left `initial` unconverted \u2014 the HEAD failure is directly attributable to the PR's incomplete fix."
+ }
+}

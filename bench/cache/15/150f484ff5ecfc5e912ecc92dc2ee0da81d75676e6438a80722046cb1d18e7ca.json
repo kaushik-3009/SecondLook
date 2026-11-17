@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5511,
+  "output_tokens": 248,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 10554,
+  "cost_override": 0.00027432306,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never actually ran: both HEAD and BASE executions failed at module resolution with the vendor/modules.txt out-of-sync error ('To ignore the vendor directory, use -mod=readonly or -mod=mod'). This is an infrastructure/setup failure, not a failure caused by the claimed defect. Consequently nothing is demonstrated about Scheme()'s behaviour with comma-separated X-Forwarded-Proto, and the BASE result cannot indicate whether the PR introduced anything. Additionally, the expected value \"http\" (nearest-server hop vs. first element of the comma list) is debatable \u2014 gin's documented Scheme() contract reads X-Forwarded-Proto directly, and which single scheme is 'correct' for a multi-hop chain is a design decision not fixed by the code's docs \u2014 but the primary reason for invalidity here is the environment failure."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3083,
+  "output_tokens": 150,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6227,
+  "cost_override": 0.00026603775,
+  "provider": "Tenstorrent"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never executed: it failed at import time with `ImportError: cannot import name 'Mapping' from 'collections'` because this old marshmallow codebase is incompatible with the Python 3.12 environment (`collections.Mapping` was removed in Python 3.10). The same error occurs on both HEAD and BASE, so nothing about the AttributeError-in-Function._serialize behavior was actually exercised or demonstrated. This is a setup/infrastructure failure, not evidence of the claimed bug."
+ }
+}

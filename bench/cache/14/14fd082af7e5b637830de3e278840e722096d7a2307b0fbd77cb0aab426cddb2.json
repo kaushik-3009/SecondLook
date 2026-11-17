@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6283,
+  "output_tokens": 763,
+  "cache_read_tokens": 384,
+  "cache_write_tokens": 0,
+  "latency_ms": 6973,
+  "cost_override": 0.00041582178,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_show_pos_unknown_length.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Regression test: unknown-length progress bars used to show the position\nby default.  Written with unittest so it can run even when pytest is not\ninstalled, and with plain asserts on real behaviour (no source inspection).\n\"\"\"\nimport io\nimport unittest\n\nimport click\nfrom click._termui_impl import ProgressBar\n\n\nclass TestShowPosUnknownLength(unittest.TestCase):\n\n    def _rendered_line(self, **kwargs):\n        out = io.StringIO()\n        gen = (x for x in range(3))\n        bar = click.progressbar(gen, file=out, **kwargs)\n        assert isinstance(bar, ProgressBar)\n        # Simulate a tty so the bar actually renders.\n        bar.is_hidden = False\n        with bar:\n            for _ in bar:\n                break\n        return bar.format_progress_line()\n\n    def test_unknown_length_bar_shows_pos_by_default(self):\n        line = self._rendered_line()\n        # With an unknown-length iterable and no show_pos argument, the old\n        # contract was to show the position counter (e.g. \"1\") in the info\n        # section.  The bar itself is 30 chars of fill/empty chars.\n        info = line.split(ProgressBar(iter(range(1)), length=1).info_sep)[-1]\n        # Fallback: just check the whole line for the position, since for an\n        # unknown-length bar there is no percent/eta and no item_show_func.\n        self.assertIn(\"1\", line,\n                      \"unknown-length progress bar should show the \"\n                      \"position by default, got: %r\" % line)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+  "command": "python -m unittest -v tests.test_secondlook_show_pos_unknown_length 2>&1 || python tests/test_secondlook_show_pos_unknown_length.py",
+  "bug_manifestation": ""
+ }
+}

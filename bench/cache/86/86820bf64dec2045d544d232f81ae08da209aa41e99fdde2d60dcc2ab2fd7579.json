@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2104,
+  "output_tokens": 2834,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 19272,
+  "cost_override": 0.00088428384,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "dateutil/test/test_secondlook_replace_extra_args.py",
+  "test_code": "# -*- coding: utf-8 -*-\n# The code under test is the ``replace()`` reimplementation in\n# ``_DatetimeWithFold`` in ``dateutil/tz/_common.py``.  That class only exists\n# on Pythons without PEP 495 support (``hasattr(datetime, 'fold')`` is False),\n# so to exercise the real module source deterministically on any Python we\n# execute the actual ``_common.py`` source with the ``datetime`` binding swapped\n# for a fold-less stand-in -- exactly the condition the ``else`` branch of the\n# module is written for.  The code being tested is the real, unmodified source\n# from the repository.\n\nimport os\nimport sys\nimport types\nimport unittest\n\nfrom datetime import timedelta, tzinfo as _tzinfo_base\nfrom functools import wraps\n\n# _common.py does ``from six import PY3``; provide a stub if six is absent so\n# we can exec the module source without importing the dateutil package chain.\nif 'six' not in sys.modules:\n    try:\n        import six  # noqa: F401\n    except ImportError:\n        _six = types.ModuleType('six')\n        _six.PY3 = True\n        sys.modules['six'] = _six\n\n\nclass _FoldlessDatetime(object):\n    \"\"\"Stand-in for datetime on Pythons lacking PEP 495 (no fold support).\"\"\"\n\n    def __init__(self, year=1, month=1, day=1, hour=0, minute=0,\n                 second=0, microsecond=0, tzinfo=None, **kwargs):\n        self.year = year\n        self.month = month\n        self.day = day\n        self.hour = hour\n        self.minute = minute\n        self.second = second\n        self.microsecond = microsecond\n        self.tzinfo = tzinfo\n\n\n_HERE = os.path.dirname(os.path.abspath(__file__))\n_SOURCE_PATH = os.path.join(_HERE, '..', 'dateutil', 'tz', '_common.py')\n\nwith open(_SOURCE_PATH, 'r') as f:\n    _source = f.read()\n\n_namespace = {\n    'datetime': _FoldlessDatetime,   # hasattr(..., 'fold') is False\n    'timedelta': timedelta,\n    'tzinfo': _tzinfo_base,\n    'wraps': wraps,\n    '__name__': 'dateutil.tz._common_exec',\n}\nexec(compile(_source, _SOURCE_PATH, 'exec'), _namespace)\n\n_DatetimeWithFold = _namespace['_DatetimeWithFold']\n\n\nclass TestSecondLookReplaceExtraArgs(unittest.TestCase):\n    \"\"\"replace() must reject more than the 8 recognized positional args.\"\"\"\n\n    def test_replace_too_many_positional_args_raises(self):\n        # 9 positional arguments: the 8 recognized names plus one extra.\n        # The stdlib datetime.replace raises a TypeError in this situation;\n        # the zip()-based reimplementation in _common.py silently truncates\n        # the extra argument instead.\n        dt = _DatetimeWithFold(2015, 11, 1, 1, 30)\n\n        try:\n            result = dt.replace(2016, 1, 1, 0, 0, 0, 0, None, 99)\n        except TypeError:\n            return  # correct behaviour\n\n        self.fail(\n            'replace() silently ignored the extra positional argument; '\n            'returned {!r} with the 9th argument discarded'.format(result)\n        )\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "python -m unittest dateutil.test.test_secondlook_replace_extra_args -v",
+  "bug_manifestation": ""
+ }
+}

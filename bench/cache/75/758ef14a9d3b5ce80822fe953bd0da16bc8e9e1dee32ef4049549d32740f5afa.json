@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4664,
+  "output_tokens": 197,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1883,
+  "cost_override": 0.00022981464,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 95,
+  "explanation": "Refuted. The claimed calls to `assert.NonSubset` do not exist anywhere in the PR or the provided file. The diff for `require/require.go` (lines 376-379 and 420-423) adds `NotSubset` delegating to `assert.NotSubset(...)` and `Subset` delegating to `assert.Subset(...)` \u2014 the correct, existing assert package functions. The bug reporter appears to have misread 'NotSubset' as 'NonSubset'. Since Go compilation is deterministic, a build would also immediately confirm this; there is no scenario producing 'undefined: assert.NonSubset'."
+ }
+}

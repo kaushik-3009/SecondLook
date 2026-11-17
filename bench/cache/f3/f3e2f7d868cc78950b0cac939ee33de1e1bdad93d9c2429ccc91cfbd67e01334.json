@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1870,
+  "output_tokens": 134,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 15887,
+  "cost_override": 0.00010216404,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "no",
+  "explanation": "The test exercises real code: `countValue.Set` assigns `*i = countValue(v)` (with v==0 on parse error) before returning the error, clobbering the caller's value. Expecting a failed Set to leave the value untouched is a reasonable contract. The test fails on HEAD exactly as the claim describes (count becomes 0 instead of 5). However, it also fails identically on BASE, so the defect predates this PR and is not introduced by it."
+ }
+}

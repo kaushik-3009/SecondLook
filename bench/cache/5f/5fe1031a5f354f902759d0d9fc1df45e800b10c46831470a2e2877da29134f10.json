@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1133,
+  "output_tokens": 598,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4592,
+  "cost_override": 0.00015604182,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "source/core/Ky.ts",
+    "line": 211,
+    "end_line": 211,
+    "severity": "high",
+    "category": "logic",
+    "title": "Off-by-one: retry limit is now under-quoted by one retry",
+    "explanation": "The change from `<=` to `<` makes Ky perform `limit - 1` retries instead of `limit`. With the default `retry.limit` of 2, a retryable failure (e.g. a 500 response) now only gets 1 retry instead of 2. With `retry.limit = 1`, no retry happens at all, silently breaking existing behavior for every user who relies on retries.",
+    "failing_scenario": "`ky.get(url, {retry: {limit: 1}})` against a server that always returns 500. Before this PR: one retry is attempted (2 total requests). After this PR: `_calculateRetryDelay` returns 0 on the first retry, so no retry is attempted (1 total request).",
+    "confidence": 0.92,
+    "suggested_fix": {
+     "start_line": 211,
+     "end_line": 211,
+     "replacement": " \t\tif (this._retryCount <= this._options.retry.limit && !(error instanceof TimeoutError)) {"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

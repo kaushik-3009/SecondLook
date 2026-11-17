@@ -63,6 +63,14 @@ CANDIDATE_SCHEMA = {
     },
 }
 
+HUNT_FOCUS = (
+    "off-by-one and boundary values (empty, zero, one, max, negative); error and exception paths that are "
+    "swallowed, mis-ordered or leave state half-updated; None/null/undefined and missing-key handling; "
+    "ordering, mutation of shared or default arguments, and aliasing; integer, float and unit conversions; "
+    "resource cleanup on early return; callers whose assumptions the change breaks. Return an empty list if "
+    "you find nothing new and concrete."
+)
+
 WRITE_TEST_SYSTEM = """You write a single, minimal, self-contained test that demonstrates a suspected bug.
 
 The test will run fully offline in a sandbox where the repository's dependencies are already installed, from
@@ -79,6 +87,9 @@ the repository root. Rules:
     `go test -count=1 -run '^TestSecondLook' ./<dir>/`.
   * JS/TS: use the repo's runner (jest/vitest/mocha/ava) or `node --test` for plain Node; match module
     format (ESM vs CommonJS) of the package.
+  * Java: a new `src/test/java/.../SecondLook<Name>Test.java` in the same package as the code, using the
+    project's JUnit version; run with `mvn $MAVEN_ARGS -Dtest=SecondLook<Name>Test -Dsurefire.failIfNoSpecifiedTests=false test`
+    (Maven) or `./gradlew --offline test --tests '*SecondLook<Name>Test'` (Gradle).
 - `command` is the shell command that runs ONLY your test, from the repo root.
 - If the bug genuinely cannot be demonstrated by a deterministic unit test (e.g. needs a real network service or
   a nondeterministic race), set `testable` to false and explain in `reason`; leave other fields empty.

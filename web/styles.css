@@ -205,6 +205,14 @@ pre.code .k { color: #a9b6ff; }
 .model .name { font-weight: 600; }
 .model .price { font: 600 .9rem var(--mono); color: var(--muted); }
 
+/* pricing */
+.plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.plan { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: grid; gap: 14px; align-content: start; }
+.plan.featured { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), var(--shadow); }
+.plan .price { font: 800 2rem/1.1 var(--display); }
+.plan .btn { justify-self: start; }
+@media (max-width: 920px) { .plans { grid-template-columns: minmax(0, 1fr); } }
+
 /* docs */
 .docs { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; padding-block: 40px 96px; }
 .toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 80px); align-self: start; display: grid; gap: 6px; font-size: .92rem; }

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4705,
+  "output_tokens": 983,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6873,
+  "cost_override": 0.00037469718,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "mux_secondlook_test.go",
+  "test_code": "package mux\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// Without the removed capture-group check in newRouteRegexp, a user-supplied\n// capture group inside a variable's regexp shifts the positional group indices\n// used by extractVars, so later variables are read from the wrong group.\nfunc TestSecondLookNestedCaptureGroupShiftsVars(t *testing.T) {\n\tr := NewRouter()\n\tr.Path(\"/articles/{category:(\\\\d+)}/{id:[0-9]+}\").Handler(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {\n\t\tif got := Vars(req)[\"id\"]; got != \"7\" {\n\t\t\tt.Errorf(\"id var = %q, want %q\", got, \"7\")\n\t\t}\n\t\tif got := Vars(req)[\"category\"]; got != \"42\" {\n\t\t\tt.Errorf(\"category var = %q, want %q\", got, \"42\")\n\t\t}\n\t\tw.WriteHeader(http.StatusOK)\n\t}))\n\n\treq := httptest.NewRequest(\"GET\", \"/articles/42/7\", nil)\n\tw := httptest.NewRecorder()\n\tr.ServeHTTP(w, req)\n\tif w.Code != http.StatusOK {\n\t\tt.Fatalf(\"status = %d, want 200\", w.Code)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "With the guard removed, a user capture group inside one variable's pattern (e.g. {category:(\\d+)}) shifts positional group indices, so subsequent variables (e.g. {id:[0-9]+}) are extracted from the wrong group: id would receive \"42\" (the inner group) instead of \"7\", instead of panicking with the clear capture-group error at route-registration time."
+ }
+}

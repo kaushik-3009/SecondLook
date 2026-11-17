@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 866,
+  "output_tokens": 296,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2641,
+  "cost_override": 8.992764e-05,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test logic is sound: with name=None, level_per_module.get(None) returns None, and the `if not name: return True` on line 21-22 fires before the \"\" key is consulted, so the function returns True even when {\"\": False} is set \u2014 the test's expectation (False) matches the old documented behavior and the new code would genuinely fail it. However, the test never actually ran: both HEAD and BASE exits are `No module named pytest`, an infrastructure/setup failure, so no real execution result is available to judge."
+ }
+}

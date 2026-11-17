@@ -31,12 +31,24 @@ class Rule:
 
 
 @dataclass
+class ServiceSpec:
+    name: str                      # hostname the test reaches it by
+    image: str
+    env: dict = field(default_factory=dict)
+    command: str | None = None
+    ready: str | None = None       # shell command run inside the service until it succeeds
+    wait_timeout: int = 60
+
+
+@dataclass
 class SandboxConfig:
     enabled: bool = True
     image: str | None = None           # default chosen per language
     setup: str | None = None           # runs WITH network to install deps (cached)
     test_command: str | None = None    # `{test_file}` is substituted
     timeout: int = 180
+    services: list = field(default_factory=list)   # list[ServiceSpec]
+    env: dict = field(default_factory=dict)        # extra environment for test runs
 
 
 @dataclass
@@ -49,6 +61,8 @@ class RepoConfig:
     rules: list[Rule] = field(default_factory=list)
     conventions: str = ""
     suggestions: bool = True
+    unproven_min_confidence: float = 0.85  # post a bug that couldn't be executed only at this confidence or above
+    deep_review: bool = False  # second, recall-focused pass: finds more, costs one more model call
     skip_drafts: bool = True
     skip_authors: list[str] = field(default_factory=lambda: ["dependabot[bot]", "renovate[bot]"])
     sandbox: SandboxConfig = field(default_factory=SandboxConfig)
@@ -137,6 +151,8 @@ def parse(text: str | None) -> RepoConfig:
     take("ignore_paths", list, lambda v: all(isinstance(x, str) for x in v))
     take("conventions", str)
     take("suggestions", bool)
+    take("deep_review", bool)
+    take("unproven_min_confidence", (int, float), lambda v: 0 <= v <= 1)
     take("skip_drafts", bool)
     take("skip_authors", list, lambda v: all(isinstance(x, str) for x in v))
     if "rules" in raw:
@@ -173,7 +189,26 @@ def parse(text: str | None) -> RepoConfig:
                     cfg.errors.append(f"sandbox.{k} must be a string")
                     v = None
                 strs[k] = v
-            cfg.sandbox = SandboxConfig(enabled=sb.get("enabled", True) is not False, timeout=timeout, **strs)
+            services = []
+            for i, sv in enumerate(sb.get("services") or []):
+                if not (isinstance(sv, dict) and isinstance(sv.get("name"), str) and isinstance(sv.get("image"), str)
+                        and re.fullmatch(r"[a-z][a-z0-9-]{0,30}", sv["name"])):
+                    cfg.errors.append(f"sandbox.services[{i}] needs a lowercase name and an image")
+                    continue
+                senv = sv.get("env") or {}
+                if not isinstance(senv, dict):
+                    cfg.errors.append(f"sandbox.services[{i}].env must be a mapping")
+                    senv = {}
+                services.append(ServiceSpec(name=sv["name"], image=sv["image"], env={str(k): str(v) for k, v in senv.items()},
+                                            command=sv.get("command") if isinstance(sv.get("command"), str) else None,
+                                            ready=sv.get("ready") if isinstance(sv.get("ready"), str) else None,
+                                            wait_timeout=int(sv.get("wait_timeout", 60)) if str(sv.get("wait_timeout", 60)).isdigit() else 60))
+            senv = sb.get("env") or {}
+            if not isinstance(senv, dict):
+                cfg.errors.append("sandbox.env must be a mapping")
+                senv = {}
+            cfg.sandbox = SandboxConfig(enabled=sb.get("enabled", True) is not False, timeout=timeout,
+                                        services=services, env={str(k): str(v) for k, v in senv.items()}, **strs)
         else:
             cfg.errors.append("sandbox must be a mapping")
     for k in raw:

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9111,
+  "output_tokens": 446,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3364,
+  "cost_override": 0.00046007874,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "dateutil/test/test_tz_secondlook_colon_strip.py",
+  "test_code": "# -*- coding: utf-8 -*-\nfrom datetime import datetime\n\nfrom dateutil import tz\n\n\nclass TestGettzColonPrefix(object):\n    def test_colon_utc(self):\n        # A leading ':' is POSIX-style syntax meaning \"look up in the system\n        # timezone database\"; it should be stripped from the front, not the\n        # back, of the name.\n        assert tz.gettz(':UTC') is tz.UTC or tz.gettz(':UTC') == tz.tzutc()\n\n    def test_colon_named_zone_matches_unprefixed(self):\n        expected = tz.gettz('America/New_York')\n        assert expected is not None\n        actual = tz.gettz(':America/New_York')\n        assert actual is not None\n\n        dt = datetime(2017, 7, 1, 12, 0)\n        assert actual.utcoffset(dt) == expected.utcoffset(dt)\n        dt_winter = datetime(2017, 1, 1, 12, 0)\n        assert actual.utcoffset(dt_winter) == expected.utcoffset(dt_winter)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider dateutil/test/test_tz_secondlook_colon_strip.py",
+  "bug_manifestation": "gettz(':America/New_York') mangles the name to 'America/New_Yor' and returns None (or a wrong zone), instead of the New York zone."
+ }
+}

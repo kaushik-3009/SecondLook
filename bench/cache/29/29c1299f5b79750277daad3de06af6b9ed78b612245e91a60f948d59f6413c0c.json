@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 16883,
+  "output_tokens": 2910,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 23099,
+  "cost_override": 0.00123208074,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": true,
+  "confidence": 0.85,
+  "explanation": "I tried to refute the claim on the grounds that _to_decimal is only ever fed numeric tokens, but the call paths contradict that. At all three call sites (lines 840, 902, 1003) the value is derived from an arbitrary lexer token. In fuzzy mode, plain word tokens (e.g. 'inf', 'NaN', 'Infinity' \u2014 note Python renders float('inf') as the string 'inf', which Decimal accepts and maps to Decimal('Infinity')) reach _to_decimal directly. With the guard present, Decimal('Infinity')/Decimal('NaN') was rejected and re-raised as a ValueError with a clean message (and importantly, in _parse the surrounding try/except could then fall back to tz-name handling or propagate a clean ValueError). Without the guard, the non-finite Decimal flows onward: comparisons like `value > 100` on NaN raise decimal.InvalidOperation, and int(Decimal('Infinity')) in _assign_hms/_parse_min_sec/ymd handling raises OverflowError. The docstring of parse() promises ValueError for invalid input (OverflowError only for out-of-range parsed dates), so a crash of OverflowError/InvalidOperation on junk input is a behavior regression, not intended design. The removed comment explicitly cites GH 662, which was a real, fixed issue about exactly this non-finite edge case, and nothing in this PR replaces that protection elsewhere \u2014 no caller adds a finiteness check, and no test in the PR covers the regression. I could not find any guard, invariant, or caller that makes non-finite input unreachable. A maintainer would agree this is a defect; recommend restoring the is_finite() check."
+ }
+}

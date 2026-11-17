@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3619,
+  "output_tokens": 303,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2422,
+  "cost_override": 0.0002056725,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "no",
+  "explanation": "The test fails before ever exercising the claimed defect. It raises an `AttributeError: 'Converter' object has no attribute '__call__'` from `_AnnotationExtractor`/`inspect.signature` while setting up `optional()` \u2014 not a TypeError from passing `inst`/`field` to a converter with a narrower contract. The failure is identical on BASE, so it is unrelated to (and not introduced by) this PR; the code path for the suspected flag-ignoring bug at lines 39\u201342 is never reached."
+ }
+}

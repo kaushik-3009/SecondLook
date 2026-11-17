@@ -1,0 +1,85 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1162,
+  "output_tokens": 3678,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 31054,
+  "cost_override": 0.00071830044,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/dateutil/tz/_tzfile.py",
+    "line": 1243,
+    "end_line": 1243,
+    "severity": "high",
+    "category": "logic",
+    "title": "Removing the '+ 1' shifts every transition epoch one day earlier",
+    "explanation": "y*365 + y//4 - y//100 + y//400 + 1 equals the 1-based ordinal of YEAR-01-01 (date(Y,1,1).toordinal()), so subtracting EPOCHORDINAL (= date(1970,1,1).toordinal(), i.e. 719163) correctly gives days before the year. Dropping the '+ 1' makes _post_epoch_days_before_year return one day too few. In _DayOffset.year_to_epoch, the compensating '- 1' for julian offsets was also removed, so 'n'-format rules (which use d as-is, 0-based) are now computed one day early: for TZ 'EST5EDT,M4.1.0/2,M10.5.0/2'-style strings using n format (e.g. offset n=90), the DST transition epoch lands on 23:00 of the previous day instead of 02:00 of the intended day.",
+    "failing_scenario": "Parse the TZ string 'EST5EDT,90/2,300/2' (n-format rules) with dateutil.tz.tzstr and evaluate the 2023 DST start: with the old code the transition is 2023-04-01 02:00 local (n=90 -> April 1); with the new code the epoch is 86400 seconds smaller, so the transition resolves to 2023-03-31 02:00, one day early.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 1243,
+     "end_line": 1243,
+     "replacement": "    return y * 365 + y // 4 - y // 100 + y // 400 + 1 - EPOCHORDINAL"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/dateutil/tz/_tzfile.py",
+    "line": 1264,
+    "end_line": 1265,
+    "severity": "high",
+    "category": "logic",
+    "title": "Julian 'Jn' offsets in leap years with d < 60 are off by one day",
+    "explanation": "For Jn format, n counts from 1 and never includes February 29. The old code did `d -= 1` unconditionally (making d 0-based) and then `d += 1` when the 0-based value was >= 59 in a leap year. The new code only applies `d += 1` when the raw (still 1-based) d >= 59. For d in 60..365 in a leap year the two coincide, but for d = 59 (J59 = February 28) in a leap year the new code adds a day: epoch lands on March 1 instead of February 28. Combined with the '- 1' removal in _post_epoch_days_before_year this is not corrected, since that shift only restores the non-leap/1-based case.",
+    "failing_scenario": "Evaluate tzstr('EST5EDT,J59/2,J300/2') at a leap year such as 2024: the first rule's epoch resolves to 2024-03-01 02:00, but J59 must be 2024-02-28 02:00.",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 1263,
+     "end_line": 1265,
+     "replacement": "        if self.julian:\n            d -= 1\n            if d >= 59 and calendar.isleap(year):\n                d += 1"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/dateutil/tz/_tzfile.py",
+    "line": 1315,
+    "end_line": 1315,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Removing '- 1' from the ordinal computation shifts dates by one day",
+    "explanation": "`days_before_year + _DAYS_BEFORE_MONTH[month] + leap + day - 1` is the standard 0-based ordinal arithmetic (equivalent to date.toordinal()); dropping the '- 1' returns one more than the intended value. Unless every call site was simultaneously adjusted (none appear in the diff), all dates produced by this helper land one day late.",
+    "failing_scenario": "Call the helper with (2023, 1, 1): the old code returned the 0-based day count matching date(2023,1,1).toordinal() - date(1970,1,1).toordinal() = 19459; the new code returns 19460, i.e. the epoch date resolves to 1970-01-02 instead of 1970-01-01.",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 1315,
+     "end_line": 1315,
+     "replacement": "            + day\n            - 1"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/dateutil/tz/tz.py",
+    "line": 111,
+    "end_line": 112,
+    "severity": "high",
+    "category": "api-misuse",
+    "title": "Base _tzinfo.__reduce__ breaks pickling of subclasses with required constructor arguments",
+    "explanation": "The new __reduce__ returns `(self.__class__, tuple())`, assuming the subclass can be reconstructed from zero arguments. tzstr and tzrange (which inherit from _tzinfo and do not define __reduce__) have constructors requiring arguments (tzstr(s), tzrange(stdabbr, ...)), so pickling and then unpickling a tzstr/tzrange instance now raises TypeError at deserialization time instead of restoring the object.",
+    "failing_scenario": "import pickle; tz = dateutil.tz.tzstr('EST5EDT'); pickle.loads(pickle.dumps(tz)) raises `TypeError: tzstr.__init__ missing required argument 's'` (previously object.__reduce__/__reduce_ex__ handled reconstruction).",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 111,
+     "end_line": 112,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

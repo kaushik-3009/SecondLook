@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9285,
+  "output_tokens": 2334,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 16539,
+  "cost_override": 0.00081123174,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "assert/secondlook_objectsareequal_bytetype_test.go",
+  "test_code": "package testify\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n)\n\n// customByteSliceType has identical underlying representation to []byte but a\n// different concrete type.\ntype customByteSliceType []byte\n\n// failingT reports an Errorf when the assertion under test fails.\ntype failingT struct {\n\tfailed bool\n}\n\nfunc (f *failingT) Errorf(format string, args ...interface{}) {\n\tf.failed = true\n\tfmt.Printf(format, args...)\n}\n\n// TestSecondLookEqualByteSliceNamedType asserts the correct behaviour: two\n// byte slices with identical contents should compare equal via assert.Equal,\n// even when one is held in a named type whose underlying type is []byte.\n// ObjectsAreEqual short-circuits on the type assertion actual.([]byte) and\n// reports them as unequal.\nfunc TestSecondLookEqualByteSliceNamedType(t *testing.T) {\n\tft := &failingT{}\n\n\tif !Equal(ft, []byte(\"abc\"), customByteSliceType(\"abc\")) {\n\t\tt.Fatalf(\"expected assert.Equal to succeed for byte slices with equal contents, but it failed (failedT=%v)\", ft.failed)\n\t}\n\n\tif ft.failed {\n\t\tt.Fatal(\"assert.Equal reported a failure for byte slices with equal contents\")\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./assert/ -p no:cacheprovider",
+  "bug_manifestation": "assert.Equal(t, []byte(\"abc\"), customByteSliceType(\"abc\")) returns false (and calls t.Errorf), because ObjectsAreEqual does a hard type assertion to []byte on the actual value; a named type with underlying type []byte fails that assertion and is reported unequal despite having identical contents."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8112,
+  "output_tokens": 844,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6046,
+  "cost_override": 0.00049104,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/no_help_no_version.js",
+  "test_code": "var should = require('chai').should();\nvar yargs = require('../');\n\n// minimal harness like checkUsage in usage.js: capture console.log/process.exit\nfunction capture (fn) {\n    var logs = [], errors = [], exit = false;\n    var _log = console.log, _error = console.error, _exit = process.exit;\n    console.log = console.error = function (msg) {\n        (console.log === console.error ? logs : errors).push(msg);\n    };\n    // use separate captures\n    console.log = function (msg) { logs.push(msg); };\n    console.error = function (msg) { errors.push(msg); };\n    process.exit = function () { exit = true; };\n    try {\n        var result = fn();\n    } finally {\n        console.log = _log;\n        console.error = _error;\n        process.exit = _exit;\n    }\n    return { result: result, logs: logs, errors: errors, exit: exit };\n}\n\ndescribe('--no-help / --no-version', function () {\n    it('should not display help when --no-help is passed', function () {\n        var r = capture(function () {\n            return yargs(['--no-help'])\n                .help('help')\n                .argv;\n        });\n        r.exit.should.equal(false);\n        r.logs.should.have.length(0);\n        r.errors.should.have.length(0);\n        r.result.should.have.property('help').and.equal(false);\n    });\n\n    it('should not display version when --no-version is passed', function () {\n        var r = capture(function () {\n            return yargs(['--no-version'])\n                .version('1.0.1', 'version', 'Show version number')\n                .argv;\n        });\n        r.exit.should.equal(false);\n        r.logs.should.have.length(0);\n        r.errors.should.have.length(0);\n        r.result.should.have.property('version').and.equal(false);\n    });\n});\n",
+  "command": "mocha test/no_help_no_version.js -R spec",
+  "bug_manifestation": "yargs(['--no-help']).help('help').argv prints the help text and calls process.exit(0) because the code checks only that key 'help' exists in argv, not that its value is truthy."
+ }
+}

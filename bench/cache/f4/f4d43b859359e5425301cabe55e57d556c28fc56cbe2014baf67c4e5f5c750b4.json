@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9209,
+  "output_tokens": 710,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5637,
+  "cost_override": 0.00051224382,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "assert/fail_format_secondlook_test.go",
+  "test_code": "package assert\n\nimport (\n\t\"strings\"\n\t\"testing\"\n)\n\n// fakeT captures the format string and args passed to Errorf so we can\n// verify that Fail() does NOT treat the user's failure message as a\n// format string (regression test for t.Errorf(msg) misuse).\ntype fakeT struct {\n\tformat     string\n\targs       []interface{}\n\terrorfCalled bool\n}\n\nfunc (f *fakeT) Errorf(format string, args ...interface{}) {\n\tf.errorfCalled = true\n\tf.format = format\n\tf.args = args\n}\n\nfunc TestSecondLookFailDoesNotInterpretMessageAsFormatString(t *testing.T) {\n\tft := &fakeT{}\n\n\tFail(ft, \"progress: 100% done\")\n\n\tif !ft.errorfCalled {\n\t\tt.Fatal(\"expected Errorf to be called\")\n\t}\n\n\t// The correct behaviour: the message must be passed as an argument\n\t// (format == \"%s\"), so any '%' verbs in the message are printed\n\t// literally instead of being interpreted by fmt.\n\tif len(ft.args) != 1 || ft.format != \"%s\" {\n\t\tt.Fatalf(\"expected Errorf to be called with a %q format string and the message as an arg, got format=%q args=%v\", \"%s\", ft.format, ft.args)\n\t}\n\n\trendered := ft.format\n\tif len(ft.args) == 1 {\n\t\trendered = ft.format // keep parity with format usage\n\t}\n\t_ = rendered\n\n\t// The message passed as the argument must be the literal string.\n\tif msg, ok := ft.args[0].(string); !ok || !strings.Contains(msg, \"progress: 100% done\") {\n\t\tt.Fatalf(\"expected literal failure message as Errorf argument, got %v\", ft.args)\n\t}\n\n\t// Format string itself must not contain user-controlled content with\n\t// verbs that fmt would interpret (e.g. \"% done\").\n\tif strings.Contains(ft.format, \"% d\") || strings.Contains(ft.format, \"100% done\") {\n\t\tt.Fatalf(\"failure message leaked into the Errorf format string: %q\", ft.format)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./assert/",
+  "bug_manifestation": "Fail() now passes the composed failure output directly as the Errorf format string (t.Errorf(\"\\r\" + ... + labeledOutput(...))). Any '%' in the user's failure message or msgAndArgs is interpreted as a fmt verb, corrupting output (e.g. \"100% done\" becomes \"100%! (MISSING) done\") or panicking on malformed verbs like \"%!\". Previously it was t.Errorf(\"%s\", output) so content was printed literally."
+ }
+}

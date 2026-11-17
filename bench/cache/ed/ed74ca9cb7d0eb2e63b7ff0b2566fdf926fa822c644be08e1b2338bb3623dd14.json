@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7069,
+  "output_tokens": 801,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5237,
+  "cost_override": 0.00043983918,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/attr/_funcs.py",
+    "line": 9,
+    "end_line": 9,
+    "severity": "high",
+    "category": "api-misuse",
+    "title": "`retain_collection_types` parameter removed, breaking the public API",
+    "explanation": "This PR removes the `retain_collection_types` parameter from `attr.asdict`, which is a public, documented API (it has a `.. versionadded:: 16.1.0` note). Any existing user calling `asdict(inst, retain_collection_types=True)` now gets `TypeError: asdict() got an unexpected keyword argument`. Even if the removal is intentional, the diff was likely meant to just reflow docstrings; this silently drops a feature.",
+    "failing_scenario": "```python\n@attr.s\nclass C:\n    x = attr.ib()\n\ni = C((1, 2))\nattr.asdict(i, retain_collection_types=True)  # TypeError\n```\nIt used to return `{'x': (1, 2)}` (preserving the tuple type).",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 9,
+     "end_line": 9,
+     "replacement": "def asdict(inst, recurse=True, filter=None, dict_factory=dict,\n           retain_collection_types=False):"
+    },
+    "rule_id": "API_COMPAT"
+   },
+   {
+    "path": "src/attr/_funcs.py",
+    "line": 44,
+    "end_line": 49,
+    "severity": "high",
+    "category": "api-misuse",
+    "title": "Tuple/set attribute values are now always converted to `list`",
+    "explanation": "The reworked code drops the `cf = v.__class__ if retain_collection_types else list` logic, so a `tuple` or `set` attribute value is unconditionally converted to a `list` by `asdict`. This silently changes round-trip behaviour for users who stored tuples/sets.",
+    "failing_scenario": "```python\n@attr.s\nclass C:\n    t = attr.ib()\n\nassert attr.asdict(C((1, 2))) == {'t': (1, 2)}  # previously, with retain_collection_types=True\n# now: {'t': [1, 2]}\nassert attr.asdict(C({1}))['t'] == [1]  # set silently becomes list\n```",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 44,
+     "end_line": 49,
+     "replacement": "                rv[a.name] = [\n                    asdict(i, recurse=True, filter=filter,\n                           dict_factory=dict_factory)\n                    if has(i.__class__) else i\n                    for i in v\n                ]"
+    },
+    "rule_id": "API_COMPAT"
+   }
+  ]
+ }
+}

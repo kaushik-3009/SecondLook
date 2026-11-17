@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10458,
+  "output_tokens": 9066,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 71587,
+  "cost_override": 0.0020863062,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/dateutil/tz/_tzfile.py",
+    "line": 1264,
+    "end_line": 1265,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Off-by-one in Julian-day leap-year adjustment: J59 lands on Feb 29 instead of Feb 28",
+    "explanation": "The PR rebased `year_to_epoch` so that `self.d` is used directly (the old `d -= 1` for Julian rules was dropped and the epoch base shifted by one day to match the new 1-based J convention). Under the new convention, `d` equals the J number: in a leap year, Jn for n >= 60 maps to year-day n+1, so the +1 adjustment must apply only when `d >= 60`. With the condition `d >= 59`, J59 \u2014 which is Feb 28 in every year (Feb 29 is never counted by the J format) \u2014 incorrectly gets bumped to day 60 (Feb 29) in leap years. The old code's condition (`d - 1 >= 59`, i.e. n >= 60) was correct; this PR changed the effective threshold by one while it should have stayed at 60.",
+    "failing_scenario": "Build a POSIX TZ string with a Julian rule on J59 in a leap year, e.g. via `zone_from_tzstr('EST5EDT,J59/2,J300/2')` (or construct a `_DayOffset(59, True)` and call `year_to_epoch(2020)`). 2020 is a leap year, so J59 must be 2020-02-28 02:00 local; epoch computed by the new code is one day later (2020-02-29). The old code produced the correct 2020-02-28 timestamp. Any test comparing the transition instant for J59 in a leap year fails.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 1264,
+     "end_line": 1265,
+     "replacement": "        if self.julian and d >= 60 and calendar.isleap(year):\n            d += 1"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/dateutil/tz/_tzfile.py",
+    "line": 1243,
+    "end_line": 1243,
+    "severity": "medium",
+    "category": "logic",
+    "title": "`_post_epoch_days_before_year` now returns one day less than documented, shifting non-Julian (\"n\") rules a day early",
+    "explanation": "The old expression `y*365 + y//4 - y//100 + y//400 + 1 - EPOCHORDINAL` correctly returned the number of days between 1970-01-01 and YEAR-01-01 (it evaluates to 0 for YEAR=1970). Dropping the `+ 1` makes the function return `days_between - 1` (it evaluates to -1 for YEAR=1970), contradicting the docstring. The Julian path in `year_to_epoch` was rebased to compensate (the `d -= 1` was removed and `d` is now used 1-based), and the month-rule `_ymd2ord` lost its `- 1` in the same commit, so those two callers stay correct. But the non-Julian branch of `year_to_epoch` (line 1263-1267) was not rebased: POSIX \"n\" format counts days from 0 (n=0 is Jan 1), so it needs the uncompensated `days_between` base. With the new base it produces a transition one calendar day earlier than specified.",
+    "failing_scenario": "Take a POSIX TZ rule using the n format, e.g. `zone_from_tzstr('ABC1,10/2,300/2')` and check `tz.localize(datetime(1970, 1, 11, 1, 59)).utcoffset()` vs `datetime(1970, 1, 10, ...)`. Day 10 (0-based) is Jan 11; the new code places the transition on Jan 10 (one day early), because `days_before_year + d` for the n-branch is now one day short. Equivalently, calling `_post_epoch_days_before_year(1970)` returns -1 instead of 0, failing the docstring contract directly.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 1243,
+     "end_line": 1243,
+     "replacement": "    return y * 365 + y // 4 - y // 100 + y // 400 + 1 - EPOCHORDINAL"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/dateutil/tz/tz.py",
+    "line": 182,
+    "end_line": 183,
+    "severity": "low",
+    "category": "api-misuse",
+    "title": "tzoffset.__reduce__ passes positional args to a constructor that may not accept None name/keyword order",
+    "explanation": "The new `__reduce__` returns `(self.__class__, (self._name, self._offset))`. This is fine for the normal `tzoffset(name, offset)` construction, but unlike the previous `object.__reduce__`-based path it forces reconstruction through `__init__`. If `tzoffset` ever holds `_name=None` (which its constructor tolerates in some code paths, e.g. offsets derived internally), unpickling calls `tzoffset(None, offset)`; if `tzoffset.__init__` validates the name as a string this raises, and any subclass whose `__init__` signature differs from `(name, offset)` breaks pickling round-trips. Low confidence because the happy path (name string, timedelta/int offset) round-trips correctly.",
+    "failing_scenario": "Pickle a `tzoffset` whose `_name` is not a plain string (or a subclass overriding `__init__` with extra required args) and call `pickle.loads(pickle.dumps(obj))`; the reconstruction raises TypeError instead of returning an equal object. Previously, `object.__reduce__` relied on `__dict__` restoration and did not re-run `__init__`.",
+    "confidence": 0.3,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

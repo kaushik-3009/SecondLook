@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5979,
+  "output_tokens": 942,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6664,
+  "cost_override": 0.00042020154,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "click/_termui_impl.py",
+    "line": 163,
+    "end_line": 163,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Position display silently disabled for unknown-length progress bars",
+    "explanation": "Previously, when the length was unknown, `show_pos` defaulted to `None` and `format_progress_line` resolved it to `True`, so unknown-length bars always showed the position. The PR removes that resolution and changes the `progressbar` default to `show_pos=False`, so an unknown-length progress bar that previously displayed '0/\u2026' style position info now shows nothing. Any existing caller passing no `show_pos` with an unknown-length iterable loses the position display with no way to recover the old behavior except passing `show_pos=True` explicitly. This is a silent behavior change to the public API rather than a documented replacement (the docstring only says the default is now `False`, breaking the old contract stated in the prior docstring).",
+    "failing_scenario": "Call `click.progressbar(iterable)` where `iterable` is a generator (no length), on a tty, with no `show_pos` argument, and iterate. Old code rendered the bar including the position counter in the info section; new code renders the bar with the info section missing the position. If back-compat is desired, the resolution `if show_pos is None: show_pos = not self.length_known` should be kept in `format_progress_line`.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 163,
+     "end_line": 163,
+     "replacement": "        show_pos = self.show_pos\n        if show_pos is None:\n            show_pos = not self.length_known\n        if show_pos:"
+    },
+    "rule_id": "R11"
+   }
+  ]
+ }
+}

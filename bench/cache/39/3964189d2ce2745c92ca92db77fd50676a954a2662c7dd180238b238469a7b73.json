@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 616,
+  "output_tokens": 1497,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 31464,
+  "cost_override": 0.00048534552,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_secondlook_test.go",
+  "test_code": "package toml\n\n// The repository head currently fails to build because parse.go references\n// lexer items and helpers that are not defined anywhere. These declarations\n// exist purely to make the package compile; the lexer never emits these item\n// types, so they have no effect on parser behaviour. The tests below only\n// exercise the encoder.\n\nconst (\n\titemInlineTable    itemType = 1000\n\titemInlineTableEnd itemType = 1001\n)\n\n// keyString is referenced by parse.go's inline-table handling. Define a\n// minimal implementation so the package builds.\nfunc (p *parser) keyString(kname item) string {\n\treturn kname.val\n}\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\ntype secondLookInner struct {\n\tB int\n}\n\ntype secondLookOuter struct {\n\tA secondLookInner\n}\n\n// A nested struct must be written with a fully-qualified dotted table\n// header ([A.B]), not just the last key segment ([B]), otherwise values\n// end up in a top-level table and the output is semantically wrong.\ntype secondLookNested struct {\n\tA struct {\n\t\tB struct {\n\t\t\tC int\n\t\t}\n\t}\n}\n\nfunc TestSecondLookNestedTableHeader(t *testing.T) {\n\tvar buf bytes.Buffer\n\tif err := NewEncoder(&buf).Encode(secondLookNested{}); err != nil {\n\t\tt.Fatalf(\"encode failed: %v\", err)\n\t}\n\tgot := buf.String()\n\tt.Logf(\"encoded output:\\n%s\", got)\n\n\tif !bytes.Contains(buf.Bytes(), []byte(\"[A.B]\")) {\n\t\tt.Errorf(\"expected fully-qualified nested table header [A.B] in output, got:\\n%s\", got)\n\t}\n\tif bytes.Contains(buf.Bytes(), []byte(\"[B]\")) {\n\t\tt.Errorf(\"output incorrectly contains bare [B] table header (value placed in wrong table):\\n%s\", got)\n\t}\n}\n\nfunc TestSecondLookSimpleNestedStruct(t *testing.T) {\n\tvar buf bytes.Buffer\n\tif err := NewEncoder(&buf).Encode(secondLookOuter{A: secondLookInner{B: 5}}); err != nil {\n\t\tt.Fatalf(\"encode failed: %v\", err)\n\t}\n\tgot := buf.String()\n\tt.Logf(\"encoded output:\\n%s\", got)\n\n\tif !bytes.Contains(buf.Bytes(), []byte(\"[A]\")) {\n\t\tt.Errorf(\"expected table header [A] in output, got:\\n%s\", got)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "The encoder writes bare last-segment table headers like [B] instead of fully-qualified [A.B], so nested values end up in top-level tables and the output is not round-trippable."
+ }
+}

@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1045,
+  "output_tokens": 269,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2987,
+  "cost_override": 9.245214e-05,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "middleware/strip.go",
+    "line": 44,
+    "end_line": 44,
+    "severity": "high",
+    "category": "logic",
+    "title": "RedirectSlashes drops the query string on redirect",
+    "explanation": "The PR removed the code that preserved r.URL.RawQuery. A request to `/foo/?a=1` now 301-redirects to `/foo`, losing the query string entirely. Clients will silently lose query parameters on every trailing-slash redirect.",
+    "failing_scenario": "Request GET `/foo/?page=2` against a chi router using RedirectSlashes. Response is a 301 with Location `/foo` (no `?page=2`). Previously the Location was `/foo?page=2`. The query is lost.",
+    "confidence": 0.97,
+    "suggested_fix": {
+     "start_line": 44,
+     "end_line": 44,
+     "replacement": "path = path[:len(path)-1]\n\t\t\tif r.URL.RawQuery != \"\" {\n\t\t\t\tpath = fmt.Sprintf(\"%s?%s\", path, r.URL.RawQuery)\n\t\t\t}"
+    },
+    "rule_id": "PR-REGRESSION"
+   }
+  ]
+ }
+}

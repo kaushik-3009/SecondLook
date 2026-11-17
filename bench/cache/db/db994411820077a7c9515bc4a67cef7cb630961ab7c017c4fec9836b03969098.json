@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6795,
+  "output_tokens": 1025,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 10642,
+  "cost_override": 0.0004692501,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "tenacity/__init__.py",
+    "line": 320,
+    "end_line": 325,
+    "severity": "medium",
+    "category": "logic",
+    "title": "wait function is now invoked even when the retry is stopped",
+    "explanation": "The wait computation was moved before the stop check, so `self.wait(retry_state)` is now called on the final attempt too. Previously, when `stop` triggered a RetryError, the wait callable was never invoked. A custom wait function with side effects (e.g., incrementing a counter, logging, or raising) is now executed on the final attempt: e.g. `Retrying(stop=stop_after_attempt(3), wait=my_wait)` where `my_wait` counts calls \u2014 the count now includes a call that never leads to a sleep, and if the wait callable raises, the final call crashes with that exception instead of raising the expected RetryError.",
+    "failing_scenario": "calls = []\ndef wait(rs):\n    calls.append(rs)\n    return 0.1\n@retry(stop=stop_after_attempt(2), wait=wait)\ndef f(): raise ValueError\ntry: f()\nexcept RetryError: pass\nassert len(calls) == 1  # old code: 0; new code: 1",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "gen-1"
+   }
+  ]
+ }
+}

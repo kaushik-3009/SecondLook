@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7173,
+  "output_tokens": 379,
+  "cache_read_tokens": 64,
+  "cache_write_tokens": 0,
+  "latency_ms": 3377,
+  "cost_override": 0.00036988974,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": true,
+  "confidence": 95,
+  "explanation": "I tried to refute this and failed. The `reraise` path is reached whenever `stop` triggers while `retry` returned True \u2014 that path is not limited to exception outcomes. With `retry=retry_if_result(...)` (a documented, supported condition, exercised by existing tests like `test_with_stop_on_return_value`), the last `Future` holds a successful result (`fut.failed == False`), so `fut.result()` returns the plain value (e.g. `None`) and `raise None` raises `TypeError: exceptions must derive from BaseException`. The old code `raise RetryError(fut).reraise()` explicitly guarded against exactly this: `RetryError.reraise()` only re-raises the value when `self.last_attempt.failed` is True, otherwise raising the `RetryError` itself (and `test_with_stop_on_return_value` asserts `re.last_attempt.failed` is False for the result-based case, proving such futures occur in practice). No guard, type check, or documentation in the diff restricts `reraise=True` to exception-based retries \u2014 the docstring and constructor treat `reraise` as an independent flag. Therefore a maintainer would agree this is a real regression: result-based retry exhaustion with `reraise=True` now surfaces a confusing `TypeError` instead of the previous `RetryError`."
+ }
+}

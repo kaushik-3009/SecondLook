@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8305,
+  "output_tokens": 239,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2581,
+  "cost_override": 0.00038885814,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_default_map_api.py",
+  "test_code": "import click\nimport pytest\n\n\ndef test_context_accepts_default_map():\n    ctx = click.Context(click.Command('cli'), info_name='cli',\n                        default_map={'opt': 'val'})\n    assert ctx.default_map == {'opt': 'val'}\n\n\ndef test_command_main_forwards_default_map():\n    @click.command()\n    @click.option('--opt', default='default')\n    def cli(opt):\n        click.echo('opt=%s' % opt)\n\n    cli.main(args=[], default_map={'opt': 'val'},\n             prog_name='cli', standalone_mode=False)\n    assert cli\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_default_map_api.py",
+  "bug_manifestation": "`click.Context(..., default_map=...)` raises `TypeError: __init__() got an unexpected keyword argument 'default_map'` instead of accepting the documented parameter and applying defaults to parameters."
+ }
+}

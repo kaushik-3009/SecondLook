@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4888,
+  "output_tokens": 426,
+  "cache_read_tokens": 192,
+  "cache_write_tokens": 0,
+  "latency_ms": 3000,
+  "cost_override": 0.00028863648,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test correctly asserts documented dateutil behavior: in a month-year-day string like 'Sep-2003-25', the middle value 2003 (>31) must be interpreted as the year. On HEAD, resolve_ymd's mstridx==0 branch (line 489) unconditionally assigns month, day, year = self, so 2003 is taken as the day, producing an invalid date. The test fails on HEAD with ValueError ('day is out of range for month'), a manifestation of exactly the claimed defect (the claimed wrong result 2025-09-25 differs slightly, but the failure is the same mis-assignment: day=2003 is invalid). Note: BASE also fails, but for an unrelated infrastructure reason (collections.Callable AttributeError on modern Python), so the BASE run cannot confirm the bug was introduced by this PR; however, the shown HEAD code (line 488-489, no self[1] > 31 check) matches the described removal of the month-year-day handling."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3954,
+  "output_tokens": 121,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 13252,
+  "cost_override": 0.00018644868,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "Test exercises real contextualize behavior and correctly asserts the documented contract: 'The extra dict will retrieve its initial state once the context manager is exited' \u2014 regardless of how it is exited (the pre-PR code used try/finally). On HEAD the reset at lines 1304-1305 is skipped when the with-block raises, leaking the extra; the test fails on HEAD with extras leaking {'foobar': 'x'} and passes on BASE, confirming the bug was introduced by this PR."
+ }
+}

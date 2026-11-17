@@ -1,0 +1,85 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11771,
+  "output_tokens": 2893,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 46262,
+  "cost_override": 0.00144484065,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "marshmallow/schema.py",
+    "line": 810,
+    "end_line": 810,
+    "severity": "high",
+    "category": "logic",
+    "title": "Uncaught KeyError when dumping dict-like collections with many=True",
+    "explanation": "The removed `except KeyError` fallback existed because dict-like collections (e.g. `dump({'name': 'Monty'}, many=True)` on a schema with Meta.fields) pass the `hasattr(obj, '__getitem__')` check but have no integer key `0`. Previously the code fell back to `next(iter(obj))` to get a prototype; now `obj[0]` raises KeyError which is not caught by `except (StopIteration, IndexError)` on line 813, so dumping any mapping as a 'many' collection crashes.",
+    "failing_scenario": "class S(Schema): class Meta: fields = ('name',); s = S(many=True); s.dump({'name': 'Monty'}) previously returned [{'name': 'Monty'}]; now raises KeyError: 0.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 810,
+     "end_line": 810,
+     "replacement": "                    try:\n                        obj_prototype = obj[0]\n                    except KeyError:\n                        obj_prototype = next(iter(obj))"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "marshmallow/fields.py",
+    "line": 1200,
+    "end_line": 1200,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "Method._serialize no longer returns missing_ when the schema method raises AttributeError",
+    "explanation": "Previously, if the referenced schema method raised AttributeError while accessing an attribute the serialized object doesn't have, the field serialized as `missing_` (omitted from output). The removal makes any AttributeError propagate, so `dump` crashes for heterogeneous collections where some objects lack the accessed attribute.",
+    "failing_scenario": "class S(Schema): foo = fields.Method('get_foo'); def get_foo(self, obj): return obj.foo. s.dump([SimpleNamespace(foo=1), SimpleNamespace()]) previously omitted 'foo' for the second item; now raises AttributeError.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 1200,
+     "end_line": 1200,
+     "replacement": "        try:\n            return method(obj)\n        except AttributeError:\n            pass\n        return missing_"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "marshmallow/fields.py",
+    "line": 1244,
+    "end_line": 1244,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "Function._serialize no longer returns missing_ on AttributeError",
+    "explanation": "Same as the Method case: `fields.Function` serialize callables that access attributes of the object (including the documented `lambda obj, attr: getattr(obj, attr)` two-argument form) previously yielded `missing_` when the attribute was absent, so partial objects in a many-dump just omitted the field. Now the AttributeError escapes and the whole dump fails.",
+    "failing_scenario": "fields.Function(lambda obj, attr: getattr(obj, attr)) serializing a many collection where one object lacks the attribute previously produced no key for that item; now raises AttributeError and dump() crashes.",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 1243,
+     "end_line": 1244,
+     "replacement": "    def _serialize(self, value, attr, obj):\n        try:\n            return self._call_or_raise(self.serialize_func, obj, attr)\n        except AttributeError:  # the object is not expected to have the attribute\n            pass\n        return missing_"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "marshmallow/fields.py",
+    "line": 1207,
+    "end_line": 1208,
+    "severity": "low",
+    "category": "error-handling",
+    "title": "Method._deserialize no longer falls back to raw value on AttributeError in the deserialize method",
+    "explanation": "Previously an AttributeError raised by the named deserialize method caused the original value to be returned unchanged; now it propagates. A deserialize method that probes object attributes on arbitrary input values (e.g. strings vs. objects) will crash load() instead of passing the value through.",
+    "failing_scenario": "class S(Schema): foo = fields.Method('to_foo', 'from_foo'); def from_foo(self, value): return value.name; s.load({'foo': 'bar'}) previously returned value 'bar' unchanged (AttributeError swallowed); now raises AttributeError('str' object has no attribute 'name').",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 1203,
+     "end_line": 1208,
+     "replacement": "        if self.deserialize_method_name:\n            try:\n                method = utils.callable_or_raise(\n                    getattr(self.parent, self.deserialize_method_name, None)\n                )\n                return method(value)\n            except AttributeError:\n                pass\n        return value"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

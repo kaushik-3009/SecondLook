@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7217,
+  "output_tokens": 710,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6285,
+  "cost_override": 0.00042941646,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "command.go",
+    "line": 274,
+    "end_line": 274,
+    "severity": "low",
+    "category": "logic",
+    "title": "Stray `}` in \"Additional help topics\" template emits a literal `}` in usage output",
+    "explanation": "The rewritten template at line 274 has `{{rpad .CommandPath .CommandPathPadding}} {{.Short}}{{end}}}{{end}}` \u2014 the extra `}` after the first `{{end}}` is not part of an action, so the template engine outputs it as literal text. Every usage/help string for a command that has help subcommands will contain a spurious `}` character after each entry (and after the block), producing malformed output like:\n\n  echo   Echo anything to the screen}\n\nThe old template had no such stray brace. Any test comparing rendered usage output for a command tree with a non-runnable (help-topic) subcommand will fail on the unexpected `}`.",
+    "failing_scenario": "Build a root command with a non-runnable subcommand (e.g. `sub := &Command{Use: \"topic\", Short: \"a topic\"}` added to a runnable root). Run the root with no args so usage is printed to its output buffer. The 'Additional help topics:' section now renders `  topic   a topic}` with a trailing `}`; it should render `  topic   a topic`.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 274,
+     "end_line": 274,
+     "replacement": "  {{rpad .CommandPath .CommandPathPadding}} {{.Short}}{{end}}{{end}}{{ if .HasSubCommands }}"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

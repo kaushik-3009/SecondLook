@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1574,
+  "output_tokens": 1465,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 12605,
+  "cost_override": 0.0006128694,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_update_in_empty_keys.py",
+  "test_code": "import sys\nimport types\nimport os\n\n# The installed ``toolz`` package has a syntax error in ``toolz/__init__.py``\n# (toolz/functoolz.py) under Python 3.12 that breaks importing the package\n# itself.  ``toolz.dicttoolz`` is otherwise importable, so register a stub\n# package entry that points at the real source directory and bypasses the\n# package __init__.\n_repo_root = os.path.dirname(os.path.abspath(__file__))\n_toolz_src = os.path.join(_repo_root, 'toolz')\nif 'toolz' not in sys.modules:\n    _pkg = types.ModuleType('toolz')\n    _pkg.__path__ = [_toolz_src]\n    sys.modules['toolz'] = _pkg\n\nfrom toolz.dicttoolz import update_in\n\n\ndef inc(x):\n    return x + 1\n\n\ndef _empty_keys_case(keys):\n    \"\"\"update_in with empty keys must raise AssertionError (historic behavior).\"\"\"\n    try:\n        update_in({}, keys, inc)\n    except AssertionError:\n        return  # correct: assertion-based error, as before the change\n    except StopIteration:\n        raise AssertionError(\n            'update_in with empty keys raised StopIteration '\n            '(leaked from next()) instead of AssertionError')\n    raise AssertionError('update_in with empty keys did not raise')\n\n\ndef test_update_in_empty_list_keys_raises_assertion_error():\n    _empty_keys_case([])\n\n\ndef test_update_in_empty_tuple_keys_raises_assertion_error():\n    _empty_keys_case(())",
+  "command": "python -m pytest -x -q -p no:cacheprovider test_secondlook_update_in_empty_keys.py",
+  "bug_manifestation": "`update_in({}, [], inc)` raises StopIteration (leaked from `next(ks)` on an empty iterator) where the previous implementation raised AssertionError via `assert len(keys) > 0`. The new test asserts the correct historic behaviour (AssertionError) and explicitly fails if the empty-keys case leaks StopIteration or silently succeeds."
+ }
+}

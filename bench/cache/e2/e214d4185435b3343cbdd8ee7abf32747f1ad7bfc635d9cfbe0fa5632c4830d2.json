@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 649,
+  "output_tokens": 1557,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 11146,
+  "cost_override": 0.00068468598,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "dateutil/test/test_rrule_tzid_secondlook.py",
+  "test_code": "# -*- coding: utf-8 -*-\nimport unittest\nfrom datetime import datetime, timedelta\n\nfrom dateutil.rrule import rrulestr\n\n\nclass TestSecondLookTZID(unittest.TestCase):\n    def test_dtstart_tzid_respected(self):\n        # _parse_rfc upper-cases the whole input, so the TZID parameter is\n        # looked up as 'AMERICA/NEW_YORK'. IANA zone names are case-sensitive,\n        # so tz.gettz returns None and the DTSTART silently stays naive.\n        # Correct behaviour: the DTSTART carries the America/New_York zone.\n        rule = rrulestr(\n            'DTSTART;TZID=America/New_York:19970902T090000\\n'\n            'RRULE:FREQ=YEARLY;COUNT=2'\n        )\n        dtstart = rule._dtstart\n        self.assertIsNotNone(\n            dtstart.tzinfo,\n            'TZID was silently dropped: dtstart=%r' % (dtstart,))\n        # 1997-09-02 is during EDT, so the offset must be -4h.\n        self.assertEqual(\n            dtstart.tzinfo.utcoffset(dtstart), timedelta(hours=-4),\n            'DTSTART is not in America/New_York: %r' % (dtstart,))\n        self.assertEqual(\n            dtstart.replace(tzinfo=None), datetime(1997, 9, 2, 9, 0))\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "for PY in python python3 /usr/local/bin/python3 /usr/bin/python3; do\n  if \"$PY\" -c \"import six, dateutil.rrule\" >/dev/null 2>&1; then break; fi\ndone\necho \"using interpreter: $PY\"\n\"$PY\" -m unittest dateutil.test.test_rrule_tzid_secondlook -v\nexit $?",
+  "bug_manifestation": "The test calls rrulestr with 'DTSTART;TZID=America/New_York:...'. Because _parse_rfc upper-cases the entire string, the TZID lookup receives 'AMERICA/NEW_YORK', tz.gettz (case-sensitive) returns None, and dtstart.replace(tzinfo=None) leaves the datetime naive. The assertion dtstart.tzinfo is not None therefore fails on the buggy code, while correct code attaches the New York zone and the test passes. The command probes several interpreters and runs under whichever one has the project's dependencies (six + dateutil) installed, so the test actually executes instead of erroring on import."
+ }
+}

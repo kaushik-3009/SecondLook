@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11183,
+  "output_tokens": 359,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2540,
+  "cost_override": 0.00053038458,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "more_itertools/tests/test_secondlook_peekable_negative_step_slice.py",
+  "test_code": "from unittest import TestCase\n\nfrom more_itertools import peekable\n\n\nclass PeekableNegativeStepSliceTests(TestCase):\n    def test_slice_negative_step_no_start(self):\n        \"\"\"A negative-step slice with no explicit start indexes from the\n        right, so the peekable must cache the whole iterable.\n        \"\"\"\n        p = peekable(range(10))\n        self.assertEqual(p[:3:-1], list(range(10))[:3:-1])\n\n    def test_slice_negative_step_with_positive_start(self):\n        p = peekable(range(10))\n        self.assertEqual(p[4:2:-1], list(range(10))[4:2:-1])\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider more_itertools/tests/test_secondlook_peekable_negative_step_slice.py",
+  "bug_manifestation": "p[:3:-1] returns [2] instead of [9, 8, 7, 6, 5, 4], because only items up to index 3 are cached and the slice is then applied to the short cache."
+ }
+}

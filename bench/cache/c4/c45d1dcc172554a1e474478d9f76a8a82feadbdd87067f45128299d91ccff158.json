@@ -1,0 +1,85 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 958,
+  "output_tokens": 1684,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 14994,
+  "cost_override": 0.00034659108,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "context.go",
+    "line": 1055,
+    "end_line": 1075,
+    "severity": "high",
+    "category": "security",
+    "title": "Scheme() trusts spoofable client headers, allowing scheme spoofing",
+    "explanation": "Scheme() blindly trusts X-Forwarded-Proto / X-Forwarded-Ssl / X-Url-Scheme headers. A client connecting directly to gin (no proxy, Request.TLS == nil) can send `X-Forwarded-Proto: https` and Scheme() returns \"https\". Callers using Scheme() for redirect URLs, canonical links, or secure-cookie decisions can be tricked into treating an HTTP request as HTTPS (e.g. redirect loop bypass, injecting https:// links, cookie secure attribute decisions). Concrete failing test: GET http://server/ with header X-Forwarded-Proto: https -> c.Scheme() == \"https\" while the connection is plaintext HTTP. Correct behaviour: only honour forwarded headers when the request is known to come from a trusted proxy (e.g. opt-in configuration as in gin's trusted-proxies feature), otherwise fall through to Request.URL.Scheme / \"http\".",
+    "failing_scenario": "curl -H 'X-Forwarded-Proto: https' http://host/path returns c.Scheme()==\"https\" for a plain-HTTP connection.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 1055,
+     "end_line": 1075,
+     "replacement": ""
+    },
+    "rule_id": "cwe/700"
+   },
+   {
+    "path": "context.go",
+    "line": 1059,
+    "end_line": 1064,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Comma-separated / multi-hop X-Forwarded-Proto values returned verbatim",
+    "explanation": "X-Forwarded-Proto commonly contains a comma-separated list when multiple proxies are chained, e.g. `X-Forwarded-Proto: https,http` (client->LB is https, LB->gin is http). Request.Header.Get returns that whole string, and Scheme() returns \"https,http\" as-is. Downstream uses like string comparison (scheme == \"https\") or building a URL scheme fail. Failing test: request with X-Forwarded-Proto: https,http -> c.Scheme() returns \"https,http\" instead of the value nearest the server (\"http\") or a parsed first element.",
+    "failing_scenario": "Header `X-Forwarded-Proto: https,http` makes Scheme() return \"https,http\", an invalid scheme string.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 1059,
+     "end_line": 1064,
+     "replacement": "if scheme := c.requestHeader(\"X-Forwarded-Proto\"); scheme != \"\" {\n\treturn strings.TrimSpace(strings.Split(scheme, \",\")[0])\n}"
+    },
+    "rule_id": "none"
+   },
+   {
+    "path": "context.go",
+    "line": 1059,
+    "end_line": 1070,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Header scheme values not lowercased",
+    "explanation": "Request.URL.Scheme is canonicalized to lowercase by net/url, but header values are returned verbatim. A proxy sending `X-Forwarded-Proto: HTTPS` (some do) makes Scheme() return \"HTTPS\", which breaks callers comparing against \"https\" (e.g. `if c.Scheme() != \"https\" { redirect }`) and produces invalid URL schemes when concatenated. Failing test: X-Forwarded-Proto: HTTPS -> Scheme() == \"HTTPS\" != \"https\".",
+    "failing_scenario": "Header `X-Forwarded-Proto: HTTPS` yields Scheme()==\"HTTPS\"; callers comparing to \"https\" misbehave.",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 1059,
+     "end_line": 1070,
+     "replacement": "if scheme := c.requestHeader(\"X-Forwarded-Proto\"); scheme != \"\" {\n\treturn strings.ToLower(scheme)\n}\nif scheme := c.requestHeader(\"X-Forwarded-Protocol\"); scheme != \"\" {\n\treturn strings.ToLower(scheme)\n}\nif ssl := c.requestHeader(\"X-Forwarded-Ssl\"); strings.EqualFold(ssl, \"on\") {\n\treturn \"https\"\n}\nif scheme := c.requestHeader(\"X-Url-Scheme\"); scheme != \"\" {\n\treturn strings.ToLower(scheme)\n}"
+    },
+    "rule_id": "none"
+   },
+   {
+    "path": "binding/form_mapping.go",
+    "line": 262,
+    "end_line": 265,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Removing the empty-value check breaks form default values when a field is submitted empty",
+    "explanation": "Previously, when a form field was present but submitted as an empty string (e.g. `?name=` or an empty text input), val was reset to opt.defaultValue, so the struct got the default. After this removal, val stays \"\" and is passed to trySetCustom / the setter, overwriting the struct field with the zero value. Failing test: struct{ Name string `form:\"name,default=anon\"` } with form value `name=` -> currently-set code yields Name == \"\"; with the removed lines it yielded \"anon\". If intentionally changing semantics this is a breaking change for all users relying on defaults with optional empty inputs; if not, the removal is a regression.",
+    "failing_scenario": "Form binding with `name=` on a field with `default=anon` now sets Name to \"\" instead of \"anon\".",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 262,
+     "end_line": 265,
+     "replacement": "if len(vs) > 0 {\n\tval = vs[0]\n\tif val == \"\" {\n\t\tval = opt.defaultValue\n\t}\n}"
+    },
+    "rule_id": "none"
+   }
+  ]
+ }
+}

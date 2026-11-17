@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 725,
+  "output_tokens": 803,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7109,
+  "cost_override": 0.00017641998,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "lib/ejs.js",
+    "line": 311,
+    "end_line": 318,
+    "severity": "high",
+    "category": "error-handling",
+    "title": "includer invoked with undefined filename when include file is not found",
+    "explanation": "The change at line 182 suppresses the 'Could not find the include file' error when `options.includer` is a function. But the lookup may still have failed, so `getIncludePath` returned `undefined`. `includeFile` then calls `options.includer(path, opts.filename)` with `opts.filename === undefined`, and \u2014 since that's the normal way to signal 'not found' \u2014 if the includer returns a falsy value (e.g. it just checks the filename and returns undefined to let EJS fall through), execution reaches `handleCache(opts)` (line 319) with `opts.filename === undefined`. That throws `Path must be a string without null bytes` instead of the intended `Could not find the include file \"...\"` error. Failing scenario: `ejs.render(str, {filename: '/views/main.ejs', includer: (path, filename) => { if (filename) return {filename: filename + '.js', template: 'ok'}; }, locals: {}})` where the template includes a nonexistent file.",
+    "failing_scenario": "Render a template containing `include('missing.ejs')` with an `includer` callback that returns undefined when filename is undefined. Expected: Error 'Could not find the include file \"missing.ejs\"'. Actual: Error 'Path must be a string without null bytes' from handleCache, or the includer receives undefined and misbehaves.",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 182,
+     "end_line": 182,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "lib/ejs.js",
+    "line": 311,
+    "end_line": 318,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "includer failure is not distinguishable from includer absence",
+    "explanation": "Even with a functioning includer, when the include file exists the flow is fine, but when the file does not exist the includer is expected to synthesize a template. If the includer returns a falsy value (undefined, 0, '') to indicate it cannot handle this include, the code silently falls through to `handleCache(opts)` with an undefined filename (line 319) rather than re-raising the not-found error suppressed at line 182. There is no code path that restores the original 'Could not find the include file' error in this branch, so any falsy includer return for a missing file crashes with an unrelated error.",
+    "failing_scenario": "includer returns undefined for a path it does not manage; include target does not exist on disk. Expected: descriptive not-found error. Actual: TypeError/throw about invalid path in fs.readFileSync inside handleCache.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 310,
+     "end_line": 318,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

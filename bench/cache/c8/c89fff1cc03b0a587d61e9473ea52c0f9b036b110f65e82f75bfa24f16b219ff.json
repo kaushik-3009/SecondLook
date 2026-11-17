@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 718,
+  "output_tokens": 731,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 4908,
+  "cost_override": 0.00053709084,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/res.format_secondlook.js",
+  "test_code": "// Res.format with an empty object must produce a 406 response\n'use strict'\n\nvar http = require('http')\nvar assert = require('assert')\nvar express = require('../')\n\nvar app = express()\n\napp.use(function (req, res) {\n  res.format({})\n})\n\nvar server = app.listen(0, function () {\n  var port = server.address().port\n\n  var req = http.request({\n    host: '127.0.0.1',\n    port: port,\n    path: '/',\n    method: 'GET',\n    headers: { 'Accept': 'text/html' }\n  }, function (res) {\n    res.resume()\n    server.close(function () {\n      assert.strictEqual(res.statusCode, 406,\n        'expected 406 Not Acceptable for empty res.format, got ' + res.statusCode)\n      console.log('ok')\n    })\n  })\n\n  req.on('error', function (err) {\n    server.close(function () {\n      console.error('request error:', err.message)\n      process.exit(1)\n    })\n  })\n\n  req.end()\n})\n",
+  "command": "node test/res.format_secondlook.js",
+  "bug_manifestation": "res.format({}) with Accept: text/html no longer returns 406; instead it either throws a TypeError when invoking obj[key] (key being the truthy array of negotiated types) or silently produces no response, instead of the previous 406 Not Acceptable behaviour."
+ }
+}

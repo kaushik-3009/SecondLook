@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 836,
+  "output_tokens": 567,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 4127,
+  "cost_override": 0.00051212304,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The mocha/c8 binaries are not on PATH in the sandbox, so the runner never started. Rather than depend on unavailable tooling, this test is a self-contained plain Node script that requires the real yargs instance and output-capture helper and asserts correct behaviour directly; it fails if `showVersion()` without arguments writes to stderr instead of stdout.",
+  "test_path": "test/secondlook-showversion.cjs",
+  "test_code": "/* eslint-disable no-unused-vars */\n'use strict';\n// SecondLook: showVersion() with no argument must print the version to\n// stdout (logger.log), not stderr. Run with: node test/secondlook-showversion.cjs\nconst assert = require('assert');\nconst yargs = require('../index.cjs');\nconst checkOutput = require('./helpers/utils.cjs').checkOutput;\n\nconst out = checkOutput(() => {\n  yargs([]).version('1.2.3').showVersion();\n});\n\nassert.ok(\n  out.logs.includes('1.2.3'),\n  `expected version on stdout, got logs=${JSON.stringify(out.logs)}`\n);\nassert.ok(\n  !out.errors.includes('1.2.3'),\n  `version must not go to stderr, got errors=${JSON.stringify(out.errors)}`\n);\n\nconsole.log('OK: showVersion() defaults to stdout (log)');",
+  "command": "node test/secondlook-showversion.cjs",
+  "bug_manifestation": "showVersion() called without a level argument writes the version string to stderr (logger.error) instead of stdout (logger.log)."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7645,
+  "output_tokens": 257,
+  "cache_read_tokens": 64,
+  "cache_write_tokens": 0,
+  "latency_ms": 2499,
+  "cost_override": 0.00036729198,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 90,
+  "explanation": "The suspected bug does not hold. The Aborter's mapping is not a static dict that would need updating: at module level, `default_exceptions` (line 811) is populated by `_find_exceptions()` (lines 815-824), which iterates `globals()` and registers every `HTTPException` subclass that has a non-None `code`. Since `MisdirectedRequest` is defined in that module with `code = 421` before `_find_exceptions` runs, it is automatically registered in `default_exceptions`, which the `Aborter` uses as its default mapping. So `abort(421)` raises `MisdirectedRequest` \u2014 no LookupError. (The reporter themselves acknowledged the alternative 'if it is derived dynamically it's fine' \u2014 it is indeed dynamic.) The lack of a test entry in `test_aborter_general` is at most a minor test-coverage gap for a new exception class, not a defect in behavior."
+ }
+}

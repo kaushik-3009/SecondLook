@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2192,
+  "output_tokens": 235,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2634,
+  "cost_override": 0.00013395096,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises real attrs code and asserts legitimate behaviour: `retain_collection_types=True` is a documented public keyword of `attr.asdict` (present on BASE, where all 3 tests pass, including tuple/set retention). On HEAD the keyword was removed from the signature, so the first test raises `TypeError: asdict() got an unexpected keyword argument 'retain_collection_types'` \u2014 exactly the claimed regression \u2014 and the visible `asdict` implementation confirms the `retain_collection_types` logic was deleted with collection values hardcoded to `list`, so the tuple/set-retention tests would also fail. This is a genuine backwards-compatibility/API regression introduced by the PR."
+ }
+}

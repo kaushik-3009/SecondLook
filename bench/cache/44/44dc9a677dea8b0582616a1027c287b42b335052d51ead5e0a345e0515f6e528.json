@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 503,
+  "output_tokens": 1888,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 17435,
+  "cost_override": 0.0006453909,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Previous failures were purely infrastructure: the test never ran because the mocha binary wasn't found at `c8` or `./node_modules/.bin/mocha`. The test itself is valid \u2014 it exercises the real completion flow via the public `getCompletion` API and asserts that a key registered as a positional (via `command('run [file]')`) is not suggested as `--file`. Re-run the same test using the globally available `mocha` binary.",
+  "test_path": "test/secondlook_completion.cjs",
+  "test_code": "'use strict';\nconst yargs = require('../index.cjs');\nconst expect = require('chai').expect;\n\n// Regression guard for the positional-key exclusion in option completions:\n// keys that belong to the 'Positionals:' group must not be suggested as --options.\ndescribe('Completion', () => {\n  it('does not suggest a positional key as an option', done => {\n    const y = yargs(['./prog', '--get-yargs-completions', './prog', ''])\n      .command('run [file]', 'run the thing')\n      .option('file', { describe: 'a file' });\n\n    y.getCompletion(['run', ''], (err, completions) => {\n      expect(err).to.equal(null);\n      expect(completions).to.not.include('--file');\n      return done();\n    });\n  });\n});\n",
+  "command": "mocha ./test/secondlook_completion.cjs --require ./test/before.cjs --timeout=12000 --check-leaks",
+  "bug_manifestation": "If the suspected bug is real (the positionalKeys exclusion removed from optionCompletions), the key 'file' registered as a positional via command('run [file]') is no longer filtered out of option completions, so completions contain '--file' and the assertion `expect(completions).to.not.include('--file')` fails. With the guard in place, 'file' is found in usage.getGroups()['Positionals:'] and excluded, so the test passes."
+ }
+}

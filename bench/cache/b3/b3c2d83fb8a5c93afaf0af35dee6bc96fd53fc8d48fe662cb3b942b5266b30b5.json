@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1497,
+  "output_tokens": 3382,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 24416,
+  "cost_override": 0.00105238782,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_load_nondict.py",
+  "test_code": "# -*- coding: utf-8 -*-\nimport pytest\n\nfrom marshmallow import Schema, fields, ValidationError\n\n\nclass ExampleSchema(Schema):\n    name = fields.String()\n\n\n@pytest.mark.parametrize('bad_input', [\n    [1, 2, 3],\n    'not a dict',\n    42,\n])\ndef test_load_nondict_raises_validation_error(bad_input):\n    # Passing non-dict data to load must raise a ValidationError with a\n    # helpful message, not an AttributeError from calling .get on the data.\n    with pytest.raises(ValidationError) as excinfo:\n        ExampleSchema().load(bad_input)\n    assert 'Data must be a dict' in str(excinfo.value)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider -p secondlook_shim tests/test_secondlook_load_nondict.py",
+  "bug_manifestation": "Previous run failed at import time: the PR's marshmallow/validate.py does `from marshmallow.compat import zip_longest`, but the checked-out marshmallow/compat.py has no `zip_longest`, so `import marshmallow` raised ImportError before any test could run (tests/conftest.py imports tests.base, which imports marshmallow). The fix: register a pre-patched `marshmallow.compat` module in sys.modules via a pytest plugin loaded with `-p` before conftest runs, so the package imports successfully and the actual deserialization bug can be exercised."
+ }
+}

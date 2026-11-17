@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 16307,
+  "output_tokens": 1283,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 10021,
+  "cost_override": 0.00091175634,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "dateutil/tz/tz.py",
+    "line": 1416,
+    "end_line": 1416,
+    "severity": "high",
+    "category": "logic",
+    "title": "gettz strips the last character of the name instead of the leading colon",
+    "explanation": "The original code removed the leading ':' with `name = name[1:]`. The PR changes it to `name[:-1]`, which removes the final character of the timezone name instead. Any name passed with the optional POSIX-style ':' prefix is mangled and the lookup fails (returns None on POSIX systems, or tries a wrong name on Windows).",
+    "failing_scenario": "Call `tz.gettz(':America/New_York')`. Old behaviour: returns the New York tzfile. New behaviour: name becomes 'America/New_Yor', which matches no file, tzwin, zoneinfo entry, or tzstr, so `gettz` returns None and callers like `datetime.astimezone` then fail. Same for ':UTC' \u2192 'UT'.",
+    "confidence": 0.98,
+    "suggested_fix": {
+     "start_line": 1416,
+     "end_line": 1416,
+     "replacement": "                name = name[1:]"
+    },
+    "rule_id": "python.lang.correctness"
+   },
+   {
+    "path": "dateutil/rrule.py",
+    "line": 1571,
+    "end_line": 1573,
+    "severity": "medium",
+    "category": "logic",
+    "title": "TZID lookup is done against an upper-cased name, so real-zone lookups silently fail",
+    "explanation": "`_parse_rfc` upper-cases the whole input string (`s = s.upper()`, line 1505) before parsing. The new code takes `tzkey` from that upper-cased string and passes it to `tz.gettz(tzkey)`. IANA zone names are case-sensitive ('America/New_York' works, 'AMERICA/NEW_YORK' does not), so `gettz` returns None, which is silently accepted and the DTSTART stays naive \u2014 no error, wrong results. Using `tzinfos.get` also fails for any dict key whose case doesn't match the upper-cased TZID.",
+    "failing_scenario": "Call `rrulestr('DTSTART;TZID=America/New_York:19970902T090000\\nRRULE:FREQ=YEARLY;COUNT=2')`. The parsed TZID key is 'AMERICA/NEW_YORK'; `tz.gettz` returns None, `dtstart.replace(tzinfo=None)` effectively leaves the datetime naive, and `list(rrule)` yields naive local datetimes instead of datetimes in America/New_York. It should either attach the New York zone or raise, not silently produce naive times.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "python.lang.correctness"
+   },
+   {
+    "path": "dateutil/rrule.py",
+    "line": 1572,
+    "end_line": 1573,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "Failed TZID lookup silently ignored; unknown timezone yields naive datetime",
+    "explanation": "`tzlookup(tzkey)` can return None (gettz returns None for unknown zones; tzinfos.get returns None for missing keys), but the code only checks `TZID is not None` after parsing. When the lookup fails, the code proceeds and attaches nothing, producing a naive datetime where the input clearly specified a timezone \u2014 a silent data corruption instead of an error. Additionally `tzinfos.get` is used without a default, which is fine for dicts, but if a user passes a non-dict mapping the `.get` may raise; more importantly the None case is unhandled.",
+    "failing_scenario": "Call `rrulestr('DTSTART;TZID=Nonexistent/Zone:19970902T090000\\nRRULE:FREQ=YEARLY;COUNT=1')`. Expected: ValueError about invalid TZID. Actual: a naive datetime(1997,9,2,9,0) is silently used as dtstart.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 1572,
+     "end_line": 1574,
+     "replacement": "                            tzlookup = tzinfos.get if tzinfos else tz.gettz\n                            TZID = tzlookup(tzkey)\n                            if TZID is None:\n                                raise ValueError('invalid TZID: ' + tzkey)"
+    },
+    "rule_id": "python.lang.correctness"
+   }
+  ]
+ }
+}

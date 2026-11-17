@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7109,
+  "output_tokens": 10684,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 95975,
+  "cost_override": 0.00224178966,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_tzstr_transitions.py",
+  "test_code": "from datetime import datetime, timedelta\n\nimport pytest\n\nfrom dateutil import tz\n\n\n# Regression checks: DST transition rules parsed from TZ strings must resolve\n# to the correct calendar dates/times. These exercise the day/ordinal\n# arithmetic (_post_epoch_days_before_year, _DayOffset, _CalendarOffset and\n# friends) through the public tzstr API.\n\n# Standard US rules: DST starts 2nd Sunday of March, ends 1st Sunday of\n# November, 02:00 local time.\nTZ_US = tz.tzstr(\"EST5EDT,M3.2.0,M11.1.0\")\n\nUS_CASES = [\n    # Non-leap year 2023: DST starts Sun 2023-03-12, ends Sun 2023-11-05\n    (datetime(2023, 3, 11, 23, 0), timedelta(hours=-5)),\n    (datetime(2023, 3, 12, 3, 0), timedelta(hours=-4)),\n    (datetime(2023, 11, 4, 23, 0), timedelta(hours=-4)),\n    (datetime(2023, 11, 5, 23, 0), timedelta(hours=-5)),\n    # Leap year 2020: DST starts Sun 2020-03-08, ends Sun 2020-11-01\n    (datetime(2020, 3, 7, 23, 0), timedelta(hours=-5)),\n    (datetime(2020, 3, 8, 3, 0), timedelta(hours=-4)),\n    (datetime(2020, 11, 1, 3, 0), timedelta(hours=-5)),\n]\n\n\n@pytest.mark.parametrize(\n    (\"dt\", \"expected\"),\n    US_CASES,\n    ids=[d.strftime(\"%Y%m%dT%H%M\") for d, _ in US_CASES],\n)\ndef test_us_m_rule(dt, expected):\n    assert dt.replace(tzinfo=TZ_US).utcoffset() == expected\n\n\n# w = 5 means \"last occurrence of the weekday in the month\", which requires\n# the days-in-month computed from ordinals to be right.\nTZ_LAST_SUNDAY = tz.tzstr(\"EST5EDT,M3.5.0,M11.1.0\")\n\nLAST_SUNDAY_CASES = [\n    # March 2023 has Sundays on the 5th, 12th, 19th and 26th -> start Mar 26\n    (datetime(2023, 3, 25, 23, 0), timedelta(hours=-5)),\n    (datetime(2023, 3, 26, 23, 0), timedelta(hours=-4)),\n    # March 2020 has a 5th Sunday (Mar 29) -> start Mar 29\n    (datetime(2020, 3, 28, 23, 0), timedelta(hours=-5)),\n    (datetime(2020, 3, 29, 23, 0), timedelta(hours=-4)),\n]\n\n\n@pytest.mark.parametrize(\n    (\"dt\", \"expected\"),\n    LAST_SUNDAY_CASES,\n    ids=[d.strftime(\"%Y%m%dT%H%M\") for d, _ in LAST_SUNDAY_CASES],\n)\ndef test_last_occurrence_m_rule(dt, expected):\n    assert dt.replace(tzinfo=TZ_LAST_SUNDAY).utcoffset() == expected\n\n\n# Julian-day rules exercise the leap-year handling in _DayOffset.\nTZ_JULIAN = tz.tzstr(\"EST5EDT,J60/2,J300/2\")\n\nJULIAN_CASES = [\n    # Non-leap 2023: J60 is March 1, J300 is October 28\n    (datetime(2023, 2, 28, 23, 0), timedelta(hours=-5)),\n    (datetime(2023, 3, 1, 3, 0), timedelta(hours=-4)),\n    (datetime(2023, 10, 27, 23, 0), timedelta(hours=-4)),\n    (datetime(2023, 10, 28, 23, 0), timedelta(hours=-5)),\n    # Leap year 2024: J days do not count Feb 29, so J60 and J300 fall on\n    # the same calendar dates as in a non-leap year.\n    (datetime(2024, 2, 28, 23, 0), timedelta(hours=-5)),\n    (datetime(2024, 3, 1, 3, 0), timedelta(hours=-4)),\n    (datetime(2024, 10, 27, 23, 0), timedelta(hours=-4)),\n    (datetime(2024, 10, 28, 23, 0), timedelta(hours=-5)),\n]\n\n\n@pytest.mark.parametrize(\n    (\"dt\", \"expected\"),\n    JULIAN_CASES,\n    ids=[d.strftime(\"%Y%m%dT%H%M\") for d, _ in JULIAN_CASES],\n)\ndef test_julian_rule(dt, expected):\n    assert dt.replace(tzinfo=TZ_JULIAN).utcoffset() == expected\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_tzstr_transitions.py",
+  "bug_manifestation": "With the '- 1' dropped from _ymd2ord (and the matching shift in _post_epoch_days_before_year), the M-rule transition dates computed for tzstr zones land on the wrong day: e.g. DST for 'EST5EDT,M3.2.0,M11.1.0' in 2023 resolves to 1970-01-02-based day numbering, so utcoffset at 2023-03-11 23:00 local is -4h instead of -5h (or the transition falls a day late), and last-week (w=5) and Julian (J60/J300) rules similarly resolve one day off in leap and non-leap years."
+ }
+}

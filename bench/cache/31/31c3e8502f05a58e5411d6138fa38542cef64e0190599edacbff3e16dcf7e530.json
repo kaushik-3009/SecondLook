@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1980,
+  "output_tokens": 1229,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9187,
+  "cost_override": 0.00030620304,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/eachMinuteOfInterval/index.ts",
+    "line": 50,
+    "end_line": 52,
+    "severity": "high",
+    "category": "logic",
+    "title": "Empty interval (start === end) incorrectly throws RangeError instead of returning one-element array",
+    "explanation": "The check `startTime >= endTime` throws for equal start/end, but the documented behavior (and the rest of date-fns interval helpers like eachDayOfInterval) treats an interval where start equals end as containing a single minute. `eachMinuteOfInterval({start: new Date(2014, 9, 14, 13, 0), end: new Date(2014, 9, 14, 13, 0, 59)})` \u2014 startOfMinute makes both times equal, so this throws 'Invalid interval' when it should return `[\n  Wed Oct 14 2014 13:00:00\n]`.",
+    "failing_scenario": "Call `eachMinuteOfInterval({ start: new Date(2014, 9, 14, 13, 0), end: new Date(2014, 9, 14, 13, 0, 59) })`. Current: throws RangeError('Invalid interval'). Expected: returns `[new Date(2014, 9, 14, 13, 0)]`.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 50,
+     "end_line": 52,
+     "replacement": "  if (startTime > endTime) {\n    throw new RangeError('Invalid interval')\n  }"
+    },
+    "rule_id": "boundary"
+   },
+   {
+    "path": "src/eachMinuteOfInterval/index.ts",
+    "line": 59,
+    "end_line": 62,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "Invalid dates in interval are not rejected (NaN time bypasses all checks)",
+    "explanation": "The docblock declares `@throws {RangeError} Date in interval cannot be `Invalid Date``. With an invalid date, `startDate.getTime()` is NaN, so `startTime >= endTime` is false (no throw), and the while condition `NaN <= endTime` is false, so the function silently returns `[]` instead of throwing.",
+    "failing_scenario": "Call `eachMinuteOfInterval({ start: new Date(NaN), end: new Date() })`. Current: returns `[]`. Expected: throws RangeError.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "invalid-date"
+   },
+   {
+    "path": "src/formatDistanceStrict/index.js",
+    "line": 134,
+    "end_line": 134,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Default roundingMethod silently changed from 'round' to 'floor'",
+    "explanation": "Line 134 changes the effective default from 'round' to 'floor' (matching the docblock edit at line 36), but this is a breaking behavioral change to a released public API: existing callers who relied on the documented/previous default of 'round' will now get different results for fractional distances. E.g. `formatDistanceStrict(date1, date2, {unit: 'minute'})` where the distance is 1.5 minutes now returns '1 minute' instead of '2 minutes'. If the intent was to only fix the doc, the code change should not have been made; if the intent was to change the default, the doc and previous behavior of `options.roundingMethod ? ... : 'round'` in minor versions conflict.",
+    "failing_scenario": "`formatDistanceStrict(new Date(2020, 0, 1, 0, 0, 45), new Date(2020, 0, 1, 0, 0, 0), {unit: 'minute'})` \u2014 distance is 0.75 minutes. Previously '1' (round), now returns '0' (floor).",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 134,
+     "end_line": 134,
+     "replacement": "  var roundingMethod = options.roundingMethod ? String(options.roundingMethod) : 'round'"
+    },
+    "rule_id": "breaking-default"
+   }
+  ]
+ }
+}

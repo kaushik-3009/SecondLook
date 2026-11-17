@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1343,
+  "output_tokens": 1095,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 37787,
+  "cost_override": 0.00062938458,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The test itself was fine; it failed because `go test` attempted to download module dependencies (the module cache in the sandbox is incomplete). The repository's dependencies are installed in a vendor directory, so the build must run in vendor mode (`-mod=vendor`) to compile fully offline.",
+  "test_path": "scheme_secondlook_test.go",
+  "test_code": "package gin\n\nimport (\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// TestSecondLookSchemeCommaSeparatedXForwardedProto checks that Scheme() never\n// returns an invalid, comma-separated scheme when the proxy chain forwards\n// multiple X-Forwarded-Proto hops, e.g. \"https,http\" (client->LB is https,\n// LB->gin is http). The value must be a single, valid scheme string.\nfunc TestSecondLookSchemeCommaSeparatedXForwardedProto(t *testing.T) {\n\tc, _ := CreateTestContext(httptest.NewRecorder())\n\tc.Request = httptest.NewRequest(\"GET\", \"http://example.com/foo\", nil)\n\tc.Request.Header.Set(\"X-Forwarded-Proto\", \"https,http\")\n\n\tgot := c.Scheme()\n\n\tif got != \"http\" {\n\t\tt.Errorf(\"Scheme() with X-Forwarded-Proto: https,http = %q; want \\\"http\\\" (single valid scheme) - comma-separated list returned verbatim is an invalid scheme\", got)\n\t}\n}\n",
+  "command": "go test -mod=vendor -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Scheme() returns \"https,http\" verbatim when X-Forwarded-Proto contains a comma-separated proxy chain, an invalid scheme string that breaks scheme comparisons and URL construction."
+ }
+}

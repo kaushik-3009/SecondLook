@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8025,
+  "output_tokens": 1348,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 13013,
+  "cost_override": 0.00057923118,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "more_itertools/tests/test_secondlook_maxsize_slice.py",
+  "test_code": "from __future__ import print_function\n\nfrom unittest import TestCase\n\nfrom more_itertools import peekable, sliced\n\n\nclass SecondLookMaxsizeTests(TestCase):\n    \"\"\"The PR removed ``from sys import maxsize``. If any code path still\n    references ``maxsize`` it will raise NameError; also the rewritten\n    ``_get_slice`` must still match plain list slicing semantics.\n\n    \"\"\"\n\n    def test_slicing_matches_list_slicing(self):\n        seq = list(range(11))\n        slices = [\n            slice(None, None, None),\n            slice(1, None, None),\n            slice(None, 5, None),\n            slice(3, 8, 2),\n            slice(8, 1, -3),\n            slice(1, 8, 3),\n            slice(None, None, 2),\n            slice(5, None, 2),\n            slice(-9, 8),\n            slice(3, 1),\n        ]\n        for index in slices:\n            p = peekable(seq)\n            next(p)  # advance like the existing test convention\n            self.assertEqual(\n                p[index], seq[1:][index],\n                'slice %r did not match list slicing' % (index,)\n            )\n\n    def test_other_module_functions_work(self):\n        # Exercise other module-level functions in case they still reference\n        # the removed ``maxsize``.\n        self.assertEqual(list(sliced(range(7), 3)), [[0, 1, 2], [3, 4, 5], [6]])\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider more_itertools/tests/test_secondlook_maxsize_slice.py",
+  "bug_manifestation": "NameError on any remaining maxsize reference; incorrect slice results if the rewritten _get_slice misbehaves"
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2158,
+  "output_tokens": 406,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 3594,
+  "cost_override": 0.00025720596,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "toolz/dicttoolz/tests/test_get_in_secondlook.py",
+  "test_code": "from toolz.dicttoolz import get_in\n\n\ndef test_get_in():\n    transaction = {'name': 'Alice',\n                   'purchase': {'items': ['Apple', 'Orange'],\n                                'costs': [0.50, 1.25]}}\n    assert get_in(transaction, ['name']) == 'Alice'\n    assert get_in(transaction, ['purchase', 'items', 0]) == 'Apple'\n    assert get_in(transaction, ['purchase', 'total']) is None\n    assert get_in(transaction, ['purchase', 'total'], 0) == 0\n    assert get_in(transaction, ['purchase', 'items', 'apple']) is None\n    assert get_in({}, ['a']) is None\n\n\nif __name__ == '__main__':\n    test_get_in()\n    print('OK')\n",
+  "command": "python toolz/dicttoolz/tests/test_get_in_secondlook.py",
+  "bug_manifestation": "Every call to get_in raises NameError: name 'reduce' is not defined (Python 3 has no builtin reduce, and it is never imported), instead of returning the value at the key path or the default."
+ }
+}

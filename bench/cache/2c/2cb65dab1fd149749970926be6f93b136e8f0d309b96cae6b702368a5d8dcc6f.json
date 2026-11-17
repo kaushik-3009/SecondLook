@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3454,
+  "output_tokens": 208,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1838,
+  "cost_override": 0.0001815066,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "no",
+  "explanation": "The test fails identically on BASE and HEAD with the same AttributeError: `inspect.signature` on the `Converter` instance crashes because `Converter` objects lack `__call__` (the crash happens in `optional()` before any annotation copying). Since the failure predates the PR, this is not a regression introduced by it. Moreover, the observed failure mode is an exception in `_AnnotationExtractor`, not the claimed silent loss of annotations (missing 'a' hint), so it does not demonstrate the asserted defect path either."
+ }
+}

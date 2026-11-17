@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2300,
+  "output_tokens": 97,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 925,
+  "cost_override": 0.00011330352,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE failed with 'No module named pytest' \u2014 the test never actually ran. The failure is an infrastructure/environment error, not a demonstration of the bug, and no output exists to confirm or refute the flush behavior."
+ }
+}

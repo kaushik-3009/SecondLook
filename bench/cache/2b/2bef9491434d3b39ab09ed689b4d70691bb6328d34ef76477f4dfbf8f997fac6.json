@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 748,
+  "output_tokens": 1173,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 8517,
+  "cost_override": 0.00061885296,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_localstack_release.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Regression test: LocalStack.pop must release the local when the stack\nbecomes empty, so the current context is no longer bound to the stack.\"\"\"\nimport os\nimport sys\nimport types\n\n# This historical codebase is a Python 2 style package whose __init__.py\n# cannot be imported by the pytest interpreter.  Register a stub package\n# object pointing at the real source directory so that ``werkzeug.local``\n# and its submodules can be imported without executing __init__.py.\n_here = os.path.dirname(os.path.abspath(__file__))\n_pkg_dir = os.path.join(os.path.dirname(_here), 'werkzeug')\n_pkg = types.ModuleType('werkzeug')\n_pkg.__path__ = [_pkg_dir]\n_pkg.__package__ = 'werkzeug'\nsys.modules.setdefault('werkzeug', _pkg)\n\nfrom werkzeug.local import LocalStack\n\n\ndef test_localstack_pop_releases_local():\n    ls = LocalStack()\n    ls.push(42)\n    assert ls.pop() == 42\n    # after popping the last item the local must no longer be bound\n    assert getattr(ls._local, 'stack', None) is None\n\n\ndef test_localstack_pop_empty_then_push():\n    ls = LocalStack()\n    assert ls.pop() is None\n    ls.push('x')\n    assert ls.top == 'x'\n    assert ls.pop() == 'x'\n    assert getattr(ls._local, 'stack', None) is None\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_localstack_release.py",
+  "bug_manifestation": "After pushing and popping a single item, the Local used by LocalStack still has a 'stack' attribute (an empty list); with the old (correct) behaviour the attribute is released, so getattr(ls._local, 'stack', None) returns None."
+ }
+}

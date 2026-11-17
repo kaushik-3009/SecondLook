@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10274,
+  "output_tokens": 257,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3955,
+  "cost_override": 0.00047400804,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_status_306.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Second-look test: status code 306 is reserved (RFC 7231 Section 6.4.6)\nand must not appear in the documented HTTP status code table.\"\"\"\nfrom werkzeug import http\n\n\ndef test_306_not_in_status_codes():\n    assert 306 not in http.HTTP_STATUS_CODES\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_status_306.py",
+  "bug_manifestation": "HTTP_STATUS_CODES contains 306 -> 'Switch Proxy', a reserved code that per RFC 7231 must not be emitted as a status description."
+ }
+}

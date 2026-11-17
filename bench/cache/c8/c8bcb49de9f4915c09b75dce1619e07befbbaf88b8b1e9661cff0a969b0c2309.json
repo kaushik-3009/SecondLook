@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11993,
+  "output_tokens": 4769,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 31646,
+  "cost_override": 0.00136738998,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_j59_leap.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Regression test: Julian day rule J59 must not be shifted in leap years.\n\nPOSIX ``Jn`` days are counted from 1 and never include February 29, so\nJ59 is always Feb 28 and only J60 and later need the +1 shift in leap\nyears.  The code under test shifts for d >= 59, which wrongly maps J59\nto Feb 29 in leap years.\n\"\"\"\nfrom datetime import date, datetime, timedelta\n\nimport pytest\n\nfrom dateutil import tz\n\n\nEPOCHORDINAL = date(1970, 1, 1).toordinal()\n\n\ndef _epoch_days(dt):\n    \"\"\"Days between 1970-01-01 and the given naive date.\"\"\"\n    return (dt - date(1970, 1, 1)).days\n\n\ndef test_dayoffset_j59_leap_year_is_feb_28():\n    # Direct unit test of the private offset class\n    from dateutil.tz._tzfile import _DayOffset\n\n    offset = _DayOffset(59, True, hour=2)\n    epoch = offset.year_to_epoch(2020)  # 2020 is a leap year\n    expected = datetime(2020, 2, 28, 2, 0)\n    got = datetime(1970, 1, 1) + timedelta(seconds=epoch)\n    assert got == expected, \"J59/2 in leap year 2020 should be %r, got %r\" % (\n        expected,\n        got,\n    )\n\n\ndef test_dayoffset_j59_non_leap_year_is_feb_28():\n    from dateutil.tz._tzfile import _DayOffset\n\n    offset = _DayOffset(59, True, hour=2)\n    epoch = offset.year_to_epoch(2019)\n    got = datetime(1970, 1, 1) + timedelta(seconds=epoch)\n    assert got == datetime(2019, 2, 28, 2, 0)\n\n\ndef test_dayoffset_j60_leap_year_is_mar_1():\n    # J60 never lands on Feb 29; in leap years it is March 1\n    from dateutil.tz._tzfile import _DayOffset\n\n    offset = _DayOffset(60, True, hour=2)\n    epoch = offset.year_to_epoch(2020)\n    got = datetime(1970, 1, 1) + timedelta(seconds=epoch)\n    assert got == datetime(2020, 3, 1, 2, 0)\n\n\ndef test_tzstr_j59_leap_year_transition_instant():\n    # Public API: a TZ string whose DST start is J59 must switch to DST\n    # on Feb 28 02:00 local time in a leap year, not on Feb 29.\n    tzobj = tz.tzstr(\"EST5EDT,J59/2,J300/2\")\n\n    just_before = datetime(2020, 2, 28, 1, 59, tzinfo=tzobj)\n    just_after = datetime(2020, 2, 28, 3, 0, tzinfo=tzobj)\n\n    assert just_before.utcoffset() == timedelta(hours=-5), (\n        \"DST should not have started yet on J59 (Feb 28) 01:59\"\n    )\n    assert just_after.utcoffset() == timedelta(hours=-4), (\n        \"DST should be active on J59 (Feb 28) 03:00\"\n    )\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_j59_leap.py",
+  "bug_manifestation": "In leap years, the DST transition for a Julian-day rule J59 is computed as occurring on Feb 29 02:00 (or Mar 1 after the spurious shift) instead of Feb 28 02:00; datetimes between Feb 28 02:00 and Feb 29 02:00 get the standard offset instead of DST, so utcoffset()/tzname() are wrong for those times."
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 761,
+  "output_tokens": 792,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7147,
+  "cost_override": 0.0001759131,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "regexp.go",
+    "line": 109,
+    "end_line": 112,
+    "severity": "high",
+    "category": "logic",
+    "title": "Removing the capture-group check reintroduces silently wrong path variable extraction",
+    "explanation": "The panic guard ensured the compiled regexp has exactly len(idxs)/2 capturing groups. Without it, a user template like Path(\"/foo/(\\d+)\") is now silently accepted. mux extracts variables by regex group index assuming groups correspond 1:1 to variable positions; an extra capture group shifts the group indices returned by FindStringSubmatchIndex, so route variables get wrong values (or the route matches incorrectly), instead of failing fast with a clear message. This is exactly the bug the removed check was added to prevent.",
+    "failing_scenario": "r := mux.NewRouter(); r.Path(\"/articles/{category:(\\d+)}\") \u2014 previously panicked with a clear message; now compiles but category is extracted from the wrong group (e.g. empty or wrong segment) on a request to /articles/42.",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 110,
+     "end_line": 112,
+     "replacement": "\n\t// Check for capturing groups which used to work in older versions\n\tif reg.NumSubexp() != len(idxs)/2 {\n\t\tpanic(fmt.Sprintf(\"route %s contains capture groups in its regexp. \", template) +\n\t\t\t\"Only non-capturing groups are accepted: e.g. (?:pattern) instead of (pattern)\")\n\t}\n\n\t// Done!\n\treturn &routeRegexp{"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "mux.go",
+    "line": 289,
+    "end_line": 289,
+    "severity": "low",
+    "category": "error-handling",
+    "title": "Router.Name silently accepts an empty name",
+    "explanation": "Route.Name panics on empty names, but this wrapper does not check before constructing the route; a caller passing \"\" still panics from Route.Name, which is acceptable \u2014 but the panic message references the route, not the Router.Name call. Not a real behavioral bug since Route.Name already panics with a useful message.",
+    "failing_scenario": "Not clearly distinguishable from existing Route.Name(\"\" ) behavior; likely not a bug.",
+    "confidence": 0.05,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

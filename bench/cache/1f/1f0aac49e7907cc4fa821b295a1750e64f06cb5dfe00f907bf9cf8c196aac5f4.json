@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1538,
+  "output_tokens": 700,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 5158,
+  "cost_override": 0.0002849814,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Previous failures were infrastructure-only: `npx mocha` tried to reach the network and `node_modules/.bin/mocha` did not exist. To avoid any dependence on installed dev tooling, the rewritten test uses Node's built-in `node:test` runner and `node:assert/strict`, and is saved as `.mjs` so ESM imports of the source work regardless of the package's module type. It still asserts the correct behaviour: `isMailtoURI` must reject query params with empty keys (`?=`junk`) and junk segments (`?&&`), which the PR's code currently accepts because falsy keys are skipped at lines 20-31.",
+  "test_path": "test/isMailtoURI_secondlook.mjs",
+  "test_code": "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport isMailtoURI from '../src/lib/isMailtoURI.js';\n\ntest('rejects query params with empty keys (suspected bug: falsy keys are skipped)', () => {\n  assert.equal(isMailtoURI('mailto:a@b.com?=junk'), false);\n  assert.equal(isMailtoURI('mailto:a@b.com?=value&subject=x'), false);\n});\n\ntest('rejects junk/empty query segments', () => {\n  assert.equal(isMailtoURI('mailto:?&&'), false);\n  assert.equal(isMailtoURI('mailto:?subject=x&=&&cc=a@b.com'), false);\n});\n\ntest('still accepts valid mailto URIs and trailing ampersand', () => {\n  assert.equal(isMailtoURI('mailto:a@b.com?subject=x'), true);\n  assert.equal(isMailtoURI('mailto:a@b.com?subject=x&'), true);\n  assert.equal(isMailtoURI('mailto:a@b.com'), true);\n});\n",
+  "command": "node --test test/isMailtoURI_secondlook.mjs",
+  "bug_manifestation": "If the bug is real, the first two tests fail on HEAD (isMailtoURI returns true for malformed params) and the third passes; if the code were correct, all three would pass."
+ }
+}

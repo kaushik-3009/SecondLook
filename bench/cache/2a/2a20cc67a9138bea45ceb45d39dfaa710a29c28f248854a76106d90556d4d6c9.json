@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5580,
+  "output_tokens": 266,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2751,
+  "cost_override": 0.00028047096,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never actually ran. Both the HEAD and BASE executions failed with a vendor/module consistency error (`go: ... is explicitly required in go.mod, but not marked as explicit in vendor/modules.txt`) \u2014 the exit=1 is from the build system refusing to compile, not from an assertion failure. The reported 'Scheme() == HTTPS' manifestation was never observed. Additionally, whether Scheme() should lowercase header values is a debatable contract change, but that cannot be evaluated since there is no test result at all."
+ }
+}

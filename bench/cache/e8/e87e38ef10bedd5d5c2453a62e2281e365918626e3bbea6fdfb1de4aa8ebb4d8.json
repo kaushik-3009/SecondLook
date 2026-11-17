@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2885,
+  "output_tokens": 1370,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 13200,
+  "cost_override": 0.0003695175,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "loguru/_logger.py",
+    "line": 1302,
+    "end_line": 1305,
+    "severity": "high",
+    "category": "error-handling",
+    "title": "contextualize no longer resets context when the with-block raises",
+    "explanation": "The old code reset the contextvar in a `finally` block, guaranteeing the contextualized extras were restored even when the body of the `with logger.contextualize(...)` block raised an exception. The new code only executes the reset if `yield` returns normally. Failing scenario: `with logger.contextualize(task_id=123): raise ValueError()` \u2014 after the exception propagates, the context still contains `task_id=123`, so subsequent log calls in the same task/thread leak the contextualized extras indefinitely. Should happen: the reset must run regardless of exceptions.",
+    "failing_scenario": "`with logger.contextualize(foobar='x'):\\n    raise ValueError` then `logger.info('after')` \u2014 'after' is logged with `{'foobar': 'x'}` instead of `{}`.",
+    "confidence": 0.97,
+    "suggested_fix": {
+     "start_line": 1302,
+     "end_line": 1305,
+     "replacement": "        try:\n            yield\n        finally:\n            with __self._core.lock:\n                context.reset(token)"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "loguru/_filters.py",
+    "line": 21,
+    "end_line": 22,
+    "severity": "low",
+    "category": "logic",
+    "title": "Records with name=None ignore the module-wide level/False setting",
+    "explanation": "In the old implementation, when `record[\"name\"]` is None, the lookup fell through to `level_per_module` (including the `\"\"` entry, e.g. set by `logger.add(sink, level=False)` or via `filter` with `{\"\": ...}`), and `level is False` correctly disabled such records. In the new code, `level_per_module.get(None)` returns None, and `if not name: return True` short-circuits before the `\"\"` key is ever consulted, so a record with `name=None` is always allowed even when the `\"\"` entry is `False`. Failing scenario: `logger.add(sink, filter={\"\": False})` combined with a handler whose records have `name=None` (e.g. the root logger name) \u2014 the record is now logged instead of filtered out.",
+    "failing_scenario": "handler added with `filter={\"\": False}`; a record with `record[\"name\"] is None` and any level is passed to the sink; previously it was filtered out, now `filter_by_level` returns True.",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 21,
+     "end_line": 22,
+     "replacement": "        if not name:\n            return level_per_module.get(\"\", None) is not False"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

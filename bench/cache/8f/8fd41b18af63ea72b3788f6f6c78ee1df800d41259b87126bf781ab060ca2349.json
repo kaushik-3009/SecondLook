@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2915,
+  "output_tokens": 152,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1649,
+  "cost_override": 0.00014889402,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Neither HEAD nor BASE actually ran the test: both exited with 'No module named pytest', an infrastructure/setup failure, not a behavioral failure. The test therefore demonstrates nothing about the PR. (Additionally, the asserted fallback behavior\u2014swallowing AttributeError from the deserialize method\u2014is not promised by the field's documented contract, so even on the merits the expectation is questionable; but the primary issue is the environment failure.)"
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3093,
+  "output_tokens": 223,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2080,
+  "cost_override": 0.00016922862,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises the real `memoize` and asserts correct behavior: a memoized pure function must distinguish calls with different keyword values. HEAD fails exactly as claimed \u2014 `f(x=2)` returns the cached `1` because the key `(args, frozenset(kwargs))` stores only keyword names, not values, so `f(x=1)` and `f(x=2)` collide on `(() , frozenset({'x'}))`. BASE fails for a different reason: the pre-PR `memof` didn't accept keyword arguments at all (`TypeError: unexpected keyword argument 'x'`), meaning keyword support \u2014 along with this defective cache key \u2014 was added by this PR."
+ }
+}

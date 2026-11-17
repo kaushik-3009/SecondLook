@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10317,
+  "output_tokens": 1268,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 13740,
+  "cost_override": 0.00065995974,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "tenacity/wait.py",
+    "line": 260,
+    "end_line": 260,
+    "severity": "medium",
+    "category": "api-misuse",
+    "title": "`initial` is not converted via `to_seconds`, unlike `max`, `jitter`, and `min`",
+    "explanation": "This PR converts `max`, `jitter`, and `min` with `_utils.to_seconds` to accept `datetime.timedelta` values, but leaves `initial: float` unconverted. A caller consistently passing timedeltas \u2014 `wait_exponential_jitter(initial=timedelta(seconds=1), max=timedelta(seconds=60))` \u2014 gets `TypeError: unsupported operand type(s) for *: 'datetime.timedelta' and 'int'` at line 270 (`result = self.initial * exp + jitter`), or worse, silently wrong waits (a timedelta multiplied by exp_base yields a timedelta that `min(result, self.max)` then compares against a float, raising `TypeError`). Since the whole point of the change is time-unit support, the missing conversion on `initial` is a real inconsistency users will hit.",
+    "failing_scenario": "Call `tenacity.wait_exponential_jitter(initial=datetime.timedelta(seconds=1), max=datetime.timedelta(seconds=60))` and evaluate `wait(retry_state)` with attempt_number=2. Current: TypeError from timedelta * int at line 270 (or timedelta vs float comparison at line 273). Expected: returns a float number of seconds like every other accepted parameter.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 260,
+     "end_line": 260,
+     "replacement": "        self.initial = _utils.to_seconds(initial)"
+    },
+    "rule_id": "stat-local-removal"
+   }
+  ]
+ }
+}

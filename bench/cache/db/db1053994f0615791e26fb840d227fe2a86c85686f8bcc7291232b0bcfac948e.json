@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1376,
+  "output_tokens": 660,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 4988,
+  "cost_override": 0.00045799776,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "dateutil/test/test_secondlook_inconsistent_time_sep.py",
+  "test_code": "import warnings\n\nimport pytest\n\n\ndef test_inconsistent_colon_separator_rejected():\n    # The old implementation raised ValueError('Inconsistent use of colon\n    # separator') when only some of the time components were separated by\n    # colons. '01:2530' mixes separated and unseparated components and is\n    # not valid ISO 8601, so parsing it must fail.\n    with warnings.catch_warnings():\n        # Import inside a warning filter: the library's import path emits\n        # DeprecationWarnings on some Python versions which the test config\n        # would otherwise escalate to an error before the test even runs.\n        warnings.simplefilter('ignore', DeprecationWarning)\n        from dateutil.parser.isoparser import isoparser\n\n    parser = isoparser()\n    with pytest.raises(ValueError):\n        parser.isoparse('2012-04-25T01:2530')\n\n\ndef test_inconsistent_colon_separator_rejected_time_only():\n    with warnings.catch_warnings():\n        warnings.simplefilter('ignore', DeprecationWarning)\n        from dateutil.parser.isoparser import isoparser\n\n    parser = isoparser()\n    with pytest.raises(ValueError):\n        parser.parse_isotime('01:2530')\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider -W \"ignore::DeprecationWarning\" dateutil/test/test_secondlook_inconsistent_time_sep.py",
+  "bug_manifestation": "isoparse('2012-04-25T01:2530') returns datetime(2012, 4, 25, 1, 25, 30) instead of raising ValueError for the inconsistent (partially elided) colon separators."
+ }
+}

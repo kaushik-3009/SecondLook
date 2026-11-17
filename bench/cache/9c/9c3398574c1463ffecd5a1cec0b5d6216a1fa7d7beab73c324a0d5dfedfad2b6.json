@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9534,
+  "output_tokens": 798,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7122,
+  "cost_override": 0.0005417874,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/showVersion-secondlook.cjs",
+  "test_code": "/* global describe, it */\n'use strict';\nconst yargs = require('../index.cjs');\nconst expect = require('chai').expect;\n\n// yargs' console logger has no 'warn' member; if a user passes an arbitrary\n// string level (accepted by argsert), the implementation must not crash with\n// a TypeError - it should either emit to a sane channel or throw a proper\n// yargs validation error, never an unhandled TypeError from the internals.\ndescribe('showVersion', () => {\n  it('does not throw a TypeError when given an unknown level string', () => {\n    let output = '';\n    const y = yargs([])\n      .version('9.9.9')\n      .updateStrings({})\n      ._getLoggerInstance && null; // noop guard for older versions\n\n    const y2 = yargs([]).version('9.9.9');\n    // route all logging into a buffer so nothing escapes to the terminal\n    y2._getLoggerInstance().log = msg => {\n      output += msg;\n    };\n    y2._getLoggerInstance().error = msg => {\n      output += msg;\n    };\n\n    let result;\n    try {\n      result = y2.showVersion('warn');\n    } catch (err) {\n      // a proper validation error is acceptable, a TypeError is not\n      expect(err.constructor.name, `got TypeError: ${err}`).to.not.equal(\n        'TypeError'\n      );\n      return;\n    }\n    expect(result).to.equal(y2);\n    output.should.contain('9.9.9');\n  });\n});\n",
+  "command": "c8 mocha ./test/showVersion-secondlook.cjs --require ./test/before.cjs --timeout=12000 --check-leaks",
+  "bug_manifestation": "Calling yargs.showVersion('warn') crashes with `TypeError: emit is not a function` because `logger['warn']` is undefined; argsert accepts any string, so the unvalidated index escapes as an unhandled exception."
+ }
+}

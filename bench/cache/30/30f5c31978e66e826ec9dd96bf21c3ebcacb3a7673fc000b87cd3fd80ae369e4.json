@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1290,
+  "output_tokens": 108,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1274,
+  "cost_override": 7.331148e-05,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test is valid: RedirectSlashes redirects to the path without trailing slash, and preserving the query string in the Location is the correct/previous behaviour. On HEAD it fails with Location \"/foo\" (query dropped), exactly matching the claim, while on BASE it passes \u2014 so the regression was introduced by this PR's removal of the RawQuery preservation."
+ }
+}

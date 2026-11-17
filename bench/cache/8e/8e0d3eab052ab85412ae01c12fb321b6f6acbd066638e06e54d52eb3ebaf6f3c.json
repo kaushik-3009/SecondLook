@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5014,
+  "output_tokens": 778,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5872,
+  "cost_override": 0.0003502026,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The regression is in `withProgress`'s `flush()`: previously a final `percent: 1` progress event was always emitted (using `previousChunk ?? new Uint8Array()`), but the new `if (previousChunk)` guard drops the callback entirely when the stream yields zero chunks (e.g. a zero-byte response body). A deterministic test with a mocked empty response stream demonstrates this.",
+  "test_path": "test/empty-stream-progress-secondlook.ts",
+  "test_code": "import test from 'ava';\nimport {streamResponse} from '../source/utils/body.js';\n\n// Regression test: when the response body stream completes without producing\n// any chunks, the final 100% progress event must still be delivered.\ntest('empty response stream still fires the final 100% progress event', async t => {\n\tconst progress: Array<{percent: number; transferredBytes: number}> = [];\n\n\tconst emptyStream = new ReadableStream<Uint8Array>({\n\t\tstart(controller) {\n\t\t\tcontroller.close();\n\t\t},\n\t});\n\n\tconst response = new Response(emptyStream, {\n\t\theaders: {'content-length': '0'},\n\t});\n\n\tconst streamedResponse = streamResponse(response, progressEvent => {\n\t\tprogress.push(progressEvent);\n\t});\n\n\tawait streamedResponse.text();\n\n\tt.is(progress.length, 1);\n\tt.is(progress[0]!.percent, 1);\n\tt.is(progress[0]!.transferredBytes, 0);\n});",
+  "command": "npx ava test/empty-stream-progress-secondlook.ts",
+  "bug_manifestation": "The progress callback is never invoked for a zero-chunk stream; the test expects exactly one event with `percent: 1` and `transferredBytes: 0` (the pre-PR behaviour), so it fails on the PR's code."
+ }
+}

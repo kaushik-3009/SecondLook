@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 930,
+  "output_tokens": 751,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 4276,
+  "cost_override": 0.000549549,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/test_secondlook_includer.js",
+  "test_code": "'use strict';\n\n// Plain-node test (no mocha required): run with `node test/test_secondlook_includer.js`.\n// Verifies that rendering a template with an include of a nonexistent file,\n// while an `includer` callback is set, throws the proper\n// 'Could not find the include file' error rather than a confusing\n// handleCache error, and that the includer receives undefined as filename.\n\nvar assert = require('assert');\nvar ejs = require('../lib/ejs');\nvar fs = require('fs');\nvar path = require('path');\nvar os = require('os');\n\nvar dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ejs-secondlook-'));\nvar mainPath = path.join(dir, 'main.ejs');\nfs.writeFileSync(mainPath, '<% include missing.ejs %>');\n\nvar includerCalled = false;\nvar receivedFilename = 'not-called';\n\ntry {\n  ejs.render('<% include missing.ejs %>', {\n    filename: mainPath,\n    includer: function (p, filename) {\n      includerCalled = true;\n      receivedFilename = filename;\n      if (filename) {\n        return { filename: filename, template: 'ok' };\n      }\n      // falsy return: let EJS fall through\n    }\n  });\n} catch (err) {\n  assert.ok(includerCalled, 'includer should have been called');\n  assert.strictEqual(receivedFilename, undefined,\n    'includer should receive undefined filename for a missing include');\n  assert.ok(err.message.indexOf('Could not find the include file') !== -1,\n    'expected \"Could not find the include file\" error, got: ' + err.message);\n  process.exit(0);\n}\n\nconsole.error('expected render to throw, but it succeeded');\nprocess.exit(1);\n",
+  "command": "node test/test_secondlook_includer.js",
+  "bug_manifestation": "In the modified `lib/ejs.js`, the `includeFile` function (lines 310-318) invokes `options.includer(path, opts.filename)` even when `getIncludePath` failed to find the file (and the `Could not find the include file` exception was suppressed because `typeof options.includer === 'function'`). The includer is thus called with `opts.filename === undefined`, and if it returns a falsy value (to let EJS fall through), execution reaches `handleCache(opts)` where `opts.filename === undefined`, causing a confusing error like `Path must be a string without null bytes` (or an `Internal EJS error: no file name or template provided`) instead of the intended `Could not find the include file \"missing.ejs\"` error. The test asserts the correct behavior: the includer receives an undefined filename, and a subsequent fall-through throws the proper `Could not find the include file` error."
+ }
+}

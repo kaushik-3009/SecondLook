@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5415,
+  "output_tokens": 915,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8958,
+  "cost_override": 0.0003918321,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "middleware/strip.go",
+    "line": 44,
+    "end_line": 45,
+    "severity": "high",
+    "category": "logic",
+    "title": "RedirectSlashes silently drops the query string on redirect",
+    "explanation": "The PR replaced the RawQuery-aware redirect with `http.Redirect(w, r, path, 301)` where `path` is the trimmed URL path only. Now, a request like `GET /accounts/someuser/?page=2&sort=asc` redirects to `/accounts/someuser` with the query string discarded, so clients land on the wrong resource (default page / lost filters). The removed code explicitly appended `r.URL.RawQuery`. Note http.Redirect does not re-add the original query, so the regression is real.",
+    "failing_scenario": "Router with `r.Use(RedirectSlashes)` and a route `/accounts/{accountID}`. Send `GET /accounts/someuser/?q=1` with a non-following client. Response 301 Location is `/accounts/someuser` (missing `?q=1`); the old behavior returned `/accounts/someuser?q=1`. After following the redirect the handler never sees `q=1`.",
+    "confidence": 0.97,
+    "suggested_fix": {
+     "start_line": 44,
+     "end_line": 45,
+     "replacement": "path = path[:len(path)-1]\nif r.URL.RawQuery != \"\" {\n\tpath = path + \"?\" + r.URL.RawQuery\n}\nhttp.Redirect(w, r, path, 301)"
+    },
+    "rule_id": "regression"
+   },
+   {
+    "path": "middleware/content_encoding.go",
+    "line": 19,
+    "end_line": 0,
+    "severity": "medium",
+    "category": "logic",
+    "title": "ContentEncoding check bypassed when Content-Length is 0 but a Content-Encoding header is present",
+    "explanation": "Line 19 short-circuits whenever `r.ContentLength == 0` and skips the whitelist check. A request with `Content-Encoding: gzip` and a zero-length (or client-declared-empty) body \u2014 e.g. a malicious or misconfigured client sending `Content-Length: 0` with `Content-Encoding: gzip` \u2014 is passed through instead of getting 415, violating the middleware's contract of enforcing the whitelist. For chunked transfer encoding, ContentLength is -1, so those are checked, but the explicit zero-length + encoding case is silently accepted. Also worth noting the loop over `requestEncodings` treats multiple header values / comma lists fine (Go puts each header as one value but `Content-Encoding: gzip, deflate` arrives as a single string that won't match any whitelist entry and returns 415 \u2014 arguably correct fail-closed behavior), so the zero-length bypass is the concrete defect.",
+    "failing_scenario": "Mount `AllowContentEncoding(\"zstd\")`. Send request with headers `Content-Length: 0` and `Content-Encoding: gzip` and an empty body. Expected: 415 Unsupported Media Type. Actual: 200, the request is passed to next handler because line 19 skips the check whenever ContentLength==0.",
+    "confidence": 0.65,
+    "suggested_fix": {
+     "start_line": 18,
+     "end_line": 22,
+     "replacement": "// skip check for no Content-Encoding\nif len(requestEncodings) == 0 {\n\tnext.ServeHTTP(w, r)\n\treturn\n}"
+    },
+    "rule_id": "unhandled_edge_case"
+   }
+  ]
+ }
+}

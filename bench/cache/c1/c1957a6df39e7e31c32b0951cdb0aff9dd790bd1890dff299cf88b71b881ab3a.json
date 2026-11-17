@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4399,
+  "output_tokens": 742,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9882,
+  "cost_override": 0.00031807314,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/werkzeug/http.py",
+    "line": 160,
+    "end_line": 160,
+    "severity": "low",
+    "category": "logic",
+    "title": "306 is a reserved status code and should not be included in _http_status_to_code descriptions",
+    "explanation": "Status code 306 was used in an early HTTP/1.1 draft and was subsequently reserved; it was never registered as \"Switch Proxy\" and no implementation is allowed to send it (see RFC 7231 Section 6.4.6). Adding a description for it means other code paths (e.g. helpers that look up descriptions for codes returned by a client) will report \"Switch Proxy\" for a code that cannot occur, conflicting with RFC semantics.",
+    "failing_scenario": "python -c \"from werkzeug.http import _http_status_to_code as d; print(d[306])\" prints \"Switch Proxy\", implying a valid, usable status, while per RFC 7231 it is reserved and should not be emitted. The surrounding code treats every entry as an IANA-registered status, so 306 does not belong.",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 160,
+     "end_line": 160,
+     "replacement": ""
+    },
+    "rule_id": "http-306"
+   },
+   {
+    "path": "src/werkzeug/http.py",
+    "line": 143,
+    "end_line": 143,
+    "severity": "low",
+    "category": "logic",
+    "title": "103 \"Early Hints\" may break HTTPStatus/frozenset completeness if other lookups assume contiguous known codes",
+    "explanation": "The PR adds several codes (103, 208, 425, 506, 508, 511). If the repo also defines status sets (e.g. known hop-by-hop or informational code sets like _informational = range(100, 200) or frozen sets of \"known\" codes) elsewhere that enumerate these codes, they are now inconsistent. This is only a real bug if such a set exists; a reviewer should run a test asserting `http.HTTP_STATUS_CODES.keys()` matches all codes used by datastructures/middleware helpers.",
+    "failing_scenario": "If a test asserts e.g. `set(_http_status_to_code) == set(rfc7231_codes)`, it now fails. Without such a test, this is a no-op.",
+    "confidence": 0.15,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "speculative"
+   }
+  ]
+ }
+}

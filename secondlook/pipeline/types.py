@@ -85,7 +85,8 @@ class ReviewOptions:
     repo_context: bool = True
     max_candidates_to_verify: int = 6
     parallelism: int = 3
-    skeptic_for_untestable: bool = True
+    skeptic_for_untestable: bool = False  # off by default: confidence gating measured better (v0.5.0)
+    hunt: bool = False  # second, recall-focused candidate pass (one extra model call)
 
 
 @dataclass

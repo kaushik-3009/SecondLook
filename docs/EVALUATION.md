@@ -80,23 +80,26 @@ records `real` / `not real` in `bench/labels/labels.jsonl`. Labels are keyed by
 
 | Run | Command | Question |
 |---|---|---|
-| `full` | `python -m bench.run --name full` | Opus 5.5, repo context, sandbox verification |
-| `no-verify` | `--no-verify` | How much does execution improve precision? Without stage 2 a candidate is posted if its self-reported confidence ≥ 0.6 |
-| `no-context` | `--no-context` | Diff only: no touched-function bodies, callers, related tests, conventions |
-| `sonnet` | `--model claude-sonnet-5-5` | Second model, same pipeline |
+| `glm` | `make bench-glm` (first step) | GLM-5.3-Flash via OpenRouter, repo context, sandbox verification: the main configuration |
+| `glm-no-verify` | `--no-verify` | What does execution add? Without stage 2 a suspicion is posted if its self-reported confidence ≥ 0.6 |
+| `glm-no-context` | `--no-context` | Diff only: no touched-function bodies, callers, related tests, conventions (40-PR sample) |
+| `ernie`, `nemotron` | `--model …` | Two free models, same pipeline (30-PR sample) |
 | `heuristic` | `--reviewer heuristic` | Non-LLM floor: comment on the largest hunk |
+| `full`, `sonnet` | `--model claude-…` | Claude runs; need an Anthropic key |
 
 `bench.score` reports each ablation as a *paired* difference on the instances both runs completed.
+`bench/policy.py` replays alternative **posting policies** over a run's recorded candidates (tier, confidence,
+verification outcome) with no model calls; a test checks that replaying the run's own policy reproduces its
+scored numbers exactly.
 
 ## 4. Producing the numbers
 
 ```bash
-export ANTHROPIC_API_KEY=…
-make bench-all SAMPLE=120 JOBS=3     # stratified 120-PR subset, all runs, then score
-# or the full 275-PR set: make bench-all JOBS=4
-python -m bench.label --run full --n 40
-make bench                           # rescore with labels
-git add bench/runs bench/cache bench/results bench/labels && git commit -m "benchmark results"
+export OPENROUTER_API_KEY=…
+make bench-glm                       # main run + ablations, each under a hard $ cap (GLM_BUDGET=…)
+python -m bench.policy glm           # posting-policy what-ifs, free
+python -m bench.label --run glm --n 40
+make bench                           # rescore (with labels)
 ```
 
 Every LLM response is written to a content-addressed cache (`bench/cache/`). Committing `bench/runs/*`
@@ -104,33 +107,66 @@ Every LLM response is written to a content-addressed cache (`bench/cache/`). Com
 
 - `make bench`: recomputes every metric from the committed predictions (seconds; no network, no key).
   CI fails if the committed `bench/results/` is stale.
-- `make bench-replay`: re-executes the whole pipeline (checkouts, context, sandbox runs) with LLM calls
-  served from the cache (`--replay` makes a cache miss an error). Sandbox outcomes are deterministic up to
-  test flakiness.
+- `make bench-replay`: re-executes the whole pipeline with LLM calls served from the cache (`--replay`
+  makes a cache miss an error). Sandbox outcomes are deterministic up to test flakiness.
 
-Rough cost, to be replaced by measured numbers: Opus 5.5 at effort `high` is estimated at $0.3–1.5 per PR
-(stage 1 ≈ 15–40k input tokens; each verified candidate adds a test-writing call, a judge call and, on
-infrastructure failures, up to two repairs). That is ≈ $100–250 for a full diluted run; Sonnet 5.5 costs
-about half.
+Measured cost: GLM-5.3-Flash through the provider chain cost **$0.0027 per pull request** (p95 well under a
+cent); the full benchmark campaign (275-PR main run, 275-PR no-verify ablation, 40-PR no-context ablation,
+provider probes) cost **$0.97** in total.
 
 ## 5. Results
 
-Generated tables: [`bench/results/REPORT.md`](../bench/results/REPORT.md). Current committed numbers:
+Generated tables: [`bench/results/REPORT.md`](../bench/results/REPORT.md); website:
+[benchmarks](https://second-look-gamma.vercel.app/benchmarks).
 
-| Run | Dataset | PRs | Recall | Precision (auto) | False comments / clean PR |
-|---|---|---|---|---|---|
-| heuristic | diluted | 275 | 28.7% (22.0–35.2) | 17.4% | 1.00 |
-| heuristic-plain | plain | 324 | 99.5% (98.5–100) | 66.6% | 1.00 |
-| **ernie** (`baidu/ernie-5.5-flash-preview:free`) | diluted, 30-PR stratified sample | 30 | **50.0%** (26.7–75.0) | **69.2%** | **0.08** |
-| **nemotron** (`nvidia/nemotron-3.5-super-vl:free`) | same 30 | 30 | 22.2% (5.3–42.9) | 50.0% | 0.00 |
-| full / no-verify / no-context / sonnet (Claude) | diluted | — | *pending Anthropic key* | | |
+| Run | PRs | Bugs found (95% CI) | Precision (auto) | False comments / clean PR | p50 / p95 | Cost / PR |
+|---|---|---|---|---|---|---|
+| **glm** (GLM-5.3-Flash, full pipeline) | 275 | **53.3%** (45.5–61.5) | **59.4%** | **0.31** | 52s / 289s | $0.0027 |
+| glm-no-verify | 275 | 68.9% (62.0–75.9) | 61.2% | 0.41 | (stage 1 shared) | (shared) |
+| glm-no-context | 39 | 50.0% (28.6–69.6) | 56.5% | 0.13 | 57s / 293s | $0.0023 |
+| ernie (ERNIE 5.5 Flash, free) | 30 | 50.0% (26.7–75.0) | 69.2% | 0.08 | 79s / 408s | free |
+| nemotron (Nemotron 3.5 Super, free) | 30 | 22.2% (5.3–42.9) | 50.0% | 0.00 | 92s / 499s | free |
+| heuristic | 275 | 28.7% (22.0–35.2) | 17.4% | 1.00 | — | — |
+| heuristic-plain (plain set) | 324 | 99.5% (98.5–100) | 66.6% | 1.00 | — | — |
 
-Free-model runs via OpenRouter, 20 requests/minute, $0. Verification tiers: ERNIE's **confirmed**
-comments were 83% precise (5/6) vs 57% for **plausible** (4/7), which is the execution-verification effect
-on a small sample. Latency p50/p95: ERNIE 79s/408s, Nemotron 92s/499s. Caveats: n=30, so the CIs are wide;
-"precision (auto)" is a lower bound until unmatched comments are hand-labelled; repos whose dependencies
-weren't already in the sandbox cache couldn't install here (no container egress), so those PRs fell back
-to the skeptic tier.
+The no-verify run reused the main run's stage-1 responses from the cache (identical prompts), so its
+candidates are *exactly* the same; the difference is purely what verification and filtering do with them.
+That also means its cost and latency columns aren't comparable.
+
+### What verification did, honestly
+
+- Stage 1 already put a candidate on the real bug in **84%** of bug PRs. The full pipeline posted on 53%, the
+  confidence-only rule on 69%.
+- With verification, **false comments on clean PRs fell from 0.41 to 0.31**, and precision did *not* rise
+  (59.4% vs 61.2%).
+- By verification outcome, the share of candidates that hit the real bug:
+
+  | Outcome | Hit the real bug |
+  |---|---|
+  | confirmed by a failing test | 65% (64/98) |
+  | not executable, skeptic upheld | 56% (36/64) |
+  | **refuted by a passing test** | **47% (42/89)** |
+  | not executable, skeptic rejected | 33% (25/76) |
+  | untestable | 30% (8/27) |
+
+  A failing test is strong evidence. A *passing* test is weak evidence: about half the time the generated
+  test simply didn't exercise the bug. And the skeptic pass vetoed many real bugs. Part of this is the
+  environment: repos missing from the dependency cache couldn't install here (no container egress), so many
+  suspicions were never executed at all.
+
+### Posting policy change (v0.5.0)
+
+Replaying policies over the same candidates (`bench/policy.py`), tuned on a random half of the PRs (by id
+hash) and evaluated on the other half:
+
+| Held-out half | Bugs found | Precision | False / clean PR |
+|---|---|---|---|
+| v0.4 policy (skeptic decides untested suspicions) | 56.8% | 57.1% | 0.38 |
+| **v0.5 policy** (proven → post; refuted → drop; untested → post only at confidence ≥ 0.85) | 54.1% | **62.0%** | **0.30** |
+
+The new policy is the default from v0.5.0 (`unproven_min_confidence: 0.85`; the skeptic pass is opt-in). It
+also removes one model call per untested suspicion. These numbers are a replay of recorded candidates, not a
+fresh run; the next benchmark run measures the policy live.
 
 **Oracle, all 214 bug PRs with a hidden test** (`make oracle-proxy` in this cloud environment;
 summary in `bench/results/oracle.json`, per-PR rows in `bench/runs/_oracle/results.jsonl`):

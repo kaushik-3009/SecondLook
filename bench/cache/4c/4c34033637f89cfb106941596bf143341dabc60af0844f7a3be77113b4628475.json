@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3704,
+  "output_tokens": 303,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2411,
+  "cost_override": 0.0002092068,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "no",
+  "explanation": "The subclass test fails during object construction, not during pickling. `tzoffset` uses the `_TzOffsetFactory` metaclass, whose `__call__` only accepts `(name, offset)`, so `SubTzOffset('EST', -18000, 'extra')` raises `TypeError: _TzOffsetFactory.__call__() takes 3 positional arguments but 4 were given` \u2014 identical on both HEAD and BASE. The failure is thus unrelated to the PR's `__reduce__` change and indicates no regression: BASE fails the same way, so the bug was not introduced by this PR. Moreover, the test's premise (that a tzoffset subclass with a differing `__init__` can be instantiated at all) contradicts the class's existing metaclass contract, so the expectation is unreasonable rather than a demonstration of the claimed defect."
+ }
+}

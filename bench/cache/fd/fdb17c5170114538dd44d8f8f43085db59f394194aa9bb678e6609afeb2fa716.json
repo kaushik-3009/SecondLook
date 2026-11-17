@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1145,
+  "output_tokens": 487,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 7925,
+  "cost_override": 0.00022984038,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/mailtouri_secondlook.test.js",
+  "test_code": "import isMailtoURI from '../src/lib/isMailtoURI';\n\ndescribe('SecondLook: isMailtoURI whitespace-only recipient', () => {\n  it('should reject a whitespace-only to field with no query string', () => {\n    expect(isMailtoURI('mailto:    ')).toBe(false);\n  });\n\n  it('should reject a whitespace-only to field with a valid query string', () => {\n    expect(isMailtoURI('mailto:   ?subject=x')).toBe(false);\n  });\n\n  it('still accepts the bare mailto: URI', () => {\n    expect(isMailtoURI('mailto:')).toBe(true);\n  });\n\n  it('still accepts a real recipient', () => {\n    expect(isMailtoURI('mailto:hello@mail.com')).toBe(true);\n  });\n});\n",
+  "command": "./node_modules/.bin/jest --silent=false test/mailtouri_secondlook.test.js",
+  "bug_manifestation": "The previous run failed with EAI_AGAIN because `npx mocha` attempted to download mocha from the npm registry (this repo uses jest as its test framework, and network access is unavailable). The test itself never ran. Fix: use the repo's own test framework (jest, already in node_modules) and its `expect` API, invoked via the local binary so nothing is fetched from the network. The assertions are unchanged: 'mailto:    ' and 'mailto:   ?subject=x' must be invalid per the whitespace-only recipient bug, while 'mailto:' and 'mailto:hello@mail.com' must remain valid."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3551,
+  "output_tokens": 170,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1968,
+  "cost_override": 0.00017861778,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test legitimately exercises real code: it patches only the TTY detection, runs a real progressbar writing to a StringIO, and asserts the label appears \u2014 behavior Click always provided (and still provided at BASE, where the test passes). On HEAD, the new `is_fast()` check at line 234 suppresses rendering both in `render_progress` and (per the claim) in `render_finish`, so even the label is never echoed for any bar completing within the 0.5s window on a TTY. Failing on HEAD and passing on BASE confirms the PR introduced this regression."
+ }
+}

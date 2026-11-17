@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12497,
+  "output_tokens": 799,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 14243,
+  "cost_override": 0.0006651711,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/werkzeug/debug/tbtools.py",
+    "line": 251,
+    "end_line": 251,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Unhashable exception crashes the traceback while being rendered",
+    "explanation": "The change replaces `memo.add(id(exc_value))` with `memo.add(exc_value)`, which requires exception instances to be hashable. Any exception subclass can set `__hash__ = None` (making it unhashable), and a valid exception with a `__cause__`/`__context__` chain then crashes `Traceback.__init__` with `TypeError: unhashable type` during debug rendering. Previously identity (`id()`) was used, which always worked. Similarly, an exception defining a custom `__eq__` (but default identity hash) can make `exc_value in memo` (line 255) match a *different* exception object that happens to compare equal, truncating the chain early.",
+    "failing_scenario": "class UnhashableError(Exception):\n    __hash__ = None\n\ndef inner():\n    raise ValueError('inner')\n\ntry:\n    inner()\nexcept ValueError as e:\n    try:\n        raise UnhashableError('outer') from e\n    except Exception:\n        tb = Traceback(*sys.exc_info())  # raises TypeError at memo.add(exc_value)\n\nExpected: the traceback renders showing both exceptions. Actual: TypeError('unhashable type') raised while building the debug traceback.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 251,
+     "end_line": 255,
+     "replacement": "            try:\n                memo.add(exc_value)\n            except TypeError:\n                memo.add(id(exc_value))\n            if PY2:\n                break\n            exc_value = exc_value.__cause__ or exc_value.__context__\n            if exc_value is None or (\n                exc_value in memo or id(exc_value) in memo\n            ):\n                break"
+    },
+    "rule_id": "unhashable-set-member"
+   }
+  ]
+ }
+}

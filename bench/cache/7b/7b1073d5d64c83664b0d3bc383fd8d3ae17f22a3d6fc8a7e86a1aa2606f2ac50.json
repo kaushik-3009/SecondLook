@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10568,
+  "output_tokens": 157,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5089,
+  "cost_override": 0.00046801656,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_curry_module.py",
+  "test_code": "from toolz.functoolz import curry\n\n\ndef test_curry_module():\n    f = curry(len)\n    assert f.__module__ == 'builtins'\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_curry_module.py",
+  "bug_manifestation": "curry(len).__module__ returns 'toolz.functoolz' (the curry class's module) instead of 'builtins' (the wrapped function's module), because the __init__ no longer assigns self.__module__ from the wrapped function."
+ }
+}

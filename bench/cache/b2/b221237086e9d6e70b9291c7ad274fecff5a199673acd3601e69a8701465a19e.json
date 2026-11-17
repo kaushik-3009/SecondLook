@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1253,
+  "output_tokens": 1288,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 9261,
+  "cost_override": 0.0005672799,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_ordered_inheritance.py",
+  "test_code": "# -*- coding: utf-8 -*-\n# Compatibility shim: this checkout of marshmallow uses collections.MutableSet,\n# which moved to collections.abc in newer Pythons. Patch it (infrastructure\n# only) so that the library under test can be imported. This does not touch\n# the behaviour under test (Meta.ordered inheritance in SchemaMeta).\nimport collections\nimport collections.abc\n\nfor _name in ('MutableSet', 'Mapping', 'MutableMapping', 'Iterable',\n              'MutableSet', 'Sequence', 'Hashable', 'Callable'):\n    if not hasattr(collections, _name) and hasattr(collections.abc, _name):\n        setattr(collections, _name, getattr(collections.abc, _name))\n\nfrom marshmallow import Schema, fields\nfrom marshmallow.compat import OrderedDict\n\n\nclass OrderedBase(Schema):\n    class Meta:\n        ordered = True\n\n\nclass UnorderedBase(Schema):\n    class Meta:\n        ordered = False\n\n\n# Explicit ``ordered = False`` on the first-listed base must take precedence\n# over ``ordered = True`` on a later base (leftmost base wins, like the MRO).\nclass Child(UnorderedBase, OrderedBase):\n    name = fields.Str()\n\n\nclass TestOrderedInheritance:\n\n    def test_false_on_first_base_wins(self):\n        # With leftmost-base precedence, Child should NOT be ordered,\n        # so _declared_fields should be a plain dict, not OrderedDict.\n        assert not isinstance(Child._declared_fields, OrderedDict)\n\n    def test_true_on_first_base_wins(self):\n        # Sanity check: when the first base sets ordered = True,\n        # the subclass is ordered.\n        class Child2(OrderedBase, UnorderedBase):\n            pass\n\n        assert isinstance(Child2._declared_fields, OrderedDict)\n\n    def test_meta_ordered_true_is_respected(self):\n        class Child3(UnorderedBase, OrderedBase):\n            class Meta:\n                ordered = True\n\n        assert isinstance(Child3._declared_fields, OrderedDict)",
+  "command": "python -m pytest -x -q -p no:cacheprovider test_secondlook_ordered_inheritance.py",
+  "bug_manifestation": "After the PR, SchemaMeta.__new__ resolves inherited `ordered` with a generator that only accepts bases whose Meta.ordered is truthy, skipping bases that explicitly set ordered = False. For `class C(UnorderedBase, OrderedBase)`, the explicit False on the first base is ignored and True from the later base is picked, so C._declared_fields becomes an OrderedDict instead of a plain dict."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1967,
+  "output_tokens": 961,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 5152,
+  "cost_override": 0.00044388234,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tenacity/tests/test_secondlook_thread_local_statistics.py",
+  "test_code": "# Copyright 2016 Julien Danjou\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n# http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n\nimport sys\nimport threading\nimport time\nimport unittest\n\n# The sandbox may lack the 'monotonic' package; tenacity imports it at module\n# load time. Provide an equivalent fallback before importing tenacity so the\n# real code under test can be exercised.\ntry:\n    import monotonic  # noqa: F401\nexcept ImportError:\n    monotonic = type(sys)('monotonic')\n    monotonic.monotonic = time.monotonic\n    sys.modules['monotonic'] = monotonic\n\ntry:\n    import six  # noqa: F401\nexcept ImportError:\n    six = type(sys)('six')\n    six.moves = type(sys)('six.moves')\n    six.moves.range = range\n    six.raise_from = lambda exc, cause: exec(\n        \"raise exc from cause\" if cause is not None else \"raise exc\")\n    six.wraps = lambda f: (lambda wrapped: wrapped)\n    sys.modules['six'] = six\n    sys.modules['six.moves'] = six.moves\n\nfrom tenacity import Retrying  # noqa: E402\n\n\nclass TestThreadLocalStatistics(unittest.TestCase):\n\n    def test_call_from_other_thread(self):\n        # A Retrying object created in the main thread must be usable from\n        # another thread: calling it should not raise AttributeError just\n        # because the new thread's threading.local has no 'statistics'.\n        r = Retrying()\n\n        errors = []\n\n        def target():\n            try:\n                result = r.call(lambda: 42)\n                assert result == 42\n            except Exception as e:\n                errors.append(e)\n\n        t = threading.Thread(target=target)\n        t.start()\n        t.join()\n\n        self.assertEqual([], errors)\n\n    def test_statistics_from_other_thread(self):\n        r = Retrying()\n\n        errors = []\n\n        def target():\n            try:\n                stats = r.statistics\n                self.assertIsInstance(stats, dict)\n            except Exception as e:\n                errors.append(e)\n\n        t = threading.Thread(target=target)\n        t.start()\n        t.join()\n\n        self.assertEqual([], errors)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tenacity/tests/test_secondlook_thread_local_statistics.py",
+  "bug_manifestation": "In the worker thread, r.call(lambda: 42) hits self.statistics.clear() which reads self._local.statistics \u2014 but `statistics` was only assigned on the main thread's local, so AttributeError: 'statistics' is raised (same for reading r.statistics)"
+ }
+}

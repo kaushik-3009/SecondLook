@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13618,
+  "output_tokens": 264,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2902,
+  "cost_override": 0.00061432668,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The new code skips sorting indices for unsortable iterables, so the next-permutation algorithm misses results.",
+  "test_path": "tests/test_secondlook_distinct_perms_unsortable.py",
+  "test_code": "from more_itertools import distinct_permutations\n\n\ndef test_unsortable_missing_permutations():\n    # indices for [{1}, [], {1}] are [0, 1, 0], not sorted;\n    # all 3 distinct permutations must still be enumerated\n    items = [{1}, [], {1}]\n    result = sorted(map(list, distinct_permutations(items)))\n    expected = sorted([[{1}, [], {1}], [{1}, {1}, []], [[], {1}, {1}]])\n    assert result == expected\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_distinct_perms_unsortable.py",
+  "bug_manifestation": "distinct_permutations([{1}, [], {1}]) returns only 1 permutation instead of all 3, because indices are no longer sorted before the permutation algorithm runs."
+ }
+}

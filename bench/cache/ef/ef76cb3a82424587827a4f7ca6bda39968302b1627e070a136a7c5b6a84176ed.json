@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6932,
+  "output_tokens": 1225,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8771,
+  "cost_override": 0.00051137856,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/attr/_next_gen.py",
+    "line": 79,
+    "end_line": 82,
+    "severity": "high",
+    "category": "logic",
+    "title": "auto_attribs guessing broken when used as `@attr.define()` (with parentheses)",
+    "explanation": "The old code ensured the auto_attribs=True guess and the UnannotatedAttributeError fallback both ran *during class creation* (inside `wrap`). The new code calls `do_it(True)` eagerly in `define` itself. When `maybe_cls is None` (i.e. `@attr.define()`), `attrs(maybe_cls=None, ...)` just returns a decorator without touching any attributes, so `UnannotatedAttributeError` can never be raised inside the `try` block. Consequently the `except` fallback to `auto_attribs=False` never fires, and an old-school class body using `attr.field()`/`attr.ib()` without annotations raises UnannotatedAttributeError instead of being processed with auto_attribs=False.",
+    "failing_scenario": "```python\nimport attr\n\n@attr.define()  # note: with parentheses\nclass OldSchool:\n    x = attr.field()\n\nOldSchool(1)  # expected: works (auto_attribs=False fallback), actual: UnannotatedAttributeError raised at class creation\n```\nThe direct form `@attr.define` (no parentheses) still works because then `maybe_cls` is the class and the exception is raised inside the `try`. The existing test `test_auto_attribs_detect` only covers the direct form, so this regression slips through.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 79,
+     "end_line": 82,
+     "replacement": "    if maybe_cls is not None:\n        try:\n            return do_it(True)\n        except UnannotatedAttributeError:\n            return do_it(False)\n\n    def wrap(cls):\n        try:\n            return do_it(True)(cls) if False else do_it(True) and None\n        except UnannotatedAttributeError:\n            return do_it(False)(cls)\n    return wrap\n    # NOTE: replacement is illustrative; correct form is:\n    # def wrap(cls):\n    #     try:\n    #         return do_it(True)(cls)\n    #     except UnannotatedAttributeError:\n    #         return do_it(False)(cls)\n    # return wrap"
+    },
+    "rule_id": "noop"
+   },
+   {
+    "path": "src/attr/_next_gen.py",
+    "line": 80,
+    "end_line": 80,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Fallback calls attrs twice on the same class, double-applying the decorator",
+    "explanation": "Even in the working `@attr.define` (no-parens) case, when the class contains unannotated `attr.field()`s, `do_it(True)` invokes `attrs(maybe_cls=cls, ...)` which may partially process the class (raising `UnannotatedAttributeError` partway through `_transform_attrs`, after class mutation has begun), and then `do_it(False)` re-runs the whole transformation. If any state was already attached (e.g. `__attrs_attrs__` or slot classes created via `slots=True`), the second application can duplicate work or operate on an inconsistent class. In practice `attr.s` raises before committing, so this is a lower-probability concern than the @attr.define() bug above.",
+    "failing_scenario": "Hard to trigger deterministically with current attrs internals; mostly subsumed by the primary bug above.",
+    "confidence": 0.2,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "noop"
+   }
+  ]
+ }
+}

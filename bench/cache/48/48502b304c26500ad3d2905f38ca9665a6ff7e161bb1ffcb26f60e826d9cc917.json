@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2426,
+  "output_tokens": 234,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1989,
+  "cost_override": 0.00014349852,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never ran: both HEAD and BASE executions failed with 'No module named pytest' (exit 1), which is an environment/infrastructure failure rather than a test result. There is therefore no execution showing the TypeError on HEAD or a pass on BASE. Additionally, the test as written would not cleanly demonstrate the claim: it uses filter=\"myparent\" (a string filter) with a record whose name is None, and the expected TypeError from filter_module would propagate out of exec \u2014 but the test contains no assertion/wrapping around that behavior, so even a run would be ambiguous. BASE data is unavailable, so it cannot be determined whether the bug was introduced by this PR."
+ }
+}

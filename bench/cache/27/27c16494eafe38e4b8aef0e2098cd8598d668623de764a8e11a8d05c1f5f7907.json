@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3242,
+  "output_tokens": 251,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2282,
+  "cost_override": 0.00018052452,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises the real `mergeHeaders` and asserts the documented deletion behavior: an `undefined` value in a headers init deletes the header rather than being sent as the string `'undefined'`. On BASE it passes; on HEAD both tests fail with `result.has('a') === true`. This matches the claimed defect: line 67 constructs `new globalThis.Headers(source2)` before checking anything, and the Headers constructor coerces `{a: undefined}` into `a: 'undefined'`. Since `isHeadersInstance` is `false` for plain objects, the `value === 'undefined'` delete branch never fires, so the header is set to `'undefined'` instead of deleted. The test's expectations are reasonable, use the actual code (no mocking), and the failures are the claimed defect, not setup issues."
+ }
+}

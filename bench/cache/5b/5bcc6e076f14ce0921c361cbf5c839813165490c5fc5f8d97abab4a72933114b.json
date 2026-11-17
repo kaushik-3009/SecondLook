@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7439,
+  "output_tokens": 3501,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 38387,
+  "cost_override": 0.00094705578,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "mux.go",
+    "line": 263,
+    "end_line": 266,
+    "severity": "high",
+    "category": "error-handling",
+    "title": "Errors returned by walkFn (other than SkipRouter) are silently swallowed",
+    "explanation": "The result of `walkFn(t, r, ancestors)` is only compared against `SkipRouter`; any other error is dropped and iteration continues. The nested walks (lines 270, 278) propagate errors from *inner* walks, but that inner walk again drops the walkFn error it received, so the top-level `Walk` can never surface a walkFn error. The documented contract of a visitor callback (WalkFunc) is that a returned error aborts the walk and is returned to the caller. A caller using Walk to, say, validate all routes will silently get `nil` even when its walkFn fails for every route.",
+    "failing_scenario": "Test: create a router with one Path(\"/x\") route, call r.Walk(func(...) error { return errors.New(\"boom\") }). Expected: Walk returns \"boom\" (or at least non-nil). Actual: Walk returns nil and gives no indication the walkFn failed. Similarly, a non-SkipRouter error returned deep inside a subrouter is swallowed by that subrouter's own walk() at the same lines.",
+    "confidence": 0.82,
+    "suggested_fix": {
+     "start_line": 263,
+     "end_line": 266,
+     "replacement": "err := walkFn(t, r, ancestors)\n\t\tif err != nil {\n\t\t\tif err == SkipRouter {\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\treturn err\n\t\t}"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "mux.go",
+    "line": 275,
+    "end_line": 282,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Ancestors are never populated for routes created with Subrouter()",
+    "explanation": "`Route.Subrouter()` registers the sub-router as a *matcher* on the route, not as the route's handler. Consequently, for the most common nesting pattern (`parent.PathPrefix(\"/api\").Subrouter().Path(\"/users\")`), the sub-router is reached through the `t.matchers` branch at lines 267-274, which passes `ancestors` through unchanged. Only the handler-based branch (line 275, reached via `.Handler(subrouter)`) appends the parent route. This contradicts the WalkFunc doc at line 254 (\"a list of ancestor routes that lead to the current route\"): every route under a Subrouter() is reported with an empty (or otherwise incomplete) ancestor list, so consumers cannot reconstruct full paths or apply per-subrouter configuration.",
+    "failing_scenario": "Test: r := NewRouter(); api := r.PathPrefix(\"/api\").Subrouter(); api.Path(\"/users\").Handler(h). Walk r and record len(ancestors) for the \"/users\" route. Expected: 1 (the \"/api\" route is an ancestor). Actual: 0 \u2014 ancestors is empty because only the matchers branch ran. TestWalkNested masks this because it never asserts on ancestors; adding `if len(ancestors) != idx { t.Errorf(...) }` to it fails immediately.",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "mux.go",
+    "line": 259,
+    "end_line": 261,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Routes without a path regexp are silently skipped by Walk",
+    "explanation": "Any route that has no path template \u2014 e.g. `r.NewRoute().Host(\"example.com\").Handler(h)`, `r.NewRoute().Methods(\"POST\").Handler(h)`, or a host-only route \u2014 is skipped by the guard at lines 259-261. These are perfectly valid, matchable routes, so `Walk` reports an incomplete set of routes. Additionally, such a route that is the parent of a sub-router (e.g. a route with Host matcher whose handler is a subrouter) is also skipped, so its entire subtree is invisible to Walk.",
+    "failing_scenario": "Test: r := NewRouter(); r.NewRoute().Host(\"example.com\").Handler(http.HandlerFunc(...)). Call r.Walk(...) counting visits. Expected: 1 visit (the route exists and is matchable). Actual: 0 visits \u2014 Walk silently reports no routes. Same with `r.Path(\"/a\").Host(\"{h}\").Subrouter()` subtrees when the path regexp was never set.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

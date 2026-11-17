@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7376,
+  "output_tokens": 272,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2134,
+  "cost_override": 0.0003562416,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_url_ipv6_brackets.py",
+  "test_code": "import pytest\n\nfrom marshmallow import validate\nfrom marshmallow.exceptions import ValidationError\n\n\n@pytest.mark.parametrize('url', [\n    'http://[::1:80/path',    # unterminated bracket\n    'http://::1/path',        # bracket-less ipv6 host\n])\ndef test_url_rejects_malformed_ipv6(url):\n    validator = validate.URL()\n    with pytest.raises(ValidationError):\n        validator(url)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_url_ipv6_brackets.py",
+  "bug_manifestation": "URL.validate() returns the value instead of raising ValidationError for URLs with unterminated or missing IPv6 brackets, because the regex now treats '[' and ']' as optional independently, accepting e.g. 'http://[::1:80/path'."
+ }
+}

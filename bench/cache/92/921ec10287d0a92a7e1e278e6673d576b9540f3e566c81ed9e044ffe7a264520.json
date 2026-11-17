@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5551,
+  "output_tokens": 465,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3148,
+  "cost_override": 0.00031551498,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-retry-limit.test.ts",
+  "test_code": "import {describe, expect, it, vi} from 'vitest';\nimport ky from '../source/index.js';\n\ndescribe('SecondLook: retry limit off-by-one', () => {\n  it('performs exactly `retry.limit` retries after a 500 response', async () => {\n    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {\n      return new Response('server error', {status: 500});\n    });\n\n    const promise = ky.get('https://example.com/api', {\n      retry: {\n        limit: 1,\n        delay: () => 0,\n      },\n    });\n\n    await expect(promise).rejects.toThrow('Internal Server Error');\n\n    // With retry limit of 1, the request should be attempted twice\n    // (1 initial request + 1 retry). The off-by-one bug in\n    // `_calculateRetryDelay` causes only 1 request to be made.\n    expect(fetchMock).toHaveBeenCalledTimes(2);\n\n    fetchMock.mockRestore();\n  });\n});\n",
+  "command": "npx vitest run test/secondlook-retry-limit.test.ts",
+  "bug_manifestation": "With retry.limit set to 1, `_calculateRetryDelay` uses `_retryCount < limit` instead of `<=`, so on the first failure `_retryCount` becomes 1 and `1 < 1` is false, returning 0 \u2014 no retry happens and fetch is called only once instead of twice. This test asserts the correct behavior (2 calls) and fails on the buggy code."
+ }
+}

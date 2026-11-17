@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2687,
+  "output_tokens": 239,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2099,
+  "cost_override": 0.0001552617,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises real code (no mocks) and fails on HEAD with `AttributeError: 'MyCondition' object has no attribute '__rand__'` at the new `__and__` (tenacity/retry.py:33), exactly the claimed defect. On BASE the same test passes, confirming the previous implementation had a runtime fallback that composed `retry_all(self, other)` for non-`retry_base` operands \u2014 so duck-typed operands were previously supported and the new code is a behavioural regression introduced by this PR. The first assertion (composition into `retry_all`/having `retries`) matches the old contract; the second test guards against the AttributeError itself."
+ }
+}

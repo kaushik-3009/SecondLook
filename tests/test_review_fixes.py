@@ -122,3 +122,39 @@ def test_docker_daemon_down_is_infra_not_a_failing_test(monkeypatch):
     monkeypatch.setattr(sp, "run", fake_run)
     res = Sandbox("docker")._docker("/tmp", "python:3.12-slim", "pytest", network=False, timeout=5)
     assert res.error and classify("python", res) == "infra"
+
+
+def test_hunt_pass_adds_only_new_candidates_and_is_best_effort():
+    from secondlook.cli import DEMO_DIFF
+    from secondlook.context import ReviewContext
+    from secondlook.diff import parse
+    from secondlook.llm import ScriptedLLM
+    from secondlook.pipeline import candidates as stage1
+
+    def cand(line, title):
+        return {"path": "mylib/seq.py", "line": line, "end_line": line, "severity": "high", "category": "logic",
+                "title": title, "explanation": "e", "failing_scenario": "s", "confidence": 0.8,
+                "suggested_fix": {"start_line": 0, "end_line": 0, "replacement": ""}, "rule_id": ""}
+
+    calls = []
+
+    def responder(stage, user):
+        calls.append(stage)
+        if stage == "candidates":
+            return {"candidates": [cand(8, "off by one in start")]}
+        assert "Already reported" in user and "off by one in start" in user
+        return {"candidates": [cand(9, "same bug again"), cand(4, "negative n not handled")]}
+
+    ctx = ReviewContext(repo="d", title="t", body="", files=parse(DEMO_DIFF))
+    got = stage1.propose(ScriptedLLM(responder), ctx, Ledger(), hunt=True)
+    assert calls == ["candidates", "hunt"]
+    assert [c.title for c in got] == ["off by one in start", "negative n not handled"]
+    assert got[1].verification["source"] == "hunt"
+
+    def broken(stage, user):
+        if stage == "hunt":
+            raise RuntimeError("provider down")
+        return {"candidates": [cand(8, "off by one in start")]}
+
+    assert len(stage1.propose(ScriptedLLM(broken), ctx, Ledger(), hunt=True)) == 1
+    assert rc.parse("deep_review: true").deep_review is True

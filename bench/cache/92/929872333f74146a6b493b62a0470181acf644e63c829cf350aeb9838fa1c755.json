@@ -1,0 +1,85 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 14998,
+  "output_tokens": 1759,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 14667,
+  "cost_override": 0.00094403628,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "flag.go",
+    "line": 76,
+    "end_line": 76,
+    "severity": "medium",
+    "category": "logic",
+    "title": "GenericFlag.String no longer expands flag name aliases and prints '<nil>' for nil values",
+    "explanation": "Old code used `prefixedNames(f.Name)`, which expanded `\"port, p\"` into `--port, -p`. The new code uses `prefixFor(f.Name) + f.Name`, so a multi-name flag renders as `--port, p` (the short alias `p` loses its dash prefix and is never prefixed), and a nil `Value` renders as `\"<nil>\"` quoted instead of an empty value help. Help output for any GenericFlag with an alias or nil Value is wrong.",
+    "failing_scenario": "Construct `GenericFlag{Name: \"port, p\", Value: nil}`. `f.String()` previously returned `\"--port, -p\\tusage\"` (empty value help); now it returns `\"--port, p \\\"<nil>\\\"\\tusage\"`.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 76,
+     "end_line": 76,
+     "replacement": "\treturn withEnvHint(f.EnvVar, fmt.Sprintf(\"%s %v\\t%v\", prefixedNames(f.Name), f.FormatValueHelp(), f.Usage))"
+    },
+    "rule_id": "security/envhint-windows"
+   },
+   {
+    "path": "flag.go",
+    "line": 524,
+    "end_line": 524,
+    "severity": "medium",
+    "category": "logic",
+    "title": "withEnvHint silently drops Windows environment-variable hint formatting",
+    "explanation": "The runtime.GOOS check that rendered env hints as `[%VAR%]` on Windows was removed (and the `runtime` import deleted). On Windows, help output for flags with EnvVar now shows `[$FOO]`, which is not a valid Windows env-var reference, instead of `[%FOO%]`.",
+    "failing_scenario": "On a Windows build, `StringFlag{Name: \"lang\", EnvVar: \"APP_LANG\"}.String()` now ends with ` [$APP_LANG]`; previously (and correctly for the platform) it ended with ` [%APP_LANG%]`.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 521,
+     "end_line": 527,
+     "replacement": "func withEnvHint(envVar, str string) string {\r\n\tenvText := \"\"\r\n\tif envVar != \"\" {\r\n\t\tprefix := \"$\"\r\n\t\tsuffix := \"\"\r\n\t\tsep := \", $\"\r\n\t\tif runtime.GOOS == \"windows\" {\r\n\t\t\tprefix = \"%\"\r\n\t\t\tsuffix = \"%\"\r\n\t\t\tsep = \"%, %\"\r\n\t\t}\r\n\t\tenvText = fmt.Sprintf(\" [%s%s%s]\", prefix, strings.Join(strings.Split(envVar, \",\"), sep), suffix)\r\n\t}\r\n\treturn str + envText\r\n}"
+    },
+    "rule_id": "correctness/shadowing-onUsageError"
+   },
+   {
+    "path": "app.go",
+    "line": 140,
+    "end_line": 141,
+    "severity": "low",
+    "category": "logic",
+    "title": "RunAsSubcommand passes isSubcommand=true but App.Run's OnUsageError loses outer err via shadowing is inconsistent",
+    "explanation": "In `Run` the callback's return is captured into a shadowed `err :=` and returned; in `RunAsSubcommand` it uses `err =` on the named return. These produce the same result, so this is not itself a failure \u2014 but the real observable inconsistency is that a callback set on the App is invoked with `isSubcommand=false` from `Run` even when the error came from parsing the top-level app, while `Command.OnUsageError` has no `isSubcommand` parameter at all, so callers who distinguish subcommand context from App-level callbacks cannot for command errors. The behavioural symptom: setting `app.OnUsageError` is never called for a command's flag parse error (`c.Run`), because `Command` has a separate field, which contradicts the documented 'useful for displaying customized usage error messages' intent when users assume App-level hook covers all usage errors.",
+    "failing_scenario": "Set `app.OnUsageError` and register a command with bad flags: `app.Run([]string{\"prog\", \"cmd\", \"-bogus\"})`. The command's `Run` prints \"Incorrect Usage.\" instead of invoking `app.OnUsageError`, so the custom handler is never invoked for that path.",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "correctness/subcommand-callback"
+   },
+   {
+    "path": "app.go",
+    "line": 255,
+    "end_line": 256,
+    "severity": "medium",
+    "category": "logic",
+    "title": "OnUsageError returning nil silently swallows the usage error in RunAsSubcommand/Run",
+    "explanation": "`return a.OnUsageError(...)` propagates whatever the callback returns. If the callback prints a custom message and returns `nil` (reasonable per the new doc comment \"able to manipulate the original error\"), `Run` completes and proceeds to execute commands/Action with a flag set that failed to parse \u2014 flags will be missing/default-valued. The old behaviour always returned the parse error and aborted. Same issue in `Command.Run` (command.go:117-119).",
+    "failing_scenario": "Set `app.OnUsageError = func(...) error { fmt.Println(\"bad flags\"); return nil }` and run `app.Run([]string{\"prog\", \"--required-flag\"})` where the Action needs that flag. Previously `Run` returned the parse error; now it returns nil and executes the Action with the flag unset, silently producing wrong results.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "correctness/subcommand-callback"
+   }
+  ]
+ }
+}

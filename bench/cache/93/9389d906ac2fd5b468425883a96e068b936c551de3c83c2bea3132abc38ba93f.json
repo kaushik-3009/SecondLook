@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2372,
+  "output_tokens": 1981,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 17924,
+  "cost_override": 0.00055300608,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\ntype secondLookInner struct {\n\tB int\n}\n\ntype secondLookOuter struct {\n\tA secondLookInner\n}\n\n// A nested struct must be written with a fully-qualified dotted table\n// header ([A.B]), not just the last key segment ([B]), otherwise values\n// end up in a top-level table and the output is semantically wrong.\ntype secondLookNested struct {\n\tA struct {\n\t\tB struct {\n\t\t\tC int\n\t\t}\n\t}\n}\n\nfunc TestSecondLookNestedTableHeader(t *testing.T) {\n\tvar buf bytes.Buffer\n\tenc := newEncoder(&buf)\n\tif err := enc.Encode(secondLookNested{}); err != nil {\n\t\tt.Fatalf(\"encode failed: %v\", err)\n\t}\n\tenc.w.Flush()\n\tgot := buf.String()\n\tt.Logf(\"encoded output:\\n%s\", got)\n\n\tif !bytes.Contains(buf.Bytes(), []byte(\"[A.B]\")) {\n\t\tt.Errorf(\"expected fully-qualified nested table header [A.B] in output, got:\\n%s\", got)\n\t}\n\n\t// The bare last-segment header puts C in a top-level table [C] instead\n\t// of the nested [A.B] table.\n\tif bytes.Contains(buf.Bytes(), []byte(\"[B]\")) {\n\t\tt.Errorf(\"output incorrectly contains bare [B] table header:\\n%s\", got)\n\t}\n}\n\nfunc TestSecondLookSimpleNestedStruct(t *testing.T) {\n\tvar buf bytes.Buffer\n\tenc := newEncoder(&buf)\n\tif err := enc.Encode(secondLookOuter{A: secondLookInner{B: 5}}); err != nil {\n\t\tt.Fatalf(\"encode failed: %v\", err)\n\t}\n\tenc.w.Flush()\n\tgot := buf.String()\n\tt.Logf(\"encoded output:\\n%s\", got)\n\n\tif !bytes.Contains(buf.Bytes(), []byte(\"[A]\")) {\n\t\tt.Errorf(\"expected table header [A] in output, got:\\n%s\", got)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "With the PR's change, encoding a nested struct emits only the last key segment as the table header, e.g. `[B]` instead of `[A.B]`, so the nested fields land in a top-level table."
+ }
+}

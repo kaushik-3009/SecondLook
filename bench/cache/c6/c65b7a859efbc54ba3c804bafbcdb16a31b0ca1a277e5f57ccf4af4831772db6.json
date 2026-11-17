@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2575,
+  "output_tokens": 464,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3694,
+  "cost_override": 0.00019159074,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test patches only `Raw.__init__` (to simulate the documented failure scenario of a base `__init__` returning non-None) and then exercises the real `Selection.__init__`, which on HEAD does `return super(Selection, self).__init__(...)` (fields.py:547). CPython raises `TypeError: __init__() should return None` at construction, exactly as the claim predicts. The assertion is correct: an `__init__` must return None, and the `return` keyword is an unnecessary, fragile forward of the base's return value. The other two tests verify normal Selection behavior passes on HEAD, isolating the failure to the `return super(...)` pattern. BASE fails only because `Selection` doesn't exist before the PR, confirming the defect was introduced by this PR."
+ }
+}

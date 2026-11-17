@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7838,
+  "output_tokens": 291,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6265,
+  "cost_override": 0.0003789126,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "toolz/tests/test_secondlook_update_in_empty_keys.py",
+  "test_code": "from toolz.utils import raises\nfrom toolz.dicttoolz import update_in\n\n\ndef inc(x):\n    return x + 1\n\n\ndef test_update_in_empty_keys_raises():\n    # update_in with an empty keys sequence has always been an error.\n    # Previously it raised AssertionError; ensure it still raises an\n    # exception rather than succeeding or leaking StopIteration.\n    assert raises(Exception, lambda: update_in({}, [], inc))\n    assert raises(Exception, lambda: update_in({}, (), str))",
+  "command": "python -m pytest -x -q -p no:cacheprovider toolz/tests/test_secondlook_update_in_empty_keys.py",
+  "bug_manifestation": "update_in({}, [], inc) raises StopIteration (from next() on an empty iterator) instead of the previous AssertionError, so a test expecting an exception type caught by toolz.utils.raises still catches it, but a test asserting the specific AssertionError behavior (raises(AssertionError, ...)) now fails."
+ }
+}

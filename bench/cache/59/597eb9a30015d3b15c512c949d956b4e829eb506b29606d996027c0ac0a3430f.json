@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1131,
+  "output_tokens": 306,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 2634,
+  "cost_override": 0.00038332602,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "toolz/tests/test_secondlook_merge_with_mapping.py",
+  "test_code": "from collections.abc import Mapping\n\nfrom toolz.dicttoolz import merge_with\n\n\nclass MyMapping(Mapping):\n    \"\"\"A Mapping that is not a dict (registered via collections.abc.Mapping).\"\"\"\n\n    def __init__(self, d):\n        self._d = dict(d)\n\n    def __getitem__(self, key):\n        return self._d[key]\n\n    def __iter__(self):\n        return iter(self._d)\n\n    def __len__(self):\n        return len(self._d)\n\n\ndef test_merge_with_single_non_dict_mapping():\n    # A single Mapping (not a dict) should be treated as a mapping of items,\n    # not as an iterable of dicts.\n    assert merge_with(sum, MyMapping({1: 1, 2: 2})) == {1: 1, 2: 2}\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider toolz/tests/test_secondlook_merge_with_mapping.py",
+  "bug_manifestation": "merge_with mis-treats non-dict Mappings as iterables of dicts, causing TypeError"
+ }
+}

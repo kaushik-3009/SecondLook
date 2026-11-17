@@ -125,7 +125,7 @@ def review_instance(inst: dict, args, llm: LLM | None, judge: LLM | None) -> dic
             ReviewInputs(repo=inst["repo"], title=common.neutral_title(inst), body="", diff=inst["diff"],
                          head_dir=head, base_dir=base, head_sha=inst["head_sha"]),
             cfg, llm, sandbox,
-            ReviewOptions(verify=not args.no_verify, repo_context=not args.no_context,
+            ReviewOptions(verify=not args.no_verify, repo_context=not args.no_context, hunt=getattr(args, "hunt", False), skeptic_for_untestable=getattr(args, "skeptic", False),
                           max_candidates_to_verify=args.max_verify, parallelism=args.verify_parallelism),
             judge_llm=judge, ledger=ledger,
         )
@@ -155,6 +155,8 @@ def main(argv=None) -> int:
     ap.add_argument("--effort", default="high")
     ap.add_argument("--no-verify", action="store_true")
     ap.add_argument("--no-context", action="store_true")
+    ap.add_argument("--hunt", action="store_true", help="enable the second, recall-focused candidate pass")
+    ap.add_argument("--skeptic", action="store_true", help="use the skeptic review for suspicions that can't be executed")
     ap.add_argument("--sandbox", default="docker", help="docker | unshare | none | off")
     ap.add_argument("--sandbox-timeout", type=int, default=180)
     ap.add_argument("--max-comments", type=int, default=5)
@@ -179,6 +181,8 @@ def main(argv=None) -> int:
             if k in ("name", "instances", "replay"):
                 continue
             setattr(args, k, v)
+        if "skeptic" not in src:
+            args.skeptic = True  # runs before v0.5.0 always used the skeptic review
         args.ids = src.get("instances")
         args.sample = None
         args.name = args.replay_of + "-replay"

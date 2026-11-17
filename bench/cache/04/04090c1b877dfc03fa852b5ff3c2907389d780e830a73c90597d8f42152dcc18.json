@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3251,
+  "output_tokens": 137,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1142,
+  "cost_override": 0.0001601325,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test run failed with an infrastructure error ('No module named pytest') on both HEAD and BASE, so the test never actually executed the claimed code path. The claimed TypeError at line 747 was not observed. While the claim is plausible (functools.partial passing parent/length keywords to what appears to be a new bound-method-style filter_module), it is not demonstrated by this output."
+ }
+}

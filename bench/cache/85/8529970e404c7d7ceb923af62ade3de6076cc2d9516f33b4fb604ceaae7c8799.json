@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10176,
+  "output_tokens": 3863,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 24800,
+  "cost_override": 0.00112680216,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "more_itertools/recipes.py",
+    "line": 1052,
+    "end_line": 1052,
+    "severity": "high",
+    "category": "other",
+    "title": "`is_prime` is not defined \u2192 NameError in `factor`",
+    "explanation": "The rewritten `factor` calls `is_prime(n)`, but the diff does not define or import `is_prime` anywhere in `recipes.py` (previously `factor` relied only on `sieve`). Every call to `factor` (including the doctest `list(factor(360))` and `totient`) will raise `NameError: name 'is_prime' is not defined`.",
+    "failing_scenario": "`from more_itertools import recipes; list(recipes.factor(360))` \u2192 `NameError: name 'is_prime' is not defined`. Expected: `[2, 2, 2, 3, 3, 5]`.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "F821"
+   },
+   {
+    "path": "more_itertools/more.py",
+    "line": 762,
+    "end_line": 762,
+    "severity": "high",
+    "category": "logic",
+    "title": "Non-sortable `distinct_permutations`: indices are no longer sorted, so permutations are missed",
+    "explanation": "The old code computed `indices = [items.index(item) for item in items]` and then called `indices.sort()`, guaranteeing `_full`/`_partial` start from the lexicographically smallest index sequence so the next-permutation algorithm enumerates all distinct permutations. The new code drops the sort (replaced by a commented-out `# assert sorted(indices) == indices`). For an unsortable iterable whose first occurrence order is not sorted relative to the index values, `indices` is not ascending, and the permutation generator only enumerates permutations lexicographically \u2265 the starting sequence, silently missing many results.",
+    "failing_scenario": "`list(distinct_permutations([{1}, [], {1}]))`: `unique == [{1}, []]`, `indices == [0, 1, 0]` (not sorted). The algorithm starts at `(0,1,0)` and never reaches sequences lexicographically smaller than it, so permutations such as `([], {1}, {1})` / `({1}, {1}, [])` are missing. The old code sorted `indices` to `[0, 0, 1]` and yielded all 3 distinct permutations.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 762,
+     "end_line": 762,
+     "replacement": "        indices = [unique.index(item) for item in items]\n        indices.sort()"
+    },
+    "rule_id": "PY-LOGIC"
+   },
+   {
+    "path": "more_itertools/recipes.py",
+    "line": 1036,
+    "end_line": 1036,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "`_factor_pollard` can loop through every `b` and raise ValueError for valid composite inputs",
+    "explanation": "`_factor_pollard` retries Pollard's rho with incrementing `b`, starting the sequence at `x = y = 2` each time. For some composite `n` (notably even `n` where the Floyd cycle detection yields `d == n` for every tried `b`, or `n = p^2` sequences that collapse), it can exhaust the entire `range(1, n - 2)` and raise `ValueError('prime or under 5')` from `factor`, which should succeed. The error is also mislabeled: the caller only invokes this path for composite `n >= 1000`.",
+    "failing_scenario": "`_factor_pollard(n)` for a composite `n` where every choice of `b` fails to produce a proper divisor raises `ValueError('prime or under 5')` instead of returning a factor, so `factor(n)` fails on a composite input that trial division would have handled. Expected: return a proper factor of `n`.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "PY-LOGIC"
+   }
+  ]
+ }
+}

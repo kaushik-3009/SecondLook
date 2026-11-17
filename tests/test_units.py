@@ -213,3 +213,29 @@ def test_classify_js_loader_errors_and_silence():
 def test_classify_npx_offline_download_is_infra():
     out = "npm error code EAI_AGAIN\nnpm error request to https://registry.npmjs.org/jest failed"
     assert classify("javascript", RunResult(1, out, 1)) == "infra"
+
+
+def test_java_support():
+    from secondlook.context import brace_functions
+
+    src = ("package a;\n\npublic class Seq {\n"
+           "    public static <T> List<T> lastN(List<T> items, int n) throws IOException {\n"
+           "        if (n <= 0) {\n            return List.of();\n        }\n"
+           "        return items.subList(items.size() - n + 1, items.size());\n    }\n\n"
+           "    @Override\n    public String toString() {\n        return \"Seq\";\n    }\n}\n")
+    names = {(n, s, e) for n, s, e in brace_functions(src, "java")}
+    assert ("lastN", 4, 9) in names and ("toString", 12, 14) in names
+    assert classify("java", RunResult(1, "[ERROR] COMPILATION ERROR :\n cannot find symbol", 1)) == "infra"
+    assert classify("java", RunResult(1, "Tests run: 1, Failures: 1\n[ERROR] There are test failures.\nBUILD FAILURE\n"
+                                         "[ERROR] Failed to execute goal surefire", 1)) == "fail"
+    assert classify("java", RunResult(1, "BUILD FAILURE\n[ERROR] Failed to execute goal ... Could not resolve dependencies", 1)) == "infra"
+
+
+def test_setup_scripts_are_valid_shell():
+    import subprocess
+
+    from secondlook.sandbox import DEFAULT_SETUP, ENV_PREFIX
+
+    for lang, script in {**DEFAULT_SETUP, **{f"prefix-{k}": v for k, v in ENV_PREFIX.items()}}.items():
+        p = subprocess.run(["sh", "-n", "-c", script], capture_output=True, text=True)
+        assert p.returncode == 0, f"{lang}: {p.stderr}"

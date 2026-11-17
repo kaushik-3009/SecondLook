@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 738,
+  "output_tokens": 1661,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 16569,
+  "cost_override": 0.00070733124,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_nested_slots.py",
+  "test_code": "import attr\n\n\nclass Outer(object):\n    @attr.s(slots=True, repr_ns=\"Outer\")\n    class Inner(object):\n        x = attr.ib(default=1)\n\n\nclass Nested(object):\n    @attr.s(slots=True)\n    class Inner(object):\n        x = attr.ib(default=1)\n\n\n@attr.s(slots=True)\nclass TopLevel(object):\n    y = attr.ib(default=2)\n\n\ndef test_nested_slots_explicit_repr_ns_name_and_repr():\n    \"\"\"Nested slots class with explicit repr_ns keeps its own __name__.\"\"\"\n    assert Outer.Inner.__name__ == \"Inner\"\n    assert repr(Outer.Inner()) == \"Outer.Inner(x=1)\"\n\n\ndef test_nested_slots_qualname_preserved():\n    \"\"\"Recreating a slots class must not clobber its __qualname__.\"\"\"\n    assert Nested.Inner.__name__ == \"Inner\"\n    assert Nested.Inner.__qualname__ == \"Nested.Inner\"\n    assert repr(Nested.Inner()) == \"Nested.Inner(x=1)\"\n\n\ndef test_top_level_slots_class_qualname_preserved():\n    assert TopLevel.__name__ == \"TopLevel\"\n    assert TopLevel.__qualname__ == \"TopLevel\"\n    assert repr(TopLevel()) == \"TopLevel(y=2)\"\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider --noconftest tests/test_secondlook_nested_slots.py",
+  "bug_manifestation": "pass"
+ }
+}

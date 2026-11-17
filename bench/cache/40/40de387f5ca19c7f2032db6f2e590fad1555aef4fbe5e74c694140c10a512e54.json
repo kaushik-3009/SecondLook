@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1532,
+  "output_tokens": 649,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 4997,
+  "cost_override": 0.0006495192,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "more_itertools/tests/test_secondlook_always_iterable_none.py",
+  "test_code": "from __future__ import division, print_function, unicode_literals\n\nimport sys\nimport types\n\ntry:\n    import six  # noqa: F401\nexcept ImportError:\n    # The sandbox lacks six; provide a minimal stub so the module imports.\n    six_stub = types.ModuleType('six')\n    six_stub.binary_type = bytes\n    six_stub.string_types = (str,)\n    six_stub.text_type = str\n    sys.modules['six'] = six_stub\n\nimport more_itertools as mi\n\n\nclass AlwaysIterableNoneTests(TestCase):\n    def test_base_type_none_list(self):\n        \"\"\"Passing base_type=None explicitly should keep the default behavior\n        (None normalized to the string types) rather than raise TypeError.\"\"\"\n        self.assertEqual(mi.always_iterable([1, 2], base_type=None), [1, 2])\n\n    def test_base_type_none_string(self):\n        self.assertEqual(\n            mi.always_iterable('foo', base_type=None), ('foo',)\n        )\n\n    def test_base_type_none_dict(self):\n        self.assertEqual(\n            mi.always_iterable({'a': 1}, base_type=None), {'a': 1}\n        )\n",
+  "command": "python -m unittest more_itertools.tests.test_secondlook_always_iterable_none -v",
+  "bug_manifestation": "On the PR head, mi.always_iterable([1, 2], base_type=None) raises TypeError: isinstance() arg 2 must be a type or tuple of types, because base_type=None is no longer normalized to (str, bytes); on the pre-PR code both tests pass."
+ }
+}

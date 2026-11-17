@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 764,
+  "output_tokens": 1252,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 12213,
+  "cost_override": 0.00025983144,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "lib/response.js",
+    "line": 609,
+    "end_line": 609,
+    "severity": "high",
+    "category": "logic",
+    "title": "res.format({}) no longer sends 406 for unmatched/empty requests",
+    "explanation": "The old code mapped an empty key list to `false`, forcing the 406 Not Acceptable path. `req.accepts([])` does not return false \u2014 the `accepts` module returns the full list of acceptable media types (`this.negotiator.mediaTypes()`) when given an empty array, which is truthy. With `var key = req.accepts(keys)` and `keys.length === 0`, the code proceeds into `if (key)`; array-to-string coercion yields `\"\"`, `obj[\"\"]` is undefined, and the handler silently returns without writing a response (previously it returned 406). Scenario: `res.format({})` or `res.format({ default: fn })` after deleting default \u2014 hangs/no response instead of 406.",
+    "failing_scenario": "`res.format({})` called with `Accept: text/html` \u2014 old behavior: key=false \u2192 406 Not Acceptable response; new behavior: truthy array, no lookup succeeds, function returns without sending anything (request hangs).",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 609,
+     "end_line": 609,
+     "replacement": "  var key = keys.length > 0 ? req.accepts(keys) : false;"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "lib/express.js",
+    "line": 88,
+    "end_line": 88,
+    "severity": "low",
+    "category": "logic",
+    "title": "'bodyParser' in deprecation list will warn when accessing express.json/urlencoded",
+    "explanation": "The replacement middleware were added as `exports.json` and `exports.urlencoded` (lines 78, 81), but the deprecation-warning list still includes `'bodyParser'`. Accessing `express.bodyParser` warns as removed \u2014 correct \u2014 but that's unchanged behavior; the real question is whether any code expects `exports.bodyParser` still to exist. This is likely fine; flagging only because the list edit (`;[` at line 87) retains 'bodyParser' while removing 'json'/'urlencoded' \u2014 meaning those accesses are now silent no-... wait, they now resolve to real middleware, so the deprecation warnings for json/urlencoded are gone, which is intended. No concrete failing scenario; do not test.",
+    "failing_scenario": "",
+    "confidence": 0.1,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

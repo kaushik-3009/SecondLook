@@ -61,7 +61,8 @@ def format_comment(c: Candidate, *, app_slug: str = "second-look") -> str:
             parts += ["", f"**Suggested fix** (lines {c.fix.start_line}-{c.fix.end_line}):", "", _fence(c.fix.replacement)]
         else:
             parts += ["", _fence(c.fix.replacement, "suggestion")]
-    parts += ["", f"<sub>{app_slug} · react 👍 / 👎 to tell us whether this was useful</sub>",
+    hint = " · reply <code>@second-look add test</code> to commit this test to the branch" if (c.tier == "confirmed" and test) else ""
+    parts += ["", f"<sub>{app_slug} · react 👍 / 👎 to tell us whether this was useful{hint}</sub>",
               FP_MARKER.format(fp=c.fingerprint)]
     return "\n".join(parts)
 
@@ -193,4 +194,92 @@ def post(gh, *, repo: str, pr: int, head_sha: str, review_id: int, installation_
                  head_sha, body_hash(b), finding_ids.get(c.fingerprint), review_id, review_id),
             )
             out.created += 1
+    return out
+
+
+# ---------------------------------------------------------------- stateless (GitHub Action mode)
+_FP_RX = __import__("re").compile(r"<!-- secondlook:fp=([0-9a-f]+) -->")
+
+
+def post_stateless(gh, *, repo: str, pr: int, head_sha: str, findings: list[Candidate], summary: str,
+                   changed_lines_fn=None, app_slug: str = "second-look") -> PostOutcome:
+    """Same contract as `post`, without a database: the comments we own are found on
+    GitHub by the fingerprint marker embedded in their body. Used by the GitHub Action,
+    where nothing persists between runs."""
+    out = PostOutcome()
+    ours: dict[str, dict] = {}
+    for cm in gh.review_comments(repo, pr):
+        m = _FP_RX.search(cm.get("body") or "")
+        if m and not cm.get("in_reply_to_id"):
+            # Keep the newest comment per fingerprint (older ones are superseded re-posts).
+            prev = ours.get(m.group(1))
+            if prev is None or cm["id"] > prev["id"]:
+                ours[m.group(1)] = cm
+    threads = None
+
+    def thread_for(comment_id):
+        nonlocal threads
+        if threads is None:
+            try:
+                threads = {t["comment_id"]: t for t in gh.review_threads(repo, pr)}
+            except Exception as e:  # noqa: BLE001
+                log.warning("could not list review threads: %s", e)
+                threads = {}
+        return threads.get(comment_id)
+
+    new_comments: list[tuple[Candidate, str]] = []
+    seen: set[str] = set()
+    for c in findings:
+        body = format_comment(c, app_slug=app_slug)
+        seen.add(c.fingerprint)
+        cm = ours.get(c.fingerprint)
+        th = thread_for(cm["id"]) if cm else None
+        if cm is None or (th and th.get("resolved")):
+            new_comments.append((c, body))
+            continue
+        if th and th.get("outdated"):
+            try:
+                gh.resolve_thread(th["thread_id"])
+            except Exception as e:  # noqa: BLE001
+                out.errors.append(f"resolve: {e}")
+            new_comments.append((c, body))
+            out.reposted += 1
+        elif (cm.get("body") or "").strip() != body.strip():
+            try:
+                gh.update_review_comment(repo, cm["id"], body)
+                out.updated += 1
+            except Exception as e:  # noqa: BLE001
+                out.errors.append(f"update: {e}")
+        else:
+            out.unchanged += 1
+
+    for fp, cm in ours.items():
+        if fp in seen:
+            continue
+        th = thread_for(cm["id"])
+        if not th or th.get("resolved"):
+            continue
+        changed = changed_lines_fn(cm) if changed_lines_fn else False
+        if changed:
+            try:
+                gh.resolve_thread(th["thread_id"])
+                out.resolved += 1
+            except Exception as e:  # noqa: BLE001
+                out.errors.append(f"resolve: {e}")
+
+    if new_comments:
+        payload = [comment_payload(c, b) for c, b in new_comments]
+        try:
+            out.review_id = gh.create_review(repo, pr, commit_id=head_sha, body=summary, comments=payload).get("id")
+            out.created = len(payload)
+        except Exception as e:
+            if getattr(e, "status", None) != 422:
+                raise
+            for (c, b), pl in zip(new_comments, payload):
+                try:
+                    r = gh.create_review(repo, pr, commit_id=head_sha, body="" if out.created else summary, comments=[pl])
+                    out.review_id = out.review_id or r.get("id")
+                    out.created += 1
+                except Exception as e2:  # noqa: BLE001
+                    out.errors.append(f"comment {c.path}:{c.comment_line} rejected: {e2}")
     return out

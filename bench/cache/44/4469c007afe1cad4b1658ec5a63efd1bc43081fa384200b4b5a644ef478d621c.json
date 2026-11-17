@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2016,
+  "output_tokens": 432,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3964,
+  "cost_override": 0.0001625184,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test loads the real `loguru/_defaults.py` (no mocking), asserts that `LOGURU_SUCCESS_ICON` equals the original value `'\u2714\ufe0f'` ('\u2714\ufe0f'), and this fails on HEAD which has `'\u2705'` ('\u2705'). BASE passes, so the value change was introduced by this PR. The expectation is well supported by the PR's own pattern: every other icon on lines 49, 57, 65, 69, 73 is a pure escape-sequence rewrite preserving the original codepoints (e.g. `'\u270f\ufe0f'`), so the success icon should likewise be `'\u2714\ufe0f'`. The HEAD value is a different character, changing rendered default output for users."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9096,
+  "output_tokens": 707,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8169,
+  "cost_override": 0.0005069988,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-implies-falsy.cjs",
+  "test_code": "'use strict';\n/* global describe, it */\nconst assert = require('assert');\nconst yargs = require('../index.cjs');\n\ndescribe('SecondLook: implies with explicitly-present falsy values', () => {\n  it('does not fail when the implied key exists but is false', () => {\n    // `a` is truthy and implies `b`; `b` is explicitly present as false.\n    // keyExists(argv, 'b') should be based on key *existence*, so an\n    // explicitly-present falsy value must satisfy the implication.\n    const argv = yargs('--a --no-b')\n      .boolean(['a', 'b'])\n      .implies('a', 'b')\n      .parse();\n\n    assert.strictEqual(argv.a, true);\n    assert.strictEqual(argv.b, false);\n  });\n\n  it('fails when the implied key is genuinely absent', () => {\n    let captured = null;\n    yargs('--a')\n      .boolean(['a', 'b'])\n      .implies('a', 'b')\n      .fail(msg => {\n        captured = msg;\n      })\n      .parse();\n\n    assert.ok(captured, 'expected implication failure when b is missing');\n    assert.match(captured, /Implications failed/);\n    assert.match(captured, /a -> b/);\n  });\n});",
+  "command": "c8 --silent mocha --enable-source-maps ./test/secondlook-implies-falsy.cjs --require ./test/before.cjs --timeout=12000 --check-leaks",
+  "bug_manifestation": "lib/validation.ts:345 keyExists returns argv[val] instead of existence check, so explicitly-present falsy values fail .implies() validation"
+ }
+}

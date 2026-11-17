@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1140,
+  "output_tokens": 2164,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 25218,
+  "cost_override": 0.00072215352,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/contrib/test_redis_cache_delete_many_secondlook.py",
+  "test_code": "import sys\nimport types\n\nfrom werkzeug.contrib.cache import RedisCache\n\n\nclass _FakeRedis(object):\n    \"\"\"Mimics redis-py's Redis client: DELETE requires at least one key.\"\"\"\n\n    def __init__(self, **kwargs):\n        self.deleted = []\n\n    def delete(self, *keys):\n        if not keys:\n            raise TypeError('delete() requires at least one key')\n        self.deleted.append(keys)\n\n\nclass _FakeRedisModule(types.ModuleType):\n    def __init__(self):\n        types.ModuleType.__init__(self, 'redis')\n        self.Redis = _FakeRedis\n\n\ndef test_redis_cache_delete_many_no_keys():\n    \"\"\"RedisCache.delete_many() with zero keys should not raise.\"\"\"\n    fake = _FakeRedisModule()\n    old = sys.modules.get('redis')\n    sys.modules['redis'] = fake\n    try:\n        cache = RedisCache()\n        # must not raise, unlike calling redis DELETE with no arguments\n        cache.delete_many()\n        # and should still work with real keys\n        cache.delete_many('a', 'b')\n        assert cache._client.deleted == [('a', 'b')]\n    finally:\n        if old is None:\n            del sys.modules['redis']\n        else:\n            sys.modules['redis'] = old\n",
+  "command": "python2 -m pytest -x -q -p no:cacheprovider tests/contrib/test_redis_cache_delete_many_secondlook.py",
+  "bug_manifestation": "RedisCache().delete_many() raises (redis-py DELETE requires at least one key) instead of quietly doing nothing like every other backend."
+ }
+}

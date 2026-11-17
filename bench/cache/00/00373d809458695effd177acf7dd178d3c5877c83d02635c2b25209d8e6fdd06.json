@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3067,
+  "output_tokens": 827,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 6434,
+  "cost_override": 0.00055873026,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous failure was purely an infrastructure issue: the sandbox resolves testify's third-party deps (go-spew, go-difflib) through the repository's vendor/ directory, which requires `-mod=vendor`. Without it, `go test` tried the network and failed at setup. The test itself just needed a minor cleanup.",
+  "test_path": "assert/fail_format_secondlook_test.go",
+  "test_code": "package assert\n\nimport (\n\t\"strings\"\n\t\"testing\"\n)\n\n// fakeT captures what Fail() passes to Errorf so we can verify that a\n// user-supplied failure message is NOT used as the format string.\ntype secondLookFakeT struct {\n\tformat string\n\targs   []interface{}\n}\n\nfunc (f *secondLookFakeT) Errorf(format string, args ...interface{}) {\n\tf.format = format\n\tf.args = args\n}\n\n// TestSecondLookFailDoesNotInterpretMessageAsFormatString verifies that Fail()\n// prints the failure message literally. The regression being guarded against:\n// t.Errorf(msg) instead of t.Errorf(\"%s\", msg), which would corrupt any\n// message containing a '%' character (e.g. \"progress: 100% done\" would render\n// as \"progress: 100%!s(MISSING) done\").\nfunc TestSecondLookFailDoesNotInterpretMessageAsFormatString(t *testing.T) {\n\tconst msg = \"progress: 100% done\"\n\tft := &secondLookFakeT{}\n\n\tFail(ft, msg)\n\n\tif ft.format != \"%s\" || len(ft.args) != 1 {\n\t\tt.Fatalf(\"expected Errorf(%%s, msg) with msg as an argument, got format=%q args=%v\", ft.format, ft.args)\n\t}\n\n\targ, ok := ft.args[0].(string)\n\tif !ok || arg != msg {\n\t\tt.Fatalf(\"expected literal failure message %q as Errorf argument, got %v\", msg, ft.args[0])\n\t}\n\n\t// The format string must not contain user-controlled content; if it does,\n\t// the '%' in the message would be interpreted by fmt.\n\tif strings.Contains(ft.format, \"100% done\") {\n\t\tt.Fatalf(\"failure message leaked into the Errorf format string: %q\", ft.format)\n\t}\n}\n",
+  "command": "go test -count=1 -mod=vendor -run '^TestSecondLook' ./assert/",
+  "bug_manifestation": "Fail(t, \"progress: 100% done\") builds the format string as \"\\r\"+ws+labeledOutput(...), embedding the message containing '%'. fmt then interprets '% d' as a verb, and since there are no args, it renders \"100%!d(MISSING) done\" instead of the literal message; messages containing malformed verbs like '%!' can even panic in fmt."
+ }
+}

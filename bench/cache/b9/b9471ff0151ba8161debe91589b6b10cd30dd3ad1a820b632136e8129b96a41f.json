@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2452,
+  "output_tokens": 897,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 5211,
+  "cost_override": 0.00054590976,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_dict_field_errors.py",
+  "test_code": "```python\n# This repo is an old marshmallow that imports Python-2-era collections ABCs\n# (e.g. `collections.Mapping`), which were removed in Python 3.10+. The sandbox\n# runs Python 3.12, so patch aliases before importing marshmallow.\nimport collections\nimport collections.abc\n\nfor _name in (\n    'Mapping', 'MutableMapping', 'Sequence', 'Iterable', 'Hashable',\n    'Callable', 'MutableSequence', 'Set', 'MutableSet',\n):\n    if not hasattr(collections, _name):\n        setattr(collections, _name, getattr(collections.abc, _name))\n\nimport pytest\n\nfrom marshmallow import Schema, fields, ValidationError\n\n\nclass DictSchema(Schema):\n    d = fields.Dict(values=fields.Int())\n\n\n@pytest.fixture\ndef schema():\n    return DictSchema()\n\n\ndef test_valid_load(schema):\n    assert schema.load({'d': {'a': 1, 'b': 2}}) == {'d': {'a': 1, 'b': 2}}\n\n\ndef test_error_is_keyed_by_field_name(schema):\n    # Correct behaviour: a value error inside the Dict surfaces nested under\n    # the Dict field's name in the schema's ValidationError messages.\n    with pytest.raises(ValidationError) as excinfo:\n        schema.load({'d': {'a': 'not-an-int'}})\n    messages = excinfo.value.messages\n    assert 'd' in messages, messages\n    assert messages['d'] == {'a': ['Not a valid integer.']}, messages\n```",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_dict_field_errors.py",
+  "bug_manifestation": "On the buggy HEAD code, `Dict._deserialize` accesses `self.container`, which is never set in `__init__` (only `value_container`), so deserializing a populated Dict raises an AttributeError instead of returning a properly nested, field-name-keyed ValidationError. Even if the attribute existed, `raise ValidationError(errors, data=result)` would surface the inner-key dict at the top level of `e.messages` rather than nested under the Dict field's name (`'d'`), which the test asserts."
+ }
+}

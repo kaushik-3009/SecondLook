@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2075,
+  "output_tokens": 480,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3352,
+  "cost_override": 0.0001737153,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "more_itertools/more.py",
+    "line": 1823,
+    "end_line": 1823,
+    "severity": "high",
+    "category": "logic",
+    "title": "cyclic_permutations([]) raises ValueError instead of returning []",
+    "explanation": "windowed() requires n >= 1 (it raises ValueError('n must be at least one')). With an empty iterable, len(lst) == 0, so take(0, windowed(cycle(lst), 0)) raises ValueError when the windowed generator is advanced (take(0, ...) still advances it? take(0, it) doesn't advance... but windowed raises on first next; take(0) uses islice(it, 0) which doesn't call next). Actually with n=0 windowed raises immediately on first next; take(0,...) may not call next, so the exception surfaces only when the caller iterates \u2014 the returned generator raises ValueError on iteration instead of yielding nothing. The docstring/tests expect [] for empty input; also the function claims to return a list but returns a lazy generator, so even non-empty results are only produced on iteration.",
+    "failing_scenario": "list(more_itertools.cyclic_permutations([])) raises ValueError: n must be at least one, instead of returning [].",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 1822,
+     "end_line": 1823,
+     "replacement": "    lst = list(iterable)\n    if not lst:\n        return iter([])\n    return take(len(lst), windowed(cycle(lst), len(lst)))"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

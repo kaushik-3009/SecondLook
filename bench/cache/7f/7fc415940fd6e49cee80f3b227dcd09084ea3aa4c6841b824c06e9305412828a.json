@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3234,
+  "output_tokens": 229,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2403,
+  "cost_override": 0.00017618436,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never actually ran: both HEAD and BASE fail with 'No module named pytest' in the environment. This is an infrastructure/setup failure, not a manifestation of the claimed defect, so no bug is demonstrated. (Also, the test itself would skip on Python 3.6+, so it could never demonstrate anything in a modern environment, and the harness output gives no evidence either way.)"
+ }
+}

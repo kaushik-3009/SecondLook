@@ -12,7 +12,7 @@ severity_threshold: medium
 
 # Minimum confidence tier to post:
 #   confirmed  - only bugs proven by a failing test (highest precision)
-#   plausible  - also findings that could not be executed but survived a skeptical second review
+#   plausible  - also findings that could not be executed, at unproven_min_confidence or above
 #   unverified - everything that survives filtering (not recommended)
 min_tier: plausible
 
@@ -23,6 +23,13 @@ max_comments: 5
 ignore_paths:
   - "migrations/**"
   - "**/*_pb2.py"
+
+# A bug that couldn't be proven by running a test is posted only at this model confidence or above.
+# (Proven bugs are always eligible; suspicions refuted by a passing test never are.)
+unproven_min_confidence: 0.85
+
+# Second, recall-focused pass (boundaries, error paths, null handling, ordering). One extra model call.
+deep_review: false
 
 # Suggest fixes as GitHub suggestion blocks when the fix fits the commented lines
 suggestions: true
@@ -51,7 +58,19 @@ sandbox:
   image: python:3.12-slim            # default chosen per language
   setup: "pip install -e .[test]"    # runs WITH network, cached by a hash of the dependency manifests
   timeout: 180                       # seconds per test run (runs have NO network)
+  env:                               # extra environment for test runs
+    DATABASE_URL: postgres://postgres:test@db:5432/postgres
+  services:                          # containers the tests can reach by name (Docker only)
+    - name: db
+      image: postgres:16
+      env: { POSTGRES_PASSWORD: test }
+      ready: pg_isready -U postgres  # polled inside the service until it succeeds
+    - name: cache
+      image: redis:7
 ```
+
+Services share a private Docker network with the test container. The network is *internal*: tests reach
+`db:5432` and `cache:6379`, but nothing on the internet. Every run gets fresh containers, removed afterwards.
 
 Default sandbox images and setup commands per language live in `secondlook/sandbox.py`
 (`DEFAULT_IMAGES`, `DEFAULT_SETUP`). Python gets a venv with the project installed editable plus

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3143,
+  "output_tokens": 153,
+  "cache_read_tokens": 192,
+  "cache_write_tokens": 0,
+  "latency_ms": 1312,
+  "cost_override": 0.0001663497,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test asserts that '01:2530' (inconsistent colon use) raises ValueError. The old code explicitly checked for this ('Inconsistent use of colon separator'); the rewritten `_parse_isotime` opportunistically skips the separator only if present, so '01:2530' parses as 01:25:30. Test fails on HEAD and passes on BASE, matching the claimed regression exactly. The expectation is correct: mixed separator usage is invalid ISO 8601 and the removed check existed specifically to reject it."
+ }
+}

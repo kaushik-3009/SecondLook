@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3113,
+  "output_tokens": 129,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1397,
+  "cost_override": 0.00015293718,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises merge_with with a Mapping that is not a dict. BASE (with the Mapping check) passes; HEAD fails with AttributeError inside iteritems on an int key, exactly as the claim describes. Treating a non-dict Mapping's keys as dicts is clearly wrong, and merge in the same file still uses Mapping, so the expectation is reasonable and the failure stems from the changed check at line 57. The regression was introduced by this PR."
+ }
+}

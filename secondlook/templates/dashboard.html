@@ -1,7 +1,26 @@
 {% extends "base.html" %}
 {% block body %}
-<h1>Second Look</h1>
-<p class="sub">Last {{ o.window_days }} days · queue: {{ o.queue.get('queued', 0) }} queued, {{ o.queue.get('running', 0) }} running, {{ o.queue.get('failed', 0) }} dead-lettered · oldest wait {{ '%.0f'|format(o.queue.oldest_queued_seconds) }}s</p>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+  <h1>Second Look</h1>
+  {% if v and v.kind == 'user' %}<span class="sub" style="margin:0">{{ v.login }} · {{ v.installations|map(attribute='account')|join(', ') }} · <a href="/logout">Sign out</a></span>{% endif %}
+</div>
+{% if accounts %}
+<div class="panel" style="margin:14px 0 6px;display:grid;gap:8px">
+{% for a in accounts %}
+  <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+    <span><b>{{ a.account }}</b> · {{ a.plan }} plan · {% if a.limit %}{{ a.used }} of {{ a.limit }} private-repository reviews this month{% else %}unlimited reviews{% endif %}</span>
+    {% if a.can_upgrade %}<form method="post" action="/billing/checkout?installation={{ a.id }}" style="margin:0"><button style="background:var(--accent);color:#fff;border:0;padding:6px 12px;border-radius:6px;font-weight:600;cursor:pointer">Upgrade</button></form>{% endif %}
+  </div>
+{% endfor %}
+</div>
+{% endif %}
+{% if first_run %}
+<div class="panel" style="margin:16px 0 8px">
+  <b>You're all set.</b> Second Look will review the next pull request opened or updated in your installed repositories. Results appear here.
+  <a href="{{ install_url }}">Add more repositories</a>.
+</div>
+{% endif %}
+<p class="sub">Last {{ o.window_days }} days{% if o.queue %} · queue: {{ o.queue.get('queued', 0) }} queued, {{ o.queue.get('running', 0) }} running, {{ o.queue.get('failed', 0) }} dead-lettered · oldest wait {{ '%.0f'|format(o.queue.oldest_queued_seconds) }}s{% endif %}</p>
 <div class="grid">
   <div class="tile"><div class="k">Reviews completed</div><div class="v">{{ o.reviews.completed or 0 }}</div><div class="h">{{ o.reviews.cancelled or 0 }} superseded · {{ o.reviews.failed or 0 }} failed</div></div>
   <div class="tile"><div class="k">Inline comments</div><div class="v">{{ o.feedback.comments }}</div><div class="h">threads opened · {{ o.findings.candidates }} candidates checked, {{ o.findings.confirmed }} selections confirmed by execution</div></div>

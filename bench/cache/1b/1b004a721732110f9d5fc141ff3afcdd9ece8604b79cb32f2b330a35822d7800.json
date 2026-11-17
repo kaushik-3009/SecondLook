@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4118,
+  "output_tokens": 279,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2074,
+  "cost_override": 0.00022204908,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "no",
+  "explanation": "The test exercises the real code (no mocking, plain CliRunner) and asserts the behaviour the PR itself documents: empty env vars are ignored. On HEAD, `resolve_envvar_value` (lines 1376-1380) returns the empty string on the first envvar since only `rv is not None` is checked, so `name=` instead of `real` \u2014 exactly the claimed defect in the list branch. However, the test fails identically on BASE, so the list-branch gap predates this PR; the PR added the fix only for the single-envvar branch but did not introduce the list-branch bug (it merely fails to complete the documented change there)."
+ }
+}

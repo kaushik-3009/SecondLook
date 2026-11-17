@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2289,
+  "output_tokens": 712,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 4716,
+  "cost_override": 0.00050543262,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Infrastructure fixed by installing a collections shim before importing marshmallow (old marshmallow uses collections.Mapping removed in Python 3.10+); the test then exercises Dict._deserialize, which fails on HEAD with AttributeError because it references the unset self.container.",
+  "test_path": "tests/test_secondlook_dict_values_deserialize.py",
+  "test_code": "import unittest\nimport collections\nimport collections.abc\n\n# Compatibility shim: this old marshmallow version imports ABCs from\n# ``collections``, which were removed in Python 3.10.\nfor _name in ('Mapping', 'MutableMapping', 'Iterable', 'Sequence',\n              'Hashable', 'MutableSet', 'Callable'):\n    if not hasattr(collections, _name):\n        setattr(collections, _name, getattr(collections.abc, _name))\n\nfrom marshmallow import fields\n\n\nclass TestSecondLookDictValues(unittest.TestCase):\n    def test_dict_deserializes_values_with_value_container(self):\n        field = fields.Dict(values=fields.Int())\n        self.assertEqual(\n            field._deserialize({'a': '1', 'b': '2'}, 'k', {}),\n            {'a': 1, 'b': 2},\n        )\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "python tests/test_secondlook_dict_values_deserialize.py",
+  "bug_manifestation": "On HEAD, `Dict._deserialize` calls `self.container.deserialize(item)` but `__init__` only sets `self.value_container`, so loading a Dict with a values field raises `AttributeError: 'Dict' object has no attribute 'container'` instead of returning `{'a': 1, 'b': 2}`. The test asserts the correct deserialized result, so it fails with AttributeError on HEAD and passes if the bug were fixed (e.g. using `self.value_container`)."
+ }
+}

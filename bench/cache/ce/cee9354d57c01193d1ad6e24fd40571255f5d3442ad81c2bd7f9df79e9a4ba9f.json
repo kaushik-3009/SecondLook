@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1062,
+  "output_tokens": 4379,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 37113,
+  "cost_override": 0.00112239468,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous failure was purely infrastructural: compiling the whole `binding` package drags in heavy external deps (validator, toml, codec, protobuf, yaml) that are missing from the offline module cache. Fixed by compiling only the file under test plus its pure-stdlib internal dependencies, using go's file-list test mode. The test itself is unchanged in substance and asserts the correct pre-PR behaviour: a form field submitted as an empty string must fall back to the `default=` tag value.",
+  "test_path": "binding/form_secondlook_test.go",
+  "test_code": "package binding\n\nimport (\n\t\"testing\"\n)\n\ntype secondLookDefaultStruct struct {\n\tName string `form:\"name,default=anon\"`\n}\n\n// A form field that is present but submitted as an empty string must fall\n// back to the `default=...` tag value instead of overwriting the struct\n// field with the zero value.\nfunc TestSecondLookEmptyFormValueUsesDefault(t *testing.T) {\n\tobj := &secondLookDefaultStruct{}\n\tform := map[string][]string{\"name\": {\"\"}}\n\tif err := mapForm(obj, form); err != nil {\n\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t}\n\tif obj.Name != \"anon\" {\n\t\tt.Fatalf(\"expected Name to fall back to default %q when field is submitted empty, got %q\", \"anon\", obj.Name)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' binding/form_mapping.go binding/form_secondlook_test.go",
+  "bug_manifestation": "Running from the repo root in file-list mode compiles only form_mapping.go (+ its internal, stdlib-only deps), avoiding the unavailable third-party modules. On the PR head, `mapForm` with form {\"name\": [\"\"]} sets Name to \"\" and the test fails; with the restored empty-value check it sets \"anon\" and the test passes."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2428,
+  "output_tokens": 136,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1462,
+  "cost_override": 0.00012573,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never ran: it fails at import time with `ImportError: cannot import name 'get_in' from 'toolz.dicttoolz'` on both HEAD and BASE, indicating the test's sys.path insertion points to a different toolz copy than the code under test (or `get_in` isn't exported in `__init__.py`). No NameError from `reduce` was observed, and the failing behavior is identical on BASE, so the claim is not demonstrated by this execution."
+ }
+}

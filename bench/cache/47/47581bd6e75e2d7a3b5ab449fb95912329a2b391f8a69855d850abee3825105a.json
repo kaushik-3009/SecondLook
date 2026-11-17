@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6854,
+  "output_tokens": 278,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2880,
+  "cost_override": 0.0003356298,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_completion.cjs",
+  "test_code": "'use strict';\nconst yargs = require('../index.cjs');\nconst expect = require('chai').expect;\n\n// Regression guard for the positional-key exclusion in option completions:\n// keys belonging to the 'Positionals:' group must not be suggested as --options.\ndescribe('Completion', () => {\n  it('does not suggest a positional key as an option', done => {\n    const y = yargs(['./prog', '--get-yargs-completions', './prog', ''])\n      .command('run [file]', 'run the thing')\n      .option('file', { describe: 'a file' });\n    y.getCompletion(['run', ''], (err, completions) => {\n      expect(err).to.equal(null);\n      expect(completions).to.not.include('--file');\n      return done();\n    });\n  });\n});",
+  "command": "c8 --no mocha ./test/secondlook_completion.cjs --require ./test/before.cjs --timeout=12000 --check-leaks",
+  "bug_manifestation": "--file appears in completions because the positional-group check was removed"
+ }
+}

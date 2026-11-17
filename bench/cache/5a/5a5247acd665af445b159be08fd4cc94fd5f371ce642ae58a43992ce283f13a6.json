@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1814,
+  "output_tokens": 793,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 4462,
+  "cost_override": 0.00050043708,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_dict_field.py",
+  "test_code": "import unittest\n\nfrom marshmallow import Schema, fields, ValidationError\n\n\nclass DictSchema(Schema):\n    d = fields.Dict(values=fields.Int())\n\n\nclass TestDictField(unittest.TestCase):\n    def test_valid_load(self):\n        result = DictSchema().load({'d': {'a': 1, 'b': 2}})\n        self.assertEqual(result, {'d': {'a': 1, 'b': 2}})\n\n    def test_error_nested_under_field_name(self):\n        with self.assertRaises(ValidationError) as ctx:\n            DictSchema().load({'d': {'a': 'not-an-int'}})\n        messages = ctx.exception.messages\n        # Errors must be keyed by the Dict field's name, then the inner key.\n        self.assertIn('d', messages, messages)\n        self.assertEqual(messages['d'], {'a': ['Not a valid integer.']}, messages)\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "python test_secondlook_dict_field.py -v 2>&1 || python test_secondlook_dict_field.py",
+  "bug_manifestation": "The new Dict implementation references self.container (and self.key_container) which are never initialized in __init__, so any schema-level use of fields.Dict crashes with AttributeError instead of working/collecting nested errors; when it does raise ValidationError it does not nest messages under the Dict field's name."
+ }
+}

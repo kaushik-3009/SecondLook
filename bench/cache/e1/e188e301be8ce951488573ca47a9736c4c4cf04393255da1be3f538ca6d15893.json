@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2546,
+  "output_tokens": 261,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2239,
+  "cost_override": 0.00015340644,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The tests exercise real `attr.asdict` behaviour and assert the correct, previously-documented contract: with `retain_collection_types=True`, tuple/set attribute values are preserved (this kwarg and logic exist on BASE and the tests pass there). On HEAD, the tests fail because `retain_collection_types` was removed from `asdict`'s signature entirely \u2014 and even without the kwarg, the shown HEAD code (lines 43-49) unconditionally converts tuple/list/set values to lists, dropping type preservation. This is a genuine regression/API break introduced by the PR, not an invalid expectation or infrastructure failure."
+ }
+}

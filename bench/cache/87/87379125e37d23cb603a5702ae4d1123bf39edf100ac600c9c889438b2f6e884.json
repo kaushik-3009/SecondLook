@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2101,
+  "output_tokens": 917,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7436,
+  "cost_override": 0.0002544003,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous run failed only because mocha isn't present; this repo uses vitest, so the test imports from 'vitest' and is run with npx vitest.",
+  "test_path": "test/secondlook_rfc3339_anchors.test.js",
+  "test_code": "import { describe, it } from 'vitest';\nimport { expect } from 'chai';\nimport isRFC3339 from '../src/lib/isRFC3339';\n\ndescribe('isRFC3339 anchors (secondlook)', () => {\n  it('rejects strings that merely contain a valid RFC3339 datetime as a substring', () => {\n    expect(isRFC3339('xx 2020-01-01T00:00:00Z xx')).to.equal(false);\n  });\n\n  it('still accepts a plain valid RFC3339 datetime', () => {\n    expect(isRFC3339('2020-01-01T00:00:00Z')).to.equal(true);\n  });\n});\n",
+  "command": "npx vitest run test/secondlook_rfc3339_anchors.test.js || npx vitest run src/secondlook_rfc3339_anchors.test.js",
+  "bug_manifestation": "isRFC3339('xx 2020-01-01T00:00:00Z xx') returns true because the regex lost its ^...$ anchors, while a complete RFC3339 string is expected to return false."
+ }
+}

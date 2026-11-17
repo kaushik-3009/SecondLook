@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3779,
+  "output_tokens": 296,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2820,
+  "cost_override": 0.00021105018,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises the real `ProgressBar.format_progress_line` via the public `click.progressbar` API, passes on BASE, and fails on HEAD exactly as claimed: for an unknown-length (generator) iterable with no explicit `show_pos`, BASE resolved the omitted `show_pos` to `True` and rendered the position (line matched `' 1'`), while HEAD's `self.show_pos` default of `False` with no fallback resolution suppresses the position entirely. The test's expectation matches the pre-PR documented behavior, and the failure is attributable to the claimed removal of the `if show_pos is None: show_pos = not self.length_known` resolution."
+ }
+}

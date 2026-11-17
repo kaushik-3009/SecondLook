@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3035,
+  "output_tokens": 571,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 27598,
+  "cost_override": 0.00023020866,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "yes",
+  "explanation": "The test fails on HEAD only because the ValueError message embeds the bytes repr (`b'session'`) instead of the plain cookie name. This is at most a cosmetic nitpick: `dump_cookie`'s documented contract says nothing about the error message format, and asserting the absence of `b'...'` in an exception string is an undocumented expectation that the API never promised. The suspected bug claim was about the behavioral change (raising on cookies >4096 bytes), but the test explicitly accepts that raising is intended; it only complains about message readability, which is not a genuine defect the claim describes. On BASE the test fails because the check didn't exist at all \u2014 the PR did introduce the size check and its message, but the failing assertion does not demonstrate the claimed bug."
+ }
+}

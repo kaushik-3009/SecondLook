@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3445,
+  "output_tokens": 799,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6319,
+  "cost_override": 0.00028878894,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Name-based duck typing misclassifies non-Ky errors",
+  "test_path": "test/secondlook-type-guards-duck-typing.test.ts",
+  "test_code": "import test from 'ava';\nimport {process} from 'node:process';\nimport ky from '../source/index.js';\n\n// A plain error whose `name` merely happens to be 'TimeoutError'.\n// It is NOT an actual Ky TimeoutError instance, so (with correct\n// instance-based type guards) Ky's retry logic should treat it as a\n// normal network error and retry it.\nclass WrappedFetchError extends Error {\n\toverride name = 'TimeoutError';\n}\n\nconst originalFetch = globalThis.fetch;\n\ntest('non-Ky error named TimeoutError is retried like a normal network error', async t => {\n\tlet attempts = 0;\n\n\t// @ts-expect-error mocking global fetch\n\tglobalThis.fetch = async () => {\n\t\tattempts++;\n\t\tthrow new WrappedFetchError('some wrapped fetch failure');\n\t};\n\n\ttry {\n\t\tawait ky('https://example.invalid/', {\n\t\t\tretry: {\n\t\t\t\tlimit: 2,\n\t\t\t\tmethods: ['get'],\n\t\t\t\tstatusCodes: [],\n\t\t\t},\n\t\t});\n\t\tt.fail('request should have rejected');\n\t} catch (error) {\n\t\t// Correct behaviour: the error is retried `retry.limit` times,\n\t\t// so we see 1 initial attempt + 2 retries = 3 attempts.\n\t\tt.is(attempts, 3, `expected 3 attempts (initial + 2 retries), got ${attempts}`);\n\t\tt.is((error as Error).message, 'some wrapped fetch failure');\n\t} finally {\n\t\tglobalThis.fetch = originalFetch;\n\t}\n});\n",
+  "command": "npx ava test/secondlook-type-guards-duck-typing.test.ts",
+  "bug_manifestation": "A custom error whose `name` is 'TimeoutError' but which is not a Ky TimeoutError instance is passed to Ky's retry logic. With the PR's name-based `isTimeoutError` guard, `_calculateRetryDelay` treats it as a timeout and rethrows immediately without retrying, so the request is attempted only once. With correct instance-based checks, the error would be retried `retry.limit` times (3 attempts total for limit 2). The test asserts 3 attempts, which fails on the buggy code (only 1 attempt) and passes on correct code."
+ }
+}

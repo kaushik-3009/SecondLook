@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3806,
+  "output_tokens": 147,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2939,
+  "cost_override": 0.000185031,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "Test loads the real `curry` class, asserts it preserves `__module__` from the wrapped function (consistent with the existing `__doc__`/`__name__` copying, so the expectation is reasonable), and it fails on HEAD ('toolz.functoolz' vs 'builtins') while passing on BASE, matching the removal of `self.__module__ = getattr(func, '__module__', None)` at line 201-202."
+ }
+}

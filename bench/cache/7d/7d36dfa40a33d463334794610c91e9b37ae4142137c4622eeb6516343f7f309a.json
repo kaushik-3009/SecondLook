@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5112,
+  "output_tokens": 563,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3770,
+  "cost_override": 0.00031511304,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "no",
+  "explanation": "The test fails identically on BASE (before the PR) with the same RuntimeError \u2014 so the failure is pre-existing and cannot be attributed to the PR's change at click/core.py:321-322. The test's expectation (context remains current after `scope(cleanup=False)` exits, since the inner `with self` exit happens at _depth==1) is consistent with the claimed pre-PR behavior, but the HEAD failure matches the BASE failure, so this execution does not demonstrate a bug introduced by this PR."
+ }
+}

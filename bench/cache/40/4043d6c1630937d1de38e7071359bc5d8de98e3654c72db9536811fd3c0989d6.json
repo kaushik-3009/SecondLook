@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 820,
+  "output_tokens": 754,
+  "cache_read_tokens": 8320,
+  "cache_write_tokens": 0,
+  "latency_ms": 4639,
+  "cost_override": 0.00050915304,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_version.js",
+  "test_code": "// Standalone test runnable with `node test/secondlook_version.js` (mocha not installed in sandbox).\nvar assert = require('assert');\nvar yargs = require('../');\n\nfunction captureRun(fn) {\n    var logs = [];\n    var exitCode = null;\n    var origLog = console.log;\n    var origExit = process.exit;\n    console.log = function (msg) { logs.push(String(msg)); };\n    process.exit = function (code) {\n        exitCode = code;\n        throw new Error('__exit__');\n    };\n    try {\n        fn();\n    } catch (e) {\n        if (e.message !== '__exit__') {\n            console.log = origLog;\n            process.exit = origExit;\n            throw e;\n        }\n    } finally {\n        console.log = origLog;\n        process.exit = origExit;\n    }\n    return { logs: logs, exitCode: exitCode };\n}\n\n// .version(ver) with only a version string should register the 'version' option\n// so that --version prints the version and exits 0.\nvar r = captureRun(function () {\n    yargs(['--version']).version('1.0.1').argv;\n});\nassert.deepStrictEqual(r.logs, ['1.0.1'],\n    'expected --version to print the version, got: ' + JSON.stringify(r.logs));\nassert.strictEqual(r.exitCode, 0, 'expected exit code 0');\n\n// Same under strict mode: 'version' should be a known option, not unknown.\nr = captureRun(function () {\n    yargs(['--version']).version('1.0.1').strict().argv;\n});\nassert.deepStrictEqual(r.logs, ['1.0.1'],\n    'expected --version to print the version under strict mode, got: ' + JSON.stringify(r.logs));\nassert.strictEqual(r.exitCode, 0, 'expected exit code 0 under strict mode');\n\nconsole.log('ok');\n",
+  "command": "node test/secondlook_version.js",
+  "bug_manifestation": "`yargs(['--version']).version('1.0.1').argv` never prints the version nor exits: versionOpt stays null so the check `key === versionOpt` never fires, and under strict mode --version fails as an unknown argument."
+ }
+}

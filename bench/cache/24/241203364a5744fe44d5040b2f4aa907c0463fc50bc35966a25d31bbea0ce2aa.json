@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3871,
+  "output_tokens": 302,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2183,
+  "cost_override": 0.0002159685,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_bashcomplete_resolve_ctx.py",
+  "test_code": "# -*- coding: utf-8 -*-\nimport click\nfrom click._bashcomplete import resolve_ctx\n\n\ndef test_resolve_ctx_group_with_argument():\n    \"\"\"resolve_ctx must find the subcommand even when the group itself\n    consumes an argument (protected_args comes before leftover args).\"\"\"\n\n    @click.group()\n    @click.argument('obj')\n    def cli(obj):\n        pass\n\n    @cli.command()\n    def move():\n        pass\n\n    ctx = resolve_ctx(cli, 'cli', ['obj1', 'move'])\n\n    assert ctx is not None\n    assert ctx.command.name == 'move'\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_bashcomplete_resolve_ctx.py",
+  "bug_manifestation": "resolve_ctx concatenates ctx.args + ctx.protected_args, so for a group that takes an argument the leftover argument is treated as the subcommand name; get_command returns None and resolve_ctx returns None instead of the subcommand's context, breaking bash completion for such groups."
+ }
+}

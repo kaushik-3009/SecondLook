@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10645,
+  "output_tokens": 855,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 13969,
+  "cost_override": 0.0005983659,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-coerce-alias.cjs",
+  "test_code": "'use strict';\n\nconst yargs = require('../yargs');\n\n// coerce() must still fire when the option is provided only via one of its\n// aliases. Regression guard for a change that switched the \"should we run the\n// coerce middleware\" check to only test the primary key.\n\ndescribe('coerce via alias', () => {\n  it('runs the coerce callback when only the alias was provided', () => {\n    const argv = yargs(['--y', '5'])\n      .option('x', {alias: 'y', type: 'number'})\n      .coerce('x', v => v + 1)\n      .parse();\n\n    // coercion of the value should also be applied\n    argv.x.should.equal(6);\n    argv.y.should.equal(6);\n  });\n\n  it('still coerces when the primary key was provided', () => {\n    const argv = yargs(['--x', '5'])\n      .option('x', {alias: 'y', type: 'number'})\n      .coerce('x', v => v + 1)\n      .parse();\n\n    argv.x.should.equal(6);\n  });\n});\n",
+  "command": "c8 mocha --enable-source-maps ./test/secondlook-coerce-alias.cjs --require ./test/before.cjs --timeout=12000 --check-leaks",
+  "bug_manifestation": "Skipping coerce when only alias given"
+ }
+}

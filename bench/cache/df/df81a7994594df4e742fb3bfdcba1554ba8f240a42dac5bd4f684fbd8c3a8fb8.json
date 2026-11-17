@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2146,
+  "output_tokens": 1248,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 10913,
+  "cost_override": 0.00059712444,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_rrule_str_roundtrip.py",
+  "test_code": "```python\n\"\"\"Demonstrate that ``str()`` of a pickled rrule does not equal ``str()`` of\nthe original, because neither ``rrule`` nor ``rruleset`` defines\n``__repr__``/``__str__``, so the default object repr (containing the memory\naddress) is used for two distinct objects.\n\nThe PR's property test ``tests/property/test_rrule_prop.py`` (line 73)\nasserts ``str(restored) == str(original)`` after a pickle/deepcopy round\ndrop.  Since the default repr embeds the object id, that assertion can\nnever hold for two distinct objects, i.e. the PR's test suite contains an\nalways-failing assertion.  This minimal test asserts the (correct) claim\nmade by that line; because the claim is invalid, the test FAILS on the\nPR's code, demonstrating the defect in the PR's own test.\n\"\"\"\n\nimport pickle\nimport unittest\nfrom datetime import datetime\n\nfrom dateutil.rrule import DAILY, rrule\n\n\nclass SecondLookRRuleStrRoundtrip(unittest.TestCase):\n    def test_str_roundtrip_equality(self):\n        original = rrule(DAILY, dtstart=datetime(2024, 1, 1), count=5, cache=True)\n        list(original)  # populate the cache\n\n        restored = pickle.loads(pickle.dumps(original))\n\n        # Sanity: the round-trip itself preserves semantics.\n        self.assertEqual(list(restored), list(original))\n\n        # The PR's property-test claim: str() survives a round-trip.\n        self.assertEqual(str(restored), str(original))\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n```",
+  "command": "python -m unittest -v tests.test_secondlook_rrule_str_roundtrip",
+  "bug_manifestation": "The PR's property test asserts str(restored) == str(original); since rrule defines no __repr__/__str__, both fall back to the default object repr which embeds the object's memory address, so the assertion always fails. The minimal test reproduces that assertion and therefore fails on the PR's code, demonstrating the invalid assertion in tests/property/test_rrule_prop.py line 73."
+ }
+}

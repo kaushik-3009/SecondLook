@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3283,
+  "output_tokens": 333,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3388,
+  "cost_override": 0.00019716642,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never actually executed: both HEAD and BASE runs failed with 'No module named pytest', an environment/infrastructure failure rather than an assertion failure. The verdict is therefore not demonstrable via test execution (BASE failing identically also cannot attribute the failure to the PR). Note: inspecting the code strongly supports the claim \u2014 `Dict.__init__` sets only `self.value_container`, while `_serialize`/`_deserialize` reference undefined `self.container` (and `self.key_container`), so `fields.Dict(values=fields.Float())` would raise AttributeError. But the test expectations were never exercised, so the run cannot confirm them."
+ }
+}

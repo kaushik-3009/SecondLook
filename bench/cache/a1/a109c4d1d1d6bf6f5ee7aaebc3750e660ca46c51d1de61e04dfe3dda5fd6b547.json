@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 885,
+  "output_tokens": 441,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 2972,
+  "cost_override": 0.00021065022,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_success_icon.py",
+  "test_code": "import importlib.util\nimport os\n\n\n# Load loguru/_defaults.py directly (bypassing the loguru package __init__,\n# which the sandbox cannot import due to a missing distutils).\n_path = os.path.join(os.path.dirname(__file__), \"loguru\", \"_defaults.py\")\n_spec = importlib.util.spec_from_file_location(\"_defaults_secondlook\", _path)\n_defaults = importlib.util.module_from_spec(_spec)\n_spec.loader.exec_module(_defaults)\n\n\ndef test_success_icon_unchanged():\n    # The PR was only meant to convert icons to escape sequences, preserving values.\n    # All other icons kept their codepoints; the success icon must too.\n    assert _defaults.LOGURU_SUCCESS_ICON == \"\\u2714\\ufe0f\"\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider test_secondlook_success_icon.py\n",
+  "bug_manifestation": "LOGURU_SUCCESS_ICON becomes U+2705 ('\u2705') instead of preserving the original '\u2714\ufe0f' (U+2714 U+FE0F), so asserting the preserved value fails on the PR's code."
+ }
+}

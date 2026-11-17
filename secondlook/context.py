@@ -139,7 +139,10 @@ _BRACE_DEF = {
     ),
 }
 _BRACE_DEF["typescript"] = _BRACE_DEF["javascript"]
-_KEYWORDS = {"if", "for", "while", "switch", "catch", "return", "function", "else", "do", "with"}
+_BRACE_DEF["java"] = re.compile(
+    r"^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|protected|private|static|final|synchronized|abstract|native|default)\s+)*"
+    r"(?:<[^>]+>\s+)?[\w<>\[\],.?]+(?:\s*<[^>]*>)?\s+(\w+)\s*\([^;{]*\)\s*(?:throws\s+[\w., ]+)?\s*\{\s*$")
+_KEYWORDS = {"if", "for", "while", "switch", "catch", "return", "function", "else", "do", "with", "new", "synchronized", "try"}
 
 
 def brace_functions(src: str, lang: str) -> list[tuple[str, int, int]]:

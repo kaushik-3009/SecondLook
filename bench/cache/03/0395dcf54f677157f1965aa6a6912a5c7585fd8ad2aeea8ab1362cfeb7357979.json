@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6909,
+  "output_tokens": 643,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5070,
+  "cost_override": 0.0004044051,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.82,
+  "explanation": "The removal of the `tmpParsed` save/restore on the explicit-args path is the *point* of the change, not an accidental regression. Evidence from the diff itself:\n\n1. The PR moves/keeps `this.#completion!.setParsed(this.parsed as DetailedArguments)` immediately after the explicit-args parse (line 1066). If `this.parsed` were restored to the pre-parse state, completion machinery would be fed a stale `DetailedArguments` from construction time \u2014 clearly not what the completion feature wants. The code is internally consistent with `parsed` retaining the latest explicit parse.\n\n2. The companion change in `lib/command.ts` reads `(innerYargs.parsed as DetailedArguments).aliases` after a subcommand's parse returns. Subcommand dispatch invokes `parse()` recursively with explicit args; restoring `parsed` to the outer/pre-parse snapshot would break alias propagation into `aliases` for exactly that flow. The PR even simplified the promise-handling there, relying on `parsed` being current.\n\n3. The undefined-args branch was rewritten precisely so that path *does* preserve its old restore behavior (`const tmpParsed = this.parsed; ... this.parsed = tmpParsed`), showing the author consciously distinguished the two paths rather than accidentally dropping the restore on one of them.\n\n4. Semantically, `parse(args)` with explicit args is the documented public API for parsing user-supplied input; having the public `yargs.parsed` property reflect the last explicit parse is the expected contract (and matches upstream yargs behavior after this refactor).\n\nThe suspected failing scenario (subsequent `parse()`/completion seeing `--foo`) describes the intended state: the last explicit parse's result. A maintainer would classify this as intended behavior change, not a defect."
+ }
+}

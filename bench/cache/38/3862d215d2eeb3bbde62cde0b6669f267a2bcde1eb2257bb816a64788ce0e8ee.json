@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10713,
+  "output_tokens": 854,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7132,
+  "cost_override": 0.00060101118,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_editor_flags.py",
+  "test_code": "# -*- coding: utf-8 -*-\nimport os\nimport tempfile\n\nimport pytest\nimport click\nfrom click._termui_impl import Editor\n\n\ndef test_editor_with_flags(monkeypatch):\n    \"\"\"Editors configured with flags, e.g. EDITOR='vim -f', must still work.\n\n    The editor string (which may contain flags) must not be quoted as a\n    single token; only the filename should be quoted.\n    \"\"\"\n    monkeypatch.setattr(os, \"environ\", {\"VISUAL\": \"\", \"EDITOR\": \"\"})\n\n    fd, name = tempfile.mkstemp(suffix=\".txt\")\n    os.close(fd)\n    try:\n        # 'true' accepts (and ignores) any arguments, so this should\n        # succeed if the editor string is passed through the shell verbatim.\n        editor = Editor(editor=\"true --flag\")\n        editor.edit_file(name)  # old code: 'true --flag \"<file>\"' -> exit 0\n    finally:\n        os.unlink(name)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_editor_flags.py",
+  "bug_manifestation": "New code shlex_quote's the whole editor string, producing `sh: true\\ --flag: command not found` (exit code 127), so edit_file raises ClickException('true --flag: Editing failed!') and the test fails. Old code ran the editor string verbatim via shell=True and succeeded."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6493,
+  "output_tokens": 944,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8021,
+  "cost_override": 0.00044193798,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.72,
+  "explanation": "The PR cannot be understood as an accidental drop of the promise branch: the diff *deliberately widens* `ParseCallback` to `argv: Arguments | Promise<Arguments>`. That type change is the documentation of intent \u2014 after the PR, a callback may synchronously receive the still-pending Promise, and the caller gets the same Promise as the return value of `parse()`, which it can `.then()`/`.catch()`/`await` to obtain argv or the error. Passing the promise to the callback and throwing away the internal `.catch` that swallowed/re-threw the error avoids the double-invocation hazards the old branch had (e.g. the old catch path called `#parseFn` with `(this.parsed as DetailedArguments).argv`, which may not even be populated yet). The rejection concern is therefore handled at the call site: since `parse()` returns the very same promise, a caller who supplied a callback but ignores the return value loses error delivery \u2014 a behaviour change, but one consistent with the new declared signature, not a silent type violation.\n\nThe `kUnfreeze()` timing claim also doesn't hold as a defect: the freeze/unfreeze stack exists to make synchronous re-entrant parses (e.g. `.showHelp()` internally calling the parser, command builders) see a snapshot. Once `kRunYargsParserAndExecuteCommands` has returned a promise, all *synchronous* work \u2014 including every synchronous re-entrant parse the middleware/handler could trigger \u2014 has already finished; waiting until `.finally()` to pop actually risks leaving the instance stuck on the frozen snapshot if the promise chain is abandoned, which is worse. The non-promise path has always unfrozen immediately after the call, and the new code makes the async path behave identically.\n\nSo: callback receiving a Promise is a documented (via the widened interface), intentional contract change; error delivery moves to the returned promise; early unfreeze matches the synchronous path's invariant. A maintainer would treat this as the intended semantics of the PR, not a logic bug."
+ }
+}

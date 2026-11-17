@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1514,
+  "output_tokens": 1621,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 13696,
+  "cost_override": 0.00073231092,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_topk_falsy_key.py",
+  "test_code": "import importlib\nimport os\nimport sys\nimport types\n\nimport pytest\n\n# The ``toolz`` package __init__ cannot be imported in this checkout, so load\n# ``toolz.itertoolz`` (and its dependency ``toolz.utils``) directly, using a\n# stub package whose __path__ points at the real source directory. This skips\n# executing toolz/__init__.py while still using the real module code.\n\n_TOOLZ_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__),\n                                          '..', 'toolz'))\n\n\n@pytest.fixture(scope='module')\ndef itertoolz():\n    if 'toolz' not in sys.modules:\n        pkg = types.ModuleType('toolz')\n        pkg.__path__ = [_TOOLZ_DIR]\n        sys.modules['toolz'] = pkg\n    importlib.import_module('toolz.utils')\n    return importlib.import_module('toolz.itertoolz')\n\n\ndef test_topk_falsy_key_index(itertoolz):\n    # key=0 is falsy but not callable; it must still be converted to an\n    # itemgetter (as with any other non-callable key) rather than being\n    # passed through to heapq.nlargest, which would raise TypeError.\n    result = itertoolz.topk(2, [(0, 3), (5, 1), (2, 2)], key=0)\n    assert list(result) == [(5, 1), (2, 2)]\n\n\ndef test_topk_falsy_key_empty_list(itertoolz):\n    # An empty-list key is falsy; the old behaviour converted it to a getter\n    # returning () for every item, so all items compare equal.\n    result = itertoolz.topk(2, [3, 1, 2], key=[])\n    assert len(result) == 2 and set(result) <= {1, 2, 3}\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_topk_falsy_key.py",
+  "bug_manifestation": "topk(k, seq, key=0) raises TypeError: 'int' object is not callable because the falsy key 0 is no longer converted to a getter before being handed to heapq.nlargest."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3525,
+  "output_tokens": 320,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2747,
+  "cost_override": 0.0002048607,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "no",
+  "explanation": "Router.Name is documented as 'See Route.Name()' \u2014 a thin wrapper. The test asserts Router.Name(\"\") must panic, but the code under test shows no such panic occurs (and the bug claim itself concedes this matches Route.Name(\"\" ) behavior and is not a real bug). The expectation of a panic is a contract the function never promised, so the failing test reflects an invalid expectation, not the claimed defect. BASE build failure (no Router.Name method before the PR) confirms the method was introduced by this PR, but since the test is invalid this does not confirm a bug."
+ }
+}

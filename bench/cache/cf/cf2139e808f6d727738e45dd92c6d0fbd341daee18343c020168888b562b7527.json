@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1037,
+  "output_tokens": 2527,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 19747,
+  "cost_override": 0.00087751422,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-nested-async-command.cjs",
+  "test_code": "// The inner parse of a nested command (parseAndUpdateUsage) must await a\n// Promise returned by runYargsParserAndExecuteCommands before treating it as\n// argv. A nested command whose handler is async makes that inner parse return\n// a Promise when the outer parse is async (parseAsync).\nconst { expect } = require('chai');\nconst yargs = require('../yargs');\n\ndescribe('second look: nested async command inner parse must be awaited', () => {\n  it('resolves to fully-parsed argv with expected keys (no Promise leaked)', async function () {\n    this.timeout(12000);\n\n    let handlerRan = false;\n\n    const argv = await yargs(['outer', 'value'])\n      .command('outer [name]', 'outer command', y => {\n        y.command(\n          'inner [name]',\n          'inner command',\n          () => {},\n          // async handler: makes the inner parse pipeline return a Promise\n          async () => {\n            await new Promise(resolve => setTimeout(resolve, 5));\n            handlerRan = true;\n          }\n        );\n      })\n      .middleware(() => ({}))\n      .parseAsync();\n\n    // the resolved value must be the parsed argv object, never a Promise\n    expect(argv).to.not.be.an.instanceOf(Promise);\n    expect(argv.$0).to.be.a('string');\n    expect(argv._).to.be.an('array');\n    expect(argv._).to.deep.include('outer');\n    // the async handler of the nested command must actually have run\n    expect(handlerRan).to.equal(true);\n  });\n});\n",
+  "command": "./node_modules/.bin/mocha --enable-source-maps ./test/secondlook-nested-async-command.cjs --require ./test/before.cjs --timeout=12000 --exit",
+  "bug_manifestation": "With the `as Arguments` cast at lib/command.ts:339, the Promise returned by the inner `runYargsParserAndExecuteCommands` for the nested command is treated as a fully-parsed argv object. Pre-PR code awaited this Promise via the removed `isPromise(builderResult)` branch. Post-PR, `applyMiddlewareAndGetResult` receives a Promise as `innerArgv`, so `populatePositionals` (accessing `argv._.slice`) throws a TypeError and the awaited outer `parseAsync()` never yields a proper argv \u2014 the test's assertions on `argv._`, `argv.$0`, and that the async handler ran will fail."
+ }
+}

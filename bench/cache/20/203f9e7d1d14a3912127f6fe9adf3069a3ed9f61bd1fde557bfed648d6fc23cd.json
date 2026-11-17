@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3644,
+  "output_tokens": 323,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2740,
+  "cost_override": 0.0002103552,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "unknown",
+  "explanation": "On HEAD, minimist parses `--no-help` as `argv.help === false`, but parseArgs (lines 420-428) iterates Object.keys(argv) and only tests key presence (`key === helpOpt`), so it calls showHelp and process.exit(0). The test correctly verifies documented/intended behavior (`--no-help` is a valid negated boolean, not a help request) and fails on HEAD exactly as the claim predicts (exit called, no value check). The expectations are reasonable and the test exercises real code without mocking the parser (only console/process stubs). BASE fails only because `.help()`/`.version()` APIs don't exist before the PR, so it cannot show whether the bug pre-existed; the key-presence check itself appears to be added with this feature in the PR."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 869,
+  "output_tokens": 819,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 16775,
+  "cost_override": 0.00065291886,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_timedelta_negative.py",
+  "test_code": "import datetime as dt\nimport sys\nimport types\n\n# The installed Python (3.12) lacks `distutils`, which this version of\n# marshmallow imports at package import time. Provide a minimal, faithful shim.\ntry:\n    import distutils.version  # noqa: F401\nexcept ModuleNotFoundError:\n    distutils = types.ModuleType(\"distutils\")\n    version = types.ModuleType(\"distutils.version\")\n\n    def _parse(v):\n        parts = []\n        for token in v.replace(\".\", \" \").split(\".\").__class__([]) or []:\n            pass\n        return parts\n\n    class LooseVersion:\n        def __init__(self, v):\n            self.vstring = str(v)\n            self.version = []\n            for tok in self.vstring.replace(\".\", \" \").split():\n                self.version.append(int(tok) if tok.isdigit() else tok)\n\n        def _cmp(self, other):\n            if not isinstance(other, LooseVersion):\n                other = LooseVersion(str(other))\n            a = self.version\n            b = other.version\n            for x, y in zip(a, b):\n                if x != y:\n                    return -1 if x < y else 1\n            return (len(a) > len(b)) - (len(a) < len(b))\n\n        def __lt__(self, other):\n            return self._cmp(other) < 0\n\n        def __le__(self, other):\n            return self._cmp(other) <= 0\n\n        def __gt__(self, other):\n            return self._cmp(other) > 0\n\n        def __ge__(self, other):\n            return self._cmp(other) >= 0\n\n        def __eq__(self, other):\n            return self._cmp(other) == 0\n\n        def __hash__(self):\n            return hash(tuple(self.version))\n\n        def __repr__(self):\n            return f\"LooseVersion({self.vstring!r})\"\n\n    version.LooseVersion = LooseVersion\n    distutils.version = version\n    sys.modules[\"distutils\"] = distutils\n    sys.modules[\"distutils.version\"] = version\n\nimport marshmallow\nfrom marshmallow import fields, Schema\n\n\ndef test_timedelta_serialize_negative_floors():\n    field = fields.TimeDelta(precision=\"seconds\")\n    value = dt.timedelta(seconds=-1, microseconds=-500000)\n    assert field._serialize(value, \"attr\", None) == -2\n\n\ndef test_timedelta_dump_load_negative_roundtrip():\n    class S(Schema):\n        duration = fields.TimeDelta(precision=\"seconds\")\n\n    value = dt.timedelta(seconds=-1, microseconds=-500000)\n    dumped = S().dump({\"duration\": value})\n    assert dumped[\"duration\"] == -2, dumped\n    loaded = S().load({\"duration\": dumped[\"duration\"]})\n    assert loaded[\"duration\"] == value\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider test_secondlook_timedelta_negative.py\n",
+  "bug_manifestation": "floating point imprecision in total_seconds division on negative values corrupts the result"
+ }
+}

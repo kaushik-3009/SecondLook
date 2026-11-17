@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3573,
+  "output_tokens": 152,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1918,
+  "cost_override": 0.00017625366,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "update_in({}, [], inc) on HEAD raises StopIteration from `next(ks)` on an empty iterator, whereas BASE raised AssertionError due to the previous `assert len(keys) > 0` check. StopIteration is a dangerous error type here (it can silently terminate generators that call update_in), so requiring a proper error for empty keys is a reasonable expectation consistent with the function's prior contract. The test is valid, passes on BASE, and fails on HEAD for exactly the claimed reason."
+ }
+}

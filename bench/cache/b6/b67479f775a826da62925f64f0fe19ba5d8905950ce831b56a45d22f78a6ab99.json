@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1304,
+  "output_tokens": 734,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4746,
+  "cost_override": 0.00018792576,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "click/termui.py",
+    "line": 268,
+    "end_line": 268,
+    "severity": "low",
+    "category": "logic",
+    "title": "clear() writes to sys.stdout without flushing",
+    "explanation": "`click.utils.echo` flushes the stream, but `clear()` uses a bare `sys.stdout.write`. When stdout is block-buffered (piped to a file, or in many test harnesses), the clear sequence sits in the buffer and does not take effect until a later flush, so programs that clear and then wait for input via a prompt written to stderr (as click's prompt does) can show a screen that has not been cleared.",
+    "failing_scenario": "Run a script that calls `click.clear()` then `click.prompt('x')` with stdout redirected through a pipe: the escape sequence is not emitted before the prompt blocks, so the terminal is not cleared at the expected point.",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 268,
+     "end_line": 268,
+     "replacement": "        sys.stdout.write('\\033[2J\\033[1;1H')\n        sys.stdout.flush()"
+    },
+    "rule_id": "os.system-cls-echoes-prompt-on-windows"
+   }
+  ]
+ }
+}

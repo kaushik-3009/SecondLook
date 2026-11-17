@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2748,
+  "output_tokens": 283,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2141,
+  "cost_override": 0.00016581312,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_retain_collection_types.py",
+  "test_code": "import attr\n\n\n@attr.s\nclass C:\n    t = attr.ib(default=(1, 2))\n    s = attr.ib(default=set())\n\n\ndef test_asdict_retains_collection_types():\n    rv = attr.asdict(C((1, 2), {1, 2}), retain_collection_types=True)\n    assert rv[\"t\"] == (1, 2)\n    assert isinstance(rv[\"t\"], tuple)\n    assert rv[\"s\"] == {1, 2}\n    assert isinstance(rv[\"s\"], set)\n\n\ndef test_asdict_default_converts_to_list():\n    rv = attr.asdict(C((1, 2), set()))\n    assert rv[\"t\"] == [1, 2]\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_retain_collection_types.py",
+  "bug_manifestation": "attr.asdict(...) raises TypeError when passed retain_collection_types, and tuples/sets are always coerced to list."
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7947,
+  "output_tokens": 1092,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 10967,
+  "cost_override": 0.00052935498,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "click/core.py",
+    "line": 1336,
+    "end_line": 1337,
+    "severity": "high",
+    "category": "logic",
+    "title": "Envvar now silently loses to default value, breaking documented precedence",
+    "explanation": "consume_value previously resolved value as opts \u2192 envvar \u2192 default, so an environment variable overrode the default. The reorder makes it opts \u2192 ctx.lookup_default \u2192 envvar, so for any option with a default (including defaults supplied via default_map), setting the environment variable no longer has any effect. This is a silent behavior regression: user sets CLICK_FOO=other but gets the default value. Concrete failing scenario: @click.option('--foo', envvar='FOO', default='x') with environment FOO=y and no CLI flag \u2014 old code yields 'y', new code yields 'x'. Should be 'y' (envvar beats default).",
+    "failing_scenario": "Command with option(envvar='FOO', default='x'), run with env FOO=y; result.output == 'x\\n' instead of 'y\\n'.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 1331,
+     "end_line": 1337,
+     "replacement": "    def consume_value(self, ctx, opts):\n        value = opts.get(self.name)\n        if value is None:\n            value = self.value_from_envvar(ctx)\n        if value is None:\n            value = ctx.lookup_default(self.name)\n        return value"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "click/_termui_impl.py",
+    "line": 234,
+    "end_line": 234,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Fast progress bars suppress all rendering, breaking existing tests/label output",
+    "explanation": "For the first self.short_limit (0.5s) after construction, render_progress suppresses every render and render_finish returns early, so nothing \u2014 not even the label \u2014 is echoed for any progress bar that completes within 0.5s on a TTY. The existing test test_progressbar_strip_regression (which monkeypatches isatty to True and asserts the label appears in output for a 10-item bar) now fails: result.output is empty. Any short-lived progress bar with a label shows nothing at all.",
+    "failing_scenario": "Run test_progressbar_strip_regression: with isatty patched to True, a 10-iteration bar finishes in well under 0.5s, so render_progress and render_finish both suppress output; assertion `label in result.output` fails.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

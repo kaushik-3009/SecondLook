@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10726,
+  "output_tokens": 1349,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 16706,
+  "cost_override": 0.00069172092,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "dateutil/parser/_parser.py",
+    "line": 1205,
+    "end_line": 1205,
+    "severity": "medium",
+    "category": "logic",
+    "title": "_to_decimal loses the non-finite guard, reintroducing the GH 662 edge case",
+    "explanation": "The PR strips the explicit check that rejects Decimal values that are not finite (GH 662 regression guard). After this change, an input token that decodes to Decimal('Infinity'), Decimal('-Infinity') or Decimal('NaN') is silently accepted and returned instead of raising ValueError. Such non-finite values flow into downstream parser arithmetic/comparisons (e.g. line 840/902/1003 in _parser.py, where the parsed offset/value is later used in comparisons or int conversions) and either produce wrong parse results or opaque OverflowError/InvalidOperation crashes instead of the clean ValueError the guard was designed to raise.",
+    "failing_scenario": "Calling the parser with a numeric token that Decimal() accepts as non-finite (e.g. a value string of 'Infinity' or 'NaN' reaching _to_decimal via line 840/1003) now returns Decimal('Infinity')/Decimal('NaN'). Previously the guard converted it to ValueError('Could not convert ... to decimal'), keeping the parser's error handling correct. With the guard removed, downstream code receives a non-finite Decimal and misbehaves (e.g. int(Decimal('Infinity')) raises OverflowError) rather than reporting the original ValueError.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 1204,
+     "end_line": 1205,
+     "replacement": "        try:\n            decimal_value = Decimal(val)\n            if not decimal_value.is_finite():\n                raise ValueError(\"Converted decimal value is infinite or NaN\")\n            return decimal_value"
+    },
+    "rule_id": "CODE-CORRECTNESS"
+   }
+  ]
+ }
+}

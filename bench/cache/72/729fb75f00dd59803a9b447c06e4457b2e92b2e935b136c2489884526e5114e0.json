@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6837,
+  "output_tokens": 1477,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 23714,
+  "cost_override": 0.00055333278,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "encode.go",
+    "line": 156,
+    "end_line": 156,
+    "severity": "high",
+    "category": "logic",
+    "title": "Nested table headers lose their parent key path",
+    "explanation": "eStruct now writes only `key[len(key)-1]` as the table header. For a struct nested two or more levels deep (e.g. `A.B`), the header emitted is `[B]` instead of `[A.B]`, so the sub-table's fields are written at the wrong place in the document (or duplicate top-level tables, causing the output to be invalid/overwritten TOML).",
+    "failing_scenario": "Encode a struct like `struct{ A struct{ B struct{ X int } } }`. The output is `[A]\\n[B]\\nX = ...` (or with the new code `[B]` with no `[A]` prefix on the B header), which decodes as a top-level table `B` rather than `A.B`; expected `[A.B]`. Any round-trip of nested structs produces wrong structure.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 156,
+     "end_line": 156,
+     "replacement": "\\t\\t\\t_, err := fmt.Fprintf(enc.w, \\\\n[%s]\\\\n\\\\\\\", strings.Join(key, \\\\\\\".\\\\\\\"))"
+    },
+    "rule_id": "NO_GLOBAL_STATEMENTS"
+   },
+   {
+    "path": "encode.go",
+    "line": 65,
+    "end_line": 66,
+    "severity": "high",
+    "category": "logic",
+    "title": "Removed Ptr case breaks encoding of non-nil pointer fields",
+    "explanation": "The `reflect.Ptr` case was deleted from `encode`'s type switch. A non-nil pointer field (or pointer inside a slice/map element) no longer dereferences into `eStruct`; it falls through to the switch's error/panic path, so any struct containing a `*T` field fails to encode.",
+    "failing_scenario": "`Encode(struct{ P *struct{ X int } }{&struct{ X int }{1}})` (or a `[]*T` of structs): the old code wrote `[P]\\nX = 1`; now encoding returns an \\\"unsupported type\\\" error / panic on reflect.Ptr, when it should succeed. Test `TestPointers`-style round trips break on the encode side.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "NO_GLOBAL_STATEMENTS"
+   },
+   {
+    "path": "parse.go",
+    "line": 245,
+    "end_line": 248,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "Comment handling inside inline tables is unreachable (bug fires on comments)",
+    "explanation": "The loop first calls `p.bug` for any item that is not `itemKeyStart`, and only afterwards checks for `itemCommentStart`. A comment item therefore triggers `p.bug(...)` before the comment branch can run, making the comment handling dead code and causing a spurious parser crash if the lexer ever emits comments between inline-table entries.",
+    "failing_scenario": "Parse `a = { b = 1 } # x` with a lexer that yields `itemCommentStart` inside the inline table loop: the parser calls `p.bug(\\\"Expected key start...\\\")` and panics, instead of skipping the comment as the dead branch intends. Expected: comments are skipped.",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 240,
+     "end_line": 248,
+     "replacement": "\\t\\tfor it := p.next(); it.typ != itemInlineTableEnd; it = p.next() {\\n\\t\\t\\tif it.typ == itemCommentStart {\\n\\t\\t\\t\\tp.expect(itemText)\\n\\t\\t\\t\\tcontinue\\n\\t\\t\\t}\\n\\t\\t\\tif it.typ != itemKeyStart {\\n\\t\\t\\t\\tp.bug(\\\"Expected key start but instead found %q, around line %d\\\",\\n\\t\\t\\t\\t\\tit.val, p.approxLine)\\n\\t\\t\\t}"
+    },
+    "rule_id": "NO_GLOBAL_STATEMENTS"
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8692,
+  "output_tokens": 251,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3172,
+  "cost_override": 0.00040713552,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_rrule_str_roundtrip.py",
+  "test_code": "from datetime import datetime\n\nimport pytest\n\nfrom dateutil.rrule import DAILY, rrule\n\n\ndef test_roundtrip_str_equality():\n    \"\"\"str() of a pickled-and-restored rrule should equal str() of the original.\"\"\"\n    original = rrule(DAILY, dtstart=datetime(2024, 1, 1), count=5, cache=True)\n    list(original)  # populate the cache\n\n    restored = pickle.loads(pickle.dumps(original))\n    assert list(restored) == list(original)  # round-trip works\n    assert str(restored) == str(original)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_rrule_str_roundtrip.py",
+  "bug_manifestation": "str(restored) != str(original)"
+ }
+}

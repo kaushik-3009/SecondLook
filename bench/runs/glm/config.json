@@ -6,6 +6,7 @@
  "effort": "high",
  "no_verify": false,
  "no_context": false,
+ "hunt": false,
  "sandbox": "docker",
  "sandbox_timeout": 180,
  "max_comments": 5,

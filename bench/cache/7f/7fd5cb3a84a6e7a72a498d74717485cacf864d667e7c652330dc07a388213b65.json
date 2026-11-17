@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4589,
+  "output_tokens": 238,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2730,
+  "cost_override": 0.0002341647,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The first test correctly asserts documented/pre-existing behaviour: the old iterate() caught StopIteration from func to terminate. On HEAD, the removal of the try/except makes func's StopIteration propagate out of iterate's generator, converted to RuntimeError by PEP 479. BASE passes this test (clean StopIteration), HEAD fails with RuntimeError \u2014 the failure is exactly the claimed defect, and the claim that the PR introduced it is supported. Note: the second test (generator-based func yielding generators) is invalid \u2014 gen_func yields generator objects, not numbers, and that expectation fails identically on BASE too \u2014 but it is not the basis for the confirmation; the first test alone confirms the bug."
+ }
+}

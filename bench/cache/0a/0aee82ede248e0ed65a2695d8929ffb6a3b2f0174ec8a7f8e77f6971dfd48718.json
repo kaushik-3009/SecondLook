@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2178,
+  "output_tokens": 157,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6106,
+  "cost_override": 0.000200574,
+  "provider": "Tenstorrent"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never ran: both HEAD and BASE fail with \"No module named unittest2\" \u2014 a setup/infrastructure failure, not a demonstration of the bug. The test's premise is also hypothetical (it patches Raw.__init__ to force the TypeError rather than exercising real behavior), but the decisive issue is the missing dependency, so the claim is not demonstrated."
+ }
+}

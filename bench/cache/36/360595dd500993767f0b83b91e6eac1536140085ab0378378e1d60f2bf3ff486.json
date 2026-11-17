@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4214,
+  "output_tokens": 505,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7684,
+  "cost_override": 0.00026720892,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.7,
+  "explanation": "The name-based fallback is an intentional, documented tradeoff, not an oversight. Ky is frequently loaded in duplicate within a single app (e.g., ESM + CJS builds, nested node_modules), and in that situation a TimeoutError thrown by copy A is not an `instanceof` of the TimeoutError class imported by copy B, so pure instanceof checks would silently break timeout handling and retry logic for many users. Falling back to `error.name === 'TimeoutError'` is the standard mitigation for this class of problem (similar guards exist across ecosystem packages precisely because instanceof alone is unreliable across module copies). The flagged scenarios all require a user to deliberately construct an error whose `name` collides with 'TimeoutError'/'HTTPError' while not being a Ky error \u2014 e.g., a wrapped fetch error renamed 'TimeoutError'. That is a contrived adversarial input: (1) `TimeoutError` is a well-known DOMException/builtin name, and errors Ky throws itself always carry the expected shape (`request` etc.), so the Ky-internal use at Ky.ts:262/266 behaves identically to instanceof for all errors Ky actually generates; (2) for the exported guards, the doc examples show them as user-facing duck checks where treating any error named 'TimeoutError' as a timeout is arguably the useful semantics; (3) the `HTTPError`-with-no-response TypeError case likewise requires a user-crafted error with that name but no `response`, which no code path inside Ky produces. The only way the retry-suppression regression triggers is a user naming their own error exactly 'TimeoutError', which conflicts with a standard platform error name \u2014 a marginal misuse, and the maintainer-visible benefit (surviving dual-package instance mismatches) outweighs it. I tried to refute the finding and succeeded: this looks like a deliberate design choice, not a defect."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7421,
+  "output_tokens": 1297,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8932,
+  "cost_override": 0.0005448267,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_version_import_name.py",
+  "test_code": "\"\"\"version_option() must resolve an import (top-level module) name to the\ninstalled distribution when the distribution name differs from the import\nname, e.g. ``PIL`` -> ``Pillow``.\n\nSynthesizes a distribution on sys.path whose import name differs from its\ndistribution name and checks that ``--version`` still resolves the version.\n\"\"\"\n\nimport click.testing\n\n\ndef test_version_option_resolves_import_name(tmp_path, monkeypatch):\n    dist_info = tmp_path / \"secondlook_fakedist-1.2.3.dist-info\"\n    dist_info.mkdir()\n    (dist_info / \"METADATA\").write_text(\n        \"Metadata-Version: 2.1\\n\"\n        \"Name: secondlook-fakedist\\n\"\n        \"Version: 1.2.3\\n\",\n        encoding=\"utf-8\",\n    )\n    # top-level import name differs from distribution name, like PIL/Pillow\n    (dist_info / \"top_level.txt\").write_text(\n        \"secondlook_fakemod\\n\", encoding=\"utf-8\"\n    )\n    monkeypatch.syspath_prepend(str(tmp_path))\n\n    @click.command()\n    @click.version_option(package_name=\"secondlook_fakemod\")\n    def cli():\n        pass\n\n    result = click.testing.CliRunner().invoke(cli, [\"--version\"])\n    assert result.exit_code == 0, result.output\n    assert \"1.2.3\" in result.output\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_version_import_name.py",
+  "bug_manifestation": "The version_option callback raises RuntimeError(\"'secondlook_fakemod' is not installed. Try passing 'package_name' instead.\") because the removed packages_distributions() fallback no longer maps the import name to the distribution name; --version fails with exit code 1 instead of printing the version."
+ }
+}

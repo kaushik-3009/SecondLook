@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2394,
+  "output_tokens": 194,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1536,
+  "cost_override": 0.00013488156,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed with `No module named pytest` \u2014 an environment/infrastructure failure. The test never executed, so nothing about the closure-state leak is demonstrated. The test logic itself appears plausible (the test is a reasonable regression check and the `nonlocal on_setattr` bug is real), but per the rules, a failure caused by setup/infrastructure issues is test_invalid, not confirmed. Install pytest and re-run to get a meaningful result."
+ }
+}

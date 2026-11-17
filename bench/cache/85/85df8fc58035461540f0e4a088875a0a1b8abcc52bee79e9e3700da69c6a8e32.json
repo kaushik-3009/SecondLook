@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11170,
+  "output_tokens": 2313,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 49507,
+  "cost_override": 0.00140184,
+  "provider": "Tenstorrent"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/attr/_make.py",
+    "line": 2210,
+    "end_line": 2210,
+    "severity": "high",
+    "category": "logic",
+    "title": "kw_only pre_init args now pass defaults instead of actual argument values",
+    "explanation": "The old code stripped the default part of each kw_only arg (`kwa.split(\"=\")[0]`) before building the pre-init call. The new code passes the raw `kw_only_args` entries, which for fields with defaults are strings like `y=attr_dict['y'].default` or `y=NOTHING`. So `__attrs_pre_init__` is now called with `y=<the default value>` (or `y=NOTHING`) instead of `y=<the actual argument the user passed>`. Failing scenario: a class with a `kw_only=True` field with a default and a `__attrs_pre_init__(self, y)` \u2014 the pre-init hook receives the field's default (or NOTHING) regardless of what was passed to the constructor.",
+    "failing_scenario": "@attr.s class C:\n    @attr.s __attrs_pre_init__(self, y): captured.append(y)\n    y = attr.ib(default=1, kw_only=True)\nC(y=5) \u2192 pre_init receives 1 (the default) instead of 5.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 2209,
+     "end_line": 2210,
+     "replacement": "        pre_init_kw_only_args = \", \".join(\n            [f\"{kw_arg}={kw_arg}\" for kw_arg in (kwa.split(\"=\")[0] for kwa in kw_only_args)]\n        )"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/attr/converters.py",
+    "line": 51,
+    "end_line": 51,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Type annotations lost when wrapping a Converter in optional()",
+    "explanation": "`_AnnotationExtractor(converter)` is called on the `Converter` instance, but the annotations live on the wrapped callable (`converter.converter`), not on the `Converter` object. So when `optional()` is given a `Converter`, `t` and `rt` are None and no annotations are copied, meaning the generated `__init__` loses its inferred type annotations (see _make.py line 2165 using `converter._first_param_type`). Failing scenario: `optional(Converter(lambda x: x))` inside an unannotated `attr.ib()` yields no `val`/`return` annotations, while `optional(lambda x: x)`-style annotated plain converters previously did.",
+    "failing_scenario": "def int2str(x: int) -> str: return str(x)\nc = attr.ib(converter=attr.converters.optional(attr.Converter(int2str)))\n\u2192 C.__init__.__annotations__ lacks 'a' (or has nothing), whereas with a plain converter the annotation is inferred.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 51,
+     "end_line": 51,
+     "replacement": "    xtr = _AnnotationExtractor(\n        converter.converter if isinstance(converter, Converter) else converter\n    )"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/attr/converters.py",
+    "line": 42,
+    "end_line": 42,
+    "severity": "low",
+    "category": "api-misuse",
+    "title": "Inner Converter's takes_self/takes_field flags are ignored when calling it directly",
+    "explanation": "The new `optional_converter(val, inst, field)` calls `converter(val, inst, field)` with three positional args, ignoring whether the wrapped `Converter` was constructed with `takes_self`/`takes_field`. This only works if `Converter.__call__` accepts `inst`/`field` unconditionally and ignores them as needed; if the wrapped converter was built expecting a 1-arg callable contract (or a `Converter` subclass overrides `__call__` with a narrower signature), passing `inst`/`field` can raise a TypeError. Additionally, the outer wrapper hard-codes `takes_self=True, takes_field=True` (line 62), which changes the call contract of a wrapped converter that was declared as not taking self/field.",
+    "failing_scenario": "inner = attr.Converter(str)  # takes_self=False, takes_field=False\nopt = attr.converters.optional(inner)\n@attr.s class C:\n    x = attr.ib(converter=opt)\n\u2192 if Converter.__call__ does not tolerate extra positional args, C(1) raises TypeError.",
+    "confidence": 0.3,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4526,
+  "output_tokens": 305,
+  "cache_read_tokens": 192,
+  "cache_write_tokens": 0,
+  "latency_ms": 3075,
+  "cost_override": 0.00025154316,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "no",
+  "explanation": "The `enabled` parameter is new in this PR (BASE fails with `TypeError: BaseRetrying.__init__() got an unexpected keyword argument 'enabled'`), so the test cannot run on BASE at all and the claim that statistics 'previously worked' for this path is false \u2014 there was no disabled path before. On substance, the expectation is not a contract the code promises: `BaseRetrying.statistics` is explicitly documented as empty until 'the controller has never been ran', and a disabled decorator deliberately bypasses the retry controller (no `begin()`, no hooks), so an empty statistics dict after a bypassed call is consistent, intended behavior. Asserting that the bypass must still run the retry machinery's bookkeeping contradicts the documented design, so the test is invalid rather than demonstrating a bug."
+ }
+}

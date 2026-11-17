@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3632,
+  "output_tokens": 164,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1308,
+  "cost_override": 0.0001808928,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises real code (no mocks), asserts the documented/intended precedence (environment variables override defaults in Click), and fails on HEAD: with default_map={'foo': 'd'} and env FOO=y, output is 'd' instead of 'y'. It passes on BASE. The failure traces directly to the reordered consume_value (opts \u2192 lookup_default \u2192 envvar) at core.py lines 1331-1337, which makes lookup_default's result (including default_map values) shadow the envvar, matching the claimed regression."
+ }
+}

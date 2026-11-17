@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 15609,
+  "output_tokens": 1431,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9970,
+  "cost_override": 0.00090969318,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/marshmallow/fields.py",
+    "line": 1475,
+    "end_line": 1475,
+    "severity": "high",
+    "category": "logic",
+    "title": "TimeDelta._serialize truncates toward zero for negative timedeltas (old code floored)",
+    "explanation": "The old implementation used floor division (`delta // unit`), which rounds toward negative infinity. The new implementation uses `int(total_seconds() / base_unit.total_seconds())`, which truncates toward zero. For negative timedelta values the serialized result differs. Example: `fields.TimeDelta(precision='seconds')._serialize(dt.timedelta(seconds=-1, microseconds=-500000), 'attr', obj)` \u2014 old code produced `-2` (floor of -1.5), new code produces `-1`. Any round-trip or consumer expecting the previous floor semantics now gets a wrong value.",
+    "failing_scenario": "Serialize a negative timedelta with sub-unit remainder: `int(dt.timedelta(seconds=-1, microseconds=-500000).total_seconds() / dt.timedelta(seconds=1).total_seconds()) == -1`, but the previous floor-division behavior returned `-2`. A test asserting the old value (or a dump/load consistency check) fails.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 1474,
+     "end_line": 1475,
+     "replacement": "        base_unit = dt.timedelta(**{self.precision: 1})\n        return math.floor(value.total_seconds() / base_unit.total_seconds())"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/marshmallow/fields.py",
+    "line": 1475,
+    "end_line": 1475,
+    "severity": "medium",
+    "category": "logic",
+    "title": "TimeDelta._serialize loses precision for large timedeltas due to float division",
+    "explanation": "The old code converted both the value and the base unit to integer microseconds and used exact integer division. The new code goes through `total_seconds()`, a float, so microseconds beyond float53 precision (roughly timedeltas larger than ~285 years, i.e. > 2**53 microseconds) are rounded. Example: `fields.TimeDelta(precision='microseconds')._serialize(dt.timedelta(days=1000, microseconds=1), ...)` \u2014 old code returned `86400000000001`, the float path returns a rounded value because `total_seconds()` cannot represent that value exactly.",
+    "failing_scenario": "Serialize `dt.timedelta(microseconds=2**53 + 1)` with `precision='microseconds'`: the exact count is 9007199254740993, but `total_seconds()` yields a float that rounds, so the serialized integer is off by 1 (or more). The old integer-based computation returned the exact value.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 1474,
+     "end_line": 1475,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

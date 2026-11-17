@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7958,
+  "output_tokens": 1143,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8326,
+  "cost_override": 0.00053910252,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "loguru/_handler.py",
+    "line": 220,
+    "end_line": 223,
+    "severity": "high",
+    "category": "logic",
+    "title": "complete_queue can hang forever when the writer thread has died",
+    "explanation": "The PR removes the `_is_thread_dead` mechanism. Previously, if the `_queued_writer` thread raised an exception (when `catch=False`), it set `_is_thread_dead` before raising, and `complete_queue()` checked that flag to avoid waiting on a dead thread. Now, if the thread dies, `complete_queue()` puts `True` in the queue (which is never consumed), then waits on `_confirmation_event` forever, deadlocking the process during `logger.remove()` / interpreter shutdown.",
+    "failing_scenario": "`logger.add(sys.stderr, enqueue=True, catch=False)` with a sink that raises on `write`, then emit a message to kill the writer thread, then call `logger.remove()`. `complete_queue()` blocks indefinitely on `self._confirmation_event.wait()` at line 222 instead of returning.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 220,
+     "end_line": 223,
+     "replacement": "        with self._confirmation_lock:\n            if self._thread is not None and not self._thread.is_alive():\n                return\n            self._queue.put(True)\n            self._confirmation_event.wait()\n            self._confirmation_event.clear()"
+    },
+    "rule_id": "hang-deadlock"
+   },
+   {
+    "path": "loguru/_logger.py",
+    "line": 1845,
+    "end_line": 1847,
+    "severity": "medium",
+    "category": "logic",
+    "title": "reinstall() replaces the module logger's core without rebinding handlers/context consistently",
+    "explanation": "`reinstall()` assigns `logger._core = self._core` on the module-level singleton. If the module-level `logger` was already reconfigured (or is a different Logger instance than the one passed), handlers added via the passed logger's core take effect, but any state attached to the global logger's previous core (e.g., handlers added in the child before reinstall) is silently dropped, and `logger.remove()` in the child with `enqueue=True` then calls `complete_queue` on handlers owned by the parent process. More importantly, `logger._core` is referenced by the instance passed around; the docstring example works only because the global logger is fresh. If a child process configures its own handler first and then calls `reinstall()`, that handler's id remains in the new core's handler dict lookup? Actually the handler is stored in the old core, so `logger.remove()` will raise ValueError('There is no such handler') for an id the user added.",
+    "failing_scenario": "In a spawned child: `h = logger.add(sys.stderr); logger.reinstall(); logger.remove(h)` raises `ValueError: There is no such handler with id ...` because the handler was registered in the child's previous core, not the reinstalled one. Expected: the handler should remain removable.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "state-replacement"
+   },
+   {
+    "path": "loguru/_logger.py",
+    "line": 1845,
+    "end_line": 1847,
+    "severity": "low",
+    "category": "logic",
+    "title": "reinstall() imports the module logger instead of reassigning itself, missing the intended direction of state transfer",
+    "explanation": "The method sets the global singleton's core to `self._core`, meaning the passed logger's configuration wins. But the documented use case passes the *parent's* logger into a child where the global `logger` is unpickled; assigning the core makes global logs work. However, if `self` is not the module-level `logger` but a logger whose `_core` contains multiprocessing primitives created in the parent process (queue, events, locks created in `__init__` via `multiprocessing.SimpleQueue()` etc. only when enqueue=True \u2014 those are picklable by design, ok). Edge: `context` of the global logger (extra/contextualize) from the child's original core is silently lost. This is design-level; low confidence as a bug.",
+    "failing_scenario": "Hard to construct a concrete failure beyond intent mismatch; the pickled Core transfers fine.",
+    "confidence": 0.15,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "state-replacement"
+   }
+  ]
+ }
+}

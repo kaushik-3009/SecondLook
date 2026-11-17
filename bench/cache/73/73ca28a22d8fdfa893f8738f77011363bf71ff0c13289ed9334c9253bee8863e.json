@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2258,
+  "output_tokens": 484,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3154,
+  "cost_override": 0.00018205308,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/secondlook/redirectslashes_test.go",
+  "test_code": "package secondlook\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\n\t\"github.com/go-chi/chi\"\n\t\"github.com/go-chi/chi/middleware\"\n)\n\n// RedirectSlashes must preserve the query string when redirecting.\nfunc TestSecondLookRedirectSlashesPreservesQuery(t *testing.T) {\n\tr := chi.NewRouter()\n\tr.Use(middleware.RedirectSlashes)\n\tr.Get(\"/foo\", func(w http.ResponseWriter, r *http.Request) {\n\t\tw.WriteHeader(http.StatusOK)\n\t})\n\n\treq := httptest.NewRequest(\"GET\", \"/foo/?page=2\", nil)\n\trec := httptest.NewRecorder()\n\tr.ServeHTTP(rec, req)\n\n\tif rec.Code != http.StatusMovedPermanently {\n\t\tt.Fatalf(\"expected 301, got %d\", rec.Code)\n\t}\n\tloc := rec.Header().Get(\"Location\")\n\tif loc != \"/foo?page=2\" {\n\t\tt.Fatalf(\"expected Location /foo?page=2, got %q\", loc)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./tests/secondlook/",
+  "bug_manifestation": "Request GET /foo/?page=2 through a chi router using RedirectSlashes responds with 301 and Location /foo (query string dropped). Correct behaviour is Location /foo?page=2."
+ }
+}

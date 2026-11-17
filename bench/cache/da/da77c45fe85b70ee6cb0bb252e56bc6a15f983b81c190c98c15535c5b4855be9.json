@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1081,
+  "output_tokens": 1357,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9407,
+  "cost_override": 0.0002921391,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/lib/isIdentityCard.js",
+    "line": 74,
+    "end_line": 84,
+    "severity": "medium",
+    "category": "logic",
+    "title": "FI identity card validator accepts invalid dates and serial numbers",
+    "explanation": "The regex `\\d{6}` and the checksum math accept date parts like month 00, day 00, day 32, and a serial/individual number of `000`, all of which are invalid Finnish personal identity codes. E.g. `str = '320200-000A'`: it passes the length and regex checks; idAsNumber = 320200000, 320200000 % 31 = ... the checksum matches whatever the check char should be for that number, so an impossible date (Feb 30 / month 00) is accepted. A proper implementation validates the DDMMYY portion (month 01-12, day 01-31 per month) and rejects a serial of `000`. As written the validator returns true for strings that cannot be real HETUs.",
+    "failing_scenario": "Call isIdentityCard('320200-000' + correct check char, 'FI') \u2014 e.g. '320200-000A'. The date part 32.02 is impossible, yet the function returns true.",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 74,
+     "end_line": 84,
+     "replacement": "     const m = str.match(/^(\\d{2})(\\d{2})(\\d{2})[\\-A\\+](\\d{3})([0-9ABCDEFHJKLMNPRSTUVWXY])$/);\n\n     if (!m) {\n       return false;\n     }\n\n     const day = parseInt(m[1], 10);\n     const month = parseInt(m[2], 10);\n     if (month < 1 || month > 12 || day < 1 || day > 31) {\n       return false;\n     }\n\n     const checkDigits = '0123456789ABCDEFHJKLMNPRSTUVWXY';\n\n     const idAsNumber = (parseInt(str.slice(0, 6), 10) * 1000) + parseInt(str.slice(7, 10), 10);\n     const remainder = idAsNumber % 31;\n     const checkDigit = checkDigits[remainder];\n\n     return checkDigit === str.slice(10, 11);"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/lib/isDate.js",
+    "line": 10,
+    "end_line": 10,
+    "severity": "medium",
+    "category": "logic",
+    "title": "isDate silently rejects dot-separated dates that were previously accepted",
+    "explanation": "Removing `[.\\/]` -> `[\\/-]` from isValidFormat means formats/inputs containing dots (e.g. format 'YYYY.MM.DD' with date '2021.10.10') now fail the format check and isDate returns false, a behavior regression for any caller relying on the previous behavior. If intentional, the version bump/changelog should say so; if not, this silently breaks existing users. Note also that `zip`/parsing below still only handles `./-` consistently, so dot inputs would have been valid before.",
+    "failing_scenario": "validator.isDate('2021.10.10') previously returned true (dot matched `[.\\/]`); now isValidFormat fails and it returns false.",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 10,
+     "end_line": 10,
+     "replacement": "  return /(^(y{4}|y{2})[.\\/-](m{1,2})[.\\/-](d{1,2})$)|(^(m{1,2})[.\\/-](d{1,2})[.\\/-]((y{4}|y{2})$))|(^(d{1,2})[.\\/-](m{1,2})[.\\/-]((y{4}|y{2})$))/gi.test(format);"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

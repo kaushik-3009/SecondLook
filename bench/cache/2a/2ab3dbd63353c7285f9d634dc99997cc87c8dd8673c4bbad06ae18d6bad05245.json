@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10751,
+  "output_tokens": 1562,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 10539,
+  "cost_override": 0.0007315605,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "dateutil/tz/_common.py",
+    "line": 90,
+    "end_line": 92,
+    "severity": "high",
+    "category": "logic",
+    "title": "replace(fold=0) passes the `fold` keyword to the plain `datetime` constructor, raising TypeError on Python < 3.6",
+    "explanation": "This class exists specifically to provide PEP 495 support on Python versions before 3.6. When a caller passes `fold=0`, `dt_class` becomes the plain `datetime` class, but the `fold` key is left in `kwargs` and passed to `datetime(**kwargs)`. On Python < 3.6 the `datetime` constructor does not accept a `fold` keyword, so `d.replace(fold=0)` raises `TypeError: 'fold' is an invalid keyword argument`, instead of returning a naive/plain datetime with fold=0. The `fold` key should be removed from kwargs when the plain `datetime` class is selected (i.e. when its value is falsy and the target class is pre-3.6 `datetime`).",
+    "failing_scenario": "On Python < 3.6 (or the pypy3 build this fix targets): `d = _DatetimeWithFold(2015, 11, 1, 1, 30, tzinfo=tzutc())`; call `d.replace(fold=0)`. Expected: a `datetime.datetime` with the same fields. Actual: `TypeError: 'fold' is an invalid keyword argument for this function`.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 90,
+     "end_line": 92,
+     "replacement": "            dt_class = self.__class__ if kwargs.get('fold', 1) else datetime\n            if dt_class is not self.__class__:\n                kwargs.pop('fold', None)\n\n            return dt_class(**kwargs)"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "dateutil/tz/_common.py",
+    "line": 80,
+    "end_line": 84,
+    "severity": "low",
+    "category": "error-handling",
+    "title": "More than 8 positional arguments are silently truncated instead of raising TypeError",
+    "explanation": "`zip(args, argnames)` silently drops any positional arguments beyond the 8 recognized names. The real `datetime.replace` raises `TypeError: ... takes at most N arguments` when given too many positional arguments, so this replacement has divergent error behavior: `d.replace(2015, 1, 1, 0, 0, 0, 0, None, 'extra')` silently ignores `'extra'` and returns a datetime, where stdlib raises a TypeError. Similarly a too-few-args call just fills from self, which matches stdlib, but extra args must error.",
+    "failing_scenario": "`d = _DatetimeWithFold(2015, 11, 1, 1, 30)`; call `d.replace(2016, 1, 1, 0, 0, 0, 0, None, 99)`. Expected: `TypeError` about too many arguments. Actual: silently returns `_DatetimeWithFold(2016, 1, 1, 0, 0, 0, 0, None)`, discarding `99`.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 80,
+     "end_line": 80,
+     "replacement": "            if len(args) > len(argnames):\n                raise TypeError(\n                    'Not more than {} arguments expected'.format(len(argnames)))\n\n            for arg, argname in zip(args, argnames):"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

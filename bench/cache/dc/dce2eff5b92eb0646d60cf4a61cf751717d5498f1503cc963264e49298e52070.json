@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1850,
+  "output_tokens": 602,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 4330,
+  "cost_override": 0.00037362204,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "more_itertools/tests/test_cyclic_permutations_secondlook.py",
+  "test_code": "import sys\nimport os\n\n# Ensure the repo root is importable when run as a script.\nsys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))\n\n# The environment lacks the 'six' dependency used by more.py. Inject a minimal\n# stub (only the names more.py imports) so the real code under test can load.\ntry:\n    import six  # noqa: F401\nexcept ImportError:\n    import types\n    six_stub = types.ModuleType('six')\n    six_stub.binary_type = bytes\n    six_stub.string_types = (str,)\n    six_stub.text_type = str\n    sys.modules['six'] = six_stub\n\nfrom more_itertools import cyclic_permutations  # noqa: E402\n\nresult = list(cyclic_permutations([]))\nassert result == [], (\n    'cyclic_permutations([]) should yield no permutations, got %r' % (result,)\n)\n\n# Sanity check that the real implementation is exercised and works for non-empty input.\nassert list(cyclic_permutations(range(3))) == [(0, 1, 2), (1, 2, 0), (2, 0, 1)], (\n    'cyclic_permutations(range(3)) returned wrong result'\n)\n\nprint('OK')\n",
+  "command": "python more_itertools/tests/test_cyclic_permutations_secondlook.py",
+  "bug_manifestation": "With the PR's implementation, list(cyclic_permutations([])) raises ValueError('n must be at least one') from windowed(cycle([]), 0) instead of yielding an empty sequence; the test asserts the correct [] behaviour and fails on the buggy code, passing only if the empty case is handled."
+ }
+}

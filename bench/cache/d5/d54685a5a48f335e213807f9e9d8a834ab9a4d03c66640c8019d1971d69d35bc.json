@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 895,
+  "output_tokens": 566,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 3484,
+  "cost_override": 0.00023383602,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The test itself was fine; the failure was caused by the repository's root `conftest.py` failing to import (it passes `perform_health_check` to a newer hypothesis). Running with `--noconftest` skips that broken conftest so the test actually executes against `attr.asdict`.",
+  "test_path": "tests/test_secondlook_retain_collection_types.py",
+  "test_code": "import attr\n\n\nclass TestRetainCollectionTypes:\n    \"\"\"asdict must honor retain_collection_types=True (regression test).\"\"\"\n\n    def test_keyword_is_accepted(self):\n        @attr.s\n        class C(object):\n            t = attr.ib(default=(1, 2))\n\n        # With the regression, this raises TypeError because the keyword\n        # was removed from asdict's signature.\n        result = attr.asdict(C(), retain_collection_types=True)\n        assert result == {\"t\": (1, 2)}\n\n    def test_tuple_retained(self):\n        @attr.s\n        class C(object):\n            t = attr.ib(default=(1, 2))\n\n        result = attr.asdict(C(), retain_collection_types=True)\n        assert isinstance(result[\"t\"], tuple)\n        assert result[\"t\"] == (1, 2)\n\n    def test_set_retained(self):\n        @attr.s\n        class C(object):\n            s = attr.ib(default=frozenset({1, 2}))\n\n        result = attr.asdict(C(), retain_collection_types=True)\n        assert isinstance(result[\"s\"], (set, frozenset))\n        assert result[\"s\"] == frozenset({1, 2})\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider --noconftest tests/test_secondlook_retain_collection_types.py",
+  "bug_manifestation": "AttributeError/TypeError/Exception during test execution"
+ }
+}

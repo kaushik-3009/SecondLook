@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2399,
+  "output_tokens": 2631,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 18652,
+  "cost_override": 0.0007660521,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_sink_stop_error.py",
+  "test_code": "\"\"\"Verify that an exception raised by a sink's ``stop()`` method during\n``logger.remove()`` is handled by the error interceptor, not turned into a\nspurious TypeError inside ``Handler.stop()``.\n\nWith ``catch=True`` (the default), the RuntimeError raised by the sink's\n``stop()`` must be caught and reported to stderr, and ``logger.remove()``\nmust return normally.  With ``catch=False``, the original RuntimeError must\npropagate (not a TypeError from the error interceptor itself).\n\"\"\"\n\nimport contextlib\nimport io\nimport unittest\n\nimport loguru\n\n\nclass BrokenSink:\n    def __init__(self):\n        self.written = []\n\n    def write(self, message):\n        self.written.append(message)\n\n    def stop(self):\n        raise RuntimeError(\"error during sink stop\")\n\n\nclass TestSinkStopError(unittest.TestCase):\n    def tearDown(self):\n        # Remove any handler left over after a (possibly failing) assertion.\n        try:\n            loguru.logger.remove()\n        except Exception:\n            pass\n\n    def test_sink_stop_error_is_caught_and_reported(self):\n        \"\"\"Default catch=True: sink.stop() failure must not propagate out of\n        logger.remove(); it must be reported to stderr instead.\"\"\"\n        sink = BrokenSink()\n        handler_id = loguru.logger.add(sink, catch=True)\n\n        stderr = io.StringIO()\n        with contextlib.redirect_stderr(stderr):\n            # Must not raise at all.\n            loguru.logger.remove(handler_id)\n\n        output = stderr.getvalue()\n        self.assertIn(\"error during sink stop\", output)\n\n    def test_sink_stop_error_propagates_when_catch_disabled(self):\n        \"\"\"catch=False: the original RuntimeError from sink.stop() must\n        propagate, not a TypeError raised by the error interceptor.\"\"\"\n        sink = BrokenSink()\n        handler_id = loguru.logger.add(sink, catch=False)\n\n        stderr = io.StringIO()\n        with contextlib.redirect_stderr(stderr):\n            with self.assertRaises(RuntimeError) as ctx:\n                loguru.logger.remove(handler_id)\n\n        # The propagated error must be the sink's own error, not a TypeError\n        # coming from ErrorInterceptor.print() inside Handler.stop().\n        self.assertEqual(type(ctx.exception).__name__, \"RuntimeError\")\n        self.assertIn(\"error during sink stop\", str(ctx.exception))\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+  "command": "python -m unittest tests.test_secondlook_sink_stop_error -v 2>&1 || python -m unittest discover -s tests -p 'test_secondlook_sink_stop_error.py' -v",
+  "bug_manifestation": "When a sink's stop() raises while catch is enabled, Handler.stop() enters the except block and calls self._error_interceptor.print(None). If ErrorInterceptor.print requires two positional arguments (record, error) \u2014 as the reviewer's static analysis suggests \u2014 this raises TypeError inside the except block, which propagates out of stop() and out of logger.remove(), replacing the sink's original error. The first test fails because remove() raises TypeError instead of returning normally and reporting the error to stderr; the second test fails because the raised exception is a TypeError from the interceptor rather than the sink's RuntimeError."
+ }
+}

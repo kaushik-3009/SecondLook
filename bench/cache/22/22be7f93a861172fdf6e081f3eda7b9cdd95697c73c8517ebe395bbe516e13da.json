@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2513,
+  "output_tokens": 620,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 5825,
+  "cost_override": 0.00059150718,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_catch_async.py",
+  "test_code": "import sys\nimport types\n\n# Python 3.12+ environments may lack distutils (used by loguru's exception\n# formatter at import time). Provide a minimal shim so loguru can be imported.\ntry:\n    import distutils  # noqa: F401\n    import distutils.sysconfig  # noqa: F401\nexcept (ModuleNotFoundError, ImportError):\n    _distutils = types.ModuleType(\"distutils\")\n    _sysconfig = types.ModuleType(\"distutils.sysconfig\")\n    _sysconfig.get_config_var = lambda name: sys.prefix\n    _sysconfig.get_path = lambda name, *a, **kw: sys.prefix\n    _sysconfig.get_paths = lambda *a, **kw: {\n        k: sys.prefix for k in (\"stdlib\", \"platstdlib\", \"purelib\", \"platlib\")\n    }\n    _sysconfig.get_python_lib = lambda *a, **kw: sys.prefix\n    _distutils.sysconfig = _sysconfig\n    sys.modules.setdefault(\"distutils\", _distutils)\n    sys.modules[\"distutils.sysconfig\"] = _sysconfig\n\nimport asyncio\n\nfrom loguru import logger\n\n\ndef test_catch_decorates_async_function():\n    messages = []\n    logger.add(messages.append)\n\n    @logger.catch\n    async def main():\n        raise ValueError(\"boom\")\n\n    # The exception raised inside the coroutine must be caught and logged\n    # by loguru, not propagated to the caller.\n    asyncio.run(main())\n\n    assert any(\"boom\" in str(m) for m in messages)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_catch_async.py",
+  "bug_manifestation": "The bug is at loguru/_logger.py lines 943-951. Before the PR, Catcher.__call__ had two branches depending on inspect.iscoroutinefunction(function): for async functions it created `async def catch_wrapper` that awaited the function inside the catcher, so exceptions raised during the await were caught by Catcher.__exit__ and logged. The PR removed that branch, leaving only a synchronous wrapper. Calling an async function from the sync wrapper returns a coroutine object (no error at call time), and the ValueError raised when it is awaited inside the event loop never passes through the catcher, so it propagates out of asyncio.run uncaught and unlogged by loguru. The correct behaviour (old code) is that asyncio.run(main()) succeeds and loguru logs the error to all sinks."
+ }
+}

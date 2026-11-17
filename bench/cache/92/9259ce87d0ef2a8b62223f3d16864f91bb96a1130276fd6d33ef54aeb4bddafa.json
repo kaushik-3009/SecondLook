@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8771,
+  "output_tokens": 289,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3185,
+  "cost_override": 0.00041734242,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "toolz/tests/test_secondlook_accumulate_empty.py",
+  "test_code": "from operator import add\n\nfrom toolz.itertoolz import accumulate\n\n\ndef test_accumulate_empty_seq_without_initial_yields_nothing():\n    # Historically, accumulate on an empty sequence with no initial\n    # simply produced an empty generator.\n    assert list(accumulate(add, [])) == []\n\n\ndef test_accumulate_empty_seq_with_initial_yields_initial():\n    assert list(accumulate(add, [], 1)) == [1]\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider toolz/tests/test_secondlook_accumulate_empty.py",
+  "bug_manifestation": "On Python 3.7+, list(accumulate(add, [])) raises RuntimeError ('generator raised StopIteration') because the rewritten generator body calls next(seq) directly; the old code returned before yielding when the sequence was empty, yielding an empty list."
+ }
+}

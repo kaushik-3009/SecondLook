@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9417,
+  "output_tokens": 1539,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 20099,
+  "cost_override": 0.0006719031,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "regexp.go",
+    "line": 37,
+    "end_line": 37,
+    "severity": "high",
+    "category": "logic",
+    "title": "Query variables can no longer match empty values, breaking routes for requests like `?key=`",
+    "explanation": "Changing the default query pattern from `[^?&]*` to `[^?&]+` means a query variable now requires at least one character. Any route that captures a query var with `.Queries(\"foo\", \"{v1}\")` will no longer match a request whose query is `?foo=` (empty value), which is a perfectly valid URL and previously matched with v1 == \"\". The same applies to the last variable of a query like `?foo=bar&baz=`. If this was intended to forbid empty values, the removal at former lines 89-91 is inconsistent with it, and existing users' routes silently stop matching. The correct fix (as in the upstream library) keeps `*` and the special-case append of the default pattern for var-less query templates.",
+    "failing_scenario": "Construct router with: router.NewRoute().Queries(\"foo\", \"{v1}\").HandlerFunc(h). Send GET http://localhost/?foo= (RawQuery \"foo=\"). Before the PR: route matches, mux.Vars returns v1=\"\". After the PR: regexp for the var compiles to ^[^?&]+$ which cannot match the empty string, so the route does not match at all. Expected: it matches with v1=\"\".",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 37,
+     "end_line": 37,
+     "replacement": "\t\tdefaultPattern = \"[^?&]*\""
+    },
+    "rule_id": "j30aB3j2"
+   }
+  ]
+ }
+}

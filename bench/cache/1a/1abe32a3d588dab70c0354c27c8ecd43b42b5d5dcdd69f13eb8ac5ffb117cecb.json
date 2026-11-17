@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7243,
+  "output_tokens": 312,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 2356,
+  "cost_override": 0.00045151722,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-showversion.cjs",
+  "test_code": "/* global describe, it */\n'use strict';\nconst yargs = require('../index.cjs');\nconst checkOutput = require('./helpers/utils.cjs').checkOutput;\n\ndescribe('SecondLook: showVersion', () => {\n  it('writes version to stdout when called without arguments', () => {\n    const out = checkOutput(() => {\n      yargs([]).version('1.2.3').showVersion();\n    });\n    out.logs.should.include('1.2.3');\n  });\n});",
+  "command": "c8 mocha ./test/secondlook-showversion.cjs --require ./test/before.cjs --timeout=12000 --check-leaks",
+  "bug_manifestation": "yargs.showVersion() with no arguments now defaults usage.showVersion() to 'error', emitting the version string to stderr instead of stdout."
+ }
+}

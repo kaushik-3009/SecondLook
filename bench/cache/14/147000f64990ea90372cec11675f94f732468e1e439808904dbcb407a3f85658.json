@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9847,
+  "output_tokens": 968,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6769,
+  "cost_override": 0.00058576914,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "toolz/dicttoolz.py",
+    "line": 57,
+    "end_line": 57,
+    "severity": "high",
+    "category": "logic",
+    "title": "merge_with mis-treats non-dict Mappings as iterables of dicts",
+    "explanation": "The check changed from `isinstance(dicts[0], Mapping)` to `isinstance(dicts[0], dict)`. A single argument that is a Mapping but not a dict (e.g. a CustomMapping or collections.abc.Mapping subclass) now passes the check (it IS not a dict), so `dicts = dicts[0]` unpacks it and the code iterates over its keys, then calls `iteritems(d)` where `d` is a key \u2014 raising TypeError. Previously the Mapping branch handled it correctly.",
+    "failing_scenario": "Call `merge_with(sum, CustomMapping({1: 1, 2: 2}))`. Previously: `{1: 1, 2: 2}`-style merge works. Now: the check is False (CustomMapping is not a dict), so the mapping is iterated yielding keys `1, 2`, and `iteritems(1)` raises `TypeError`.",
+    "confidence": 0.92,
+    "suggested_fix": {
+     "start_line": 57,
+     "end_line": 57,
+     "replacement": "    if len(dicts) == 1 and not isinstance(dicts[0], Mapping):"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "toolz/itertoolz.py",
+    "line": 286,
+    "end_line": 286,
+    "severity": "medium",
+    "category": "logic",
+    "title": "isiterable returns False for old-style iterable objects without __iter__",
+    "explanation": "`iter(x)` succeeds not only for objects with `__iter__` but also for objects defining only `__getitem__` (sequence protocol). Replacing the try/except with `hasattr(x, '__iter__')` breaks such objects, which the language considers iterable.",
+    "failing_scenario": "```python\nclass Seq:\n    def __getitem__(self, i):\n        return [10, 20, 30][i]  # raises IndexError to terminate iteration\nisiterable(Seq())\n```\nOld code returns True (iter(Seq()) works, `list(Seq()) == [10, 20, 30]`); new code returns False. Also, objects raising TypeError from `iter()` deliberately (non-iterable by contract with __getitem__) differ.",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 286,
+     "end_line": 286,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

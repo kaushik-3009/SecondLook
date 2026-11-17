@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2190,
+  "output_tokens": 977,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 7029,
+  "cost_override": 0.00064310796,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The environment lacks the `six` dependency (and pytest), so the previous imports failed. The new test injects a minimal `six` shim into sys.modules only when the real package is missing, then imports and exercises the real relativedelta code.",
+  "test_path": "tests/test_secondlook_weeks_negative.py",
+  "test_code": "# -*- coding: utf-8 -*-\n# Works under unittest (pytest may be unavailable in the sandbox).\nimport sys\nimport unittest\n\ntry:\n    import six  # noqa\nexcept ImportError:\n    # Minimal offline shim for the sandbox; only used if the real six is absent.\n    import types\n    six_stub = types.ModuleType('six')\n    six_stub.integer_types = (int,)\n    six_stub.text_type = str\n    six_stub.binary_type = bytes\n    six_stub.string_types = (str,)\n    six_stub.PY3 = True\n    six_stub.PY2 = False\n    six_stub.viewkeys = dict.keys\n    six_stub.iteritems = lambda d: iter(d.items())\n    six_stub.itervalues = lambda d: iter(d.values())\n    six_stub.iterkeys = lambda d: iter(d)\n    six_stub.u = lambda s: s\n    six_stub.add_move = lambda x: None\n    six_stub.MovedModule = type('MovedModule', (), {})\n    six_stub.moves = types.ModuleType('six.moves')\n    sys.modules['six'] = six_stub\n    sys.modules['six.moves'] = six_stub.moves\n\nfrom dateutil.relativedelta import relativedelta\n\n\nclass TestSecondLookWeeksNegative(unittest.TestCase):\n    def test_weeks_property_negative_days(self):\n        # days=-1 must not be reported as a full week of -1\n        rd = relativedelta(days=-1)\n        self.assertEqual(rd.weeks, 0)\n\n    def test_weeks_setter_roundtrip_preserves_delta(self):\n        rd = relativedelta(days=-1)\n        w = rd.weeks\n        rd.weeks = w\n        self.assertEqual(rd.days, -1)\n\n    def test_weeks_negative_multiweek_sign_consistent(self):\n        rd = relativedelta(days=-15)\n        self.assertEqual(rd.weeks, -2)\n        self.assertEqual(rd.days, -15)\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "python -m unittest tests.test_secondlook_weeks_negative -v 2>&1; cd /work 2>/dev/null || true; python -m unittest tests.test_secondlook_weeks_negative -v 2>/dev/null || python -m unittest discover -s tests -p 'test_secondlook_weeks_negative.py' -v 2>/dev/null || python tests/test_secondlook_weeks_negative.py -v 2>/dev/null; python -m unittest tests.test_secondlook_weeks_negative -v 2>/dev/null || python -m unittest tests/test_secondlook_weeks_negative.py 2>/dev/null || python tests/test_secondlook_weeks_negative.py -v 2>/dev/null || cd tests && python -m unittest test_secondlook_weeks_negative -v 2>/dev/null || cd .. && python -m unittest tests/test_secondlook_weeks_negative.py 2>/dev/null || cd .. || true",
+  "bug_manifestation": "relativedelta(days=-1).weeks returns -1 (correct: 0) with the floor-division weeks property; the round-trip through the weeks setter yields days=6 (correct: -1)."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2889,
+  "output_tokens": 983,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 5151,
+  "cost_override": 0.00057974598,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-implies-no-key.cjs",
+  "test_code": "/* global describe, it, beforeEach */\n'use strict';\nconst assert = require('assert');\nconst yargs = require('../index.cjs');\n\n// Regression test: `keyExists` in lib/validation.ts must use existence\n// semantics (hasOwnProperty) for `--no-<key>` implication keys, not truthiness.\n// When `a` is explicitly present in argv as `false` (parsed from `--no-a`),\n// the implication key `--no-a` must be considered NOT satisfied, so the\n// implication must not be enforced against `--no-b`.\ndescribe('SecondLook: implies with --no-<key> on explicitly-false values', () => {\n  beforeEach(() => {\n    yargs.getInternalMethods().reset();\n  });\n\n  it('does not enforce implication when key exists in argv but is false', () => {\n    let failed = false;\n    yargs('--no-a --no-b')\n      .option('a', {type: 'boolean'})\n      .option('b', {type: 'boolean'})\n      .implies('--no-a', '--no-b')\n      .fail(() => {\n        failed = true;\n      })\n      .parse();\n\n    // argv = {a: false, b: false}: key `a` exists, so `--no-a` is NOT\n    // satisfied and the implication must not fire.\n    assert.strictEqual(\n      failed,\n      false,\n      'Implications should not fail when the --no-<key> operand exists in argv (even as false)'\n    );\n  });\n\n  it('does not enforce implication when a falsy default is applied', () => {\n    let failed = false;\n    yargs('--no-b')\n      .option('a', {type: 'boolean', default: false})\n      .option('b', {type: 'boolean'})\n      .implies('--no-a', '--no-b')\n      .parse();\n\n    // `a` exists in argv (defaulted to false), so `--no-a` must be treated\n    // as not satisfied; the implication must not be enforced.\n    assert.strictEqual(\n      failed,\n      false,\n      'Implications should not fail when the --no-<key> operand was defaulted to false'\n    );\n  });\n\n  it('still enforces implication when key is truly absent', () => {\n    let failed = false;\n    yargs('')\n      .option('a', {type: 'boolean'})\n      .option('b', {type: 'boolean', default: false})\n      .implies('--no-a', '--no-b')\n      .fail(() => {\n        failed = true;\n      })\n      .parse();\n\n    // `a` does not exist in argv (no default), so `--no-a` IS satisfied;\n    // `b` does not exist (default false only makes it falsy... with old\n    // existence semantics `b` DOES exist because default is applied) \u2014\n    // with correct existence semantics the implication passes.\n    // Note: if the buggy truthiness semantics were used, `--no-a` would be\n    // considered satisfied and `--no-b` (b === false) considered satisfied,\n    // which would also pass \u2014 this case documents correct behaviour only.\n    assert.strictEqual(failed, false);\n  });\n});\n",
+  "command": "node --require ./test/before.cjs node_modules/.bin/mocha --enable-source-maps ./test/secondlook-implies-no-key.cjs --timeout=12000 --check-leaks",
+  "bug_manifestation": "Implication keys of the form `--no-<key>` are evaluated by truthiness (`!argv[val]`) instead of by key existence. An explicitly-set or defaulted-to-false key is wrongly treated as absent, so implications involving `--no-<key>` keys are no longer enforced the way existence semantics dictate \u2014 e.g. `yargs('--no-a --no-b').option('a',{type:'boolean'}).option('b',{type:'boolean'}).implies('--no-a','--no-b')` fails to trigger the failure that correct existence semantics require."
+ }
+}

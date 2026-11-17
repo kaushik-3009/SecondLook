@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2223,
+  "output_tokens": 5936,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 57454,
+  "cost_override": 0.0011737341,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/lib/isMailtoURI.js",
+    "line": 20,
+    "end_line": 31,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Malformed query params with empty keys are silently accepted",
+    "explanation": "The loop only rejects params whose key is truthy and not in the allowed set. A param like '=' (empty key, empty value), '=value', or empty entries produced by '&&' are skipped entirely without failing or deleting anything, so URIs with junk params validate as true. This is inconsistent with rejecting 'wrong=888' and lets structurally malformed query strings pass. Note the valid test at line 14282 ('mailto:info@mail.com?bcc=valid@mail.com&') shows trailing '&' is intentionally allowed, but standalone '=' or '&&' junk segments are not covered and currently accepted.",
+    "failing_scenario": "isMailtoURI('mailto:a@b.com?=junk') returns true (should return false); isMailtoURI('mailto:?&&') also returns true.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 16,
+     "end_line": 32,
+     "replacement": "  for (const q of queryParams) {\n    const [key, value] = q.split('=');\n\n    // checked for invalid and duplicated query params\n    if (!key || !allowedParams.has(key)) {\n      isParseFailed = true;\n      break;\n    }\n\n    if (value && (key === 'cc' || key === 'bcc')) {\n      query[key] = value;\n    }\n\n    allowedParams.delete(key);\n  }"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/lib/isMailtoURI.js",
+    "line": 59,
+    "end_line": 65,
+    "severity": "low",
+    "category": "logic",
+    "title": "Whitespace-only recipient list validates as true",
+    "explanation": "An empty email entry after trimming returns true (line 65), so a `to` field consisting only of spaces (or spaces plus a query string) passes validation: trim('   ', ' ') yields '' and the every() callback returns true. 'mailto:   ' should be invalid \u2014 it has no recipient and no query \u2014 and only the exact string 'mailto:' is intended to be valid.",
+    "failing_scenario": "isMailtoURI('mailto:    ') returns true; isMailtoURI('mailto:   ?subject=x') also returns true. Both should return false.",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 44,
+     "end_line": 48,
+     "replacement": "  const [to = '', queryString = ''] = url.replace('mailto:', '').split('?');\n\n  if (!trim(to, ' ') && !queryString) {\n    return true;\n  }"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

@@ -243,3 +243,36 @@ def test_lost_lease_aborts_without_posting(env, database):
     worker.run_job(job)
     assert fake.reviews == []
     assert database.fetchone("SELECT status, locked_by FROM jobs WHERE id=%s", (job.id,)) == {"status": "running", "locked_by": "someone-else"}
+
+
+def test_add_test_command_commits_the_confirming_test(env, database):
+    fake, repo = env
+    push("opened", fake, "at1")
+    [c] = fake.comments
+    assert "@second-look add test" in c["body"]
+
+    files, replies = {}, []
+    fake.file_exists = lambda r, path, ref: path in files or path == "tests/test_secondlook_last_n.py.taken"
+    fake.create_file = lambda r, path, branch, content, message: files.update({path: (branch, content)}) or {"commit": {"sha": "abc1234567"}}
+    fake.reply_to_review_comment = lambda r, pr, cid, body: replies.append((cid, body)) or {}
+    base_pull = fake.pull
+    fake.pull = lambda r, n: {**base_pull(r, n), "head": {"sha": fake.head, "ref": "feature", "repo": {"full_name": "o/r"}}}
+
+    payload = {"action": "created", "installation": {"id": 1}, "repository": {"full_name": "o/r"},
+               "pull_request": {"number": 7},
+               "comment": {"body": "@second-look add test please", "in_reply_to_id": c["id"],
+                           "author_association": "OWNER", "user": {"login": "dev"}}}
+    assert webhooks.handle("pull_request_review_comment", "at2", payload).status == "enqueued"
+    worker.run_job(queue.claim())
+    [(path, (branch, content))] = files.items()
+    assert path == "tests/test_secondlook_last_n.py" and branch == "feature" and "def test_last_two" in content
+    assert replies and "Added `tests/test_secondlook_last_n.py` in abc1234" in replies[-1][1]
+
+    # Non-collaborators can't trigger it; forks get the test inline instead of a push.
+    payload["comment"]["author_association"] = "NONE"
+    assert webhooks.handle("pull_request_review_comment", "at3", payload).status == "ignored"
+    fake.pull = lambda r, n: {**base_pull(r, n), "head": {"sha": fake.head, "ref": "x", "repo": {"full_name": "fork/r"}}}
+    payload["comment"]["author_association"] = "OWNER"
+    webhooks.handle("pull_request_review_comment", "at4", payload)
+    worker.run_job(queue.claim())
+    assert len(files) == 1 and "comes from a fork" in replies[-1][1]

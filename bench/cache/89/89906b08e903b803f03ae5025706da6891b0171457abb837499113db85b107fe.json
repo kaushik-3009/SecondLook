@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7533,
+  "output_tokens": 523,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4043,
+  "cost_override": 0.00040849182,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "more_itertools/more.py",
+    "line": 1185,
+    "end_line": 1185,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Falsey validator objects are silently replaced by the default",
+    "explanation": "The PR replaced `validator if validator is not None else ...` with `validator or ...`. A caller who passes a callable-but-falsey validator (e.g. a class instance with `__call__` and `__bool__` returning False) gets the default always-true validator instead, so `__contains__`/filtering silently accepts values that should be rejected.",
+    "failing_scenario": "class IsString:\n    def __call__(self, v): return isinstance(v, str)\n    def __bool__(self): return False\n\np = mi.peekable(['a', 1], validator=IsString())  # or whatever __init__ owns line 1185\nassert p._validator is not IsString()\n# The falsey-but-valid validator is discarded; validation never happens.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 1185,
+     "end_line": 1185,
+     "replacement": "        self._validator = (\n            (lambda x: True) if validator is None else validator\n        )"
+    },
+    "rule_id": "falsy-default-arg"
+   },
+   {
+    "path": "more_itertools/recipes.py",
+    "line": 549,
+    "end_line": 557,
+    "severity": "medium",
+    "category": "type-error",
+    "title": "Removed doctest examples that were being executed as tests",
+    "explanation": "The deleted docstring block contains runnable `>>>` examples that the `DocTestSuite` in tests/test_recipes.py exercises. Removing them removes regression coverage, and the new text uses unbound `d`, `h`, `q`, `s` in prose \u2014 if anyone runs the doc examples through the suite they'd fail, but as written they're non-doctest prose so no test failure. The concrete loss: the multi-exception behavior `(IndexError, TypeError)` is no longer demonstrated/executed by the doctest suite.",
+    "failing_scenario": "pytest tests/test_recipes.py --doctest-modules: the previously-passing doctests for `iter_except` no longer run; a regression in the multi-exception path (e.g. a change that breaks tuple exceptions) would not be caught by the doctest suite anymore.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "missing-doctest-coverage"
+   }
+  ]
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3798,
+  "output_tokens": 241,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2481,
+  "cost_override": 0.0002018214,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "no",
+  "explanation": "Both HEAD and BASE fail with `ImportError: cannot import name 'Mapping' from 'collections'` at module import time (Python 3.12 removed `collections.Mapping`; this old marshmallow uses `from collections import Mapping` and `collections.Mapping`). The test never executed, so the claimed `self.container` AttributeError is not observed. Since the test fails identically before the PR due to an environment/infrastructure incompatibility, it does not demonstrate the bug nor indicate it was introduced by the PR. (Note: the code shown does contain a real defect \u2014 `_serialize`/`_deserialize` reference undefined `self.container` \u2014 but this test cannot confirm it in this environment.)"
+ }
+}

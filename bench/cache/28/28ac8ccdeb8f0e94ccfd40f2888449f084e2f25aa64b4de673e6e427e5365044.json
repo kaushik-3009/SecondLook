@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2062,
+  "output_tokens": 873,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 114630,
+  "cost_override": 0.00063207738,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": false,
+  "reason": "The buggy `replace()` override lives inside `_DatetimeWithFold`, which is only defined when `datetime` lacks a `fold` attribute (i.e. Python < 3.6). On any modern interpreter the class never exists, so the code path is unreachable through the public API (enfold() just calls `dt.replace(fold=fold)` on the stdlib type). Reaching it requires injecting a fake `datetime` module into `sys.modules` to force the pre-3.6 branch, which is an unrepresentative mock of the very type under test. Additionally, the correct behaviour is contested: the method documents only the eight standard keyword arguments and never promises to accept `fold` positionally or to replicate CPython's C-level `datetime.replace` argument handling, so 'raise TypeError on 9 args' vs 'honour the 9th arg as fold' are both defensible expectations. The suspected bug therefore cannot be demonstrated with a deterministic test through a public API on the sandbox interpreter.",
+  "test_path": "",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": "On Python < 3.6, `_DatetimeWithFold(...).replace(<9 positional args>)` silently drops the extra arguments and returns a datetime built from the first eight values, whereas the stdlib `datetime.replace` it emulates would raise `TypeError: function takes exactly 9 arguments` (or treat the 9th as `fold`). The buggy code path is only defined on pre-3.6 interpreters, so the manifestation cannot be observed on the sandbox's Python."
+ }
+}

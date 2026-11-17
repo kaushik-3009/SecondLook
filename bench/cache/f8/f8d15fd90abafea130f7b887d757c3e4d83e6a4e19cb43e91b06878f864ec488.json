@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3019,
+  "output_tokens": 245,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2020,
+  "cost_override": 0.00017015922,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed with `No module named pytest` \u2014 an infrastructure/setup failure, not a manifestation of the claimed bug. Additionally, on modern Pythons (\u22653.6) `hasattr(datetime, 'fold')` is true, so the test would exercise stdlib `datetime.replace` (which already raises TypeError), never reaching the `_DatetimeWithFold.replace` path; the code under test only runs on Python < 3.6, so the test's premise may not even apply to the environment. The bug claim itself may be valid for old Pythons, but this test execution demonstrates nothing."
+ }
+}

@@ -1,0 +1,102 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6327,
+  "output_tokens": 2150,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 14111,
+  "cost_override": 0.00065472066,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "click/_termui_impl.py",
+    "line": 399,
+    "end_line": 399,
+    "severity": "high",
+    "category": "logic",
+    "title": "shlex_quote treats multi-word PAGER command as a single argument",
+    "explanation": "_tempfilepager receives the pager command from $PAGER (click/_termui_impl.py:318), which is commonly multi-word, e.g. PAGER=\"less -R\". The new code applies shlex_quote to the whole command string, turning it into one quoted word (`'less -R'` / `less\\ -R`) instead of a command plus argument. Previously it was passed through verbatim. The invocation now fails or interprets the entire PAGER string as one program name.",
+    "failing_scenario": "Set PAGER='less -R' on POSIX (WIN branch routes PAGER to _tempfilepager only on Windows, but the same code path is used for the 'more <' default at line 323 where cmd contains a space). Call click.echo_via_pager('x'). os.system runs `more\\ <\\ file` / the quoted string as a single command name; the shell reports 'command not found' instead of paging.",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 399,
+     "end_line": 399,
+     "replacement": "        os.system('%s %s' % (cmd, shlex_quote(filename)))"
+    },
+    "rule_id": "H"
+   },
+   {
+    "path": "click/_termui_impl.py",
+    "line": 445,
+    "end_line": 445,
+    "severity": "high",
+    "category": "logic",
+    "title": "Editor string containing flags is quoted as one word, breaking click.edit",
+    "explanation": "get_editor() returns the raw EDITOR/VISUAL value, which commonly includes flags (e.g. 'vim -f', 'code -w'). shlex_quote quotes the entire string as a single token, so `vim -f` becomes `vim\\ -f`, and the shell then looks for a program literally named 'vim -f'. The old code executed the editor string verbatim via shell=True.",
+    "failing_scenario": "Set EDITOR='vim -f' and call click.edit('text'). The shell tries to execute 'vim -f' as one program name and fails with 'command not found'; the OSError is converted to 'Editing failed' even though vim exists. Correct behavior: run `vim -f file`.",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 445,
+     "end_line": 445,
+     "replacement": "                \"%s %s\" % (editor, shlex_quote(filename)),"
+    },
+    "rule_id": "H"
+   },
+   {
+    "path": "click/formatting.py",
+    "line": 202,
+    "end_line": 203,
+    "severity": "medium",
+    "category": "logic",
+    "title": "`if lines:` on an iterator is always true; empty wrap result raises StopIteration",
+    "explanation": "The old code split wrap_text output into a list and used `if lines:` to fall into the empty branch (write a bare newline). The new code wraps it in `iter(...)`, which is always truthy, so when wrap_text returns an empty string `next(lines)` raises StopIteration instead of writing a newline. Also, dropping `preserve_paragraphs=True` changes wrapping for text with blank lines/preserved paragraphs (options help previously kept paragraph structure).",
+    "failing_scenario": "Help text for an option consisting only of whitespace/newlines (e.g. help=' \\n ') \u2014 wrap_text returns '' and next(lines) raises StopIteration inside HelpFormatter.write_dl, crashing --help instead of printing a blank continuation line.",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 201,
+     "end_line": 201,
+     "replacement": "            lines = wrap_text(second, text_width, preserve_paragraphs=True).splitlines()"
+    },
+    "rule_id": "H"
+   },
+   {
+    "path": "click/_termui_impl.py",
+    "line": 521,
+    "end_line": 521,
+    "severity": "medium",
+    "category": "logic",
+    "title": "POSIX-style quoting is invalid for cmd.exe on Windows (open_url / edit)",
+    "explanation": "shlex.quote produces single-quoted strings (POSIX shell quoting), but on Windows these strings are run through os.system / cmd.exe, where single quotes have no quoting meaning. A URL or file path containing spaces that previously worked (via explicit double quotes) now breaks, and paths with ' or other metacharacters behave differently. Note _compat.py:273 imports shlex.quote unconditionally, including on Windows, so the Windows branches at lines 519-528 and the editor quoting on Windows all receive POSIX quoting.",
+    "failing_scenario": "On Windows call click.launch('C:\\Program Files\\foo bar') (win32, not locate). The generated command is `start \"\" 'C:\\Program Files\\foo bar'`; cmd.exe does not treat the single quotes as quotes, so start sees multiple arguments and fails to open the file. Previously it was `start \"\" \"C:\\Program Files\\foo bar\"` which worked.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "H"
+   },
+   {
+    "path": "click/_termui_impl.py",
+    "line": 519,
+    "end_line": 519,
+    "severity": "low",
+    "category": "logic",
+    "title": "explorer /select quoting change may break paths with commas/spaces on Windows",
+    "explanation": "Old code stripped embedded double quotes and passed the path in double quotes; new code single-quotes the path, which cmd.exe does not honor, so `explorer /select,'path with spaces'` passes a mangled argument and Explorer does not select the file.",
+    "failing_scenario": "On Windows: click.launch('C:\\my folder\\file.txt', locate=True). os.system runs `explorer /select,'C:\\my folder\\file.txt'`; explorer receives an argument including the single quotes/spaces split incorrectly and opens the wrong location instead of selecting the file.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "L"
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1716,
+  "output_tokens": 1790,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 14902,
+  "cost_override": 0.0005844564,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-retry-limit.test.ts",
+  "test_code": "```ts\nimport test from 'ava';\nimport ky from '../source/index.js';\n\nconst originalFetch = globalThis.fetch;\n\ntest('SecondLook: retry.limit is respected exactly (limit 1 => 2 total requests)', async t => {\n\tlet requestCount = 0;\n\n\tglobalThis.fetch = (async () => {\n\t\trequestCount++;\n\t\treturn new Response('server error', {status: 500});\n\t}) as typeof fetch;\n\n\ttry {\n\t\tawait t.throwsAsync(\n\t\t\tky.get('https://example.com/api', {\n\t\t\t\tretry: {\n\t\t\t\t\tlimit: 1,\n\t\t\t\t\tdelay: () => 0,\n\t\t\t\t},\n\t\t\t}),\n\t\t\t{instanceOf: Error, message: /Internal Server Error/},\n\t\t);\n\n\t\t// Correct behaviour: with `retry.limit: 1` the request is attempted\n\t\t// twice (1 initial + 1 retry). The off-by-one change from `<=` to `<`\n\t\t// in `_calculateRetryDelay` makes Ky perform 0 retries instead.\n\t\tt.is(requestCount, 2);\n\t} finally {\n\t\tglobalThis.fetch = originalFetch;\n\t}\n});\n```\n",
+  "command": "./node_modules/.bin/ava test/secondlook-retry-limit.test.ts",
+  "bug_manifestation": "With `retry.limit: 1`, `ky.get()` against an endpoint that always returns 500 issues only 1 HTTP request instead of 2: `_calculateRetryDelay` (changed from `<=` to `<`) returns 0 on the first failure, so no retry happens."
+ }
+}

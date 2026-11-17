@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 929,
+  "output_tokens": 1707,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 14180,
+  "cost_override": 0.00053661366,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/formatDistanceStrict/secondlook.test.js",
+  "test_code": "import formatDistanceStrict from './index.js'\n\n// The public API has historically defaulted `roundingMethod` to 'round'\n// (e.g. a 1.5-minute distance yields '2 minutes'). The change to line 134\n// silently switches the default to 'floor' ('1 minute'), a breaking change.\n// This test asserts the correct, previously-documented behaviour.\ndescribe('formatDistanceStrict (second look: default roundingMethod)', function() {\n  it('rounds partial units to the nearest value by default (0.75 min -> 1)', function() {\n    const result = formatDistanceStrict(\n      new Date(2020, 0, 1, 0, 0, 45),\n      new Date(2020, 0, 1, 0, 0, 0),\n      { unit: 'minute' }\n    )\n    expect(result).toBe('1 minute')\n  })\n\n  it('rounds 1.5 up to 2 by default', function() {\n    const result = formatDistanceStrict(\n      new Date(2020, 0, 1, 0, 1, 30),\n      new Date(2020, 0, 1, 0, 0, 0),\n      { unit: 'minute' }\n    )\n    expect(result).toBe('2 minutes')\n  })\n})",
+  "command": "node_modules/.bin/jest --ci src/formatDistanceStrict/secondlook.test.js",
+  "bug_manifestation": "With the PR's change, the default rounding becomes 'floor': the 45-second case (0.75 min) returns '0 minutes' instead of '1 minute', and the 90-second case (1.5 min) returns '1 minute' instead of '2 minutes', so the test fails."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7616,
+  "output_tokens": 436,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3296,
+  "cost_override": 0.00039609504,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_logger_isolation.py",
+  "test_code": "import io\n\nimport loguru\nfrom loguru._logger import Logger\n\n\ndef test_fresh_logger_does_not_share_handlers_with_global_logger():\n    sink = io.StringIO()\n    handler_id = loguru.logger.start(sink, format=\"{message}\")\n\n    # A brand-new Logger instance must be independent from the module-level\n    # logger: stopping it must not remove the global logger's sinks.\n    fresh = Logger()\n    assert fresh.stop() == 0  # a fresh logger has no handlers to stop\n\n    loguru.logger.debug(\"hello\")\n\n    assert sink.getvalue() == \"hello\\n\"\n\n    loguru.logger.stop(handler_id)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_logger_isolation.py",
+  "bug_manifestation": "With the PR's class-level `_handlers`, `Logger().stop()` clears the shared handler dict, so the global logger's sink is removed and `sink.getvalue()` stays empty; on correct code the fresh logger has no handlers and `stop()` returns 0 while the global sink still receives the message."
+ }
+}

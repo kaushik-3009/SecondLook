@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 348,
+  "output_tokens": 1035,
+  "cache_read_tokens": 11264,
+  "cache_write_tokens": 0,
+  "latency_ms": 6995,
+  "cost_override": 0.0006602112,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_timedelta_precision.py",
+  "test_code": "import datetime as dt\n\nfrom marshmallow import fields\n\n\ndef test_timedelta_serialize_microsecond_precision_large_values():\n    # 2**53 + 1 microseconds cannot be represented exactly by a float,\n    # so total_seconds()-based serialization rounds it incorrectly.\n    value = dt.timedelta(microseconds=2**53 + 1)\n    field = fields.TimeDelta(precision=\"microseconds\")\n    assert field._serialize(value, \"attr\", None) == 2**53 + 1\n",
+  "command": "PYTHONPATH=tests:. python -m pytest -p no:cacheprovider -p secondlook_distutils_shim -q tests/test_secondlook_timedelta_precision.py",
+  "bug_manifestation": "The float-based total_seconds() division rounds the exact microsecond count for timedeltas beyond float-53 precision, producing an integer off by 1 (or more) from the exact value 2**53 + 1."
+ }
+}

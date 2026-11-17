@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3399,
+  "output_tokens": 204,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1723,
+  "cost_override": 0.00017849106,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test correctly exercises real code and asserts the documented toolz convention: non-callable keys are treated as index getters (as `join` does with an unconditional `if not callable(...)` check). On HEAD, `topk` uses `if key and not callable(key)`, so the falsy key `0` skips the `getter()` conversion and is passed to `heapq.nlargest`, raising `TypeError: 'int' object is not callable` \u2014 exactly the claimed manifestation. On BASE (`if key is not None and not callable(key)`), both tests pass, confirming the regression was introduced by this PR."
+ }
+}

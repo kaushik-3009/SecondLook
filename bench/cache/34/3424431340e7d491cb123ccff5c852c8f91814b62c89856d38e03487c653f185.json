@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2138,
+  "output_tokens": 1826,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 189484,
+  "cost_override": 0.00115536366,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "lib/validation.ts",
+    "line": 345,
+    "end_line": 345,
+    "severity": "high",
+    "category": "logic",
+    "title": "keyExists no longer checks existence \u2014 falsy values now treated as missing",
+    "explanation": "The change replaces Object.prototype.hasOwnProperty.call(argv, val) with argv[val], so keyExists now returns the value instead of an existence boolean. Any option whose value is falsy (false, 0, empty string, null) is now treated as \"not present\" by the implies-validation logic (keyExists is used at lib/validation.ts:358-359 for .implies() checks). Previously, an option that was explicitly set to a falsy value satisfied an implication; now it fails validation.",
+    "failing_scenario": "Run yargs with an implication where both sides exist but are falsy, e.g.:\n\nconst argv = yargs('--a=0 --b=0').option('a', {type:'number'}).option('b', {type:'number'}).implies('a', 'b').parse();\n\n(Or equivalently a boolean `--no-a --no-b` case: argv = {a:false, b:false} after parsing, e.g. via defaults.) With argv.a = 0 and argv.b = 0, keyExists now returns 0 for both, so the implies check reports a validation failure (\"Arguments a and b are mutually exclusive\" / missing-implied error) even though both keys exist in argv. Before this PR, hasOwnProperty returned true for both and parsing succeeded. Expected: explicitly-present-but-falsy keys satisfy the implication.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 342,
+     "end_line": 345,
+     "replacement": "        val = !Object.prototype.hasOwnProperty.call(argv, val);\n      } else {\n        // check if key/value exists\n        val = Object.prototype.hasOwnProperty.call(argv, val);\n      }"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "lib/validation.ts",
+    "line": 342,
+    "end_line": 342,
+    "severity": "medium",
+    "category": "logic",
+    "title": "--no-<key> branch flips semantics for explicitly-set false values",
+    "explanation": "Line 342 changes `!Object.prototype.hasOwnProperty.call(argv, val)` to `!argv[val]`. The comment on line 340 says the branch should \"check if key/value doesn't exist\". After the change, a key that exists in argv but is false (e.g. parsed from `--no-foo`, or defaulted to false) is reported as *not existing*, because !argv['foo'] is true when foo is false. This changes the behavior of implies validations that reference `--no-foo` style keys: an implication like .implies('--no-a', 'b') previously only required that key `a` be absent from argv, but now also treats a present-but-false `a` as absent \u2014 which happens to flip the outcome in the opposite direction of the first bug but still deviates from documented existence semantics.",
+    "failing_scenario": "yargs('--no-a --b').option('a',{type:'boolean'}).option('b',{type:'boolean'}).implies('--no-a', '--no-b').parse() \u2014 with argv = {a:false, b:true}: old code computed val for '--no-a' as !hasOwnProperty(argv,'a') = false (key exists), so the implication requires '--no-b' to not exist, which it does... wait, in the old code with argv containing 'a', the check failed validation only when appropriate. Concretely the observable regression: for argv = {a:false, b:false} parsed from '--no-a --no-b', the new code treats '--no-a' as satisfied (true) whereas old code \u2014 since hasOwnProperty('a') is true \u2014 treated it as not satisfied, failing the implies check. So a program that relied on failing when `a` was explicitly set (even to false) no longer fails. Expected: existence semantics, not truthiness semantics.",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 342,
+     "end_line": 342,
+     "replacement": "        val = !Object.prototype.hasOwnProperty.call(argv, val);"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "lib/usage.ts",
+    "line": 460,
+    "end_line": 462,
+    "severity": "low",
+    "category": "logic",
+    "title": "hide-types config silently swallows the else-branch layout",
+    "explanation": "When 'hide-types' is true and `extra` is truthy, control falls into the `else ui.div()` branch, which adds an empty div \u2014 the same as when extra was empty. That is intentional-looking, but note the branch structure changed from `if (extra) X else ui.div()` to `if (extra && !hide) X else ui.div()`: when `extra` is undefined (no extra), the code previously called ui.div() and still does \u2014 no behavioral change. I could not construct a failing scenario for this; flagging only because the empty `ui.div()` when extras are hidden preserves blank-line spacing that may not be intended for a \"hidden\" row. Low confidence, likely fine.",
+    "failing_scenario": "None found; no concrete failing input identified.",
+    "confidence": 0.15,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

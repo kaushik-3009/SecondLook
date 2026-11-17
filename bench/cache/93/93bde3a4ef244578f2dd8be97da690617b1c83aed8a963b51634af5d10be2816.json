@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3065,
+  "output_tokens": 617,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4585,
+  "cost_override": 0.00023983542,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/mailtouri_secondlook.test.js",
+  "test_code": "import assert from 'assert';\nimport isMailtoURI from '../src/lib/isMailtoURI';\n\ndescribe('SecondLook: isMailtoURI whitespace-only recipient', () => {\n  it('should reject a whitespace-only to field with no query string', () => {\n    assert.strictEqual(isMailtoURI('mailto:    '), false);\n  });\n\n  it('should reject a whitespace-only to field with a valid query string', () => {\n    assert.strictEqual(isMailtoURI('mailto:   ?subject=x'), false);\n  });\n\n  it('still accepts the bare mailto: URI', () => {\n    assert.strictEqual(isMailtoURI('mailto:'), true);\n  });\n\n  it('still accepts a real recipient', () => {\n    assert.strictEqual(isMailtoURI('mailto:hello@mail.com'), true);\n  });\n});\n",
+  "command": "npx mocha --require @babel/register --reporter dot test/mailtouri_secondlook.test.js",
+  "bug_manifestation": "isMailtoURI('mailto:    ') and isMailtoURI('mailto:   ?subject=x') both return true because each whitespace-only `to` segment trims to '' and the every() callback returns true for empty entries."
+ }
+}

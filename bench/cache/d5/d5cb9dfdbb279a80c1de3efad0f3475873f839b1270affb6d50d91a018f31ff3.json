@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5641,
+  "output_tokens": 417,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3825,
+  "cost_override": 0.0003105135,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-retry-limit.test.ts",
+  "test_code": "import test from 'ava';\nimport ky from '../source/index.js';\n\n// The old code used `_retryCount <= retry.limit`, so `retry.limit: 2`\n// must result in 2 retries (3 total fetch attempts) for a retriable\n// status code. The PR changed it to `<`, silently halving the retries.\ntest('retries the documented number of times before failing', async t => {\n\tlet requestCount = 0;\n\n\tconst response = await ky('https://example.com', {\n\t\tretry: {\n\t\t\tlimit: 2,\n\t\t\tdelay: () => 0,\n\t\t},\n\t\tthrowHttpErrors: false,\n\t\thooks: {\n\t\t\tbeforeRequest: [\n\t\t\t\trequest => {\n\t\t\t\t\trequestCount++;\n\t\t\t\t\tt.true(requestCount <= 3);\n\t\t\t\t},\n\t\t\t],\n\t\t},\n\t\tfetch: async () => new Response('server error', {status: 500}),\n\t});\n\n\tt.is(response.status, 500);\n\t// Initial attempt + 2 retries\n\tt.is(requestCount, 3);\n});\n",
+  "command": "npx ava --serial test/secondlook-retry-limit.test.ts",
+  "bug_manifestation": "With retry.limit set, a failing retriable request performs one fewer retry than the documented limit; with the default limit of 2, only 1 retry happens instead of 2."
+ }
+}

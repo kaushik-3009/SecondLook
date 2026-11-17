@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7830,
+  "output_tokens": 1818,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 13766,
+  "cost_override": 0.00065673828,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_j59_leap.py",
+  "test_code": "from datetime import datetime, timedelta, timezone\n\nfrom dateutil import tz\n\n\nTZ = tz.tzstr(\"EST5EDT,J59/2,J300/2\")\n\n\ndef test_j59_is_feb_28_in_leap_year():\n    # J59 counts days from 1 and never includes Feb 29, so in a leap year\n    # J59 is February 28. The transition should occur at 02:00 local time\n    # on Feb 28, i.e. 07:00 UTC with EST5 (-5h).\n    before = datetime(2024, 2, 27, 12, tzinfo=timezone.utc).astimezone(TZ)\n    assert before.utcoffset() == timedelta(hours=-5)\n\n    # One hour before the transition: still standard time.\n    just_before = datetime(2024, 2, 28, 6, tzinfo=timezone.utc).astimezone(TZ)\n    assert just_before.utcoffset() == timedelta(hours=-5)\n\n    # After Feb 28 02:00 EST (07:00 UTC) daylight time is in effect.\n    after = datetime(2024, 3, 1, 6, tzinfo=timezone.utc).astimezone(TZ)\n    assert after.utcoffset() == timedelta(hours=-4)\n\n\ndef test_j59_non_leap_year_unchanged():\n    t = tz.tzstr(\"EST5EDT,J59/2,J300/2\")\n    before = datetime(2023, 2, 28, 6, tzinfo=timezone.utc).astimezone(t)\n    after = datetime(2023, 3, 1, 6, tzinfo=timezone.utc).astimezone(t)\n    assert before.utcoffset() == timedelta(hours=-5)\n    assert after.utcoffset() == timedelta(hours=-4)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_j59_leap.py",
+  "bug_manifestation": "In a leap year, the J59 rule's transition epoch lands on 2024-03-01 instead of 2024-02-28, so local times on Feb 28 after 02:00 (and all of Mar 1 before 02:00) get the wrong UTC offset."
+ }
+}

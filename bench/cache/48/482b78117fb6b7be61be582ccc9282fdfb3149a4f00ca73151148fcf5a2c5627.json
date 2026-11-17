@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1309,
+  "output_tokens": 1317,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 12259,
+  "cost_override": 0.00029433294,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/click/shell_completion.py",
+    "line": 438,
+    "end_line": 438,
+    "severity": "critical",
+    "category": "logic",
+    "title": "Fish completion items are now split across multiple lines, corrupting the parsing loop",
+    "explanation": "format_completion now returns `f\"{item.type}\\n{value}\\n{help_escaped}\"`, i.e. each completion item spans three newline-separated lines. In the fish script (line 183), `for completion in $response` iterates over `$response`, and fish splits command-substitution output on newlines \u2014 so a single completion \"type\\nvalue\\nhelp\" arrives as three separate loop iterations: one whose metadata[1] is e.g. `plain` but metadata[2]/[3] are empty, one that is just the value, and one that is just the help. No completion is ever parsed correctly, and the value-only/help-only fragments are echoed as bogus completions. The previous comma-separated one-line format is required by the `for completion in $response` loop structure; the format and the parser cannot both be changed like this.",
+    "failing_scenario": "Register a param with help, e.g. `@click.option('--name', help='the name')`, run `_TEST_COMPLETE=fish_complete` in fish with input `prog -` (fish shell). Expected: `prog --name\tthe name`. Actual: the loop receives three fragments (`plain`, `--name`, `the name` as separate iterations), producing wrong/empty completions and echoing `--name` and `the name` as raw completion candidates.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 435,
+     "end_line": 438,
+     "replacement": "        help_ = item.help or \"_\"\n        value = item.value.replace(\"\\n\", r\"\\n\").replace(\"\\t\", \" \")\n        help_escaped = (help_.replace(\"\\n\", r\"\\n\").replace(\"\\t\", \" \"))\n        return f\"{item.type},{value}\\t{help_escaped}\""
+    },
+    "rule_id": "shell_completion.fish.split_marker"
+   }
+  ]
+ }
+}

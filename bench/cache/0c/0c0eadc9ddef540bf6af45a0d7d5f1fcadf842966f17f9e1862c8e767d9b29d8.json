@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11167,
+  "output_tokens": 678,
+  "cache_read_tokens": 64,
+  "cache_write_tokens": 0,
+  "latency_ms": 6956,
+  "cost_override": 0.0005904261,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": true,
+  "confidence": 0.92,
+  "explanation": "I tried to refute the claim and failed. Checking line 214: the `many=True` branch recurses with only `(d, fields_dict, many=False)` \u2014 no kwargs are forwarded \u2014 and returns immediately, so `preprocess`, `validators`, `postprocess`, and `strict` are all silently dropped for collections. There is no guard, caller, or invariant that makes the scenario impossible: `Schema.load` (schema.py:462-469) is a real caller that passes `validators` and `postprocess=[self.make_object]` with `self.many` potentially True, and those too are lost on the many path. The `preprocess` parameter is genuinely new in this PR, and the new test only exercises the `many=False` path, so the omission for collections goes untested from day one. Attempted refutations all fail: (a) it's not intended behavior \u2014 the docstrings say preprocess/postprocess apply to 'the deserialized dictionary' with no documented exception for collections, and the symmetric `Marshaller.serialize` many-path (line 148) likewise drops `strict`, showing this is an accidental pre-existing pattern being copied, not a design decision; (b) preprocessors cannot be applied per-item by the user instead, since they receive the whole `OrderedDict` and are documented as schema-level hooks; (c) errors are not surfaced \u2014 it fails silently (no exception, just missing transformation), the worst failure mode. One mitigating note: the same latent drop already exists for `validators`/`postprocess`/`strict` prior to this PR, so the maintainer might argue preprocess merely inherits the existing many-path convention \u2014 but since this PR introduces `preprocess` as a new feature and leaves it non-functional for `many=True`, a maintainer would agree this is a real defect that should be fixed (e.g., forwarding all kwargs in the recursion). Severity 'medium' is appropriate: silent, but requires a many=True + preprocess combination."
+ }
+}

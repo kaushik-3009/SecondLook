@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2955,
+  "output_tokens": 902,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 17703,
+  "cost_override": 0.00028717722,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": false,
+  "reason": "The suspected double-application in the no-parens `@attr.define` fallback path cannot be demonstrated deterministically: in attrs's `_make.attrs`, `UnannotatedAttributeError` (raised from `_transform_attrs` when auto_attribs=True encounters plain assignments/attr.ib() without annotations) is raised before any new class is created or the original class is mutated, so the subsequent `do_it(False)` call operates on a pristine class and produces correct results. Simulating partial mutation would require mocking internal `_make` behavior, which is prohibited. Note the diff does contain a real, separate bug (the eager `do_it(True)` call at definition time when `define()` is used with parentheses, making the try/except ineffective), but that is not the suspected bug being evaluated here.",
+  "test_path": "",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": ""
+ }
+}

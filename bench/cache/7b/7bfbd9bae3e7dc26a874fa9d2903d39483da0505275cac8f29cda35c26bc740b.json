@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1507,
+  "output_tokens": 1662,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 9718,
+  "cost_override": 0.0005524497,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Rebuilt as a self-contained unittest module (no pytest import, so the missing-pytest environment failure cannot recur) with the same regression coverage: a reusable @attr.define() decorator is applied first to a subclass of a frozen class, then to a plain mutable class. Correct behaviour: the mutable class must still get default setattr validation (mutating closure state via `nonlocal on_setattr` leaves it at NO_OP instead).",
+  "test_path": "tests/test_secondlook_define_reuse.py",
+  "test_code": "\"\"\"\nRegression test: the decorator object returned by ``attr.define()`` must be\nreusable.  Closure state inside ``define()``'s ``wrap()`` must not leak from\none decorated class to the next.\n\nCorrect behaviour: after the decorator has been applied to a subclass of a\nfrozen class (which disables on_setattr for *that* class), applying the same\ndecorator to a plain mutable class must still give it the default setattr\nvalidation.\n\"\"\"\n\nimport unittest\n\nimport attr\n\n\n@attr.frozen\nclass FrozenBase:\n    x: int\n\n\n# A single decorator object, applied to more than one class.\nreuse = attr.define()\n\n\n@reuse\nclass SubOfFrozen(FrozenBase):\n    pass\n\n\n@reuse\nclass Mutable:\n    x = attr.ib(validator=attr.validators.instance_of(int))\n\n\nclass TestReusedDefineDecorator(unittest.TestCase):\n    def test_reused_decorator_does_not_leak_on_setattr(self):\n        \"\"\"\n        A mutable class created with a reused attr.define() decorator still\n        gets the default setattr validation, even if the same decorator object\n        was previously used on a subclass of a frozen class.\n        \"\"\"\n        m = Mutable(1)\n\n        # Validation must run on setattr: assigning a non-int must fail.\n        try:\n            m.x = \"not an int\"\n        except (TypeError, ValueError):\n            pass\n        else:\n            self.fail(\n                \"mutable class decorated with a reused attr.define() \"\n                \"decorator did not validate on setattr\"\n            )\n\n        # Frozen-ness must not leak onto the mutable class either.\n        m.x = 2\n        self.assertEqual(2, m.x)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+  "command": "python -m unittest tests.test_secondlook_define_reuse -v",
+  "bug_manifestation": "With the buggy code the second class decorated by the reused decorator inherits on_setattr=setters.NO_OP from the closure, so the setattr validator never runs and `m.x = \"not an int\"` silently succeeds; the test fails with the fail message. On fixed code it passes."
+ }
+}

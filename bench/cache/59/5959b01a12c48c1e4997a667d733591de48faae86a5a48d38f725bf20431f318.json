@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9497,
+  "output_tokens": 4077,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 29405,
+  "cost_override": 0.00113755158,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "dateutil/test/test_secondlook_parse_tzstr.py",
+  "test_code": "# -*- coding: utf-8 -*-\nfrom datetime import timedelta\n\nfrom dateutil import tz\nfrom dateutil.parser import Isoparser\n\n\ndef test_parse_tzstr_offset_via_instance():\n    # Public API: parse a signed HH:MM offset string\n    result = Isoparser().parse_tzstr('+05:00')\n    assert result == tz.tzoffset(None, timedelta(hours=5))\n\n\ndef test_parse_tzstr_utc_zero_via_instance():\n    assert Isoparser().parse_tzstr('+00:00') == tz.tzutc()\n\n\ndef test_parse_tzstr_z_via_instance():\n    assert Isoparser().parse_tzstr('Z') == tz.tzutc()\n\n\ndef test_isoparse_datetime_with_offset():\n    dt = Isoparser().isoparse('2014-02-04T12:30:15+05:00')\n    assert dt.utcoffset() == timedelta(hours=5)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider dateutil/test/test_secondlook_parse_tzstr.py",
+  "bug_manifestation": "If the suspected bug is real (e.g. on Python < 3.10, where classmethod objects are not callable), Isoparser().parse_tzstr(...) raises TypeError ('classmethod' object is not callable) or passes the class/instance where a bytes string is expected, failing the first two tests. On Python >= 3.10 the decorator order happens to work and the tests pass, indicating the code is correct."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3217,
+  "output_tokens": 198,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3978,
+  "cost_override": 0.00016983054,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never actually ran: both HEAD and BASE exits are 'No module named pytest', i.e. an infrastructure/setup failure, so no behavioral evidence was produced. The assertion itself (position info present for unknown-length bars by default) matches the claimed old contract, but with no successful execution on either HEAD or BASE we cannot confirm the failure is caused by the claimed defect or that it predates the PR. To validate, run with pytest available and compare info-section output on HEAD vs BASE."
+ }
+}

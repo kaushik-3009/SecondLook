@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1413,
+  "output_tokens": 788,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 6791,
+  "cost_override": 0.00029581398,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/eachMinuteOfInterval/secondlook.test.js",
+  "test_code": "import assert from 'assert'\nimport eachMinuteOfInterval from '.'\n\ndescribe('eachMinuteOfInterval (invalid dates)', function() {\n  it('throws RangeError when the start is an invalid date', function() {\n    assert.throws(function() {\n      eachMinuteOfInterval({ start: new Date(NaN), end: new Date(2014, 9, 14) })\n    }, RangeError)\n  })\n\n  it('throws RangeError when the end is an invalid date', function() {\n    assert.throws(function() {\n      eachMinuteOfInterval({ start: new Date(2014, 9, 14), end: new Date(NaN) })\n    }, RangeError)\n  })\n\n  it('returns minutes for a valid interval', function() {\n    const result = eachMinuteOfInterval({\n      start: new Date(2014, 9, 14, 13),\n      end: new Date(2014, 9, 14, 13, 3)\n    })\n    assert.strictEqual(result.length, 4)\n  })\n})\n",
+  "command": "node_modules/.bin/mocha --require @babel/register src/eachMinuteOfInterval/secondlook.test.js",
+  "bug_manifestation": "With an invalid start date, `startTime >= endTime` is false (NaN comparison), and the while loop condition `NaN <= endTime` is also false, so `eachMinuteOfInterval({ start: new Date(NaN), end: new Date() })` silently returns `[]` instead of throwing the documented RangeError."
+ }
+}

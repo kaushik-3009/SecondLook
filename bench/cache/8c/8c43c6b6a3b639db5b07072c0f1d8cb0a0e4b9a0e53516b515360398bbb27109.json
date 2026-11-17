@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1786,
+  "output_tokens": 1026,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 9069,
+  "cost_override": 0.00044819676,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-retry-limit.test.ts",
+  "test_code": "import test from 'ava';\nimport ky from '../source/index.js';\n\n// `retry.limit` is the number of RETRIES (not attempts). `_calculateRetryDelay`\n// increments `_retryCount` before comparing, so `limit: 2` historically meant\n// counts 1 and 2 each produced a delay \u2014 i.e. 2 retries and 3 total attempts.\n// The PR changed `<=` to `<`, so count 2 now returns 0 and only 1 retry\n// happens. This test asserts the correct pre-PR behaviour: 2 retries.\ntest('retries twice when retry.limit is 2 before giving up', async t => {\n\tlet requestCount = 0;\n\n\tconst response = await ky('https://example.com', {\n\t\tretry: {\n\t\t\tlimit: 2,\n\t\t\tdelay: () => 0,\n\t\t},\n\t\tthrowHttpErrors: false,\n\t\thooks: {\n\t\t\tbeforeRequest: [\n\t\t\t\t() => {\n\t\t\t\t\trequestCount++;\n\t\t\t\t},\n\t\t\t],\n\t\t},\n\t\tfetch: async () => new Response('server error', {status: 500}),\n\t});\n\n\tt.is(response.status, 500);\n\t// Initial attempt + 2 retries = 3 attempts total\n\tt.is(requestCount, 3);\n});\n",
+  "command": "node node_modules/ava/cli.js --serial test/secondlook-retry-limit.test.ts || node_modules/.bin/ava --serial test/secondlook-retry-limit.test.ts",
+  "bug_manifestation": "With `retry.limit: 2`, a request that always returns 500 is retried only once (2 attempts total) instead of twice (3 attempts total)."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1541,
+  "output_tokens": 185,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4011,
+  "cost_override": 9.777438e-05,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test directly exercises the code under test with a genuinely correct expectation: a synchronous throw from `options.fetch` rejects the executor before the `.then()...then(clearTimeout)` chain is ever registered, so the timer leaks and fires at 50ms, aborting the controller. The assertion that a synchronously-throwing fetch must not leave a pending timer is consistent with the old `finally`-based contract (BASE passes, HEAD fails). The failure on HEAD is caused exactly by the claimed defect \u2014 the leaked timer's `abortController.abort()` \u2014 not by infrastructure."
+ }
+}

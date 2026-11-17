@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2200,
+  "output_tokens": 110,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1278,
+  "cost_override": 0.0001115136,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test did not actually run: both HEAD and BASE exited with `No module named pytest`, an infrastructure/setup failure. While the claimed bug (missing `reduce` import on Python 3) is plausible from reading the code, there is no test execution demonstrating it \u2014 pytest never started, so no NameError or assertion was observed."
+ }
+}

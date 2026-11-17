@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6664,
+  "output_tokens": 4444,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 26619,
+  "cost_override": 0.00108660816,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_eta_days.py",
+  "test_code": "\"\"\"Regression test: ProgressBar.format_eta should only show a day prefix\nwhen at least one whole day of ETA remains.\n\nThe PR replaced the strftime-based formatting with manual arithmetic using\n`/=` (true float division).  For an ETA just under one day the accumulated\n`t` after `/= 24` is a small positive float (e.g. 0.99999), so the\n`if t > 0:` branch is taken and the result is rendered as\n'0d 23:59:59' instead of '23:59:59'.\n\"\"\"\nimport click._termui_impl as termui_impl\n\n\ndef test_format_eta_no_day_prefix_below_one_day():\n    pb = termui_impl.ProgressBar(range(10))\n\n    # Force a known eta of 86399.5 seconds (23:59:59.5 -- just under a day).\n    pb.length = 10\n    pb.length_known = True\n    pb.pos = 0\n    pb.finished = False\n    pb.avg = [8639.95]          # time_per_iteration = 8639.95\n    pb.eta_known = True\n\n    # 8639.95 * (10 - 0) = 86399.5 s => formatted as 23:59:59, no day prefix.\n    assert pb.format_eta() == '23:59:59'\n\n\ndef test_format_eta_shows_day_prefix_at_one_day():\n    pb = termui_impl.ProgressBar(range(10))\n    pb.length = 10\n    pb.length_known = True\n    pb.pos = 0\n    pb.finished = False\n    pb.avg = [8639.9]           # eta = 86399.0; +1 => exactly one day\n    pb.eta_known = True\n\n    assert pb.format_eta() == '1d 00:00:00'\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_eta_days.py",
+  "bug_manifestation": "'0d 23:59:59'"
+ }
+}

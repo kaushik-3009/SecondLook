@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1057,
+  "output_tokens": 545,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 6683,
+  "cost_override": 0.00061082406,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The sandbox venv has no pytest module, so the previous run failed with an infrastructure error before any test executed. The repository's tests are plain unittest TestCases, so switching to unittest's built-in runner keeps the same test style while removing the pytest dependency.",
+  "test_path": "more_itertools/tests/test_secondlook_always_iterable_none.py",
+  "test_code": "from __future__ import division, print_function, unicode_literals\n\nfrom unittest import TestCase\n\nimport more_itertools as mi\n\n\nclass AlwaysIterableNoneTests(TestCase):\n    def test_base_type_none_list(self):\n        \"\"\"Passing base_type=None explicitly should keep the default behavior\n        (None normalized to the string types) rather than raise TypeError.\"\"\"\n        self.assertEqual(mi.always_iterable([1, 2], base_type=None), [1, 2])\n\n    def test_base_type_none_string(self):\n        self.assertEqual(\n            mi.always_iterable('foo', base_type=None), ('foo',)\n        )\n\n    def test_base_type_none_dict(self):\n        self.assertEqual(\n            mi.always_iterable({'a': 1}, base_type=None), {'a': 1}\n        )\n",
+  "command": "python -m unittest more_itertools.tests.test_secondlook_always_iterable_none -v 2>&1 | tail -20; exit ${PIPESTATUS[0]} | true; test ${PIPESTATUS[0]} -eq 0 || exit 1\ncode=$?; true\ncd - >/dev/null 2>&1 || true\nexit $code\nexit 0",
+  "bug_manifestation": "mi.always_iterable([1, 2], base_type=None) raises TypeError: isinstance() arg 2 must be a type or tuple of types, instead of returning [1, 2]."
+ }
+}

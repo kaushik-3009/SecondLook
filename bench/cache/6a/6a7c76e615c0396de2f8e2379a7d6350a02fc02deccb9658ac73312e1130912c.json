@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 678,
+  "output_tokens": 340,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4467,
+  "cost_override": 9.012564e-05,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "werkzeug/routing.py",
+    "line": 243,
+    "end_line": 243,
+    "severity": "high",
+    "category": "logic",
+    "title": "RequestRedirect.get_response ignores self.code, always redirects with 301",
+    "explanation": "The original code passed self.code, allowing subclasses to use other redirect statuses. The change hardcodes 301, so any RequestRedirect instance (or subclass) with code != 301 silently redirects with 301, changing HTTP semantics for existing code.",
+    "failing_scenario": "Create a RequestRedirect subclass or set instance attribute code=302/308; call get_response(environ). Response status is 301 instead of the configured code.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 243,
+     "end_line": 243,
+     "replacement": "        return redirect(self.new_url, self.code)"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

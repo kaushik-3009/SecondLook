@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1774,
+  "output_tokens": 244,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 1553,
+  "cost_override": 0.00039876804,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_dict_values_deserialize.py",
+  "test_code": "import unittest\n\nimport marshmallow.fields as fields\n\n\nclass TestSecondLookDictValues(unittest.TestCase):\n    def test_dict_deserializes_values_with_value_container(self):\n        field = fields.Dict(values=fields.Int())\n        self.assertEqual(\n            field._deserialize({'a': '1', 'b': '2'}, 'k', {}),\n            {'a': 1, 'b': 2},\n        )\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "python -m unittest tests.test_secondlook_dict_values_deserialize -v",
+  "bug_manifestation": "Dict._deserialize calls self.container, which is never set (only value_container/key_container exist), so deserializing with a values field raises AttributeError instead of returning converted values."
+ }
+}

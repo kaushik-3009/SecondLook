@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10192,
+  "output_tokens": 910,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8949,
+  "cost_override": 0.00058954896,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "flag.go",
+    "line": 552,
+    "end_line": 552,
+    "severity": "high",
+    "category": "error-handling",
+    "title": "Parse errors from shorthand flags are silently swallowed",
+    "explanation": "The diff removed `if err != nil { return }` from parseArgs. When parseShortArg returns an error, the loop continues and `err` is reassigned on the next iteration, so an earlier parse error is overwritten by a later successful parse. E.g. with a valid flag `--port` defined, `Parse([]string{\"-z\", \"--port=1\"})` returns `nil` even though `-z` is an unknown shorthand; previously it returned the error. A program using pflag will run with an invalid argument on the command line silently ignored.",
+    "failing_scenario": "Define f.Bool(\"port\",\"p\"...); f.Parse([]string{\"-z\", \"--port=1\"}). Before PR: Parse returns \"unknown shorthand flag: 'z'\". After PR: returns nil and port is set.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 552,
+     "end_line": 553,
+     "replacement": "args, err = f.parseShortArg(s, args)\nif err != nil {\n\treturn\n}"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "flag.go",
+    "line": 498,
+    "end_line": 500,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Unknown shorthand consumes the following argument without reporting fully / aborting",
+    "explanation": "The removed `return` (old line 500) after `failf` for an unknown shorthand meant the function returned immediately when there were remaining args. Now, after setting err for `-x` (unknown), execution falls through past `if alreadythere` to `a = args[1:]`, consuming the next argument as if it were the unknown flag's value, and the caller's parse loop keeps going with the mutated args (see also candidate above: err may be overwritten later). For `Parse([]string{\"-x\", \"file.txt\"})`, file.txt is silently swallowed and parsing continues; with interspersed parsing the error may not even be returned if a later flag parses successfully.",
+    "failing_scenario": "f.Parse([]string{\"-x\", \"file.txt\", \"--valid=1\"}) with shorthand 'x' undefined and --valid defined: returns nil (err overwritten), f.Args() is missing \"file.txt\".",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 498,
+     "end_line": 500,
+     "replacement": "if len(args) == 0 {\n\treturn\n}\nreturn"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4809,
+  "output_tokens": 1108,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 10275,
+  "cost_override": 0.0004017915,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "tenacity/__init__.py",
+    "line": 177,
+    "end_line": 177,
+    "severity": "high",
+    "category": "error-handling",
+    "title": "`raise fut.result()` raises TypeError when retry condition is result-based (not exception-based)",
+    "explanation": "The reraise path assumes fut holds an exception. But `retry_if_result`-style conditions also exhaust the stop condition while `fut` holds a normal result value. In that case `fut.result()` returns the value (e.g. `None`), and `raise None` raises `TypeError: exceptions must derive from BaseException` instead of re-raising the caller's value semantics or a RetryError. Reproduction: `@retry(reraise=True, retry=retry_if_result(lambda r: r is None), stop=stop_after_attempt(3))` applied to a function returning None \u2192 after 3 attempts the caller gets a TypeError instead of the RetryError/value. The previous code (`raise RetryError(fut).reraise()`) handled this correctly by re-raising only when there was an exception.",
+    "failing_scenario": "Define `f = retry(reraise=True, retry=retry_if_result(lambda r: r is None), stop=stop_after_attempt(2))(lambda: None)`; call `f()`. Expected: RetryError (or at least not a TypeError). Actual: `TypeError: exceptions must derive from BaseException` from line 177, since `fut.result()` is `None`.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 176,
+     "end_line": 177,
+     "replacement": "                    if self.reraise:\n                        fut.result()"
+    },
+    "rule_id": "reraise-result"
+   },
+   {
+    "path": "tenacity/after.py",
+    "line": 26,
+    "end_line": 27,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Log message says seconds but `trial_time_taken` is still in milliseconds",
+    "explanation": "The new format string prints `after %0.3f(s)` but the value passed at line 31 is `trial_time_taken`, which `call` computes as `trial_end_time - trial_start_time` from `tenacity.now()` \u2014 milliseconds (in the default clock), the same unit the old `%i(ms)` format assumed. So a call that took 1500 ms now logs \"after 1500.000(s)\", off by three orders of magnitude.",
+    "failing_scenario": "Use `Retrying(after=after_log(logger, logging.INFO), ...)` with a function that raises and takes ~1.5s per attempt. Log shows \"Finished call to 'f' after 1500.000(s)\" \u2014 expected ~1.500(s) or the value converted (e.g. `trial_time_taken / 1000.0`).",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "after-log-units"
+   }
+  ]
+ }
+}

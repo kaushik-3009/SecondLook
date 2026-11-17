@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3734,
+  "output_tokens": 189,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1618,
+  "cost_override": 0.00018968796,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never reaches the code under test: importing marshmallow fails on both HEAD and BASE with `ImportError: cannot import name 'Mapping' from 'collections'` (Python 3.12 removed `collections.Mapping`; schema.py uses the old import). This is an environment/infrastructure incompatibility of the old codebase, not a manifestation of the suspected Dict bug. The claimed manifestation (use of undefined `self.container`/`self.key_container` in `Dict._serialize`) is plausible from the source \u2014 `__init__` only sets `self.value_container` \u2014 but the failure shown is unrelated, so the bug is not demonstrated by this run."
+ }
+}

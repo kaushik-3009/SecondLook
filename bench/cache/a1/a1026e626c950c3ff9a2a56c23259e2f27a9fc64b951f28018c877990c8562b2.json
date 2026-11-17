@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3638,
+  "output_tokens": 81,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1511,
+  "cost_override": 0.000166023,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed with 'No module named pytest' \u2014 the test never executed, so this is an infrastructure/setup failure, not evidence of the claimed base_type=None defect."
+ }
+}

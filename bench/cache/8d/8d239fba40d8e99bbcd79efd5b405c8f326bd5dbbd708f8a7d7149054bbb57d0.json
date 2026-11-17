@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1529,
+  "output_tokens": 642,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 5906,
+  "cost_override": 0.00064811934,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "more_itertools/tests/test_secondlook_always_iterable_none.py",
+  "test_code": "import unittest\n\nimport more_itertools as mi\n\n\nclass AlwaysIterableNoneBaseTypeTests(unittest.TestCase):\n    def test_base_type_none_is_default(self):\n        # Passing base_type=None explicitly should behave like the default:\n        # strings are treated as non-iterable and wrapped in a 1-tuple.\n        self.assertEqual(mi.always_iterable('foo', base_type=None), ('foo',))\n\n    def test_base_type_none_with_dict(self):\n        self.assertEqual(mi.always_iterable({'a': 1}, base_type=None), {'a': 1})\n\n    def test_base_type_none_with_non_iterable(self):\n        self.assertEqual(mi.always_iterable(1, base_type=None), (1,))\n",
+  "command": "python -m unittest discover -s more_itertools/tests -p 'test_secondlook_always_iterable_none.py' -t . -v",
+  "bug_manifestation": "On the PR head, base_type=None is no longer converted to the default ``(text_type, binary_type)``; it is passed straight to isinstance(), so ``mi.always_iterable('foo', base_type=None)`` raises ``TypeError`` instead of returning ``('foo',)``."
+ }
+}

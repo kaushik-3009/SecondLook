@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 649,
+  "output_tokens": 1851,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 17915,
+  "cost_override": 0.00073824102,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"bytes\"\n\t\"strings\"\n\t\"testing\"\n\t\"time\"\n)\n\n// secondLookMarshaler implements Marshaler; it is only ever encoded while\n// stored behind an interface{}-typed struct field.\ntype secondLookMarshaler struct{ N int }\n\nfunc (m secondLookMarshaler) MarshalTOML() ([]byte, error) {\n\tvar b bytes.Buffer\n\tif err := NewEncoder(&b).Encode(map[string]int{\"N\": m.N}); err != nil {\n\t\treturn nil, err\n\t}\n\treturn b.Bytes(), nil\n}\n\n// secondLookText implements encoding.TextMarshaler.\ntype secondLookText struct{ S string }\n\nfunc (m secondLookText) MarshalText() ([]byte, error) { return []byte(m.S), nil }\n\n// A Marshaler/TextMarshaler value stored behind an interface{}-typed field\n// must be encoded via its dynamic type (a TOML value), not fall through to\n// generic table/struct encoding.\nfunc TestSecondLookInterfaceMarshaler(t *testing.T) {\n\tts := time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)\n\n\tvar buf bytes.Buffer\n\tif err := NewEncoder(&buf).Encode(struct{ V interface{} }{V: ts}); err != nil {\n\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t}\n\tout := buf.String()\n\tt.Logf(\"output:\\n%s\", out)\n\n\tif !strings.Contains(out, \"2020-01-02T03:04:05Z\") {\n\t\tt.Errorf(\"expected the time.Time behind an interface{} field to be encoded as a TOML datetime, got:\\n%s\", out)\n\t}\n\tif strings.Contains(out, \"[V]\") || strings.Contains(out, \"[V.\") {\n\t\tt.Errorf(\"time.Time behind an interface{} field was encoded as a table instead of a datetime:\\n%s\", out)\n\t}\n\n\tvar buf2 bytes.Buffer\n\tif err := NewEncoder(&buf2).Encode(struct{ M interface{} }{M: secondLookMarshaler{N: 7}}); err != nil {\n\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t}\n\tout2 := buf2.String()\n\tt.Logf(\"output2:\\n%s\", out2)\n\tif !strings.Contains(out2, \"N = 7\") || strings.Contains(out2, \"[M]\") || strings.Contains(out2, \"[M.\") {\n\t\tt.Errorf(\"expected MarshalTOML output of value behind interface{} field, got:\\n%s\", out2)\n\t}\n\n\tvar buf3 bytes.Buffer\n\tif err := NewEncoder(&buf3).Encode(struct{ T interface{} }{T: secondLookText{S: \"hi\"}}); err != nil {\n\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t}\n\tout3 := buf3.String()\n\tt.Logf(\"output3:\\n%s\", out3)\n\tif !strings.Contains(out3, `T = \"hi\"`) || strings.Contains(out3, \"[T]\") {\n\t\tt.Errorf(\"expected MarshalText output of value behind interface{} field, got:\\n%s\", out3)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": ""
+ }
+}

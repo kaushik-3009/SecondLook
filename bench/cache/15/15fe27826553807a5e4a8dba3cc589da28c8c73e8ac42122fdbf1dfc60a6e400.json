@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8253,
+  "output_tokens": 1875,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 19458,
+  "cost_override": 0.00068470974,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "constraints.go",
+    "line": 213,
+    "end_line": 218,
+    "severity": "high",
+    "category": "logic",
+    "title": "Panic on non-numeric or oversized major version accepted by the caret regex",
+    "explanation": "The character class `[0-9|x|X|\\*]` is written as if it were alternation, but inside a character class `|` is a literal. So the major-version group (and the minor/patch groups on lines 222/233) can match strings containing `|`, and can be arbitrarily long. `strconv.ParseInt(v[1], 10, 32)` then fails and the code panics. Example: `NewConstraint(\"^x|x\")` \u2014 v[1] is `x|x`, isX() is false (not exactly \"x\"), ParseInt errors, and rewriteCarets panics. Same for `^*|`, or `^99999999999` which overflows int32. A caller-supplied constraint string should never be able to panic the library.",
+    "failing_scenario": "Call `NewConstraint(\"^x|x\")` (or `^*|` or `^99999999999`). rewriteCarets reaches ParseInt with a value that cannot parse and panics; expected behavior is an error from NewConstraint.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 172,
+     "end_line": 174,
+     "replacement": "const cvRegex string = `v?([0-9]+)(\\.[0-9]+)?(\\.[0-9]+)?` +\n\t`(-([0-9A-Za-z\\-]+(\\.[0-9A-Za-z\\-]+)*))?` +\n\t`(\\+([0-9A-Za-z\\-]+(\\.[0-9A-Za-z\\-]+)*))?`"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "constraints.go",
+    "line": 240,
+    "end_line": 240,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Caret constraint ^0.y.z rewritten with upper bound < 1 instead of < 0.(y+1)",
+    "explanation": "Standard caret semantics: the upper bound excludes only increments of the leftmost non-zero component. For ^0.2.3 (and ^0.2, ^0.2.x) the range must be >=0.2.3, <0.3.0, because major 0 means the major version never moves. The code always uses `ii+1` on the major (line 240), so ^0.2.3 is rewritten to `>= 0.2.3, < 1`, wrongly accepting versions like 0.9.0 that the caret range was meant to exclude.",
+    "failing_scenario": "`c, _ := NewConstraint(\"^0.2.3\"); c.Check(mustParse(\"0.9.0\"))` returns true; with caret semantics it must return false (0.9.0 is outside >=0.2.3,<0.3.0).",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 232,
+     "end_line": 242,
+     "replacement": "\t\t} else {\n\t\t\t// Parse all three numeric parts; for majors >= 1 the caret bound is major+1,\n\t\t\t// for major 0 the bound is minor+1 (and for 0.0.x it is patch+1).\n\t\t\tmaj, err := strconv.ParseInt(v[1], 10, 32)\n\t\t\tif err != nil {\n\t\t\t\tpanic(\"Error converting string to Int. Should not occur.\")\n\t\t\t}\n\t\t\tvar up string\n\t\t\tif maj > 0 {\n\t\t\t\tup = strconv.FormatInt(maj+1, 10) + \".0.0\"\n\t\t\t} else {\n\t\t\t\tparts := strings.Split(v[1]+v[2]+v[3], \".\")\n\t\t\t\tlast, _ := strconv.ParseInt(parts[len(parts)-1], 10, 32)\n\t\t\t\tparts[len(parts)-1] = strconv.FormatInt(last+1, 10)\n\t\t\t\tfor len(parts) < 3 {\n\t\t\t\t\tparts = append(parts, \"0\")\n\t\t\t\t}\n\t\t\t\tup = strings.Join(parts, \".\")\n\t\t\t}\n\t\t\tt := fmt.Sprintf(\">= %s%s%s%s, < %s\", v[1], v[2], v[3], v[4], up)\n\t\t\to = strings.Replace(o, v[0], t, 1)\n\t\t}"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1329,
+  "output_tokens": 1036,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 11878,
+  "cost_override": 0.00071157438,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous failure was purely environmental: the sandbox interpreter (/work/.slvenv/bin/python) does not have pytest installed, so the test never ran. The repo's own test suite is unittest-based, so the fix is to write the test with unittest.TestCase and run it with python -m unittest directly on the file (adding unittest.main()). The behavioural assertion is kept at full strength: prior to this PR, iterate() caught StopIteration from func and terminated cleanly (that was its only termination mechanism, relied upon by itertools-style callers such as iterate(partial(take, n, it), [])); the PR removes that, so a func that raises StopIteration now surfaces as RuntimeError under PEP 479. The test asserts the correct (pre-PR) behaviour: clean termination with no RuntimeError.",
+  "test_path": "tests/test_secondlook_iterate_stopiteration.py",
+  "test_code": "import unittest\nfrom itertools import islice\n\nimport more_itertools as mi\n\n\nclass IterateStopIterationTests(unittest.TestCase):\n    def test_iterate_stops_on_stopiteration(self):\n        \"\"\"Before this PR, iterate() terminated cleanly when func raised\n        StopIteration (this was its only termination mechanism; e.g.\n        chunked() uses iterate(partial(take, n, it), []) which relies on it).\n        The removal of the try/except means such a func now triggers PEP 479's\n        RuntimeError inside the generator. The correct behaviour is clean\n        termination, not RuntimeError.\n        \"\"\"\n\n        def stopping(x):\n            if x >= 3:\n                raise StopIteration\n            return x + 1\n\n        gen = mi.iterate(stopping, 1)\n        self.assertEqual(next(gen), 1)\n        self.assertEqual(next(gen), 2)\n        self.assertEqual(next(gen), 3)\n        try:\n            next(gen)\n        except StopIteration:\n            pass  # correct: iteration ended cleanly\n        except RuntimeError as e:\n            self.fail(\n                \"iterate() raised RuntimeError after func raised StopIteration: \"\n                \"%s\" % e\n            )\n        else:\n            self.fail(\"iterate() did not terminate when func raised StopIteration\")\n\n    def test_iterate_with_exhausting_generator_func(self):\n        \"\"\"A func implemented as a generator that exhausts its source raises\n        StopIteration internally; old iterate() caught it and stopped.\n        \"\"\"\n\n        def gen_func(x):\n            yield from range(x)\n\n        self.assertEqual(\n            list(islice(mi.iterate(gen_func, 3), 10)),\n            [3, 0, 1, 2],\n        )\n\n\nif __name__ == \"__main__\":\n    unittest.main(verbosity=2)\n",
+  "command": "python -m unittest tests.test_secondlook_iterate_stopiteration -v",
+  "bug_manifestation": "RuntimeError: generator raised StopIteration (PEP 479) instead of clean termination"
+ }
+}

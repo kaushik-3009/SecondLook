@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10659,
+  "output_tokens": 4706,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 64125,
+  "cost_override": 0.00130044618,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Testable: the new no-args branch of parse() calls kUnfreeze() and restores this.parsed synchronously, before the promise returned by kRunYargsParserAndExecuteCommands settles. Previously kUnfreeze() (which restores the pre-parse frozen parser state) ran in .finally() after the async parse completed, so parser configuration mutated asynchronously during the parse (e.g. by an async command builder running after the sync portion of the parse) was discarded. Now those mutations land on the already-unfrozen instance and leak into its state after the parse resolves.",
+  "test_path": "test/secondlook-async-parse-unfreeze.cjs",
+  "test_code": "'use strict'\n/*\n * Guard against a regression in YargsInstance#parse() with no args: the\n * pre-parse frozen parser state was previously restored (via kUnfreeze)\n * in a .finally() after the async parse promise settled, so parser\n * configuration mutated asynchronously during the parse (e.g. by an async\n * command builder) was discarded. The current code unfreezes immediately\n * (before the promise settles), so such mutations leak into the instance.\n */\nconst { expect } = require('chai')\nconst yargs = require('../')\n\ndescribe('secondlook: parse() with no args keeps state frozen until async parse settles', () => {\n  it('discards parser state mutated asynchronously during a pending parse', async function () {\n    this.timeout(5000)\n    const y = yargs([]).exitProcess(false)\n    y.command(\n      'slow',\n      'a command whose builder asynchronously mutates the parser state',\n      async builderYargs => {\n        await new Promise(resolve => setTimeout(resolve, 10))\n        builderYargs.option('leaked', { type: 'boolean', describe: 'leaked option' })\n      },\n      () => {}\n    )\n    await y.parseAsync()\n    // Correct behaviour: once the async parse settles, the instance is\n    // restored to the state captured when parse() began, so the option\n    // registered inside the async builder must NOT leak into the instance.\n    expect(y.getOptions().key).to.not.have.property('leaked')\n  })\n})\n",
+  "command": "npx mocha --enable-source-maps ./test/secondlook-async-parse-unfreeze.cjs --require ./test/before.cjs --timeout=12000 --check-leaks",
+  "bug_manifestation": "In parse() with args === undefined, kRunYargsParserAndExecuteCommands() can return a promise (async builders/handlers/middleware). The new code calls kUnfreeze() and restores this.parsed synchronously before that promise resolves, so any parser state the promise chain mutates later (e.g. an option added in an async command builder) is applied to the already-unfrozen instance and persists after the parse completes, instead of being discarded by the deferred unfreeze as before."
+ }
+}

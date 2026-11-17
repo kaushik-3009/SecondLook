@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6556,
+  "output_tokens": 295,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1769,
+  "cost_override": 0.00032633568,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_wait_exponential_jitter_initial.py",
+  "test_code": "import datetime\n\nfrom tenacity import RetryCallState\nfrom tenacity.wait import wait_exponential_jitter\n\n\ndef test_exponential_jitter_initial_accepts_timedelta() -> None:\n    \"\"\"initial should support time units like max, min and jitter do.\"\"\"\n    wait = wait_exponential_jitter(\n        initial=datetime.timedelta(seconds=1),\n        max=datetime.timedelta(seconds=60),\n        jitter=datetime.timedelta(seconds=0),\n    )\n    state = RetryCallState(None, (), {}, None)\n    state.attempt_number = 2\n    result = wait(retry_state=state)\n    assert isinstance(result, float)\n    assert result == 2.0\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_wait_exponential_jitter_initial.py",
+  "bug_manifestation": "TypeError: unsupported operand type(s) for *: 'datetime.timedelta' and 'int' when calling wait_exponential_jitter(initial=timedelta(...)) and evaluating it, because `initial` is the only time parameter not run through `_utils.to_seconds`."
+ }
+}

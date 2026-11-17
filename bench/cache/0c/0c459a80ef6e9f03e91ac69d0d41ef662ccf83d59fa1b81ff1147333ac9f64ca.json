@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4147,
+  "output_tokens": 134,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1180,
+  "cost_override": 0.0001968417,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test fails on both HEAD and BASE with a FileNotFoundError \u2014 it never executes the code under test. The test hardcodes a path ('/work/dateutil/test/../dateutil/tz/_common.py') that doesn't exist in the test environment, so this is a setup/infrastructure failure, not a demonstration of the claimed truncation bug. Additionally, the test executes real source only with a mocked fold-less datetime stand-in, which is questionable, but the decisive issue is that the test never ran at all due to the missing file."
+ }
+}

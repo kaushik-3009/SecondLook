@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7558,
+  "output_tokens": 1882,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 13305,
+  "cost_override": 0.00065708676,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "more_itertools/recipes.py",
+    "line": 447,
+    "end_line": 448,
+    "severity": "high",
+    "category": "error-handling",
+    "title": "NameError: `operator` is not imported as a module in recipes.py",
+    "explanation": "recipes.py imports specific names from the operator module (e.g. `from operator import mul`); there is no module-level `operator` binding. The new code references `operator.not_`, so every call to `partition()` raises NameError.",
+    "failing_scenario": "Run the existing test: `lesser, greater = mi.partition(lambda x: x > 5, range(10))`. With the current import style in recipes.py, evaluation of the generator expression inside `compress(t1, map(operator.not_, p1))` raises `NameError: name 'operator' is not defined`. Expected: `list(lesser) == [0,1,2,3,4,5]`.",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 447,
+     "end_line": 448,
+     "replacement": "        compress(t1, map(not_, p1)),\n        compress(t2, p2)"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "more_itertools/more.py",
+    "line": 478,
+    "end_line": 478,
+    "severity": "medium",
+    "category": "logic",
+    "title": "iterate() no longer terminates when func raises StopIteration",
+    "explanation": "The removed try/except was the only termination mechanism for `iterate`. Previously, a `func` that raised StopIteration ended the iteration cleanly. Now, because the raise happens inside a generator, PEP 479 converts it to `RuntimeError: generator raised StopIteration`, breaking the documented ability to use stopping functions and any generator-based func.",
+    "failing_scenario": "`list(islice(iterate(lambda x: next(iter(())), 1), 10))` \u2014 old code yielded `[1]` and stopped; new code raises `RuntimeError: generator raised StopIteration` after yielding 1. Similarly any `func` implemented as a generator function exhausting its source now blows up instead of ending the sequence.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

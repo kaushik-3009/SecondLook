@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1149,
+  "output_tokens": 745,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 6658,
+  "cost_override": 0.00027700398,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/eachMinuteOfInterval/testSecondLook.ts",
+  "test_code": "import eachMinuteOfInterval from './index'\n\ndescribe('eachMinuteOfInterval (invalid dates)', () => {\n  it('throws RangeError when the start is an invalid date', () => {\n    expect(() =>\n      eachMinuteOfInterval({ start: new Date(NaN), end: new Date() })\n    ).toThrow(RangeError)\n  })\n\n  it('throws RangeError when the end is an invalid date', () => {\n    expect(() =>\n      eachMinuteOfInterval({ start: new Date(), end: new Date(NaN) })\n    ).toThrow(RangeError)\n  })\n\n  it('does not throw for a valid interval', () => {\n    const result = eachMinuteOfInterval({\n      start: new Date(2014, 9, 14, 13),\n      end: new Date(2014, 9, 14, 13, 3)\n    })\n    expect(result).toHaveLength(4)\n  })\n})",
+  "command": "./node_modules/.bin/jest src/eachMinuteOfInterval/testSecondLook.ts --silent 2>&1",
+  "bug_manifestation": "eachMinuteOfInterval({ start: new Date(NaN), end: new Date() }) returns [] silently because NaN comparisons are always false, instead of throwing the documented RangeError for Invalid Date."
+ }
+}

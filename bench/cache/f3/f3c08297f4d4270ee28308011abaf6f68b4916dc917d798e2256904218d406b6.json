@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5308,
+  "output_tokens": 1401,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 8878,
+  "cost_override": 0.00056943216,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_bind_and_isolation.py",
+  "test_code": "import loguru\nfrom loguru import _logger\n\n\ndef test_fresh_logger_instance_does_not_share_handlers():\n    \"\"\"A newly created Logger must start with its own empty set of handlers,\n    not with the handlers of any other logger instance (previously each\n    Logger instance had instance-level _handlers/_levels state).\"\"\"\n    logger = _logger.Logger()\n    logger.start(lambda m: None)\n    fresh = _logger.Logger()\n    assert fresh._handlers == {}\n\n\ndef test_levels_are_not_shared_across_instances():\n    logger = _logger.Logger()\n    logger.add_level(\"MY_LEVEL\", 15, \"<red>\", \"x\")\n    fresh = _logger.Logger()\n    assert \"MY_LEVEL\" not in fresh._levels\n\n\ndef test_bind_shares_catch_with_parent(logger):\n    \"\"\"bind() used to return a lightweight wrapper that references the same\n    Catcher object as the parent logger.\"\"\"\n    logger2 = logger.bind()\n    assert logger2.catch is logger.catch\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_bind_and_isolation.py",
+  "bug_manifestation": "With the PR's code, `_handlers`, `_levels` and `_handlers_count` moved to class attributes and `bind()` now constructs a full `Logger()` instead of sharing references, so (1) a freshly instantiated `Logger()` sees the handlers/levels of every other logger instance (state leaks globally), and (2) the bound logger's `catch` is a brand-new `Catcher` object rather than the parent's shared one. The tests assert the old, correct semantics (per-instance handler/level isolation and shared `catch`), so they fail on the PR's code."
+ }
+}

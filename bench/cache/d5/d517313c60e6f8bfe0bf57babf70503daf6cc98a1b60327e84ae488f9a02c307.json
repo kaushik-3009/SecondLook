@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 327,
+  "output_tokens": 14025,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 110564,
+  "cost_override": 0.0029424681,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/locale-secondlook.js",
+  "test_code": "/* global describe, it, beforeEach */\nvar yargs = require('../')\n// index.js resolves osLocale.sync() as a property lookup at call time, so\n// stubbing the module export lets us observe detection deterministically.\nvar osLocale = require('os-locale')\n\nrequire('chai').should()\n\ndescribe('locale', function () {\n  var syncCalls\n\n  beforeEach(function () {\n    yargs.reset()\n    syncCalls = 0\n    osLocale.sync = function () {\n      syncCalls++\n      return 'es_ES.UTF-8'\n    }\n  })\n\n  it(\"setting the locale explicitly should not re-detect the OS locale, and reading it should not clobber it\", function () {\n    yargs.locale('en')\n\n    // the explicitly set locale must be returned\n    yargs.locale().should.equal('en')\n\n    // explicitly setting a locale turns detection off; it must never\n    // trigger a (re)detection of the OS locale itself\n    syncCalls.should.equal(0)\n  })\n})\n",
+  "command": "node_modules/.bin/mocha --timeout=4000 --check-leaks test/locale-secondlook.js",
+  "bug_manifestation": "On the PR's code, calling the public setter yargs.locale('en') unconditionally invokes guessLocale() at the top of self.locale. guessLocale() calls self.locale(osLocale.sync()), which re-enters self.locale, producing unbounded recursion \u2014 thousands of OS-locale detections for a single explicit locale assignment. The stubbed osLocale.sync counter records each detection attempt, so with the bug `syncCalls` is huge instead of 0 and the test fails; with correct code (no guessLocale() call inside self.locale), setting the locale never triggers detection and the test passes."
+ }
+}

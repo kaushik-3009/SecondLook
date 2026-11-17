@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10883,
+  "output_tokens": 1173,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 10207,
+  "cost_override": 0.00066618882,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.75,
+  "explanation": "The claim mischaracterizes what changed and what the change affects. Two key points refute it:\n\n1. **Port never affects matching.** `MapAdapter.match()` matches on `self.subdomain` and `path_info` only (`path = u'%s|/%s' % (self.subdomain, ...)`). The `server_name` stored on the adapter is used exclusively for *building* redirect/built URLs. So the scenario's assertion that `match('/')` would previously 'fail due to port mismatch' is wrong \u2014 a `ValueError` was raised at `bind_to_environ` time by the *subdomain-consistency check*, not because matching depends on the port. Removing that check does not make matching 'match the wrong port'; matching was never port-sensitive to begin with.\n\n2. **The old comparison was the bug, not the invariant.** The old code compared the *full* strings including port, but only appended `SERVER_PORT` in the no-HTTP_HOST branch when the port was non-default. So the old code compared 'localhost' (default port, HTTP_HOST absent) against 'localhost:8080' and spuriously raised \u2014 meaning `bind_to_environ(env, server_name='localhost:8080')` was effectively impossible without HTTP_HOST, even when the port in the hint was legitimate. The new code strips the port from *both* sides symmetrically, which is the natural fix: subdomain calculation operates on host labels only, and the adapter still keeps the full `server_name` (with its port) for URL building.\n\nThe port information is not lost either \u2014 line 1107 passes the unmodified `server_name` through to `Map.bind`, so `MapAdapter.server_name` remains 'localhost:8080' and redirects/builds still use the correct port. The change also matches what the surrounding code already did in the `server_name is None` branch (ports conditionally included from the environment).\n\nA maintainer reviewing this diff would see it as fixing an asymmetry (hint-with-port now works whether or not HTTP_HOST is present), not silently disabling a safety check that protected matching. The 'wrong port matches' framing doesn't hold because port was never part of the match predicate."
+ }
+}

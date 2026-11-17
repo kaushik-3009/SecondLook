@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 19163,
+  "output_tokens": 554,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9931,
+  "cost_override": 0.00089771418,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "dateutil/parser.py",
+    "line": 489,
+    "end_line": 489,
+    "severity": "high",
+    "category": "logic",
+    "title": "Dropped handling of month-year-day form breaks parsing like 'Sep-2003-25'",
+    "explanation": "The removed branch parsed (month, year, day) when the middle YMD value exceeded 31 (e.g. 'Sep-2003-25' \u2192 2003-09-25). Now those inputs are always read as (month, day, year), so 'Sep-2003-25' yields day=2003, year=25 and produces a wrong date (year 2025, day clamped/adjusted) instead of September 25, 2003.",
+    "failing_scenario": "Call parse('Sep-2003-25'). Before the change it returned datetime(2003, 9, 25). After the change it returns datetime(2025, 9, 25) (month=9, day=2003 rolls over, year=25 interpreted as 2025), which is incorrect.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 489,
+     "end_line": 493,
+     "replacement": "                if self[1] > 31:\n                    # Apr-2003-25\n                    month, year, day = self\n                else:\n                    month, day, year = self"
+    },
+    "rule_id": "TEST_EMPTY_RUN_MODE"
+   }
+  ]
+ }
+}

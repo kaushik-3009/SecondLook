@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13042,
+  "output_tokens": 705,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5394,
+  "cost_override": 0.00067070916,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_disabled_statistics.py",
+  "test_code": "# Copyright 2016 \u00c9tienne Bersac\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n# http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n\n\"\"\"Calling a disabled retry decorator should still populate statistics.\"\"\"\n\nimport tenacity\n\n\ndef test_disabled_retry_populates_statistics() -> None:\n    calls = []\n\n    @tenacity.retry(enabled=False, stop=tenacity.stop_after_attempt(2))\n    def f() -> str:\n        calls.append(1)\n        return \"ok\"\n\n    assert f() == \"ok\"\n    assert calls == [1]\n    # The wrapped function must expose the statistics of the call it just\n    # performed, exactly like an enabled retry decorator does.\n    stats = f.statistics\n    assert stats.get(\"attempt_number\") == 1, stats\n    assert \"start_time\" in stats, stats\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_disabled_statistics.py",
+  "bug_manifestation": "When `enabled=False`, `wrapped_f` returns `f(*args, **kw)` before ever calling `self.copy()` / `copy.statistics`, so `wrapped_f.statistics` remains the initial empty dict forever; `f.statistics['attempt_number']` raises KeyError (and `f.statistics` stays `{}`) after a successful call, diverging from the documented/enabled behaviour where statistics are populated per call."
+ }
+}

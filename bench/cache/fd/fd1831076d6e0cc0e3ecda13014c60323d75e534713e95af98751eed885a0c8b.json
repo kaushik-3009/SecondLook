@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4943,
+  "output_tokens": 303,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2896,
+  "cost_override": 0.00026072442,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "On HEAD, the test fails exactly as claimed: `Logger.reset()` calls `self._levels.clear()` on the class-level `_levels` dict, so resetting an independent logger wipes the custom level 'FOO' added via `loguru.logger` (`get_level('FOO')` raises KeyError). The test's expectation is correct \u2014 levels were per-instance before the PR, so one logger's reset should not affect another's. On BASE, the level-survival assertion actually passes; the test later fails with an unrelated `TypeError: Interval.__new__() got an unexpected keyword argument 'microseconds'` from a pendulum version incompatibility, not from the levels logic. This confirms the PR introduced the shared-state regression the bug claims."
+ }
+}

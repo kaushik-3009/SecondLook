@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4305,
+  "output_tokens": 139,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1434,
+  "cost_override": 0.00020432214,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The tests exercise the real `weeks` property/setter and assert the sign-preserving semantics that existed before the PR. On HEAD, `relativedelta(days=-8).weeks` returns -2 (floor division) and a weeks setter round-trip flips days from -8 to +6, which is clearly a logic break \u2014 negative deltas changing sign on a no-op read/write. On BASE all three tests pass, confirming the PR introduced the regression."
+ }
+}

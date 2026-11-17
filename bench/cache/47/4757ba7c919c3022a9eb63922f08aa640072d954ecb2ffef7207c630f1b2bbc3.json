@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3386,
+  "output_tokens": 110,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1263,
+  "cost_override": 0.00016082748,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never ran: it fails identically on HEAD and BASE with an ImportError (`from collections import Mapping` fails on Python 3.12). This is an infrastructure/environment failure, not a manifestation of the suspected AttributeError bug in `Method._serialize`, so no behavior of the PR's code was exercised."
+ }
+}

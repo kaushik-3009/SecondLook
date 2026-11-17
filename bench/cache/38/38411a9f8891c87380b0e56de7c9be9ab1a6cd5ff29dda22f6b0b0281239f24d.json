@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7694,
+  "output_tokens": 598,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 4095,
+  "cost_override": 0.00061588692,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_tzoffset_pickle.py",
+  "test_code": "# -*- coding: utf-8 -*-\nimport pickle\n\nfrom dateutil import tz\n\n\nclass SubTzOffset(tz.tzoffset):\n    \"\"\"A subclass whose __init__ signature differs from tzoffset's.\"\"\"\n    def __init__(self, name, offset, extra):\n        self.extra = extra\n        super(SubTzOffset, self).__init__(name, offset)\n\n\ndef test_tzoffset_pickle_roundtrip():\n    obj = tz.tzoffset('EST', -18000)\n    loaded = pickle.loads(pickle.dumps(obj))\n    assert loaded == obj\n    assert loaded.tzname(None) == 'EST'\n\n\ndef test_tzoffset_subclass_pickle_roundtrip():\n    # Previously, pickling used object.__reduce__, which restores the\n    # instance's __dict__ without re-running __init__. A subclass with\n    # extra required __init__ arguments therefore round-tripped fine.\n    obj = SubTzOffset('EST', -18000, 'extra')\n    loaded = pickle.loads(pickle.dumps(obj))\n    assert loaded == obj\n    assert loaded.extra == 'extra'\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_tzoffset_pickle.py",
+  "bug_manifestation": "Unpickling a tzoffset subclass whose __init__ has extra required arguments raises TypeError, because the new __reduce__ reconstructs via the class constructor instead of restoring __dict__."
+ }
+}

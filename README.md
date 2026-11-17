@@ -7,12 +7,12 @@
 **Code review that proves the bug before it comments.**
 
 Second Look reviews every pull request, writes a test for each bug it suspects and runs it in an isolated sandbox,
-against your change and against `main`. It only speaks up when the test fails on your change and passes on `main`,
-and every comment carries the failing output and a one-click fix.
+against your change and against `main`. Suspicions whose test passes are dropped; bugs it proves come with the
+failing output and a one-click fix. Set `min_tier: confirmed` and it posts nothing it hasn't proven.
 
 [Website](https://second-look-gamma.vercel.app) · [Docs](https://second-look-gamma.vercel.app/docs) · [Benchmarks](https://second-look-gamma.vercel.app/benchmarks) · [Changelog](CHANGELOG.md)
 
-![version](https://img.shields.io/badge/version-0.4.0-2742c9) ![python](https://img.shields.io/badge/python-3.11%2B-2742c9) ![languages](https://img.shields.io/badge/reviews-Python%20·%20JS%2FTS%20·%20Go-5b6577)
+![version](https://img.shields.io/badge/version-0.5.0-2742c9) ![python](https://img.shields.io/badge/python-3.11%2B-2742c9) ![languages](https://img.shields.io/badge/reviews-Python%20·%20JS%2FTS%20·%20Go%20·%20Java-5b6577)
 
 </div>
 
@@ -40,12 +40,14 @@ plus clean pull requests to count false alarms. Full methodology on the [benchma
 <!-- bench:start -->
 | Reviewer | PRs | Precision | False comments / clean PR | Bugs found | Cost / PR |
 |---|---:|---:|---:|---:|---:|
-| **GLM-5.3-Flash** | 166 | 62% | 0.22 | 56% | $0.0024 |
+| **GLM-5.3-Flash** | 275 | 59% | 0.31 | 53% | $0.0027 |
+| GLM-5.3-Flash, no test execution | 275 | 61% | 0.41 | 69% | $0.0001 |
+| GLM-5.3-Flash, diff only (no repo context) | 39 | 57% | 0.13 | 50% | $0.0023 |
 | ERNIE 5.5 Flash | 30 | 69% | 0.08 | 50% | free |
 | Nemotron 3.5 Super | 30 | 50% | 0.00 | 22% | free |
 | Naive baseline (comment on the largest change) | 275 | 17% | 1.00 | 29% | free |
 
-Comments confirmed by a failing test were **67%** precise, versus 57% for those that could only be reasoned about. Precision is a lower bound: a comment counts as correct only when it lands within three lines of the known fix.
+Comments confirmed by a failing test were **65%** precise, versus 53% for those that could only be reasoned about. Precision is a lower bound: a comment counts as correct only when it lands within three lines of the known fix.
 <!-- bench:end -->
 
 ## Features
@@ -64,6 +66,29 @@ Comments confirmed by a failing test were **67%** precise, versus 57% for those 
 <p align="center"><img src="docs/assets/dashboard.png" width="560" alt="The Second Look dashboard"></p>
 
 ## Quick start
+
+### As a GitHub Action (no server)
+
+```yaml
+# .github/workflows/second-look.yml
+on: pull_request
+permissions: { contents: read, pull-requests: write }
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: kaushik-3009/SecondLook@v0
+        with:
+          openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}
+          min-tier: confirmed        # only post execution-proven bugs
+          fail-on: none              # or "confirmed" to block the merge
+```
+
+Re-runs edit their earlier comments instead of duplicating them, and threads resolve when the flagged lines change.
+
+### Locally
 
 ```bash
 pip install -e .

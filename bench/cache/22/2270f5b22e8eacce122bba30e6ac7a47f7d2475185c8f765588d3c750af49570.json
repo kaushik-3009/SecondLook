@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4475,
+  "output_tokens": 2655,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 25229,
+  "cost_override": 0.00076322466,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_help_paragraphs.py",
+  "test_code": "# -*- coding: utf-8 -*-\nimport click\n\n\ndef test_option_help_preserves_paragraphs(runner):\n    \"\"\"Help text containing a blank line must keep its paragraph\n    structure in the definition list (options section).  Dropping\n    preserve_paragraphs (or mishandling the wrap result) flattens the\n    paragraphs into one rewrapped blob.\"\"\"\n\n    @click.command()\n    @click.option('--opt', help='First paragraph of help text which is '\n                                 'quite long indeed.\\n\\nSecond short one.')\n    def cli():\n        pass\n\n    result = runner.invoke(cli, ['--help'], terminal_width=60)\n    assert not result.exception\n    assert result.output.splitlines() == [\n        'Usage: cli [OPTIONS]',\n        '',\n        'Options:',\n        '  --opt  First paragraph of help text which is quite long',\n        '         indeed.',\n        '         Second short one.',\n        '',\n    ]\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_help_paragraphs.py",
+  "bug_manifestation": "On the PR's code, format_options() replaces newlines in option help with spaces and write_dl() drops preserve_paragraphs=True, so multi-paragraph option help is flattened into a single rewrapped paragraph instead of being rendered as separate paragraphs (and, for input that wraps to an empty string, `if lines:` on an iterator is always truthy and next(lines) raises StopIteration instead of taking the empty branch)."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8049,
+  "output_tokens": 627,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4022,
+  "cost_override": 0.00044889174,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "completions_secondlook_test.go",
+  "test_code": "package cobra\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\n// SecondLook test: InitDefaultCompletionCmd was made exported in this PR.\n// Concern: calling it directly and then again via ExecuteC could register a\n// duplicate 'completion' command. Correct behaviour is that the completion\n// command is added exactly once, regardless of how many times\n// InitDefaultCompletionCmd is invoked.\nfunc TestSecondLookInitDefaultCompletionCmdIdempotent(t *testing.T) {\n\troot := &Command{\n\t\tUse:  \"root\",\n\t\tRun:  func(cmd *Command, args []string) {},\n\t}\n\troot.SetOut(new(bytes.Buffer))\n\troot.SetErr(new(bytes.Buffer))\n\n\t// A subcommand so HasSubCommands() is true.\n\troot.AddCommand(&Command{Use: \"sub\", Run: func(cmd *Command, args []string) {}})\n\n\t// Call the exported method directly (now possible since it is public).\n\troot.InitDefaultCompletionCmd()\n\t// And again via ExecuteC, which calls it internally too.\n\tif err := root.ExecuteC(); err != nil {\n\t\t// \"no args\" errors etc. are irrelevant; we only care about command tree.\n\t\t_ = err\n\t}\n\t// And one more direct call for good measure.\n\troot.InitDefaultCompletionCmd()\n\n\tcount := 0\n\tfor _, c := range root.Commands() {\n\t\tif c.Name() == \"completion\" {\n\t\t\tcount++\n\t\t}\n\t}\n\tif count != 1 {\n\t\tt.Fatalf(\"expected exactly 1 'completion' command, got %d\", count)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "If the guard were missing/non-idempotent, repeated calls would add a duplicate 'completion' command; the test asserts exactly one exists."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6539,
+  "output_tokens": 485,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3349,
+  "cost_override": 0.00036023922,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_sink_stop_error.py",
+  "test_code": "\"\"\"Test that an exception raised by a sink's ``stop()`` method while removing a\nhandler does not leak out of ``logger.remove()`` when catching is enabled.\"\"\"\n\nimport pytest\n\nfrom loguru import logger\n\n\nclass BrokenSink:\n    def __init__(self):\n        self.stopped = False\n\n    def write(self, message):\n        pass\n\n    def stop(self):\n        self.stopped = True\n        raise RuntimeError(\"error during sink stop\")\n\n\ndef test_exception_in_sink_stop_is_caught(capsys):\n    sink = BrokenSink()\n    handler_id = logger.add(sink)\n\n    # With default catch=True, an error in the sink should not propagate\n    # out of logger.remove(); it should be reported to stderr instead.\n    logger.remove(handler_id)\n\n    err = capsys.readouterr().err\n    assert \"error during sink stop\" in err\n    assert sink.stopped\n\n\ndef test_exception_in_sink_stop_propagates_when_catch_disabled():\n    sink = BrokenSink()\n    handler_id = logger.add(sink, catch=False)\n\n    with pytest.raises(RuntimeError, match=\"error during sink stop\"):\n        logger.remove(handler_id)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_sink_stop_error.py",
+  "bug_manifestation": "If the suspected bug is real (ErrorInterceptor.print requires two positional args but is called with one), then when the broken sink's stop() raises with catch=True, the except block itself raises TypeError(\"...missing 1 required positional argument...\") which propagates out of stop() and logger.remove(), failing the first test. The second test verifies correct propagation behavior when catch=False."
+ }
+}

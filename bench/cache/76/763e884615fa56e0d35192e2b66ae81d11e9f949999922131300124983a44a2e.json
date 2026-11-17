@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7794,
+  "output_tokens": 800,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8928,
+  "cost_override": 0.00046980252,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The RedisCache.set call `setex(key, value, timeout)` passes value/timeout in the wrong order relative to redis-py's `setex(name, time, value)` signature. The test exercises the real `RedisCache.set/get` methods with a fake client that emulates redis-py's actual `setex` semantics (expiry before value, rejecting a non-integer expiry), so no real Redis server or network is needed.",
+  "test_path": "tests/contrib/test_redis_cache_secondlook.py",
+  "test_code": "import pytest\n\nfrom werkzeug.contrib.cache import RedisCache\n\n\nclass FakeRedisClient(object):\n    \"\"\"Emulates redis-py's Client for the commands RedisCache uses.\n\n    redis-py's signature is setex(name, time, value) - the expiry comes\n    *before* the value.  A non-integer expiry raises ValueError, exactly\n    like the real client talking to Redis ('invalid expire ...').\n    \"\"\"\n\n    def __init__(self):\n        self.data = {}\n\n    def setex(self, name, time, value):\n        if not isinstance(time, int) or time <= 0:\n            raise ValueError('invalid expire value: %r' % (time,))\n        self.data[name] = value\n\n    def get(self, name):\n        return self.data.get(name)\n\n    def delete(self, *names):\n        for name in names:\n            self.data.pop(name, None)\n\n\ndef test_redis_cache_set_get_roundtrip():\n    \"\"\"RedisCache.set stores the value and get returns it.\"\"\"\n    cache = RedisCache.__new__(RedisCache)\n    cache.default_timeout = 300\n    client = FakeRedisClient()\n    cache._client = client\n\n    cache.set('foo', 'bar')\n    assert cache.get('foo') == 'bar'\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/contrib/test_redis_cache_secondlook.py",
+  "bug_manifestation": "The PR's RedisCache.set calls `self._client.setex(key, value, timeout)`, but redis-py's signature is `setex(name, time, value)`. The pickled value is sent as the expiry and the timeout as the value. With redis-py/Redis this raises `ValueError: invalid expire value` (or silently stores the wrong data on older clients). The test builds a RedisCache instance backed by a fake client that mirrors redis-py's real `setex(name, time, value)` semantics and asserts that `set('foo','bar')` followed by `get('foo')` round-trips 'bar'; on the PR's code the fake client raises ValueError, so the test fails."
+ }
+}

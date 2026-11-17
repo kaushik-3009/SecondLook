@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3340,
+  "output_tokens": 479,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3293,
+  "cost_override": 0.00022613184,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs fail with 'No module named pytest' \u2014 an infrastructure/setup error, so no code under test was ever exercised. Beyond that, the test's expectation is itself unreasonable: `_DatetimeWithFold` exists solely to emulate the pre-3.6 shim for fold=1 datetimes on Pythons lacking `fold`; its `replace()` docstring only documents the standard replace keyword arguments, and it never promises to accept `fold` positionally as a 9th argument (that is stdlib CPython 3.6+ `datetime.replace` behaviour, which this class deliberately reimplements and does not inherit \u2014 it subclasses the shimmed pre-3.6 `datetime`). Asserting that a 9th positional argument must be honoured (or that stdlib semantics must be exactly replicated) is asserting behaviour the code never promised; a TypeError rejection of 9 args would even be defensible. The suspicious monkeypatching harness (injecting a fake `datetime` module into `sys.modules` to force the pre-3.6 branch) further makes the result unrepresentative. Since the test neither ran on HEAD nor encodes a correct expectation, it does not demonstrate the claimed bug."
+ }
+}

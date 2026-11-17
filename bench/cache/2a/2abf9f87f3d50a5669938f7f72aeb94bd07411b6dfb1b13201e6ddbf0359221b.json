@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1051,
+  "output_tokens": 1143,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9968,
+  "cost_override": 0.00025190946,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "encode.go",
+    "line": 65,
+    "end_line": 65,
+    "severity": "high",
+    "category": "logic",
+    "title": "Pointer values are no longer encoded; encoding a pointer now hits the default case",
+    "explanation": "The `case reflect.Ptr` block was deleted. A struct with a `*string` / `*int` field (or a top-level pointer passed to toml.Marshal) no longer matches any case in `encode()` and falls through to the default switch arm, which returns an \"unsupported type\" error. Encoding a pointer used to work (nil \u2192 skipped, non-nil \u2192 encode pointed-to struct); now every pointer field fails.",
+    "failing_scenario": "Marshal a struct containing `Foo *Foo` where Foo is a struct: previously produced a nested table; now returns an unsupported-type error, so Marshal fails for any input containing pointers.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 65,
+     "end_line": 65,
+     "replacement": ""
+    },
+    "rule_id": "nil-pointer-encoding-regression"
+   },
+   {
+    "path": "encode.go",
+    "line": 156,
+    "end_line": 156,
+    "severity": "high",
+    "category": "logic",
+    "title": "Table headers for nested tables are rewritten to only the last key segment, corrupting output",
+    "explanation": "The old code printed the full dotted key (with indentation) as `[a.b.c]`. The new code prints only `[c]`. For a nested struct (len(key) > 1) this emits a bare `[c]` table header at top level, so values end up in the wrong table \u2014 the output is no longer round-trippable and the TOML is semantically different. Also loses indentation, but the wrong-key bug is the real problem.",
+    "failing_scenario": "Marshal `struct { A struct { B int } }`: the encoder writes `[b]` instead of `[a.b]`, putting field B in a top-level table `b` rather than nested table `a`.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 156,
+     "end_line": 156,
+     "replacement": " \t\t_, err := fmt.Fprintf(enc.w, \"[%s]\\n\", strings.Join(key, \".\"))"
+    },
+    "rule_id": "table-header-key-corruption"
+   },
+   {
+    "path": "parse.go",
+    "line": 255,
+    "end_line": 256,
+    "severity": "high",
+    "category": "logic",
+    "title": "Commas between inline-table key/value pairs are never consumed, causing a parse crash",
+    "explanation": "After parsing a value the loop does `it = p.next()` and expects either `itemInlineTableEnd` or `itemKeyStart`. For input like `t = {a = 1, b = 2}`, the token after the value is the comma. The comma is not skipped, so on the next iteration `it.typ` is neither `itemKeyStart` nor `itemInlineTableEnd` and `p.bug(...)` panics.",
+    "failing_scenario": "Parse `t = {a = 1, b = 2}`: the parser panics with \"Expected key start but instead found \\\",\\\"\". Should parse into map {a:1, b:2}.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 255,
+     "end_line": 256,
+     "replacement": " \t\t\tval, _ := p.value(p.next())\n\t\t\thash[p.keyString(kname)] = val\n\n\t\t\t// consume trailing comma if present\n\t\t\tif next := p.peek(); next.typ == itemComma {\n\t\t\t\tp.next()\n\t\t\t}"
+    },
+    "rule_id": "inline-table-comma-consumption"
+   }
+  ]
+ }
+}

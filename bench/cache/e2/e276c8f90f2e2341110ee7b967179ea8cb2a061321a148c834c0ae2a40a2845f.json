@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3414,
+  "output_tokens": 542,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5134,
+  "cost_override": 0.00024068484,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "source/utils/type-guards.ts",
+    "line": 71,
+    "end_line": 71,
+    "severity": "high",
+    "category": "logic",
+    "title": "Name-based duck typing misclassifies non-Ky errors",
+    "explanation": "The `name === 'TimeoutError'` / `name === 'HTTPError'` fallback means any plain error (e.g. a custom error or a DOMException-like wrapper) whose `name` happens to be 'TimeoutError' or 'HTTPError' is treated as a Ky error. In `_calculateRetryDelay` this changes behavior: a non-timeout error with `name === 'TimeoutError'` is never retried (Ky.ts:262 throws immediately), and an object with `name === 'HTTPError'` but no `response` causes `error.response.status` to throw a TypeError (Ky.ts:267) instead of propagating the original error. Instance checks alone would preserve the old semantics.",
+    "failing_scenario": "Throw a custom error with `name` set to 'TimeoutError' (e.g. from a wrapped fetch) so it reaches `_calculateRetryDelay` on the first attempt with `retry.limit` > 0: previously it would be retried; now `isTimeoutError` returns true and the error is thrown immediately with no retry.",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 49,
+     "end_line": 49,
+     "replacement": "\treturn error instanceof HTTPError;"
+    },
+    "rule_id": "no-duck-typing-by-name"
+   }
+  ]
+ }
+}

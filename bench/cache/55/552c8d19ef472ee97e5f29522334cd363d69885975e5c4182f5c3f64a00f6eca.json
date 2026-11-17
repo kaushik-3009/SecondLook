@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2481,
+  "output_tokens": 3155,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 20580,
+  "cost_override": 0.0008649135,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The monotonic dependency (imported by tenacity/__init__.py at module import time) is not installed in the sandbox, so `import tenacity` fails before any test code runs. The stub in the previous test file came too late because pytest imports the package chain (`tenacity` \u2192 `tenacity.tests`) before executing the test module. Fix: install a compatible `monotonic` stub in a root-level conftest.py, which pytest imports before any test module or package collection.",
+  "test_path": "tenacity/tests/test_secondlook_stats_thread_local.py",
+  "test_code": "# Copyright 2016 Julien Danjou\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n# http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n\n\"\"\"Regression test: statistics populated by a Retrying instance's ``call`` in\none thread must remain visible to other threads (e.g. a monitoring thread),\nbecause they live on the shared Retrying object, not in thread-local storage.\"\"\"\n\nimport threading\nimport unittest\n\nfrom tenacity import Retrying, retry_always, stop_after_attempt\n\n\nclass TestSecondLookStatisticsThreadLocal(unittest.TestCase):\n\n    def test_statistics_readable_from_other_thread(self):\n        \"\"\"Stats written by a worker thread's retry loop must be readable\n        afterwards from the thread that owns the Retrying object without\n        raising AttributeError or losing the data.\"\"\"\n        r = Retrying(retry=retry_always,\n                     stop=stop_after_attempt(3),\n                     sleep=lambda s: None)\n        errors = []\n\n        def worker():\n            try:\n                r.call(lambda: None)\n            except Exception as e:  # pragma: no cover\n                errors.append(e)\n\n        t = threading.Thread(target=worker)\n        t.start()\n        t.join()\n\n        self.assertFalse(errors, \"worker thread failed: %r\" % errors)\n        # A monitoring thread must still see the last-run statistics.\n        stats = r.statistics\n        self.assertEqual(stats.get(\"attempt_number\"), 3)\n        self.assertIn(\"start_time\", stats)\n        self.assertIn(\"idle_for\", stats)\n        self.assertIn(\"delay_since_first_attempt\", stats)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tenacity/tests/test_secondlook_stats_thread_local.py",
+  "bug_manifestation": "Retrying.statistics uses threading.local; statistics written during call() in a worker thread are invisible to any other thread, so a monitoring thread reading r.statistics gets AttributeError ('Retrying' object has no attribute 'statistics' resolved via thread-local) or stale/missing data instead of the run's statistics \u2014 a regression versus the previous shared-dict design."
+ }
+}

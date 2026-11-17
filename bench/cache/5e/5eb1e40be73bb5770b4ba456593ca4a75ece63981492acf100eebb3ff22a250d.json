@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2860,
+  "output_tokens": 643,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4640,
+  "cost_override": 0.00023604768,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "BASE fails with AttributeError: `fields.Selection` doesn't exist, so the Selection class (and its bug) was added by this PR. On HEAD, `Selection('ABC').format('B')` raises no error because `value not in self.selection` performs substring matching on the string `'ABC'`, letting invalid value 'B' pass \u2014 exactly the claimed defect (fields.py lines 549-551). The test's expectation that only full valid selections pass validation matches the field's evident intent (a restricted-choice field, mirroring list-based membership semantics). Note the second test (`test_string_selection_accepts_full_value`) also fails because `Selection.format` never returns the value, an additional defect in the same new code, not evidence against the claim \u2014 but the core substring-matching failure alone confirms the suspected bug."
+ }
+}

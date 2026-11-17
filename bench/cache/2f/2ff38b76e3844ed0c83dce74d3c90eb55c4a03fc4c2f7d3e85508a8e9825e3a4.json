@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2155,
+  "output_tokens": 3307,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 66309,
+  "cost_override": 0.00106608546,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_bind_to_environ_port.py",
+  "test_code": "import pytest\n\nfrom werkzeug.routing import Map, Rule\n\n\ndef test_bind_to_environ_rejects_port_mismatch_without_http_host():\n    \"\"\"When HTTP_HOST is absent, the WSGI SERVER_PORT must be taken into\n    account: binding a map to 'localhost:8080' against an environment whose\n    server is on the default port 80 must raise a ValueError (old code\n    appended ':SERVER_PORT' when the port was not the scheme default).\n    \"\"\"\n    m = Map([Rule('/', endpoint='index')])\n    environ = {\n        'SERVER_NAME': 'localhost',\n        'SERVER_PORT': '80',\n        'wsgi.url_scheme': 'http',\n        'REQUEST_METHOD': 'GET',\n        'PATH_INFO': '/',\n    }\n    with pytest.raises(ValueError):\n        m.bind_to_environ(environ, server_name='localhost:8080')\n",
+  "command": "python2 -m pytest -x -q -p no:cacheprovider tests/test_secondlook_bind_to_environ_port.py",
+  "bug_manifestation": "The previous run failed because this is a Python 2 codebase (dict.iteritems, `except X, e` syntax), so importing werkzeug under `python` (Python 3) raised a collection error before the test could execute. The test itself was correct; the interpreter used was wrong. The repository's existing suite (e.g. tests/contrib/test_cache.py) is equally Python 2-only, so the sandbox's Python 2 pytest must be used. With `python2`, the test exercises Map.bind_to_environ directly: with the pre-PR code, SERVER_PORT '80' is appended to the environment server name (since http/80 is the default port, no port is appended to the env name but the mismatch 'localhost' vs 'localhost:8080' is detected) and ValueError is raised, so the test passes; with the PR's new code, the port is stripped via `split(':', 1)[0]` and 'localhost' matches 'localhost:8080', so no ValueError is raised and the test fails, demonstrating the suspected bug."
+ }
+}

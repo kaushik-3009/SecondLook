@@ -25,6 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     k = sub.add_parser("worker")
     k.add_argument("--concurrency", type=int)
     sub.add_parser("migrate")
+    sub.add_parser("action", help="review the current pull request inside a GitHub Actions run")
     sm = sub.add_parser("llm-smoke", help="quick check that a model works: JSON round-trip + stage-1 on the demo bug")
     sm.add_argument("models", nargs="+")
     e = sub.add_parser("export-feedback", help="dump posted comments + live feedback as JSONL (live precision proxy)")
@@ -57,6 +58,10 @@ def main(argv: list[str] | None = None) -> int:
         return review_local(args)
     elif args.cmd == "export-feedback":
         return export_feedback(args)
+    elif args.cmd == "action":
+        from .action_mode import main as action_main
+
+        return action_main()
     elif args.cmd == "llm-smoke":
         return llm_smoke(args.models)
     return 0

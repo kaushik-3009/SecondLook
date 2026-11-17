@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2422,
+  "output_tokens": 3795,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 29555,
+  "cost_override": 0.00107256204,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous run failed only because `npx` tried to fetch mocha from the network (EAI_AGAIN). The sandbox has dependencies preinstalled, so mocha must be invoked directly from `node_modules`. The test itself is kept and strengthened: it sets LC_ALL so that, if the bug were real (the `locale()` getter re-running `guessLocale()` and overwriting an explicitly set locale), the assertion would fail; it asserts the correct behaviour that an explicit `locale('en')` override is respected by the getter.",
+  "test_path": "test/locale-secondlook.js",
+  "test_code": "/* global describe, it, beforeEach, afterEach */\nvar yargs = require('../')\n\nrequire('chai').should()\n\ndescribe('locale', function () {\n  beforeEach(function () {\n    yargs.reset()\n  })\n\n  afterEach(function () {\n    delete process.env.LC_ALL\n  })\n\n  it(\"reading the locale does not re-detect the OS locale and clobber an explicitly set locale\", function () {\n    process.env.LC_ALL = 'es_ES.UTF-8'\n\n    yargs.locale('en')\n\n    // the getter must not re-run locale detection, which would overwrite\n    // the explicitly set 'en' with the OS locale 'es_ES'\n    yargs.locale().should.equal('en')\n  })\n})",
+  "command": "node_modules/mocha/bin/mocha --timeout=4000 --check-leaks test/locale-secondlook.js",
+  "bug_manifestation": "With LC_ALL='es_ES.UTF-8', `yargs.locale('en')` followed by `yargs.locale()`. Correct: getter returns 'en' (explicit override respected). Buggy PR: the getter calls guessLocale() before checking arguments, which re-detects 'es_ES' via osLocale.sync() and overwrites the explicit locale, returning 'es_ES'."
+ }
+}

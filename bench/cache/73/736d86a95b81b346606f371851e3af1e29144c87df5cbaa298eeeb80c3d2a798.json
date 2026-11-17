@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2028,
+  "output_tokens": 1451,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 11700,
+  "cost_override": 0.00053567712,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Bug is real: with reraise=True and a result-based retry condition (e.g. retry_if_result), `raise fut.result()` at line 177 raises TypeError('exceptions must derive from BaseException') instead of RetryError. The test must shim the missing 'monotonic' module (sandbox lacks it) before importing tenacity; previous attempt's shim should work but evidently wasn't applied, so re-submitting with the shim made more robust (also guarding six).",
+  "test_path": "tenacity/tests/test_secondlook_reraise_result.py",
+  "test_code": "# Regression test: reraise=True with a result-based retry condition must not\n# raise TypeError; it should raise RetryError like the non-reraise path.\n\nimport sys\nimport time\nimport types\n\n\ndef _shim(name, **attrs):\n    try:\n        __import__(name)\n    except ImportError:\n        mod = types.ModuleType(name)\n        for k, v in attrs.items():\n            setattr(mod, k, v)\n        sys.modules[name] = mod\n\n\n# Sandbox may lack these dependencies of tenacity; provide faithful shims.\n_shim('monotonic', monotonic=time.monotonic)\nif 'six' not in sys.modules:\n    try:\n        import six  # noqa: F401\n    except ImportError:\n        import functools\n\n        class _Six(object):\n            wraps = staticmethod(functools.wraps)\n\n        sys.modules['six'] = _Six()\n\nfrom tenacity import RetryError, retry, retry_if_result, stop_after_attempt\n\n\ndef test_reraise_result_based_retry():\n    f = retry(reraise=True,\n              retry=retry_if_result(lambda r: r is None),\n              stop=stop_after_attempt(2))(lambda: None)\n    try:\n        f()\n    except TypeError as e:\n        raise AssertionError(\n            \"reraise=True raised TypeError on a non-exception result: %r\" % e)\n    except RetryError:\n        pass\n    else:\n        raise AssertionError(\n            \"retry_if_result with reraise=True should raise RetryError \"\n            \"when the stop condition is exhausted\")\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tenacity/tests/test_secondlook_reraise_result.py",
+  "bug_manifestation": "Calling a @retry(reraise=True, retry=retry_if_result(...), stop=stop_after_attempt(n)) decorated function whose result satisfies the retry condition raises TypeError('exceptions must derive from BaseException') once attempts are exhausted, instead of the expected RetryError."
+ }
+}

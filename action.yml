@@ -1,0 +1,80 @@
+name: Second Look
+description: Code review that proves the bug. Reviews the pull request, confirms each suspected bug by running a test in a sandbox, and comments only with proof.
+author: Second Look
+branding:
+  icon: search
+  color: blue
+
+inputs:
+  github-token:
+    description: Token used to read the pull request and post the review. Needs pull-requests write.
+    default: ${{ github.token }}
+  model:
+    description: Model id. A Claude model (needs anthropic-api-key) or any OpenRouter model (needs openrouter-api-key).
+    default: z-ai/glm-5.3-flash
+  openrouter-api-key:
+    description: OpenRouter API key, for OpenRouter models.
+    default: ""
+  anthropic-api-key:
+    description: Anthropic API key, for Claude models.
+    default: ""
+  providers:
+    description: OpenRouter providers to use, in order (comma-separated). Empty lets OpenRouter choose.
+    default: wafer/us,tenstorrent/fp8,darkbloom/fp4,wafer/nvfp4,makora/fp4
+  min-tier:
+    description: Minimum confidence to post (confirmed | plausible | unverified). Overrides .secondlook.yml.
+    default: ""
+  severity-threshold:
+    description: Minimum severity to post (low | medium | high | critical). Overrides .secondlook.yml.
+    default: ""
+  max-comments:
+    description: Maximum comments per pull request. Overrides .secondlook.yml.
+    default: ""
+  budget-usd:
+    description: Hard spend cap for this run, in USD (OpenRouter models).
+    default: "0.25"
+  fail-on:
+    description: Fail the job when issues are found (none | confirmed | any).
+    default: none
+  sandbox:
+    description: Where generated tests run (docker | none).
+    default: docker
+
+outputs:
+  findings:
+    description: Number of comments posted.
+    value: ${{ steps.review.outputs.findings }}
+  confirmed:
+    description: Number of posted comments confirmed by a failing test.
+    value: ${{ steps.review.outputs.confirmed }}
+  cost_usd:
+    description: Model cost of this review.
+    value: ${{ steps.review.outputs.cost_usd }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install Second Look
+      shell: bash
+      run: pip install --quiet --disable-pip-version-check "${{ github.action_path }}"
+    - name: Review
+      id: review
+      shell: bash
+      env:
+        INPUT_GITHUB_TOKEN: ${{ inputs.github-token }}
+        INPUT_MODEL: ${{ inputs.model }}
+        INPUT_MIN_TIER: ${{ inputs.min-tier }}
+        INPUT_SEVERITY_THRESHOLD: ${{ inputs.severity-threshold }}
+        INPUT_MAX_COMMENTS: ${{ inputs.max-comments }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_SANDBOX: ${{ inputs.sandbox }}
+        OPENROUTER_API_KEY: ${{ inputs.openrouter-api-key }}
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        OPENROUTER_PROVIDERS: ${{ inputs.providers }}
+        OPENROUTER_BUDGET_USD: ${{ inputs.budget-usd }}
+        SECONDLOOK_ENV_CACHE: ${{ runner.temp }}/secondlook-envcache
+        SECONDLOOK_WORKDIR: ${{ runner.temp }}/secondlook
+      run: python -m secondlook.cli action

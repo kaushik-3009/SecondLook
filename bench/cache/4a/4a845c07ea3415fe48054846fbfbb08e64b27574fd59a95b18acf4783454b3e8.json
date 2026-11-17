@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13050,
+  "output_tokens": 3895,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 29926,
+  "cost_override": 0.0012521322,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The PR also reverts `self._validator = validator or (lambda x: True)` in `bucket.__init__` (more_itertools/more.py), which silently discards a callable validator whose object is falsey (e.g. an empty set subclass with __call__). A unit test with such a validator fails on the PR's code.",
+  "test_path": "tests/test_secondlook_falsey_validator.py",
+  "test_code": "from more_itertools import bucket\n\n\nclass FalseyValidator(set):\n    \"\"\"A callable validator that is also a falsey object.\n\n    ``bool(v)`` is False (empty set subclass) but ``v(x)`` is meaningful.\n    \"\"\"\n\n    def __call__(self, value):\n        return value % 2 == 0\n\n\ndef test_falsey_callable_validator_is_used():\n    v = FalseyValidator()\n    assert not v  # falsey object\n\n    b = bucket(range(5), key=lambda x: 0, validator=v)\n    # The validator rejects odd values, so only evens are stored in bucket 0.\n    assert list(b[0]) == [0, 2, 4]\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_falsey_validator.py",
+  "bug_manifestation": "In `bucket.__init__`, `validator or (lambda x: True)` discards any callable validator that is falsey, so validation is replaced by the default and values that should have been filtered are stored. With the empty-set-subclass validator above, `list(b[0])` incorrectly yields `[0, 1, 2, 3, 4]` on the PR's code, while correct code yields `[0, 2, 4]`."
+ }
+}

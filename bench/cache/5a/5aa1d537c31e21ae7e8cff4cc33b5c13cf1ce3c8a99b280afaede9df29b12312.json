@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8916,
+  "output_tokens": 453,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3672,
+  "cost_override": 0.00045324576,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The suspected bug is deterministically reproducible: `topk` with a falsy non-callable key (e.g. `key=0`) now skips the getter conversion, causing `heapq.nlargest` to raise TypeError.",
+  "test_path": "toolz/tests/test_secondlook_topk_falsy_key.py",
+  "test_code": "from toolz.itertoolz import topk\n\n\ndef test_topk_falsy_key_index():\n    # key=0 is falsy but not callable; it must still be converted to an\n    # itemgetter rather than passed through to heapq.nlargest as-is.\n    result = topk(2, [['a', 3], ['b', 1], ['c', 2]], key=0)\n    assert list(result) == [['c', 2], ['b', 1]]\n\n\ndef test_topk_falsy_key_list_index():\n    result = topk(1, [('x', 1), ('y', 5)], key=[0])\n    assert list(result) == [('y', 5)]\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider toolz/tests/test_secondlook_topk_falsy_key.py",
+  "bug_manifestation": "With the PR's change, `topk(2, data, key=0)` passes the literal int 0 as the key to heapq.nlargest, raising `TypeError: 'int' object is not callable`; the correct behavior converts it to `operator.itemgetter(0)` and returns the items ordered by their first element."
+ }
+}

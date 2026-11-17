@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1563,
+  "output_tokens": 981,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 6401,
+  "cost_override": 0.00061776594,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The only failure was infrastructural: `c8` isn't installed in the sandbox, so the command exited 127 before running any test. I kept the same regression test but changed the command to invoke mocha directly from `node_modules/.bin` (same flags as the repo's test script, just without the coverage wrapper). The test itself already exercises the public `yargs.parse(argv, cb)` API with an async middleware and asserts the correct behaviour: the parse callback must receive the resolved argv object containing the middleware's key, not a Promise.",
+  "test_path": "test/test_secondlook_asyncparse.cjs",
+  "test_code": "/*\n * Second-look regression test for lib/yargs-factory.ts parse():\n *\n * The removed code branch handled the case where parsing produces a Promise\n * (e.g. an async middleware). With the branch removed, the parse callback is\n * invoked immediately with the unresolved Promise instead of the resolved\n * argv, and rejections surface as unhandledRejection instead of `cb(err, ...)`.\n *\n * Expected behaviour: yargs.parse(argv, cb) with an async middleware invokes\n * cb(null, argvObject) after the promise resolves, where argvObject contains\n * the middleware-applied keys.\n */\n\n'use strict'\n\nconst { describe, it } = require('mocha')\nconst yargs = require('../')\n\ndescribe('secondlook: parse callback with async middleware', () => {\n  it('calls parse callback with resolved argv object, not a Promise', done => {\n    process.argv = ['node', 'secondlook-test', '--flag']\n\n    const y = yargs(['--flag'])\n\n    // A middleware that returns a Promise makes the parser produce a Promise\n    // for the parsed result.\n    y.middleware(async () => ({ foo: 'bar' }))\n\n    y.parse(['--flag'], (err, argv) => {\n      try {\n        if (argv && typeof argv.then === 'function') {\n          throw new Error(\n            'parse callback received a Promise instead of the resolved argv'\n          )\n        }\n        if (err) throw err\n        if (!argv || argv.foo !== 'bar') {\n          throw new Error(\n            `parse callback argv missing middleware result (foo=${\n              argv ? String(argv.foo) : String(argv)\n            })`\n          )\n        }\n        done()\n      } catch (e) {\n        done(e)\n      }\n    })\n  })\n})\n",
+  "command": "./node_modules/.bin/mocha ./test/test_secondlook_asyncparse.cjs --require ./test/before.cjs --timeout=12000 --check-leaks",
+  "bug_manifestation": "With an async middleware registered, `kRunYargsParserAndExecuteCommands` returns a Promise. The deleted branch resolved that promise before invoking the parse callback and only then unfroze the instance. The replacement code invokes `this.#parseFn(this.#exitError, parsed, ...)` synchronously with the still-unresolved Promise, so the callback receives a Promise object instead of argv, rejections become unhandledRejections instead of `cb(err, ...)`, and the internal freeze stack is popped before the async parse completes."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1616,
+  "output_tokens": 3078,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 28009,
+  "cost_override": 0.00090843984,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/contrib/test_cache_redis_add.py",
+  "test_code": "import os\nimport sys\nimport types\nimport pickle as _pickle\n\nREPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))\nWZ = os.path.join(REPO, 'werkzeug')\n\n\ndef _exec_mod(name, path):\n    mod = types.ModuleType(name)\n    with open(path, 'rb') as f:\n        code = compile(f.read(), path, 'exec')\n    exec(code, mod.__dict__)\n    sys.modules[name] = mod\n    return mod\n\n# The repo is Python 2 code; the sandbox only has Python 3.  Provide minimal\n# py2->py3 shims so the cache module can be loaded and exercised.  We do not\n# touch or re-implement the code under test (RedisCache) itself.\nfake_cp = types.ModuleType('cPickle')\nfor _n in ('loads', 'dumps', 'load', 'dump', 'HIGHEST_PROTOCOL'):\n    setattr(fake_cp, _n, getattr(_pickle, _n))\nsys.modules['cPickle'] = fake_cp\n\n_real_it = sys.modules['itertools']\n_fake_it = types.ModuleType('itertools')\n_fake_it.izip = zip\nfor _n in dir(_real_it):\n    if not hasattr(_fake_it, _n):\n        setattr(_fake_it, _n, getattr(_real_it, _n))\nsys.modules['itertools'] = _fake_it\n\n_pkg = types.ModuleType('werkzeug')\n_pkg.__path__ = [WZ]\nsys.modules['werkzeug'] = _pkg\n_contrib = types.ModuleType('werkzeug.contrib')\n_contrib.__path__ = [os.path.join(WZ, 'contrib')]\nsys.modules['werkzeug.contrib'] = _contrib\n\ntry:\n    _exec_mod('werkzeug.posixemulation', os.path.join(WZ, 'posixemulation.py'))\nexcept Exception:\n    _pe = types.ModuleType('werkzeug.posixemulation')\n    _pe.rename = os.replace\n    sys.modules['werkzeug.posixemulation'] = _pe\n\ncache_mod = _exec_mod('werkzeug.contrib.cache',\n                      os.path.join(WZ, 'contrib', 'cache.py'))\nsys.modules['itertools'] = _real_it\n\n\nclass FakeRedis(object):\n    def __init__(self, host=None, port=None):\n        self.store = {}\n        self.ttls = {}\n\n    def get(self, key):\n        return self.store.get(key)\n\n    def setex(self, key, value, timeout):\n        self.store[key] = value\n        self.ttls[key] = timeout\n\n    def setnx(self, key, value):\n        if key in self.store:\n            return False\n        self.store[key] = value\n        return True\n\n    def expire(self, key, timeout):\n        self.ttls[key] = timeout\n\n    def delete(self, *keys):\n        for key in keys:\n            self.store.pop(key, None)\n            self.ttls.pop(key, None)\n\n\nfake_redis = types.ModuleType('redis')\nfake_redis.Redis = FakeRedis\nsys.modules['redis'] = fake_redis\n\nRedisCache = cache_mod.RedisCache\n\n\ndef test_rediscache_add_returns_true_on_success():\n    \"\"\"RedisCache.add must return True when the value was added and\n    False when the key already existed, per the BaseCache.add contract.\"\"\"\n    cache = RedisCache()\n    assert cache.add('k', 'v') is True\n    assert cache.get('k') == 'v'\n    assert cache.add('k', 'other') is False\n    assert cache.get('k') == 'v'\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/contrib/test_cache_redis_add.py",
+  "bug_manifestation": "RedisCache.add falls off the end of the method (no return statement), so it always returns None instead of the True/False documented on BaseCache.add; a truthy `setnx` result is never propagated. The test asserts `cache.add('k', 'v') is True`, which fails against the current code but passes with a corrected implementation that returns the `setnx` result."
+ }
+}

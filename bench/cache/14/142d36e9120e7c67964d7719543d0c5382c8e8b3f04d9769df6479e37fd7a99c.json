@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4175,
+  "output_tokens": 204,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1601,
+  "cost_override": 0.00021075714,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never executed on either HEAD or BASE: both runs failed with an ImportError (`cannot import name 'Mapping' from 'collections'`) while importing marshmallow, because the code is incompatible with the sandbox's Python 3.12 (`Mapping` moved to `collections.abc` in Python 3.10). This is a setup/infrastructure failure, not a manifestation of the claimed bug \u2014 the dump() path was never reached. The claim itself looks plausible from the diff (strict raise removed from the POST_DUMP handler at line 521-522), and the test's expectation (strict schema propagates ValidationError from a post_dump hook) seems reasonable, but without a successful HEAD run the bug is not demonstrated."
+ }
+}

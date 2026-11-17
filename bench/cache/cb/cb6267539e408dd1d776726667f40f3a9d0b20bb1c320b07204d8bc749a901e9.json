@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10975,
+  "output_tokens": 241,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2125,
+  "cost_override": 0.00050024106,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "toolz/tests/test_secondlook_isiterable.py",
+  "test_code": "from toolz.itertoolz import isiterable\n\n\nclass Seq:\n    \"\"\"Old-style iterable: supports only the sequence protocol (__getitem__).\"\"\"\n    def __getitem__(self, i):\n        return [10, 20, 30][i]\n\n\ndef test_isiterable_sequence_protocol():\n    # Old-style iterables (only __getitem__) are iterable per the language.\n    assert list(iter(Seq())) == [10, 20, 30]\n    assert isiterable(Seq()) is True\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider toolz/tests/test_secondlook_isiterable.py",
+  "bug_manifestation": "`isiterable` returns False for objects that define only `__getitem__` (sequence protocol), whereas `iter(x)` succeeds for them and the original implementation returned True."
+ }
+}

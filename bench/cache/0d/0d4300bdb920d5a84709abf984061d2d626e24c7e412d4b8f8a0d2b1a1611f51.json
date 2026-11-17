@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9186,
+  "output_tokens": 1647,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 18413,
+  "cost_override": 0.0006819714,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "source/utils/body.ts",
+    "line": 71,
+    "end_line": 74,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Final 100% progress event is dropped when the last chunk is empty or the stream has no chunks",
+    "explanation": "Previously, `flush()` always invoked `onProgress` (with `previousChunk ?? new Uint8Array()`), guaranteeing that callers received a final `percent: 1` callback when the stream ended. The new guard `if (previousChunk)` skips the callback entirely when (a) the stream produced zero chunks (e.g. an upload with an empty body, or a server that closes the connection without data), or (b) the final chunk read was a zero-length `Uint8Array` \u2014 note that an empty chunk is truthy, but here the check is on whether a chunk was *retained*; in case (b) the retained chunk is the empty one and it is still skipped only if it's `undefined`, so the real regression is the zero-chunk case: no `percent: 1` event is ever delivered. Callers relying on the final callback to mark completion (e.g. UI progress bars stuck at e.g. 87%) now never see 100%. Repro: `ky(url, {method: 'post', body: '', onUploadProgress: p => calls.push(p)})` \u2014 before this PR `calls` ended with `{percent: 1, transferredBytes: 0, ...}`; after this PR `calls` is empty.",
+    "failing_scenario": "POST an empty body with `onUploadProgress` (or a server that responds with a zero-byte stream while `onDownloadProgress` routes through `withProgress`): the progress callback is never invoked, whereas before the change it fired once with `{percent: 1, transferredBytes: 0}`. Expected: a final progress event always fires when the stream completes.",
+    "confidence": 0.65,
+    "suggested_fix": {
+     "start_line": 70,
+     "end_line": 75,
+     "replacement": "\t\tflush() {\n\t\t\tconst finalChunk = previousChunk ?? new Uint8Array();\n\t\t\ttransferredBytes += finalChunk.byteLength;\n\t\t\tonProgress?.({percent: 1, totalBytes: Math.max(totalBytes, transferredBytes), transferredBytes}, finalChunk);\n\t\t},"
+    },
+    "rule_id": "progress-callback-completion"
+   }
+  ]
+ }
+}

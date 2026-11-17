@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13400,
+  "output_tokens": 536,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3939,
+  "cost_override": 0.00065480976,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The removed branch in resolve_ymd handled month-year-day forms (mstridx==0 with a year in the middle). 'Sep-2003-25' now parses as month=9, day=2003, year=25 \u2192 datetime(2025, 9, 25) with day rolled over, instead of datetime(2003, 9, 25). A direct parse test demonstrates the regression.",
+  "test_path": "dateutil/test/test_secondlook_myy_order.py",
+  "test_code": "# -*- coding: utf-8\nfrom __future__ import unicode_literals\n\nfrom datetime import datetime\n\nimport unittest\n\nfrom dateutil.parser import parse\n\n\nclass SecondLookMYDOrderTest(unittest.TestCase):\n\n    def testMonthYearDay(self):\n        # Sep-2003-25: month string first, a 4-digit year in the middle,\n        # day last. The middle value (>31) must be treated as the year.\n        self.assertEqual(parse('Sep-2003-25'), datetime(2003, 9, 25))\n\n\nif __name__ == '__main__':\n    unittest.main()",
+  "command": "python -m pytest -x -q -p no:cacheprovider dateutil/test/test_secondlook_myy_order.py",
+  "bug_manifestation": "parse('Sep-2003-25') returns datetime(2025, 9, 25) (day=2003 rolls over into day 25 of the following month(s), year=25 becomes 2025) instead of datetime(2003, 9, 25)"
+ }
+}

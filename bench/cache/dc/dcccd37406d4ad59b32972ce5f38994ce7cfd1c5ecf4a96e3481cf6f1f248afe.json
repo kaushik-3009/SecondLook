@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4064,
+  "output_tokens": 292,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2196,
+  "cost_override": 0.00022217184,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises the real code without mocks. The contract of `scope(cleanup=False)` is that the depth increment is temporary (to defer cleanup in nested pushes), and a normal subsequent `scope()` should restore depth to 0 and invoke close callbacks. In HEAD, because `scope` is a `@contextmanager` generator, the exception raised in the body propagates through the `yield`, so the code after `with self` (the `self._depth -= 1` at lines 340-341) never runs. `_depth` remains 1; the following `with ctx.scope():` pushes to depth 2, `__exit__` decrements to 1 (never 0), so `close()` is skipped and `cb` is never called. The assertion `called == [True]` is the correct expected behavior, and it fails exactly for the claimed reason. On BASE, `Context` has no `scope` attribute at all, so the feature (and the bug) was introduced by this PR."
+ }
+}

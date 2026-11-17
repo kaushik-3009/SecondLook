@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3676,
+  "output_tokens": 258,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2026,
+  "cost_override": 0.00019984536,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never actually ran: both HEAD and BASE executions failed with `No module named pytest`, an infrastructure/setup error, not a test assertion failure. No evidence is available that the claimed TypeError occurs on HEAD or that behaviour differed on BASE. (On the merits, the claim is plausible \u2014 the old code normalized `base_type=None` to the string types, so the expectation matches prior behavior \u2014 but the pipeline requires a real test run to confirm.)"
+ }
+}

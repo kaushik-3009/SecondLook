@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3834,
+  "output_tokens": 203,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2748,
+  "cost_override": 0.0001963962,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never executes on either HEAD or BASE: the environment fails at import time because the old marshmallow source imports `Mapping` from `collections`, which was removed in Python 3.12. This is an infrastructure/setup incompatibility, not a demonstration of the claimed `key_container` bug. Although static reading of the code suggests `key_container` is indeed undefined (the claim looks plausible), the run provides no evidence of it \u2014 the same import error occurs on BASE, so nothing about the PR's behavior was exercised."
+ }
+}

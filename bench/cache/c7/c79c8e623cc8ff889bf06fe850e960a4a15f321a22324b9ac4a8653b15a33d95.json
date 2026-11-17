@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 440,
+  "output_tokens": 3096,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 35557,
+  "cost_override": 0.00086282064,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_fi_identitycard.test.js",
+  "test_code": "import test from 'node:test';\nimport assert from 'node:assert/strict';\n\nimport isIdentityCard from '../src/lib/isIdentityCard';\n\nconst checkDigits = '0123456789ABCDEFHJKLMNPRSTUVWXY';\n\n// Compute the check character the same way the FI spec defines it:\n// DDMMYY followed by the 3-digit individual number.\nconst checkChar = (ddmmyy, serial) => {\n  const idAsNumber = (parseInt(ddmmyy, 10) * 1000) + parseInt(serial, 10);\n  return checkDigits[idAsNumber % 31];\n};\n\ntest('FI: rejects a HETU with an impossible date (day 32, month 00)', () => {\n  // '320200' would be day 32, month 00 -- not a real date.\n  const cc = checkChar('320200', '000');\n  assert.strictEqual(isIdentityCard(`320200-000${cc}`, 'FI'), false);\n});\n\ntest('FI: rejects a HETU with month 00 on an otherwise valid shape', () => {\n  // '000101' would be day 01, month 00 -- not a real date.\n  const cc = checkChar('000101', '001');\n  assert.strictEqual(isIdentityCard(`000101-001${cc}`, 'FI'), false);\n});\n\ntest('FI: rejects a valid-shape HETU whose serial number is 000', () => {\n  // Date part 01.01.00 is a real date, but the individual number 000 is never issued.\n  const cc = checkChar('010100', '000');\n  assert.strictEqual(isIdentityCard(`010100-000${cc}`, 'FI'), false);\n});\n\ntest('FI: accepts a structurally valid HETU with a real date and serial 001', () => {\n  const cc = checkChar('010100', '001');\n  assert.strictEqual(isIdentityCard(`010100-001${cc}`, 'FI'), true);\n});\n",
+  "command": "node --test test/secondlook_fi_identitycard.test.js",
+  "bug_manifestation": "isIdentityCard('320200-0008', 'FI') returns true on the PR code even though 32.02 is not a real date."
+ }
+}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Welcome · Second Look{% endblock %}
+{% block body %}
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+  <h1>Second Look</h1>
+  <span class="sub" style="margin:0">Signed in as <b>{{ v.login }}</b> · <a href="/logout">Sign out</a></span>
+</div>
+<div class="panel" style="margin-top:28px;max-width:640px;padding:28px">
+  <h2 style="margin-top:0">Welcome, {{ v.login }}</h2>
+  <p>Second Look isn't installed on any account you have access to yet. Install it on the repositories you want reviewed. It takes under a minute, and you choose exactly which repositories it can see.</p>
+  <ol style="line-height:1.9;padding-left:1.2em">
+    <li><b>Install</b> the GitHub App on your personal account or an organization.</li>
+    <li><b>Pick repositories</b>: all, or just a few to start.</li>
+    <li><b>Open a pull request.</b> A "Second Look" check appears within seconds; comments appear only when a bug is confirmed.</li>
+  </ol>
+  <p style="margin-top:20px"><a href="{{ install_url }}" style="display:inline-block;background:var(--accent);color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;text-decoration:none">Install on GitHub</a></p>
+  <p class="sub" style="margin-top:18px">Already installed? <a href="/logout">Sign out</a> and back in to refresh your access.</p>
+</div>
+<p class="sub" style="margin-top:28px">Second Look v{{ version }}</p>
+{% endblock %}

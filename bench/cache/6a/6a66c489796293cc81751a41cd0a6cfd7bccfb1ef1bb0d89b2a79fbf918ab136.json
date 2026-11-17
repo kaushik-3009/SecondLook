@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8787,
+  "output_tokens": 389,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2971,
+  "cost_override": 0.0004362237,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "dateutil/test/test_rrule_tzid_secondlook.py",
+  "test_code": "# -*- coding: utf-8 -*-\nfrom datetime import datetime\n\nfrom dateutil.rrule import rrulestr, YEARLY\n\n\ndef test_dtstart_tzid_respected():\n    rule = rrulestr(\n        'DTSTART;TZID=America/New_York:19970902T090000\\n'\n        'RRULE:FREQ=YEARLY;COUNT=2'\n    )\n    occurrences = list(rule)\n    assert len(occurrences) == 2\n    for dt in occurrences:\n        assert dt.tzinfo is not None, (\n            'DTSTART TZID=America/New_York was silently dropped '\n            '(likely due to upper-casing the zone name); got naive %r' % dt\n        )\n    first = occurrences[0].replace(tzinfo=None)\n    assert first == datetime(1997, 9, 2, 9, 0)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider dateutil/test/test_rrule_tzid_secondlook.py",
+  "bug_manifestation": "list(rrulestr('DTSTART;TZID=America/New_York:19970902T090000\\nRRULE:FREQ=YEARLY;COUNT=2')) yields naive datetimes: the upper-cased key 'AMERICA/NEW_YORK' makes tz.gettz return None, so dtstart.replace(tzinfo=None) leaves the datetime naive."
+ }
+}

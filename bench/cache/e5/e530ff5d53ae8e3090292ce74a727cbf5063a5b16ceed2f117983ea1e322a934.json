@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 604,
+  "output_tokens": 903,
+  "cache_read_tokens": 7744,
+  "cache_write_tokens": 0,
+  "latency_ms": 6063,
+  "cost_override": 0.00050393376,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The import failure was due to DeprecationWarning being raised as an error during collection; fix by adding a filterwarnings marker in the test file itself.",
+  "test_path": "dateutil/test/test_secondlook_isoparse_sep.py",
+  "test_code": "from __future__ import unicode_literals\n\nimport pytest\n\n# The repo's deps make DeprecationWarning an error at import time in some\n# environments; suppress it so the module under test can be imported.\npytestmark = pytest.mark.filterwarnings('ignore::DeprecationWarning')\n\nfrom dateutil.parser import isoparser  # noqa: E402\n\n\n@pytest.mark.parametrize('timestr', [\n    b'10:3045',      # colon for hour-min but basic for min-sec\n    b'1030:45',      # basic for hour-min but colon for min-sec\n])\ndef test_inconsistent_colon_separator_rejected(timestr):\n    # Strings that mix basic and extended time formats should raise\n    # 'Inconsistent use of colon separator'. The refactored _parse_isotime\n    # only checks position 2 to decide has_sep, so mixed separators can slip\n    # through and be silently parsed.\n    parser = isoparser()\n    with pytest.raises(ValueError):\n        parser.parse_isotime(timestr)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider dateutil/test/test_secondlook_isoparse_sep.py -W ignore::DeprecationWarning\n",
+  "bug_manifestation": "With the new has_sep logic, b'10:3045' (mixed basic/extended separators) is silently parsed as 10:30:45 instead of raising 'Inconsistent use of colon separator'. The old code required the colon to be re-checked after each two-digit component, rejecting inconsistent separator usage; the refactor only inspects position 2 once, so b'10:3045' parses as (10, 30, 45) with no error."
+ }
+}

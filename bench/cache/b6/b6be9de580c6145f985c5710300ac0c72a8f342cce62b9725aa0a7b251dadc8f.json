@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10947,
+  "output_tokens": 1691,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 15615,
+  "cost_override": 0.00076320882,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "lib/completion.ts",
+    "line": 114,
+    "end_line": 114,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Completion now suggests positional arguments as --options",
+    "explanation": "The removed code excluded keys belonging to the 'Positionals:' group from option completions. With the check gone, any key that is both registered as an option and belongs to the positional group is now suggested as a --flag, reintroducing the regression the deleted code guarded against.",
+    "failing_scenario": "Run completions against a CLI that declares a positional option, e.g. `yargs(['./prog','--get-yargs-completions','./prog','']).command('run [file]', '...').option('file', {describe: 'file'})`. Expected: `--file` is not suggested (it's a positional argument, completing it as `--file` is wrong and was the fix in the deleted lines). Actual: `--file` appears in the completion list.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 108,
+     "end_line": 115,
+     "replacement": "const positionalKeys =\n         this.yargs.getGroups()[this.usage.getPositionalGroupName()] || [];\n       Object.keys(options.key).forEach(key => {\n         const negable =\n           !!options.configuration['boolean-negation'] &&\n           options.boolean.includes(key);\n         if (\n           !positionalKeys.includes(key) &&\n           !this.argsContainKey(args, argv, key, negable)\n         ) {\n           this.completeOptionKey(key, completions, current);"
+    },
+    "rule_id": "no-positional-as-option"
+   },
+   {
+    "path": "lib/usage.ts",
+    "line": 680,
+    "end_line": 680,
+    "severity": "low",
+    "category": "error-handling",
+    "title": "showVersion with an unknown level string crashes with TypeError",
+    "explanation": "`logger[level]` is indexed unvalidated; any string accepted by argsert other than 'error'/'log' yields `undefined`, and calling `undefined(version)` throws. argsert only checks string|function, not the member values.",
+    "failing_scenario": "Call `yargs.showVersion('warn')` (a plausible user mistake). Expected: an argsert validation error or sane fallback. Actual: `TypeError: emit is not a function` escapes as an unhandled exception.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 678,
+     "end_line": 681,
+     "replacement": "if (!level) level = 'error';\n     const emit =\n       typeof level === 'function' ? level : logger[level] || logger.error;\n     emit(version);"
+    },
+    "rule_id": "showVersion-validate-level"
+   },
+   {
+    "path": "lib/usage.ts",
+    "line": 679,
+    "end_line": 679,
+    "severity": "low",
+    "category": "api-misuse",
+    "title": "showVersion() with no argument now writes version to stderr",
+    "explanation": "Previously the version string was always emitted via `logger.log` (stdout). The new default of 'error' silently redirects programmatic `showVersion()` output to stderr, a behavioral regression for callers capturing stdout.",
+    "failing_scenario": "`const out = checkOutput(() => yargs([]).showVersion('1.2.3') /* via version setter */); out.logs` used to contain the version; now it only appears in `out.errors`.",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 679,
+     "end_line": 679,
+     "replacement": "if (!level) level = 'log';"
+    },
+    "rule_id": "showVersion-default-log"
+   }
+  ]
+ }
+}

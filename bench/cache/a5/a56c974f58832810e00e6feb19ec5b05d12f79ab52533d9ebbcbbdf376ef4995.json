@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 14883,
+  "output_tokens": 475,
+  "cache_read_tokens": 64,
+  "cache_write_tokens": 0,
+  "latency_ms": 8072,
+  "cost_override": 0.0007079589,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.75,
+  "explanation": "The suspected regression is limited to programmatic no-arg showVersion() calls, and the evidence indicates the new behavior is intentional rather than a defect: (1) The internal caller for the --version flag was explicitly updated in the same PR to usage.showVersion('log'), so the actual CLI behavior users observe is unchanged \u2014 version output still goes to stdout. (2) The change mirrors the existing showHelp() API, which has always defaulted to 'error' when no level is given (see line 607), including the same signature extension to accept an optional 'error' | 'log' | function. Extending showVersion() the same way, with the same default, is consistent API design, not an accidental regression. (3) The public interface was deliberately updated to showVersion(level?: 'error' | 'log' | ((message: string) => void)) \u2014 an optional parameter with a documented default \u2014 and a new yargs-level wrapper showVersion(level) with argsert validation was added, showing this is a designed feature (aligning version output with help output handling). The 'behavioral regression' framing assumes stdout was the contract, but the PR's purpose is to make showVersion consistent with showHelp; a maintainer would treat the no-arg default change as intended parity, especially since all in-repo call sites that require stdout were explicitly updated to pass 'log'."
+ }
+}

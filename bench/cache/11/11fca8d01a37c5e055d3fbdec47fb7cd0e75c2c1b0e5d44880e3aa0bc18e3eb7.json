@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10211,
+  "output_tokens": 524,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3870,
+  "cost_override": 0.00052002522,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_wait_not_called_on_stop.py",
+  "test_code": "# mypy: disable-error-code=\"no-untyped-def,no-untyped-call\"\nimport pytest\n\nimport tenacity\nfrom tenacity import Retrying, RetryError, stop_after_attempt\n\n\ndef test_wait_not_called_on_final_attempt_when_stopped() -> None:\n    \"\"\"The wait strategy must not be invoked when retrying is stopped.\"\"\"\n    calls = []\n\n    def counting_wait(retry_state):\n        calls.append(retry_state)\n        return 0.1\n\n    r = Retrying(stop=stop_after_attempt(2), wait=counting_wait)\n\n    def f():\n        raise ValueError(\"boom\")\n\n    with pytest.raises(RetryError):\n        r(f,)\n\n    assert len(calls) == 0, (\n        \"wait strategy was called {} time(s) even though the retry was stopped\".format(len(calls))\n    )\n\n\ndef test_wait_exception_does_not_mask_retry_error() -> None:\n    \"\"\"If stop triggers, a raising wait must not replace RetryError.\"\"\"\n\n    def exploding_wait(retry_state):\n        raise RuntimeError(\"wait should never be called\")\n\n    r = Retrying(stop=stop_after_attempt(2), wait=exploding_wait)\n\n    def f():\n        raise ValueError(\"boom\")\n\n    with pytest.raises(RetryError):\n        r(f,)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_wait_not_called_on_stop.py",
+  "bug_manifestation": "With the PR's code, iter() computes self.wait(retry_state) before evaluating stop, so on the attempt where stop triggers the wait callable is invoked (call count is 1 instead of 0), and if the wait strategy raises, that exception propagates instead of RetryError \u2014 both assertions fail."
+ }
+}

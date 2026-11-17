@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1802,
+  "output_tokens": 746,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 5379,
+  "cost_override": 0.00058489596,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-parse-callback.cjs",
+  "test_code": "'use strict';\n// Reproduces suspected regression: yargs.parse() with no explicit args\n// used to run through the shared parse path, which invoked the parse\n// callback registered via the second argument. After the early-return\n// change in lib/yargs-factory.ts, the callback is silently skipped.\n\nconst { expect } = require('chai');\nconst yargs = require('../');\n\ndescribe('secondlook: parse(undefined, callback)', () => {\n  it('invokes the parse callback when args are undefined', () => {\n    let called = false;\n    let seenArgv = null;\n\n    const argv = yargs(['--foo', 'bar']).parse(undefined, (err, parsed) => {\n      called = true;\n      seenArgv = parsed;\n    });\n\n    expect(argv.foo).to.equal('bar');\n    expect(called).to.equal(true);\n    expect(seenArgv).to.not.equal(null);\n    expect(seenArgv.foo).to.equal('bar');\n  });\n});\n",
+  "command": "node_modules/.bin/mocha --enable-source-maps ./test/secondlook-parse-callback.cjs --require ./test/before.cjs --timeout=12000 --check-leaks",
+  "bug_manifestation": "lib/yargs-factory.ts parse(): when args is undefined, the new early-return block (lines 1035-1039) parses processArgs and returns without ever invoking this.#parseFn or calling this.#completion.setParsed(). Before the PR, undefined args fell through to the shared path, which set this.#parseFn from the shortCircuit function argument and called this.#parseFn(this.#exitError, parsed, this.#output). So yargs(['--foo','bar']).parse(undefined, cb) now returns the correct argv but never calls cb, breaking parseSync/parseAsync-style callback usage with omitted args and leaving the completion engine with stale parsed state."
+ }
+}

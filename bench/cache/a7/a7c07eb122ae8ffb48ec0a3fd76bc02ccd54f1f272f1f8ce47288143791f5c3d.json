@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7407,
+  "output_tokens": 703,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4597,
+  "cost_override": 0.00043604154,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous run actually did execute via unittest and failed on HEAD as expected (position info missing from unknown-length bars); the reported failure was from the `|| python tests/...` fallback command polluting the result. This version uses a single pure-unittest command with no fallback.",
+  "test_path": "tests/test_secondlook_show_pos_unknown_length.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Regression test: an unknown-length progress bar used to display the\nposition counter by default.  This is asserted against the real rendered\nprogress line via the public ``click.progressbar`` API.\n\"\"\"\nimport io\nimport unittest\n\nimport click\n\n\nclass TestShowPosUnknownLength(unittest.TestCase):\n\n    def test_unknown_length_bar_shows_pos_by_default(self):\n        out = io.StringIO()\n        bar = click.progressbar((x for x in range(3)), file=out)\n        # Simulate a tty so that the bar renders its progress line.\n        bar.is_hidden = False\n        with bar:\n            for _ in bar:\n                # After the first item, the old behaviour rendered the\n                # position (e.g. \"1\") in the info section, since with an\n                # unknown length there is no percent or ETA to show.\n                line = bar.format_progress_line()\n                break\n        self.assertIn(\n            \"1\", line,\n            \"unknown-length progress bar should show the position by \"\n            \"default, got: %r\" % line)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+  "command": "python -m unittest -v tests.test_secondlook_show_pos_unknown_length",
+  "bug_manifestation": "format_progress_line now uses self.show_pos directly with a default of False; the previous resolution `if show_pos is None: show_pos = True` for unknown-length bars was removed, so no position info is rendered."
+ }
+}

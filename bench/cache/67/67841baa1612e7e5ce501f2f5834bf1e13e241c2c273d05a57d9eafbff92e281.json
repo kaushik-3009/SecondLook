@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1457,
+  "output_tokens": 6750,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 47291,
+  "cost_override": 0.00157072014,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "dateutil/test/test_secondlook_replace_fold0.py",
+  "test_code": "# -*- coding: utf-8\n\"\"\"Demonstrates that ``_DatetimeWithFold.replace(fold=0)`` (pre-PEP 495\n``dateutil.tz._common``) must not forward the ``fold`` keyword to the plain\n``datetime`` constructor.\n\nThe bug only exists in the ``else`` branch of ``_common.py`` (the branch used\nwhen ``datetime`` has no ``fold`` attribute).  To exercise that real code on\nany interpreter, the test reloads the module with a ``datetime`` replacement\nthat faithfully reproduces the pre-3.6 constructor (rejecting ``fold``) and\nno ``fold`` attribute, so the module takes the legacy branch and its real\n``_DatetimeWithFold.replace`` implementation runs.\n\"\"\"\nimport datetime as datetime_module\nimport importlib\nimport unittest\nfrom unittest import mock\n\nimport dateutil.tz._common as tz_common\nfrom dateutil import tz\n\n\ndef _datetime_new(cls, *args, **kwargs):\n    # Faithfully reproduce the pre-PEP 495 constructor: it does not\n    # accept a ``fold`` keyword argument.\n    if 'fold' in kwargs:\n        raise TypeError(\n            \"'fold' is an invalid keyword argument for this function\")\n    return datetime_module.datetime.__new__(cls, *args, **kwargs)\n\n\nclass _NoFoldDatetimeMeta(type):\n    # Make hasattr(FakeDatetime, 'fold') False so the module under test\n    # takes its legacy (pre-3.6) code path.\n    def __getattribute__(cls, name):\n        if name == 'fold':\n            raise AttributeError(name)\n        return type.__getattribute__(cls, name)\n\n\nFakeDatetime = _NoFoldDatetimeMeta(\n    'datetime',\n    (datetime_module.datetime,),\n    {'__new__': staticmethod(_datetime_new)},\n)\n\n\nclass SecondLookReplaceFoldZeroTest(unittest.TestCase):\n    def test_replace_fold_zero_returns_plain_datetime(self):\n        \"\"\"replace(fold=0) must not pass 'fold' to the plain datetime\n        constructor and must return a datetime whose fold reads as 0.\"\"\"\n        self.addCleanup(importlib.reload, tz_common)\n\n        with mock.patch.object(datetime_module, 'datetime', FakeDatetime):\n            mod = importlib.reload(tz_common)\n            dt_with_fold_cls = mod._DatetimeWithFold\n\n        dt = dt_with_fold_cls(2011, 11, 6, 1, 30, tzinfo=tz.tzutc())\n\n        result = dt.replace(fold=0)\n\n        self.assertIsInstance(result, datetime_module.datetime)\n        self.assertIsNot(type(result), dt_with_fold_cls)\n        self.assertEqual(\n            (result.year, result.month, result.day,\n             result.hour, result.minute, result.second),\n            (2011, 11, 6, 1, 30, 0),\n        )\n        self.assertEqual(result.tzinfo, dt.tzinfo)\n        self.assertEqual(getattr(result, 'fold', 0), 0)\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "python -m unittest -v dateutil.test.test_secondlook_replace_fold0 2>&1 || true; python -m pytest -q -p no:cacheprovider dateutil/test/test_secondlook_replace_fold0.py 2>/dev/null || python -m unittest dateutil.test.test_secondlook_replace_fold0",
+  "bug_manifestation": "With the legacy (pre-3.6) datetime constructor in place, _DatetimeWithFold.replace(fold=0) selects the plain datetime class but leaves the 'fold' key in kwargs, so the constructor raises TypeError: 'fold' is an invalid keyword argument for this function, instead of returning a datetime with the same fields and fold reading as 0."
+ }
+}

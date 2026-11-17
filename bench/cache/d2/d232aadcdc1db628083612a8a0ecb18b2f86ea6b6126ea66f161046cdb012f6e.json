@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3071,
+  "output_tokens": 261,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2489,
+  "cost_override": 0.00017523594,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never ran: on both HEAD and BASE, the output is `No module named pytest`, an infrastructure/setup failure, not a failure of the assertion. While the code at line 1188 (`self.container`) does look suspicious \u2014 `Dict.__init__` sets `value_container`/`key_container`, not `container` \u2014 and `_serialize` also references `self.container`, this is a pre-existing version of the code and both HEAD and BASE show identical failure-to-execute, so nothing about the claim or its PR-introduction is actually demonstrated by this test run."
+ }
+}

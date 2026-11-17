@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2610,
+  "output_tokens": 923,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 5166,
+  "cost_override": 0.00055721556,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-implies-falsy.cjs",
+  "test_code": "'use strict';\n/* global describe, it */\nconst assert = require('assert');\nconst yargs = require('../index.cjs');\n\ndescribe('SecondLook: implies with explicitly-present falsy value', () => {\n  it('does not fail when the implied key exists but is 0', () => {\n    // `a` is truthy and implies `b`; `b` is explicitly present with value 0.\n    // keyExists must be based on key *existence* (hasOwnProperty), so an\n    // explicitly-present falsy value must satisfy the implication.\n    const argv = yargs('--a --b=0')\n      .option('a', {type: 'boolean'})\n      .option('b', {type: 'number'})\n      .implies('a', 'b')\n      .parse();\n\n    assert.strictEqual(argv.a, true);\n    assert.strictEqual(argv.b, 0);\n  });\n\n  it('fails when the implied key is genuinely absent', () => {\n    let captured = null;\n    yargs('--a')\n      .option('a', {type: 'boolean'})\n      .option('b', {type: 'number'})\n      .implies('a', 'b')\n      .fail(msg => {\n        captured = msg;\n      })\n      .parse();\n\n    assert.ok(captured, 'expected implication failure when b is missing');\n    assert.match(captured, /Implications failed/);\n    assert.match(captured, /a -> b/);\n  });\n});\n",
+  "command": "mocha --enable-source-maps ./test/secondlook-implies-falsy.cjs --require ./test/before.cjs --timeout=12000 --check-leaks",
+  "bug_manifestation": "The PR changes keyExists in lib/validation.ts from Object.prototype.hasOwnProperty.call(argv, val) to argv[val]. With `--a --b=0` and .implies('a','b'), keyExists(argv,'b') now returns 0 (falsy) instead of true, so the implications check reports \"Implications failed: a -> b\" and calls usage.fail, even though `b` is explicitly present in argv. Before the PR, hasOwnProperty returned true and parsing succeeded. The test asserts parsing succeeds and b === 0."
+ }
+}

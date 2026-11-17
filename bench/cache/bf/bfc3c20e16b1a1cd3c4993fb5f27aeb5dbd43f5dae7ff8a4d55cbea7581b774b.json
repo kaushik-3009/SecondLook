@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1631,
+  "output_tokens": 904,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6110,
+  "cost_override": 0.00023248962,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "source/core/Ky.ts",
+    "line": 211,
+    "end_line": 211,
+    "severity": "high",
+    "category": "logic",
+    "title": "Retry limit changed from `<=` to `<` silently halves the number of allowed retries",
+    "explanation": "`_calculateRetryDelay` increments `_retryCount` first (line 209), so with `retry.limit = N` the old `<=` comparison performed exactly N retries (counts 1..N each returned a delay). Changing it to `<` means count N now returns 0, so only N-1 retries occur. With the default `retry.limit = 2`, requests now retry only once instead of twice. This is a behavioral regression for every user of the library and will break existing tests like \"retries twice before failing\". If the intent was to fix something, this comparison wasn't the right place \u2014 the retried-request guard elsewhere also relies on this counting.",
+    "failing_scenario": "Configure `ky('https://example.com', {retry: {limit: 2}})` against a server that always returns 500. Expected (pre-PR): 2 retries before the final HTTPError is thrown. Actual: only 1 retry occurs, then the second failed response is returned without retry.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 211,
+     "end_line": 211,
+     "replacement": "\t\tif (this._retryCount <= this._options.retry.limit && !(error instanceof TimeoutError)) {"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "source/index.ts",
+    "line": 22,
+    "end_line": 22,
+    "severity": "low",
+    "category": "type-error",
+    "title": "Function form of `.extend()` passes a `Partial<Options>` where the type declares `Options`",
+    "explanation": "`defaults` inside `createInstance` is typed `Partial<Options>` (it can be `{}` from `ky.create({})` or partially filled), and `newDefaults(defaults ?? {})` therefore hands the callback a `Partial<Options>`. The public type at source/types/ky.ts:103 declares the callback parameter as `Options`, so user code written against that type (e.g. accessing `options.prefixUrl` expecting it to exist) compiles fine but can hit `undefined` at runtime, and `Partial<Options>` is not assignable to `Options`. Type-level mismatch only, but it makes the documented example (`options.prefixUrl`) unsound when the parent was created with no `prefixUrl`.",
+    "failing_scenario": "`const api = ky.create({}); api.extend((options) => ({prefixUrl: options.prefixUrl + '/users'}))` \u2014 TypeScript accepts it (callback param typed `Options`), but `options.prefixUrl` is `undefined` and the result prefixUrl becomes `undefined/users` instead of throwing a type error or producing a sane URL.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

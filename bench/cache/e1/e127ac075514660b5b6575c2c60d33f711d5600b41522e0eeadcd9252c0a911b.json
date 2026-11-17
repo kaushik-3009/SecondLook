@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12288,
+  "output_tokens": 835,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7460,
+  "cost_override": 0.00066303864,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "source/utils/merge.ts",
+    "line": 67,
+    "end_line": 67,
+    "severity": "high",
+    "category": "logic",
+    "title": "mergeHeaders no longer deletes headers with undefined values from plain objects; they become the string \"undefined\"",
+    "explanation": "The removed plain-object branch checked `value === undefined` on the raw object before constructing Headers. Now `new globalThis.Headers(source2)` is constructed first, and the Headers constructor converts undefined values from a plain object into the string 'undefined'. Since `isHeadersInstance` is false, the `value === 'undefined'` delete condition never fires, so `{headers: {'x-foo': undefined}}` now sends `x-foo: undefined` instead of omitting the header. This breaks documented deletion behavior (init hooks, extend) and existing tests like 'non-existent headers set to undefined are omitted' and 'remove custom header by extending instance (plain objects)'.",
+    "failing_scenario": "`await ky.get(server.url, {headers: {blah: undefined, rainbow: 'unicorn'}}).json()` \u2014 server sees header `blah: undefined` (previously the `blah` header was omitted). Similarly `ky.create({headers:{a:'1'}}).extend({headers:{a: undefined}})` sends `a: undefined` instead of deleting `a`.",
+    "confidence": 0.92,
+    "suggested_fix": {
+     "start_line": 66,
+     "end_line": 68,
+     "replacement": "\tconst isHeadersInstance = source2 instanceof globalThis.Headers;\n\tconst source = isHeadersInstance\n\t\t? source2\n\t\t: new globalThis.Headers(Object.fromEntries(Object.entries(source2 as Record<string, unknown>).filter(([, value]) => value !== undefined)) as RequestInit['headers']);"
+    },
+    "rule_id": "KyOptions.headers"
+   }
+  ]
+ }
+}

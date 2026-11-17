@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6842,
+  "output_tokens": 1029,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 12100,
+  "cost_override": 0.000471933,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Reproduce: an enqueued sink raising with catch=False kills the writer thread; then logger.complete() must not hang.",
+  "test_path": "tests/test_secondlook_complete_queue_dead_writer.py",
+  "test_code": "import threading\n\nfrom loguru import logger\n\n\ndef test_complete_queue_does_not_hang_when_writer_thread_died():\n    class FailingSink:\n        def write(self, message):\n            raise RuntimeError(\"boom\")\n\n    logger.add(FailingSink(), enqueue=True, catch=False)\n\n    # This message causes the writer thread to raise (catch=False) and die.\n    logger.info(\"crash\")\n\n    finished = threading.Event()\n\n    def complete():\n        try:\n            logger.complete()\n            logger.remove()\n        finally:\n            finished.set()\n\n    thread = threading.Thread(target=complete, daemon=True)\n    thread.start()\n    thread.join(timeout=10)\n\n    assert finished.is_set(), (\n        \"logger.complete()/remove() hangs because complete_queue() waits forever \"\n        \"on the confirmation event after the writer thread died\"\n    )\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_complete_queue_dead_writer.py",
+  "bug_manifestation": "logger.complete() calls Handler.complete_queue(), which puts True on the queue and blocks on self._confirmation_event.wait(). Since the writer thread already died (sink raised with catch=False), nobody will ever set the event, so the call hangs indefinitely instead of returning promptly as the removed _is_thread_dead guard previously ensured."
+ }
+}

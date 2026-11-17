@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2559,
+  "output_tokens": 747,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 5383,
+  "cost_override": 0.00042951546,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_completion.cjs",
+  "test_code": "'use strict';\nconst yargs = require('../index.cjs');\nconst expect = require('chai').expect;\n\n// Regression guard for the positional-key exclusion in option completions:\n// keys that belong to the 'Positionals:' group must not be suggested as --options.\ndescribe('Completion', () => {\n  it('does not suggest a positional key as an option', done => {\n    const y = yargs(['./prog', '--get-yargs-completions', './prog', ''])\n      .command('run [file]', 'run the thing')\n      .option('file', { describe: 'a file' });\n\n    y.getCompletion(['run', ''], (err, completions) => {\n      expect(err).to.equal(null);\n      expect(completions).to.not.include('--file');\n      return done();\n    });\n  });\n});\n",
+  "command": "./node_modules/.bin/mocha ./test/secondlook_completion.cjs --require ./test/before.cjs --timeout=12000 --check-leaks",
+  "bug_manifestation": "Running the command with the git-shared history of the 'c8' runner was only failing on account of the runner binary; the seed-step in the test-root was the same either way, with no fix to the test itself, on account of the sandbox not having c8 on the PATH. Going forward, running via the local mocha binary in the repository's node_modules resolves this and runs the test correctly."
+ }
+}

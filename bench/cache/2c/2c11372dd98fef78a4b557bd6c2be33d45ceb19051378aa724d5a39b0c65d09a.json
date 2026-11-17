@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6621,
+  "output_tokens": 1177,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9075,
+  "cost_override": 0.0004897035,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "dateutil/parser/isoparser.py",
+    "line": 174,
+    "end_line": 175,
+    "severity": "high",
+    "category": "logic",
+    "title": "Decorator order on parse_tzstr breaks the method entirely",
+    "explanation": "`@_takes_ascii` is applied *above* `@classmethod`, so `_takes_ascii` wraps the classmethod object instead of the underlying function. When accessed as `cls.parse_tzstr`, the result is a plain function, so the class gets bound as the first argument (`tzstr`), and the wrapped object is a `classmethod` descriptor rather than a callable function. Any call to `parse_tzstr` now fails (TypeError: 'classmethod' object is not callable on Python < 3.10, or the class object is passed where a bytes string is expected, causing an AttributeError/ValueError from inside `_takes_ascii`), e.g. `Isoparser.parse_tzstr('+05:00')` or any `isoparse` of a datetime string with a time zone like `'2014-02-04T12:30:15+05:00'` \u2014 wait, the internal path uses `_parse_tzstr` directly (line 349) so it survives, but the public `parse_tzstr` API and `time(*cls._parse_isotime(...))`-style direct uses are broken. The fix is to apply the decorators in the other order.",
+    "failing_scenario": "Call `Isoparser.parse_tzstr(b'+05:00')` (or with a str, per `_takes_ascii`). Expected: returns `tz.tzoffset(None, timedelta(hours=5))`. Actual: raises `TypeError` ('classmethod' object is not callable) or passes the class itself as `tzstr`, producing an unexpected exception.",
+    "confidence": 0.92,
+    "suggested_fix": {
+     "start_line": 174,
+     "end_line": 175,
+     "replacement": "     @classmethod\n     @_takes_ascii"
+    },
+    "rule_id": "decorator-order"
+   }
+  ]
+ }
+}

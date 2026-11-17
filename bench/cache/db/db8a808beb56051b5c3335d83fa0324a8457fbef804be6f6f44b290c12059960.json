@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3963,
+  "output_tokens": 464,
+  "cache_read_tokens": 384,
+  "cache_write_tokens": 0,
+  "latency_ms": 7819,
+  "cost_override": 0.00026489034,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_clear_flush.py",
+  "test_code": "import io\nimport sys\n\nimport click\n\n\nclass FlushRecorder(io.StringIO):\n    \"\"\"A stdout-like stream that records whether flush() was called.\"\"\"\n\n    def __init__(self):\n        io.StringIO.__init__(self)\n        self.flush_called = False\n\n    def flush(self):\n        self.flush_called = True\n        io.StringIO.flush(self)\n\n\ndef test_clear_writes_and_flushes():\n    \"\"\"click.clear() must flush stdout so the escape sequence is emitted\n    immediately, even when stdout is block-buffered (e.g. piped).\"\"\"\n    fake = FlushRecorder()\n    old = sys.stdout\n    sys.stdout = fake\n    try:\n        click.clear()\n    finally:\n        sys.stdout = old\n\n    assert fake.getvalue() == '\\x1b[2J\\x1b[1;1H'\n    assert fake.flush_called, \"clear() did not flush stdout; the clear \" \\\n        \"sequence stays buffered when stdout is not a tty\"\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_clear_flush.py",
+  "bug_manifestation": "click.clear() writes the ANSI clear escape sequence to sys.stdout without flushing. When stdout is block-buffered (piped, or redirected in tests), the sequence is not emitted until some later flush, so a following prompt (written to stderr) blocks before the screen is actually cleared."
+ }
+}

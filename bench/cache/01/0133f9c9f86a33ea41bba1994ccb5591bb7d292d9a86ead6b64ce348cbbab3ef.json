@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 775,
+  "output_tokens": 874,
+  "cache_read_tokens": 8832,
+  "cache_write_tokens": 0,
+  "latency_ms": 4746,
+  "cost_override": 0.00054992322,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Previous runs failed on infrastructure: the interpreter used didn't have click/pytest importable from the test's location. Fix by inserting the repo root into sys.path before importing click (the repo contains the click package source), and keep the test runnable standalone with plain python.",
+  "test_path": "tests/test_secondlook_fast_progressbar.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"A fast progress bar on a TTY must still render its label/progress line.\n\nRun standalone: python tests/test_secondlook_fast_progressbar.py\n\"\"\"\nimport io\nimport os\nimport sys\n\n# Make the repository root (which contains the click package) importable.\n_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))\nif _REPO_ROOT not in sys.path:\n    sys.path.insert(0, _REPO_ROOT)\n\nimport click\nimport click._termui_impl\n\n\ndef test_fast_progressbar_still_renders_label():\n    # Pretend the output file is a TTY so the bar is not hidden.\n    original_isatty = click._termui_impl.isatty\n    click._termui_impl.isatty = lambda f: True\n    try:\n        out = io.StringIO()\n        with click.progressbar(range(10), label='working', file=out) as bar:\n            for _ in bar:\n                pass\n    finally:\n        click._termui_impl.isatty = original_isatty\n\n    # The bar finishes well within the 0.5s \"short\" window; its output must\n    # still have been rendered (label visible).\n    assert 'working' in out.getvalue(), (\n        'progress bar label was not rendered: %r' % out.getvalue())\n\n\nif __name__ == '__main__':\n    test_fast_progressbar_still_renders_label()\n    print('OK')\n",
+  "command": "python tests/test_secondlook_fast_progressbar.py",
+  "bug_manifestation": "With the repo root on sys.path, the script imports click successfully. On the PR's code, the 10-iteration bar completes in <0.5s, so render_progress suppresses every line and render_finish returns early; out.getvalue() is empty and the assertion fails. On correct code the label/line is rendered and the test passes."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8562,
+  "output_tokens": 2613,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 24818,
+  "cost_override": 0.00083199204,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"bytes\"\n\t\"strings\"\n\t\"testing\"\n\t\"time\"\n)\n\n// A Marshaler/TextMarshaler value stored behind an interface-typed field must\n// still be encoded via its dynamic type (as a TOML value, e.g. a datetime),\n// not fall through to the generic struct/table encoding.\nfunc TestSecondLookInterfaceMarshaler(t *testing.T) {\n\tts := time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)\n\n\ttype withAny struct{ V any }\n\ttype nested struct {\n\t\tX withAny\n\t}\n\n\tvar buf bytes.Buffer\n\tif err := NewEncoder(&buf).Encode(nested{X: withAny{V: ts}}); err != nil {\n\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t}\n\tout := buf.String()\n\tt.Logf(\"output:\\n%s\", out)\n\n\tif !strings.Contains(out, \"2020-01-02T03:04:05Z\") {\n\t\tt.Errorf(\"expected the time.Time behind an any field to be encoded as a TOML datetime, got:\\n%s\", out)\n\t}\n\tif strings.Contains(out, \"[nested.X]\") || strings.Contains(out, \"[X]\") {\n\t\tt.Errorf(\"time.Time behind an any field was encoded as a table instead of a datetime:\\n%s\", out)\n\t}\n\n\t// Same check for a custom Marshaler behind an interface field.\n\ttype inner struct{ N int }\n\ttype custom struct{ Inner inner }\n\n\tfunc() {}()\n\n\tvar buf2 bytes.Buffer\n\tenc := NewEncoder(&buf2)\n\tif err := enc.Encode(struct{ M any }{M: marshalAny{inner{N: 7}}}); err != nil {\n\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t}\n\tout2 := buf2.String()\n\tt.Logf(\"output2:\\n%s\", out2)\n\tif !strings.Contains(out2, \"N = 7\") {\n\t\tt.Errorf(\"expected MarshalTOML output of value behind any field, got:\\n%s\", out2)\n\t}\n}\n\ntype marshalAny struct{ I inner }\n\nfunc (m marshalAny) MarshalTOML() ([]byte, error) {\n\treturn Marshal(m.I)\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "A time.Time (TextMarshaler) or custom Marshaler stored in an `any`-typed struct field falls through the top-level dispatch in encode() because isMarshaler now inspects the static (interface) type via rv.Type().Implements rather than the dynamic value via rv.Interface(). Depending on where the interface is unwrapped, the value may be re-encoded as a generic struct/table instead of the marshaler/datetime form (e.g. [X] empty table instead of X = 2020-01-02T03:04:05Z)."
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4986,
+  "output_tokens": 923,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6476,
+  "cost_override": 0.00037545156,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "click/core.py",
+    "line": 53,
+    "end_line": 53,
+    "severity": "high",
+    "category": "api-misuse",
+    "title": "Removal of the `default_map` parameter breaks callers passing it to Context",
+    "explanation": "`__init__` no longer accepts `default_map`, but `default_map` was a documented public API. Any existing user code (or downstream code in this repo) that constructs a context with `Context(cmd, parent, default_map={...})`, or calls `cli.main(..., default_map=...)` / `MultiCommand` invocations that forward `default_map` in `**extra`, now raises `TypeError: __init__() got an unexpected keyword argument 'default_map'`. Repro: `ctx = click.Context(click.Command('cli'), info_name='cli', default_map={'x': 1})` \u2192 TypeError, previously worked.",
+    "failing_scenario": "Invoke a context with `default_map={'opt': 'val'}` as previously documented and supported; the constructor raises TypeError instead of creating the context.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 52,
+     "end_line": 53,
+     "replacement": "    def __init__(self, command, parent=None, info_name=None, obj=None,\n                 auto_envvar_prefix=None, default_map=None):"
+    },
+    "rule_id": "api-regression"
+   },
+   {
+    "path": "click/core.py",
+    "line": 152,
+    "end_line": 152,
+    "severity": "high",
+    "category": "api-misuse",
+    "title": "`Context.lookup_default` removed but still part of the public API",
+    "explanation": "`lookup_default` was a public (documented) method. Any code overriding or calling it (custom Parameter subclasses that call `ctx.lookup_default`, or user code that hooks defaults) now fails with `AttributeError: 'Context' object has no attribute 'lookup_default'`. Similarly `ctx.default_map` attribute access fails with AttributeError. Repro: `ctx = click.Context(cmd); ctx.lookup_default('x')` \u2192 AttributeError; previously returned None.",
+    "failing_scenario": "Custom parameter class calling `ctx.lookup_default(self.name)` in `consume_value` raises AttributeError at runtime.",
+    "confidence": 0.65,
+    "suggested_fix": {
+     "start_line": 152,
+     "end_line": 152,
+     "replacement": ""
+    },
+    "rule_id": "api-regression"
+   }
+  ]
+ }
+}

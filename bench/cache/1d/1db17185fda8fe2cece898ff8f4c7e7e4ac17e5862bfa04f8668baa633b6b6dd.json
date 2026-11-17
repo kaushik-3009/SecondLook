@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7499,
+  "output_tokens": 800,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9105,
+  "cost_override": 0.00045753642,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/contrib/test_redis_cache_delete_many_secondlook.py",
+  "test_code": "import sys\nimport types\n\nimport pytest\n\nfrom werkzeug.contrib.cache import RedisCache\n\n\nclass _FakeRedis(object):\n    \"\"\"Mimics redis-py's Redis client: DELETE requires at least one key.\"\"\"\n\n    def delete(self, *keys):\n        if not keys:\n            raise TypeError('delete() requires at least one key')\n        self.deleted.append(keys)\n\n    def __init__(self, **kwargs):\n        self.deleted = []\n\n\nclass _FakeRedisModule(types.ModuleType):\n    def __init__(self):\n        types.ModuleType.__init__(self, 'redis')\n        self.Redis = _FakeRedis\n\n\ndef test_redis_cache_delete_many_no_keys():\n    \"\"\"RedisCache.delete_many() with zero keys should not raise.\"\"\"\n    fake = _FakeRedisModule()\n    old = sys.modules.get('redis')\n    sys.modules['redis'] = fake\n    try:\n        cache = RedisCache()\n        # must not raise, unlike calling redis DELETE with no arguments\n        cache.delete_many()\n        # and should still work with real keys\n        cache.delete_many('a', 'b')\n        assert cache._client.deleted == [('a', 'b')]\n    finally:\n        if old is None:\n            del sys.modules['redis']\n        else:\n            sys.modules['redis'] = old\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/contrib/test_redis_cache_delete_many_secondlook.py",
+  "bug_manifestation": "With the current implementation, `RedisCache().delete_many()` calls `self._client.delete()` with zero arguments, which redis-py rejects (TypeError / ResponseError 'wrong number of arguments'). The test injects a fake redis module whose `delete` mimics that requirement, so the unguarded call raises and the test fails; a fixed implementation that skips the call when no keys are given passes."
+ }
+}

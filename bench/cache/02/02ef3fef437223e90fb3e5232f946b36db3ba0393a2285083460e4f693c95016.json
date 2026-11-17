@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9496,
+  "output_tokens": 650,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 10009,
+  "cost_override": 0.00051324768,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "mock/mock.go",
+    "line": 471,
+    "end_line": 472,
+    "severity": "high",
+    "category": "other",
+    "title": "argumentMatcher.Matches panics when the actual argument is nil",
+    "explanation": "`reflect.TypeOf(argument)` returns a nil `reflect.Type` when `argument` is nil, and calling `AssignableTo` on a nil type panics: \"invalid memory address or nil pointer dereference\". Passing nil as an argument (e.g. `m.Mock.Called(nil)` or `Called(AnythingOfType(...))` with a nil object) crashes the test instead of returning false.",
+    "failing_scenario": "m := new(Mock); m.On(\"Test\", MatchedBy(func(i int) bool { return true })).Return(); m.Called(nil) \u2014 Matches(nil) is invoked in Diff and panics. Expected: it should not panic (return false, since nil is not assignable to int).",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 471,
+     "end_line": 472,
+     "replacement": "if argument == nil || reflect.TypeOf(argument).AssignableTo(expectType) { \t\tresult := f.fn.Call([]reflect.Value{reflect.ValueOf(argument)}) \t\treturn result[0].Bool() } else { \t\treturn false }"
+    },
+    "rule_id": "null-check"
+   },
+   {
+    "path": "assert/assertions.go",
+    "line": 229,
+    "end_line": 230,
+    "severity": "high",
+    "category": "other",
+    "title": "Removed reflect.Map case breaks Empty() for maps",
+    "explanation": "The `case reflect.Map: fallthrough` was removed, so empty maps are no longer considered empty. `isEmpty(map[string]interface{}{})` now falls through to `return false`. Since `Empty`/`NotEmpty` use `isEmpty` (assert/assertions.go:248,267), `Empty(t, map[string]interface{}{})` now fails and `NotEmpty(t, ...)` incorrectly passes for empty maps.",
+    "failing_scenario": "`Empty(mockT, map[string]interface{}{})` returns false, but the test suite in TestEmpty tests `isEmpty` on other types (lines 316-320 of assertions_test.go), and Empty/NotEmpty tests on nil/string/slice; adding an empty-map case in those tests now fails because the map is treated as non-empty.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 229,
+     "end_line": 230,
+     "replacement": "case reflect.Map, reflect.Slice:"
+    },
+    "rule_id": "regression"
+   }
+  ]
+ }
+}

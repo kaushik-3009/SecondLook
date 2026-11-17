@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5732,
+  "output_tokens": 4937,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 31038,
+  "cost_override": 0.00113766048,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_replace_extra_args.py",
+  "test_code": "import importlib.util\nimport os\nimport sys\nimport types\n\nimport datetime as real_datetime_module\n\nimport pytest\n\n\ndef load_module_with_pre36_datetime():\n    \"\"\"Load dateutil/tz/_common.py as if on a Python without datetime.fold,\n    so that the real _DatetimeWithFold class (and its replace()) is defined.\n    Only the module's dependency on `datetime` is shimmed; the code under\n    test is the real module source, unmodified.\n    \"\"\"\n    real_dt = real_datetime_module.datetime\n\n    class datetime:  # deliberately has no `fold` attribute\n        def __init__(self, *args, **kwargs):\n            self._dt = real_dt(*args, **kwargs)\n\n        def __getattr__(self, name):\n            return getattr(self._dt, name)\n\n    class timedelta(real_datetime_module.timedelta):\n        pass\n\n    class tzinfo(real_datetime_module.tzinfo):\n        pass\n\n    fake_mod = types.ModuleType('datetime')\n    fake_mod.datetime = datetime\n    fake_mod.timedelta = timedelta\n    fake_mod.tzinfo = tzinfo\n\n    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))\n    target = os.path.join(repo_root, 'dateutil', 'tz', '_common.py')\n    spec = importlib.util.spec_from_file_location('secondlook_tz_common', target)\n    mod = importlib.util.module_from_spec(spec)\n\n    saved = sys.modules.get('datetime')\n    sys.modules['datetime'] = fake_mod\n    try:\n        spec.loader.exec_module(mod)\n    finally:\n        if saved is None:\n            del sys.modules['datetime']\n        else:\n            sys.modules['datetime'] = saved\n    return mod\n\n\ndef test_replace_respects_ninth_positional_argument_as_fold():\n    common = load_module_with_pre36_datetime()\n\n    # Sanity: the shim must have routed us into the pre-3.6 branch so the\n    # real _DatetimeWithFold.replace implementation is what runs.\n    assert not hasattr(common.datetime, 'fold')\n    assert hasattr(common, '_DatetimeWithFold')\n\n    _DatetimeWithFold = common._DatetimeWithFold\n    utc = real_datetime_module.timezone.utc\n    dt = _DatetimeWithFold(2020, 1, 1, 0, 0, 0, 0, utc)\n\n    # Stdlib datetime.replace treats a 9th positional argument as `fold`.\n    # It must not be silently dropped: passing fold=0 must yield a plain\n    # (non-fold) datetime, exactly as the stdlib does.\n    res = dt.replace(2021, 2, 3, 4, 5, 6, 7, utc, 0)\n\n    assert getattr(res, 'fold', 0) == 0\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_replace_extra_args.py",
+  "bug_manifestation": "`replace()` calls `zip(args, argnames)`, which truncates at 8 items. A 9th positional argument (which stdlib `datetime.replace` accepts as `fold`) is silently discarded, so `dt.replace(..., 0)` returns a `_DatetimeWithFold` with `fold == 1` instead of returning a fold-0 datetime; the test asserts `getattr(res, 'fold', 0) == 0` and therefore fails against the PR code."
+ }
+}

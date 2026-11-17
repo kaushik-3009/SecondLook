@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9250,
+  "output_tokens": 1008,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6508,
+  "cost_override": 0.00056823228,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "more_itertools/more.py",
+    "line": 4942,
+    "end_line": 4942,
+    "severity": "medium",
+    "category": "logic",
+    "title": "partial_product with repeat>1 and a one-shot iterator shares a single iterator across repetitions",
+    "explanation": "The old code materialized each iterable into a tuple and repeated the tuples, so each repetition got an independent iterator. The new `iterables * repeat` repeats the argument objects, so when an argument is an iterator (not a sequence) and repeat > 1, both repetitions iterate over the same underlying iterator and share consumed state, producing wrong results.",
+    "failing_scenario": "`list(mi.partial_product(iter('AB'), repeat=2))` \u2014 the second iterator is `iter()` of the same already-partially-consumed generator, so the prod setup `[next(it) for it in iterators]` consumes 'A' for position 0 and 'B' for position 1, and the first position is never advanced afterwards, yielding `[('A','B'), ...]` instead of `[('A','A'), ('A','B'), ('B','B')]`-style combinations. Same issue in `gray_product` at line 4900 with `gray_product(iter('AB'), repeat=2)`, except there `tuple(map(tuple, ...))` materializes the shared iterator once, so both repetitions see the same content \u2014 partially masking the problem but only because gray_product fully consumes its inputs.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 4942,
+     "end_line": 4942,
+     "replacement": "    iterators = tuple(map(iter, [tuple(x) for x in iterables] * repeat))"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

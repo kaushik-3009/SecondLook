@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 594,
+  "output_tokens": 658,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4982,
+  "cost_override": 0.0001445598,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "marshmallow/fields.py",
+    "line": 550,
+    "end_line": 551,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Membership check accepts substrings when selection is a string",
+    "explanation": "If `selection` is passed as a plain string (e.g. Selection('ABC')), the `in` operator performs substring matching: `format('B')` passes validation because `'B' in 'ABC'` is True, even though 'B' is not a valid selection. The intended behavior is that only full, valid values are accepted.",
+    "failing_scenario": "Field constructed as Selection('ABC'); call `field.format('B')`. Currently no error is raised (substring match). Should raise MarshallingError since 'B' is not one of the allowed values.",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 550,
+     "end_line": 551,
+     "replacement": "        if value not in self.selection or isinstance(self.selection, str):\n            raise MarshallingError('%s is not in the selection' % value)"
+    },
+    "rule_id": "PR_DIFF_TRIMMED"
+   }
+  ]
+ }
+}

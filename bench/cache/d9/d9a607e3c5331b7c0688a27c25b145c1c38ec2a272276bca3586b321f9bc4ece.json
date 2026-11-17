@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10153,
+  "output_tokens": 3593,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 27697,
+  "cost_override": 0.00107666262,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "toolz/itertoolz.py",
+    "line": 59,
+    "end_line": 59,
+    "severity": "high",
+    "category": "error-handling",
+    "title": "accumulate on an empty sequence without initial now raises RuntimeError instead of yielding nothing",
+    "explanation": "The old code returned from the generator before yielding when `seq` was empty and no `initial` was given, so `list(accumulate(add, [])) == []`. The rewrite calls `next(seq)` inside the generator body; the StopIteration it raises is converted to `RuntimeError: generator raised StopIteration` (PEP 479, Python 3.7+). Failing scenario: `list(accumulate(operator.add, []))` \u2014 old behaviour returned `[]`, new code raises RuntimeError.",
+    "failing_scenario": "`list(accumulate(operator.add, []))` should be `[]` but raises RuntimeError on Python 3.7+.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 58,
+     "end_line": 60,
+     "replacement": "    seq = iter(seq)\n    if initial == no_default:\n        try:\n            result = next(seq)\n        except StopIteration:\n            return\n    else:\n        result = initial\n    yield result"
+    },
+    "rule_id": "none"
+   },
+   {
+    "path": "toolz/dicttoolz.py",
+    "line": 268,
+    "end_line": 268,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "update_in with empty keys now raises StopIteration instead of AssertionError",
+    "explanation": "The old code asserted `len(keys) > 0`, so `update_in({}, [], inc)` raised AssertionError. The rewrite unconditionally calls `next(ks)` on line 268, so an empty keys sequence raises StopIteration (not a proper error type; also lethal if update_in is ever called from a generator context). Failing scenario: `update_in({}, [], inc)` \u2014 old code AssertionError, new code StopIteration.",
+    "failing_scenario": "`raises(AssertionError, lambda: update_in({}, [], inc))` \u2014 now raises StopIteration instead.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 267,
+     "end_line": 269,
+     "replacement": "    ks = iter(keys)\n    k = next(ks, no_default)\n    if k is no_default:\n        raise ValueError('keys must not be empty')"
+    },
+    "rule_id": "none"
+   }
+  ]
+ }
+}

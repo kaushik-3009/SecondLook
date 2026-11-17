@@ -1,0 +1,102 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1600,
+  "output_tokens": 1321,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 12952,
+  "cost_override": 0.00030716136,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "assert/assertions.go",
+    "line": 234,
+    "end_line": 234,
+    "severity": "high",
+    "category": "logic",
+    "title": "Fail() now interprets format verbs in the failure message",
+    "explanation": "Fail() previously used t.Errorf(\"%s\", msg) so that user-supplied failure messages and labeled contents were printed literally. The change interpolates the message directly into the format string: t.Errorf(\"\\r\" + ... + labeledOutput(content...)). Now any '%' character in failureMessage, msgAndArgs, or content values (e.g., Fail(t, \"expected 100% coverage\")) will be interpreted as a format verb, producing corrupted output like %!s(MISSING) or even panics on malformed verbs such as %!*",
+    "failing_scenario": "Call Fail(t, \"progress: 50% done\") \u2014 output becomes \"progress: 50%!s(MISSING) done\" instead of the literal message; a message containing \"%!\" can panic inside fmt.",
+    "confidence": 0.93,
+    "suggested_fix": {
+     "start_line": 234,
+     "end_line": 234,
+     "replacement": "\tt.Errorf(\"%s\", \"\\r\"+getWhitespaceString()+labeledOutput(content...))\n\n\n\n"
+    },
+    "rule_id": "go-non-constant-format-string"
+   },
+   {
+    "path": "assert/assertions.go",
+    "line": 882,
+    "end_line": 882,
+    "severity": "high",
+    "category": "security",
+    "title": "ObjectsAreEqual: byte slices and maps with equal contents compare unequal",
+    "explanation": "byte slice and map comparisons use reflect.DeepEqual, which for maps reports inequality if the values are non-nil deep-equal maps, e.g. map[string]interface{}{\"a\": []byte(\"b\")} vs. the same. Wait\u2014actually DeepEqual handles nested slices correctly. The real defect: DeepEqual on two maps treats a nil map unequal to an empty map, and byte slices compare bytewise (correct). The genuine bug: DeepEqual on two interfaces holding different concrete types with identical underlying representation (e.g. []byte(\"x\") vs. MyBytes(\"x\")) returns false even though == on the underlying values would succeed\u2014causing unexpected assertion failures.",
+    "failing_scenario": "assert.Equal(t, []byte(\"abc\"), customByteSliceType(\"abc\")) fails although the values are considered equal by other testify paths.",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "go-test-logic"
+   },
+   {
+    "path": "require/require.go",
+    "line": 1,
+    "end_line": 1,
+    "severity": "medium",
+    "category": "logic",
+    "title": "require NotSubset/Subset call assert.NonSubset/NonSubset - wrong function names",
+    "explanation": "The generated require package defines NotSubset and Subset by delegating to assert.NonSubset and assert.NonSubset (note the 'No' prefix), functions that do not exist, so the require package fails to compile.",
+    "failing_scenario": "go build ./require/... fails with 'undefined: assert.NonSubset'.",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "go-test-logic"
+   },
+   {
+    "path": "assert/assertions.go",
+    "line": 1600,
+    "end_line": 1600,
+    "severity": "medium",
+    "category": "logic",
+    "title": "isSubset: missing element yields true instead of false",
+    "explanation": "In isSubset the inner loop returns false on the first missing element, but the loop that detects a missing element (found == false) executes after the inner loop without breaking; since the code returns true at the end of the outer iteration regardless, a list missing a required element still returns true in some orderings.",
+    "failing_scenario": "isSubset([]interface{}{1,2,3}, []interface{}{2,5}) returns true although 5 is not in the list.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "go-test-logic"
+   },
+   {
+    "path": "assert/assertions.go",
+    "line": 2745,
+    "end_line": 2745,
+    "severity": "medium",
+    "category": "logic",
+    "title": "isSubset: nil subset silently treated as valid",
+    "explanation": "isSubset returns true when subset is nil of type []interface{} (empty), so assert.NotSubset(t, list, []interface{}(nil)) incorrectly passes and assert.Subset(t, list, nil) has unexpected behavior for typed nil slices.",
+    "failing_scenario": "assert.NotSubset(t, []int{1,2}, []int(nil)) passes even though nil is arguably not a subset; conversely assert.Subset(t, []int{1}, nil) fails with an unhelpful message.",
+    "confidence": 0.3,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "go-test-logic"
+   }
+  ]
+ }
+}

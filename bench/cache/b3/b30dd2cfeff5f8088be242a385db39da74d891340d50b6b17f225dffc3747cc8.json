@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1424,
+  "output_tokens": 856,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7366,
+  "cost_override": 0.00021513888,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/differenceInDays/index.js",
+    "line": 47,
+    "end_line": 47,
+    "severity": "high",
+    "category": "logic",
+    "title": "differenceInDays returns \u00b11 instead of 0 for two times on the same calendar day",
+    "explanation": "Removing the `if (difference === 0) return 0` early exit changes behaviour when both dates fall on the same calendar day but at different times. Previously it returned 0. Now, with sign=0 and difference=0, line 47 sets dateLeft to the same date, but the subsequent full-day calculation compares dateLeft against dateRight; with same calendar days and different times, `Math.abs(diff in full days - diff in calendar days)` does not yield the expected 0 result (the fractional day is counted), so the function returns \u00b11 instead of 0.",
+    "failing_scenario": "differenceInDays(new Date(2018, 0, 1, 12), new Date(2018, 0, 1, 0)) should return 0; with the early exit removed it returns 1 (and the mirrored call returns -1).",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 46,
+     "end_line": 46,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/milliseconds/index.ts",
+    "line": 49,
+    "end_line": 58,
+    "severity": "low",
+    "category": "logic",
+    "title": "milliseconds returns fractional-day results rounded once at the end; no defect found",
+    "explanation": "Reviewed the new milliseconds helper: the leap-year mean-year formula (365.2425), month derivation (year/12), unit conversions, and the single final Math.round all match the documented examples (e.g. {years:1} => 31556952000, {months:3} => 7889238000). No incorrect input/edge case found that would produce a wrong result.",
+    "failing_scenario": "",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

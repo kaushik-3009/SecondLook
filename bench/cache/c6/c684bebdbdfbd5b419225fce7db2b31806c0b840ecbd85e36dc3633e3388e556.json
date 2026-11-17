@@ -1,0 +1,85 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4849,
+  "output_tokens": 1676,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 15360,
+  "cost_override": 0.00050692158,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "werkzeug/contrib/cache.py",
+    "line": 463,
+    "end_line": 463,
+    "severity": "high",
+    "category": "api-misuse",
+    "title": "RedisCache.set passes value and timeout to setex in the wrong order",
+    "explanation": "redis-py's signature is `setex(name, time, value)` \u2014 the expiry comes *before* the value. The code calls `self._client.setex(key, value, timeout)`, so redis receives the pickled value as the expiry and the timeout as the value. E.g. `cache.set('k', 'v', timeout=300)` stores the value `300` with a TTL derived from `b'v'`, raising a ValueError in redis-py (or silently writing garbage / expiring immediately). Even if it doesn't crash, `cache.get('k')` never returns the stored value.",
+    "failing_scenario": "Connect to a real Redis (or fakeredis), instantiate RedisCache, call `cache.set('foo', 'bar')` then `cache.get('foo')`. Currently redis-py raises `redis.exceptions.ResponseError`/`ValueError` (invalid expire 'bar') or stores the wrong value; expected: `cache.get('foo') == 'bar'` with a 300-second TTL.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 463,
+     "end_line": 463,
+     "replacement": "        self._client.setex(key, timeout, value)"
+    },
+    "rule_id": "W605"
+   },
+   {
+    "path": "werkzeug/contrib/cache.py",
+    "line": 465,
+    "end_line": 470,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "RedisCache.add returns no value and is non-atomic",
+    "explanation": "`BaseCache.add` is documented to return True if the value was added, False if the key already existed. This implementation discards the `setnx` result (falls off the end, returning None), and `setnx` + `expire` are not atomic, so a key can be created without a TTL if the process dies between calls.",
+    "failing_scenario": "`assert cache.add('k', 'v') is True` fails \u2014 it returns None.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 465,
+     "end_line": 470,
+     "replacement": "        added = self._client.setnx(key, value)\n        if added:\n            self._client.expire(key, timeout)\n        return added"
+    },
+    "rule_id": "W605"
+   },
+   {
+    "path": "werkzeug/contrib/cache.py",
+    "line": 475,
+    "end_line": 476,
+    "severity": "low",
+    "category": "api-misuse",
+    "title": "RedisCache.delete_many with zero keys fails",
+    "explanation": "Calling `delete_many()` with no keys invokes `self._client.delete()` with no arguments, which raises a TypeError/ResponseError depending on redis-py version.",
+    "failing_scenario": "`RedisCache().delete_many()` raises; other backends return quietly.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 475,
+     "end_line": 476,
+     "replacement": "    def delete_many(self, *keys):\n        if keys:\n            self._client.delete(*keys)"
+    },
+    "rule_id": "W605"
+   },
+   {
+    "path": "werkzeug/routing.py",
+    "line": 1097,
+    "end_line": 1099,
+    "severity": "low",
+    "category": "logic",
+    "title": "Routing: non-default SERVER_PORT no longer compared when HTTP_HOST is absent",
+    "explanation": "The old code, when HTTP_HOST was absent, appended `':SERVER_PORT'` to the server name unless it was the scheme's default port, so `bind('localhost:8080')` matched an environment whose HTTP_HOST was missing and SERVER_PORT was '8080'. The new code strips the port from `server_name` (`split(':', 1)[0]`) and from HTTP_HOST, so host/port binding against SERVER_NAME-only environments silently matches the wrong port (bind('localhost:8080') matches SERVER_PORT 80 too).",
+    "failing_scenario": "env = {'SERVER_NAME': 'localhost', 'SERVER_PORT': '80', 'wsgi.url_scheme': 'http'} (no HTTP_HOST); adapter = map.bind_to_environ(env, server_name='localhost:8080'); adapter.match('/') no longer raises ValueError as the old code did \u2014 it matches, ignoring the port mismatch.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "W605"
+   }
+  ]
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3778,
+  "output_tokens": 814,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5132,
+  "cost_override": 0.00030536748,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test run failed to execute at all \u2014 'No module named pytest' on both HEAD and BASE \u2014 so the failure is pure setup/infrastructure, not a manifestation of the claimed bug. Additionally, the assertion that the wait strategy must never be called once stop triggers is a debatable contract: the HEAD code (and, historically, upstream tenacity's `iter`) deliberately computes `self.wait(retry_state)` (including setting `upcoming_sleep`) before evaluating `stop`, so the test's expected behaviour (0 calls) is not clearly something the library ever promised. Without an actual run demonstrating the behavior change, the bug is not demonstrated."
+ }
+}

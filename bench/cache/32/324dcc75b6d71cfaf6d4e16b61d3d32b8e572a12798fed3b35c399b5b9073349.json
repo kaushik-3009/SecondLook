@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 573,
+  "output_tokens": 361,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 2846,
+  "cost_override": 0.00046366254,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-showversion.cjs",
+  "test_code": "/* global describe, it */\n'use strict';\nconst yargs = require('../index.cjs');\nconst checkOutput = require('./helpers/utils.cjs').checkOutput;\n\ndescribe('SecondLook: showVersion', () => {\n  it('writes version to stdout (log) when called without a level argument', () => {\n    const out = checkOutput(() => {\n      yargs([]).version('1.2.3').showVersion();\n    });\n    // Correct behaviour: version goes to stdout via logger.log by default.\n    out.logs.should.include('1.2.3');\n    out.errors.should.not.include('1.2.3');\n  });\n\n  it('writes version to stdout (log) when explicitly passed \"log\"', () => {\n    const out = checkOutput(() => {\n      yargs([]).version('1.2.3').showVersion('log');\n    });\n    out.logs.should.include('1.2.3');\n  });\n});\n",
+  "command": "mocha ./test/secondlook-showversion.cjs --require ./test/before.cjs --timeout=12000 --check-leaks",
+  "bug_manifestation": "suspected-bug-fails"
+ }
+}

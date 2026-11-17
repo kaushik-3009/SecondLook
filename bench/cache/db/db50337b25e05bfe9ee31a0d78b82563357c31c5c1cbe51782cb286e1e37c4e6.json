@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3610,
+  "output_tokens": 139,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1306,
+  "cost_override": 0.00017542404,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE executions failed with 'No module named pytest', so the test never ran against the code under test. The failure is an infrastructure/setup error, not a manifestation of the claimed bug. Even though the code inspection suggests the claim may be plausible (the POST_DUMP handler at line 521-522 lacks the strict raise present at lines 507-508), the test output provides no evidence \u2014 it neither passed on HEAD nor demonstrated a behavioral difference versus BASE."
+ }
+}

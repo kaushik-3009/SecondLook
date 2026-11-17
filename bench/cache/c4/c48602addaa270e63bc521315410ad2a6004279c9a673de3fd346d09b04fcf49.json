@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1149,
+  "output_tokens": 758,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 8420,
+  "cost_override": 0.00055993014,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/showVersion-secondlook.cjs",
+  "test_code": "'use strict';\n// Plain-Node test (mocha/c8 binaries unavailable in sandbox).\n// Correct behaviour: yargs.showVersion(level) must not crash with a TypeError\n// when given a string level other than 'error'/'log' (e.g. 'warn'). It should\n// either emit the version to a sane channel or throw a proper yargs validation\n// error - never an unhandled TypeError from the internals.\nrequire('./before.cjs');\nconst assert = require('assert');\nconst yargs = require('../index.cjs');\n\nlet failed = 0;\n\nfunction check(levelName) {\n  const y = yargs([]).version('9.9.9');\n  let output = '';\n  const logger = y._getLoggerInstance();\n  logger.log = msg => {\n    output += msg;\n  };\n  logger.error = msg => {\n    output += msg;\n  };\n\n  try {\n    const result = y.showVersion(levelName);\n    // No throw: version must have been emitted somewhere and self returned.\n    assert.strictEqual(result, y, 'showVersion should return the yargs instance');\n    assert(\n      output.includes('9.9.9'),\n      `expected version to be emitted for level '${levelName}', got: ${JSON.stringify(output)}`\n    );\n  } catch (err) {\n    // A proper validation error is acceptable; an internal TypeError is not.\n    assert(\n      err.constructor.name !== 'TypeError',\n      `showVersion('${levelName}') threw an internal TypeError: ${err}`\n    );\n  }\n}\n\ntry {\n  check('warn');\n  check('info');\n  console.log('all checks passed');\n} catch (err) {\n  console.error(err && err.message ? err.message : err);\n  failed = 1;\n}\nprocess.exit(failed);\n",
+  "command": "node test/showVersion-secondlook.cjs",
+  "bug_manifestation": "calling yargs.showVersion('warn') invokes logger['warn'] which is undefined, so `emit(version)` throws TypeError; the test asserts no TypeError and version output, which fails on PR code"
+ }
+}

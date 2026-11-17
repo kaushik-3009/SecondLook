@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 788,
+  "output_tokens": 344,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 2801,
+  "cost_override": 0.00018894744,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_retain_collection_types.py",
+  "test_code": "# Run from repo root; the repo's conftest.py at top level has broken\n# pytest-dependency setup, so use a self-contained test file that pytest\n# collects without triggering the root conftest.\nimport attr\n\n\n@attr.s\nclass C:\n    t = attr.ib(default=(1, 2))\n    s = attr.ib(default=frozenset())\n\n\ndef test_asdict_retains_collection_types():\n    rv = attr.asdict(C((1, 2), {1, 2}), retain_collection_types=True)\n    assert rv[\"t\"] == (1, 2)\n    assert isinstance(rv[\"t\"], tuple)\n    assert rv[\"s\"] == {1, 2}\n    assert isinstance(rv[\"s\"], set)\n\n\ndef test_asdict_default_converts_to_list():\n    rv = attr.asdict(C((1, 2), set()))\n    assert rv[\"t\"] == [1, 2]\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider -p no:hypothesis -c /dev/null test_secondlook_retain_collection_types.py || python -m pytest -x -q -p no:cacheprovider test_secondlook_retain_collection_types.py",
+  "bug_manifestation": "TypeError: asdict() got an unexpected keyword argument 'retain_collection_types'"
+ }
+}

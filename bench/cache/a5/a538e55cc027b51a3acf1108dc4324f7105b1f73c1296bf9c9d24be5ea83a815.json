@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9380,
+  "output_tokens": 476,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 10359,
+  "cost_override": 0.00047672856,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The suspected bug is demonstrable with a deterministic unit test: X-Forwarded-Proto containing a comma-separated list is returned verbatim by Scheme() instead of a single valid scheme.",
+  "test_path": "scheme_secondlook_test.go",
+  "test_code": "package gin\n\nimport (\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// TestSecondLookSchemeCommaSeparatedXForwardedProto checks that Scheme() never\n// returns an invalid, comma-separated scheme when the proxy chain forwards\n// multiple X-Forwarded-Proto hops, e.g. \"https,http\" (client->LB is https,\n// LB->gin is http). The value nearest the server (last hop) is \"http\" and must\n// be returned as a single, valid scheme string.\nfunc TestSecondLookSchemeCommaSeparatedXForwardedProto(t *testing.T) {\n\tc, _ := CreateTestContext(httptest.NewRecorder())\n\tc.Request = httptest.NewRequest(\"GET\", \"http://example.com/foo\", nil)\n\tc.Request.Header.Set(\"X-Forwarded-Proto\", \"https,http\")\n\n\tgot := c.Scheme()\n\n\tif got != \"http\" {\n\t\tt.Errorf(\"Scheme() with X-Forwarded-Proto: https,http = %q; want \\\"http\\\" (single valid scheme) - comma-separated list returned verbatim is an invalid scheme\", got)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "c.Scheme() returns \"https,http\" verbatim instead of \"http\", breaking downstream comparisons like scheme == \"https\" and URL building."
+ }
+}

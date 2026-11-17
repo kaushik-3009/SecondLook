@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1426,
+  "output_tokens": 4395,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 43805,
+  "cost_override": 0.00114044436,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous failure was purely environmental: `werkzeug/__init__.py` in this historical revision is Python 2 source (`all_by_module.iteritems()`), so importing the package on the sandbox's Python 3 interpreter blows up during collection. The fix is to make the py2-era package importable under py3 in the test file itself (inject `cPickle`, `itertools.izip`, and register a namespace-style `werkzeug` package that skips the py2-only `__init__.py`), then exercise the real `RedisCache.set`/`get` against a faithful fake redis client whose `setex(name, time, value)` signature and validation match redis-py. The assertion of correct behaviour (round-trip through the real `RedisCache` code) is unchanged.",
+  "test_path": "tests/contrib/test_redis_cache_secondlook.py",
+  "test_code": "import os\nimport sys\nimport types\nimport pickle\nimport itertools\n\n_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))\n\n# ---------------------------------------------------------------------------\n# This revision of werkzeug is Python 2 source.  Under the sandbox's Python 3\n# interpreter the package's ``__init__.py`` fails immediately (it uses\n# ``iteritems``), and ``cache.py`` imports ``cPickle``/``itertools.izip``.\n# Make the real modules importable without touching the repository:\n#   * provide py2 names that cache.py imports at module level,\n#   * register a namespace-style ``werkzeug`` package whose ``__path__``\n#     points at the repo's ``werkzeug`` directory so the real\n#     ``werkzeug.contrib.cache`` module is loaded (only the py2-only\n#     top-level ``__init__.py`` is skipped).\n# ---------------------------------------------------------------------------\nif 'izip' not in dir(itertools):\n    itertools.izip = zip  # noqa: py2 name used by cache.py\nsys.modules.setdefault('cPickle', pickle)\n\nif 'werkzeug' not in sys.modules:\n    _werkzeug_pkg = types.ModuleType('werkzeug')\n    _werkzeug_pkg.__path__ = [os.path.join(_REPO_ROOT, 'werkzeug')]\n    sys.modules['werkzeug'] = _werkzeug_pkg\n\nfrom werkzeug.contrib.cache import RedisCache  # noqa: E402\n\n\nclass FakeRedisClient(object):\n    \"\"\"Emulates the redis-py client for the commands RedisCache uses.\n\n    redis-py's signature is ``setex(name, time, value)`` - the expiry comes\n    *before* the value.  A non-integer expiry raises ValueError, exactly\n    like the real client talking to Redis ('invalid expire ...').\n    \"\"\"\n\n    def __init__(self):\n        self.data = {}\n\n    def setex(self, name, time, value):\n        if not isinstance(time, int) or isinstance(time, bool) or time <= 0:\n            raise ValueError('invalid expire value: %r' % (time,))\n        self.data[name] = value\n\n    def get(self, name):\n        return self.data.get(name)\n\n    def delete(self, *names):\n        for name in names:\n            self.data.pop(name, None)\n\n\ndef test_redis_cache_set_get_roundtrip():\n    \"\"\"RedisCache.set stores the value and get returns it.\"\"\"\n    cache = RedisCache.__new__(RedisCache)  # skip redis connection setup\n    cache.default_timeout = 300\n    client = FakeRedisClient()\n    cache._client = client\n\n    cache.set('foo', 'bar')\n    assert cache.get('foo') == 'bar'\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/contrib/test_redis_cache_secondlook.py",
+  "bug_manifestation": "RedisCache.set calls ``self._client.setex(key, value, timeout)`` but redis-py's signature is ``setex(name, time, value)``. The pickled value is passed as the expiry and the timeout as the value, so the stored entry is garbage (``'300'``) and/or redis rejects the invalid expiry; ``cache.get`` therefore never returns the value that was set."
+ }
+}

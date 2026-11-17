@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9761,
+  "output_tokens": 5239,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 33509,
+  "cost_override": 0.00136019862,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_context_pop.py",
+  "test_code": "import click\nfrom click import Context, Command\nfrom click.globals import get_current_context\n\n\ndef test_scope_without_cleanup_keeps_context_pushed():\n    \"\"\"scope(cleanup=False) pushes the context via `with self` inside the\n    scope, but that inner __exit__ happens while self._depth is still 1\n    (it was incremented by scope() itself and is decremented again in the\n    scope's finally block).  pop_context() must therefore only run when\n    _depth reaches 0, otherwise the context is popped off the global stack\n    prematurely.  After the scope exits, the context must still be the\n    current context.\n    \"\"\"\n    ctx = Context(Command('foo', callback=lambda: None))\n    with ctx.scope(cleanup=False):\n        assert get_current_context() is ctx\n    # The context was pushed on __enter__ and the matching pop only belongs\n    # to the outermost exit of the context object.\n    assert get_current_context() is ctx\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_context_pop.py",
+  "bug_manifestation": "With the PR's change, __exit__ calls pop_context() unconditionally. The inner `with self` inside scope(cleanup=False) exits while self._depth is 1, so the context is popped off the global context stack even though scope() still holds it; after the scope block finishes, get_current_context() raises RuntimeError instead of returning the context."
+ }
+}

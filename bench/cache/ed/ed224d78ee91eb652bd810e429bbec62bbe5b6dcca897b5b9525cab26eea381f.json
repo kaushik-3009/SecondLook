@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10262,
+  "output_tokens": 302,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2857,
+  "cost_override": 0.00048170628,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_load_nondict.py",
+  "test_code": "# -*- coding: utf-8 -*-\nimport pytest\n\nfrom marshmallow import Schema, fields, ValidationError\n\n\nclass ExampleSchema(Schema):\n    name = fields.String()\n\n\n@pytest.mark.parametrize('bad_input', [\n    [1, 2, 3],\n    'not a dict',\n    42,\n])\ndef test_load_nondict_raises_validation_error(bad_input):\n    # Passing non-dict data to load must raise a ValidationError with a\n    # helpful message, not an AttributeError from calling .get on the data.\n    with pytest.raises(ValidationError) as excinfo:\n        ExampleSchema().load(bad_input)\n    assert 'Data must be a dict' in str(excinfo.value)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_load_nondict.py",
+  "bug_manifestation": "With the try/except removed, `ExampleSchema().load([1, 2, 3])` raises AttributeError: 'list' object has no attribute 'get' instead of ValidationError('Data must be a dict, got a list'), so the test fails on the PR's code."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2196,
+  "output_tokens": 1531,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 14184,
+  "cost_override": 0.00065075472,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": false,
+  "reason": "The reviewer's judgment is sound: the only observable behavior change in the rewritten `next()` expression is that an explicit `ordered = False` on one base no longer shadows `ordered = True` from another base. That is precisely the change the PR intended (the new generator deliberately filters on truthiness, and the PR's own comment explains the reordering), and multi-base inheritance of `Meta.ordered` is not a documented contract in marshmallow \u2014 `SchemaOpts` only reads the class's own `Meta`. There is therefore no correct, expected behavior to assert for this edge case; any test would encode the old implementation's incidental semantics rather than a specification. Since the suspected bug is actually intended behavior and cannot be demonstrated against any documented or obvious contract, no deterministic test can be written.",
+  "test_path": "",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": ""
+ }
+}

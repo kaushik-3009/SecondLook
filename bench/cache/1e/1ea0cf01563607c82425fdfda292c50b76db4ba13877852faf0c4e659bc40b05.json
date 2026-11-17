@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3066,
+  "output_tokens": 145,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1269,
+  "cost_override": 0.00015389748,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test correctly uses the real `isiterable` from `toolz.itertoolz`. Its expectation is sound: Python considers objects implementing only `__getitem__` iterable via the sequence protocol (`iter(Seq())` succeeds and `list()` works). The HEAD implementation uses `hasattr(x, '__iter__')`, returning False for such objects, whereas the original try/except-based implementation (confirmed by the passing BASE run) returned True. The failure is exactly the claimed defect, and the BASE pass shows the regression was introduced by this PR."
+ }
+}

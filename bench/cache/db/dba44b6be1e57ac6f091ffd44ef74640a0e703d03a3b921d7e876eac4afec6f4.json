@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 571,
+  "output_tokens": 806,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 7797,
+  "cost_override": 0.00054464058,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The bug is testable; the previous failure was an import error: importing any `werkzeug` submodule triggers `werkzeug/__init__.py`, whose lazy-import machinery (`.iteritems()`) is Python 2 only and crashes on Python 3. The fix is to bypass the broken package `__init__` by pre-registering an empty `werkzeug` package in `sys.modules` before importing `werkzeug.routing` \u2014 the routing module itself is importable and exercised for real.",
+  "test_path": "tests/test_secondlook_host_matching_build.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Regression test: building URLs on a host-matching Map without an explicit\nhost must fall back to the bound server_name, not produce 'http://None/...'.\n\nThe werkzeug package __init__ uses Python-2-only lazy import code, so we\nbypass it by registering an empty package before importing the submodule.\nThe real werkzeug.routing module (the code under test) is imported fully.\n\"\"\"\nimport importlib.util\nimport os\nimport sys\n\nimport _thread\nimport types\n\nif 'werkzeug' not in sys.modules:\n    _pkg = types.ModuleType('werkzeug')\n    _pkg.__path__ = [os.path.join(os.path.dirname(os.path.abspath(__file__)),\n                                  '..', 'werkzeug')]\n    _pkg.__path__ = [os.path.normpath(_pkg.__path__[0])]\n    _pkg.__package__ = 'werkzeug'\n    sys.modules['werkzeug'] = _pkg\n\nfrom werkzeug.routing import Map, Rule  # noqa: E402\n\n\ndef test_host_matching_build_defaults_to_server_name():\n    m = Map([Rule('/foo', endpoint='foo')], host_matching=True)\n    adapter = m.bind('example.org', '/')\n    url = adapter.build('foo', {}, force_external=True)\n    assert url == 'http://example.org/foo', url\n\n\ndef test_host_matching_build_relative_when_host_matches():\n    m = Map([Rule('/foo', endpoint='foo')], host_matching=True)\n    adapter = m.bind('example.org', '/')\n    url = adapter.build('foo', {})\n    assert url == '/foo', url\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_host_matching_build.py",
+  "bug_manifestation": "MapAdapter.build() on a host-matching map bound without an explicit host calls get_host(domain_part) which now returns None when the rule does not set a host; the built URL becomes 'http://None/foo' instead of 'http://example.org/foo' (and the non-external shortcut comparison host == self.server_name also fails). The test asserts the correct URL 'http://example.org/foo' and fails on the buggy code."
+ }
+}

@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12290,
+  "output_tokens": 2906,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 18978,
+  "cost_override": 0.00104037516,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/attr/_next_gen.py",
+    "line": 83,
+    "end_line": 102,
+    "severity": "medium",
+    "category": "logic",
+    "title": "wrap() mutates shared closure state, so a reused decorator leaks on_setattr between classes",
+    "explanation": "`wrap` uses `nonlocal on_setattr` and mutates the closure variable of the `define` invocation. If the decorator object returned by `@attr.define()` form (line 114-115) is applied to more than one class \u2014 a normal usage pattern, e.g. assigning the decorator to a name and reusing it \u2014 state leaks: after decorating a subclass of a frozen class, `on_setattr` is permanently set to `setters.NO_OP` (line 101), so a subsequent *mutable* class decorated with the same decorator skips the default validation at line 88 (which requires `on_setattr is None`). Failing scenario: `d = attr.define()`; `@attr.frozen class F: x: int`; `@d class A(F): pass` (sets closure `on_setattr = NO_OP`); `@d class B: x: int` \u2014 B is mutable and should validate on setattr (that's the whole point of the change at line 87-89), but `B` gets no `__setattr__` validation because the closure's `on_setattr` is still `NO_OP` from decorating A. Fix: compute local values instead of mutating the closure (drop `nonlocal`, use local `frozen_`, `on_setattr_` variables).",
+    "failing_scenario": "Reused decorator from `attr.define()` applied first to a frozen-subclass, then to a plain mutable class; the mutable class silently loses the promised setattr validation.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 83,
+     "end_line": 89,
+     "replacement": "        frozen_, on_setattr_ = frozen, on_setattr\n\n        had_on_setattr = on_setattr_ not in (None, setters.NO_OP)\n\n        # By default, mutable classes validate on setattr.\n        if frozen_ is False and on_setattr_ is None:\n            on_setattr_ = setters.validate\n"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

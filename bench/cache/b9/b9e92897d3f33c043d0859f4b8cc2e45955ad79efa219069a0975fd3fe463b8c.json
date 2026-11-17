@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7864,
+  "output_tokens": 1801,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 13249,
+  "cost_override": 0.00065505528,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "dateutil/test/test_secondlook_replace_extra_args.py",
+  "test_code": "# -*- coding: utf-8 -*-\nfrom __future__ import unicode_literals\n\nfrom datetime import datetime\nimport unittest\n\nfrom dateutil.tz._common import enfold\n\n\nclass TestSecondLookReplaceExtraArgs(unittest.TestCase):\n    \"\"\"datetime.replace() must reject too many positional arguments.\"\"\"\n\n    def test_replace_too_many_positional_args_raises(self):\n        # On pre-3.6 Pythons, get a PEP-495 fold-aware datetime from dateutil\n        # itself (_DatetimeWithFold); on 3.6+ the stdlib datetime is already\n        # fold-aware and enfold returns it unchanged.\n        if hasattr(datetime, 'fold'):\n            dt = datetime(2015, 11, 1, 1, 30)\n        else:\n            dt = enfold(datetime(2015, 11, 1, 1, 30), fold=1)\n\n        # 9 positional arguments: the 8 recognized ones plus one extra.\n        # The stdlib raises a TypeError; the reimplemented replace() in\n        # dateutil.tz._common silently truncates the extra argument.\n        with self.assertRaises(TypeError):\n            dt.replace(2016, 1, 1, 0, 0, 0, 0, None, 99)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider dateutil/test/test_secondlook_replace_extra_args.py",
+  "bug_manifestation": "When Python lacks native fold support, _DatetimeWithFold.replace() zips positional args against only 8 names, silently dropping the 9th argument instead of raising TypeError as the stdlib does."
+ }
+}

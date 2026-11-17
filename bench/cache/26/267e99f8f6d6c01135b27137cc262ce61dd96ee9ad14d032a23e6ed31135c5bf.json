@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1024,
+  "output_tokens": 1017,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 6040,
+  "cost_override": 0.00069543144,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_kw_only_preinit.py",
+  "test_code": "# SPDX-License-Identifier: MIT\n\n\"\"\"\nRegression test: __attrs_pre_init__ must receive the actual argument values\nfor kw_only fields, not their defaults / NOTHING placeholders.\n\"\"\"\n\nimport attr\n\n\nclass TestKwOnlyPreInit:\n    def test_kw_only_default_value_passed(self):\n        \"\"\"\n        A pre-init hook with arguments receives the actual kw_only argument\n        the caller passed, not the field's default.\n        \"\"\"\n        captured = []\n\n        @attr.s\n        class C:\n            y = attr.ib(default=1, kw_only=True)\n\n            def __attrs_pre_init__(self, y):\n                captured.append(y)\n\n        C(y=5)\n\n        assert captured == [5]\n\n    def test_kw_only_no_value_passed(self):\n        \"\"\"\n        When the caller doesn't pass the kw_only argument, the pre-init hook\n        receives the field's default (the generated call evaluates it).\n        \"\"\"\n        captured = []\n\n        @attr.s\n        class C:\n            y = attr.ib(default=1, kw_only=True)\n\n            def __attrs_pre_init__(self, y):\n                captured.append(y)\n\n        C()\n\n        assert captured == [1]\n\n    def test_kw_only_factory_value_passed(self):\n        \"\"\"\n        A kw_only field with a factory also forwards the caller's value.\n        \"\"\"\n        captured = []\n\n        @attr.s\n        class C:\n            y = attr.ib(factory=lambda: 7, kw_only=True)\n\n            def __attrs_pre_init__(self, y):\n                captured.append(y)\n\n        C(y=3)\n\n        assert captured == [3]\n\n    def test_regular_and_kw_only_args(self):\n        \"\"\"\n        Mixed regular and kw_only arguments are both forwarded.\n        \"\"\"\n        captured = []\n\n        @attr.s\n        class C:\n            x = attr.ib()\n            y = attr.ib(default=1, kw_only=True)\n\n            def __attrs_pre_init__(self, x, y):\n                captured.append((x, y))\n\n        C(2, y=5)\n\n        assert captured == [(2, 5)]\n",
+  "command": "python -m pytest -q -p no:cacheprovider --noconftest tests/test_secondlook_kw_only_preinit.py",
+  "bug_manifestation": "The generated __init__ calls __attrs_pre_init__ with raw kw_only arg expressions (e.g. y=attr_dict['y'].default or y=NOTHING) instead of stripping the default assignment first, so with C(y=5) the pre-init hook receives 1 (or NOTHING) rather than 5. The previous run failed only because the repo-root conftest.py imports the missing `hypothesis` module; `--noconftest` bypasses that infrastructure error."
+ }
+}

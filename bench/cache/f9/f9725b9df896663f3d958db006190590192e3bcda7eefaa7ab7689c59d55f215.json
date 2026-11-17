@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11276,
+  "output_tokens": 344,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3224,
+  "cost_override": 0.00053151912,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_timedelta_negative_serialize.py",
+  "test_code": "import datetime as dt\n\nfrom marshmallow import fields, Schema\n\n\ndef test_timedelta_serialize_negative_floors():\n    field = fields.TimeDelta(precision=\"seconds\")\n    value = dt.timedelta(seconds=-1, microseconds=-500000)\n    assert field._serialize(value, \"attr\", None) == -2\n\n\ndef test_timedelta_dump_load_negative_roundtrip():\n    class S(Schema):\n        duration = fields.TimeDelta(precision=\"seconds\")\n\n    value = dt.timedelta(seconds=-1, microseconds=-500000)\n    dumped = S().dump({\"duration\": value})\n    assert dumped[\"duration\"] == -2, dumped\n    loaded = S().load({\"duration\": dumped[\"duration\"]})\n    assert loaded[\"duration\"] == value\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_timedelta_negative_serialize.py\n",
+  "bug_manifestation": "TimeDelta._serialize truncates toward zero instead of flooring for negative timedeltas, so timedelta(seconds=-1, microseconds=-500000) serializes to -1 instead of the previous -2."
+ }
+}

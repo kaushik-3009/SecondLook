@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2056,
+  "output_tokens": 295,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2895,
+  "cost_override": 0.00013922568,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The failing assertion at line 73 (`str(restored) == str(original)`) is not testing a real defect \u2014 it's an invalid expectation in the test itself. `rrule` never defined `__repr__`/`__str__`, so `str()` yields the default object repr with a unique memory address, which can never match between two distinct objects. The accompanying test reproduces this: both objects are semantically equal (`list(restored) == list(original)` passes), but the str comparison fails purely because of identity embedded in the default repr. This is exactly the 'wrong expectation that happens to fail' false-positive pattern the pipeline should filter out. Additionally, the executions provided (`No module named pytest`) show the harness failed to even run the test, so no genuine on-HEAD failure was observed."
+ }
+}

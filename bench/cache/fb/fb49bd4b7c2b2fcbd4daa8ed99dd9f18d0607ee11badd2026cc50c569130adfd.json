@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12593,
+  "output_tokens": 2415,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 27948,
+  "cost_override": 0.00096353334,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "tenacity/retry.py",
+    "line": 33,
+    "end_line": 33,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Removed non-retry_base fallback breaks `&`/`|` with duck-typed operands",
+    "explanation": "The old `__and__`/`__or__` had a runtime fallback: if `other` was not a `retry_base` instance, it built `retry_all(self, other)` / `retry_any(self, other)` directly. The new code unconditionally calls `other.__rand__(self)` / `other.__ror__(self)`, so combining a retry condition with any duck-typed condition object (or plain callable) that doesn't inherit from `retry_base` \u2014 which the previous code explicitly supported at runtime \u2014 now raises `AttributeError: 'X' object has no attribute '__rand__'`. Failing scenario: `retry_if_exception_type() & MyCondition()` where `MyCondition` is a custom class not subclassing `retry_base` (previously produced a working `retry_all`); now raises AttributeError.",
+    "failing_scenario": "`tenacity.retry_if_exception_type() & SomeObjectNotDerivingFromRetryBase()` \u2014 before the PR this returned `retry_all(a, b)`; after the PR it raises AttributeError instead of composing.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 32,
+     "end_line": 33,
+     "replacement": "    def __and__(self, other: \"retry_base\") -> \"retry_all\":\n        if not isinstance(other, retry_base):\n            return retry_all(self, other)\n        return other.__rand__(self)"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "tenacity/__init__.py",
+    "line": 340,
+    "end_line": 341,
+    "severity": "low",
+    "category": "logic",
+    "title": "Disabled retry decorator never updates `statistics` and skips before/after hooks inconsistently with `retry_with(enabled=...)` overrides",
+    "explanation": "When `self.enabled` is false, `wrapped_f` returns `f(*args, **kw)` directly, so `wrapped_f.statistics` stays as the initial empty dict forever and per-call statistics (attempts, delay, etc.) are never populated \u2014 code inspecting `.statistics` after a disabled call sees stale/empty data even after the decorator is re-enabled via `.retry_with(enabled=True)` on a fresh object it diverges. This is arguably intended bypass behaviour, but the empty-statistics side effect can break callers that rely on statistics after invocation.",
+    "failing_scenario": "`@retry(enabled=False) def f(): pass; f(); f.statistics` \u2014 before the PR statistics were always populated by the retry machinery; after the PR the dict stays empty, so `f.statistics['attempt_number']` raises KeyError where it previously worked for the enabled case.",
+    "confidence": 0.3,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

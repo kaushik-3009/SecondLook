@@ -1,0 +1,102 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13031,
+  "output_tokens": 1730,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9817,
+  "cost_override": 0.00085696578,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "marshmallow/fields.py",
+    "line": 1173,
+    "end_line": 1173,
+    "severity": "high",
+    "category": "logic",
+    "title": "`self.container` is never defined, causing AttributeError whenever `values` is provided",
+    "explanation": "`__init__` sets only `self.value_container` (and never `self.key_container`), but both `_serialize` and `_deserialize` dereference `self.container` / `self.key_container`. Any `Dict(values=...)` field will crash with AttributeError on serialize or deserialize. The docstring example `fields.Dict(values=fields.Float())` fails.",
+    "failing_scenario": "`field = fields.Dict(values=fields.Float()); field.deserialize({'a': 1.5})` -> AttributeError: 'Dict' object has no attribute 'container'. Should return `{'a': 1.5}`.",
+    "confidence": 0.99,
+    "suggested_fix": {
+     "start_line": 1188,
+     "end_line": 1188,
+     "replacement": "                result.update({key: self.value_container.deserialize(item)})"
+    },
+    "rule_id": "regression-validated-dict-behavior"
+   },
+   {
+    "path": "marshmallow/fields.py",
+    "line": 1169,
+    "end_line": 1169,
+    "severity": "high",
+    "category": "logic",
+    "title": "`self.key_container` is referenced but never initialized, so a bare `fields.Dict()` crashes",
+    "explanation": "`__init__` never sets `key_container`, yet `_serialize` and `_deserialize` check `not self.value_container and not self.key_container`. Even `fields.Dict()` with no arguments raises AttributeError on the very first serialize/deserialize call, breaking the previously working unvalidated `Dict` behavior used across tests/base.py (`various_data = fields.Dict()`).",
+    "failing_scenario": "`UserSchema().dump(User('x'))` where `various_data = fields.Dict()` -> AttributeError: 'Dict' object has no attribute 'key_container'. Previously the raw mapping was returned.",
+    "confidence": 0.99,
+    "suggested_fix": {
+     "start_line": 1169,
+     "end_line": 1169,
+     "replacement": "        if not self.value_container:"
+    },
+    "rule_id": "regression-validated-dict-behavior"
+   },
+   {
+    "path": "marshmallow/fields.py",
+    "line": 1171,
+    "end_line": 1176,
+    "severity": "medium",
+    "category": "logic",
+    "title": "`_serialize` fails ('invalid') for non-Mapping values instead of delegating to parent error handling",
+    "explanation": "`Field.serialize` handles `None`/missing values before calling `_serialize`, and passes `None` handling through. That part is fine. But when `value_container` is set and the value is not a Mapping, `self.fail('invalid')` is used; more importantly the guard `if value is None: return None` at line 1167 means `allow_none=False` fields that receive `None` silently serialize to `None`? Actually `Field.serialize` checks `value is None` via `_get_value`/`utils.get_value` only when the attribute is missing \u2014 an explicitly set `None` attribute is passed through to `_serialize` and returned as `None`, bypassing required/allow_none checks? No \u2014 `serialize()` checks allow_none before calling `_serialize` only for missing; for an explicit None value with allow_none=False, marshmallow's `serialize` does call `self.fail('null')`? In this version, `Field.serialize` does not guard None before `_serialize`; the base `Field.serialize` passes value directly. The pre-existing behavior for other fields is that `None` is serialized as `None` unless allow_none handling in `_serialize`. This is consistent with other fields (e.g. List). Not a clear bug. Skip.",
+    "failing_scenario": "None \u2014 withdrawn.",
+    "confidence": 0.2,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "regression-validated-dict-behavior"
+   },
+   {
+    "path": "marshmallow/validate.py",
+    "line": 65,
+    "end_line": 65,
+    "severity": "medium",
+    "category": "security",
+    "title": "Making IPv6 brackets optional allows mismatched/unclosed brackets to validate",
+    "explanation": "Changing `\\[[A-F0-9]*:[A-F0-9:]+\\]` to `\\[?[A-F0-9]*:[A-F0-9:]+\\]?` independently makes the opening and closing brackets optional, so malformed hosts like `http://[2001:db8::1` (unclosed) or `http://2001:db8::1]` (closing bracket without opening) now pass validation. The intent was presumably to allow both bracketed and unbracketed forms, but bracket matching is no longer enforced.",
+    "failing_scenario": "`validate.URL()('http://[2001:db8::1')` should raise ValidationError (invalid host), but now returns the URL unchanged. Same for `'http://2001:db8::1]'`.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "regression-validated-dict-behavior"
+   },
+   {
+    "path": "marshmallow/fields.py",
+    "line": 1190,
+    "end_line": 1191,
+    "severity": "low",
+    "category": "logic",
+    "title": "Error accumulation structure differs from List-style conventions but is not exercised (dead code path)",
+    "explanation": "Because `self.container` is undefined (see earlier finding), this error path never executes as written; once the attribute-name bug is fixed, the error structure (`{key: [messages]}`) is a design choice, not a verifiable defect.",
+    "failing_scenario": "None on its own.",
+    "confidence": 0.3,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "regression-validated-dict-behavior"
+   }
+  ]
+ }
+}

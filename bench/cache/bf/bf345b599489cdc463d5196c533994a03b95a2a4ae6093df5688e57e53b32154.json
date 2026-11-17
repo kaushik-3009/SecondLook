@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8165,
+  "output_tokens": 248,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2300,
+  "cost_override": 0.00038467638,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "version_secondlook_scan_test.go",
+  "test_code": "package semver\n\nimport \"testing\"\n\nfunc TestSecondLookScanBytes(t *testing.T) {\n\tvar v Version\n\t// Database drivers commonly return []byte for string columns.\n\tif err := v.Scan([]byte(\"1.2.3\")); err != nil {\n\t\tt.Fatalf(\"Scan([]byte(\\\"1.2.3\\\")) returned error: %v\", err)\n\t}\n\tif v.String() != \"1.2.3\" {\n\t\tt.Fatalf(\"expected 1.2.3, got %s\", v.String())\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLookScanBytes$' .",
+  "bug_manifestation": "Scan([]byte(\"1.2.3\")) fails: the type assertion value.(string) silently yields \"\", NewVersion(\"\") returns ErrEmptyString, so Scan errors on valid []byte data."
+ }
+}

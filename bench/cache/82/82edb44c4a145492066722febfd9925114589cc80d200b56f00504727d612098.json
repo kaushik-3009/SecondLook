@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10475,
+  "output_tokens": 299,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3719,
+  "cost_override": 0.00049001634,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "dateutil/test/test_secondlook_weeks_negative.py",
+  "test_code": "# -*- coding: utf-8 -*-\nimport unittest\n\nfrom dateutil.relativedelta import relativedelta\n\n\nclass WeeksNegativeTest(unittest.TestCase):\n    def testWeeksReadIsSignPreserving(self):\n        rd = relativedelta(days=-8)\n        self.assertEqual(rd.weeks, -1)\n\n    def testWeeksSetterRoundTripNegativeDays(self):\n        rd = relativedelta(days=-8)\n        rd.weeks = rd.weeks\n        self.assertEqual(rd.days, -8)\n\n    def testWeeksSetterNegativeDays(self):\n        rd = relativedelta(days=-8)\n        rd.weeks = 0\n        self.assertEqual(rd.days, -1)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider dateutil/test/test_secondlook_weeks_negative.py",
+  "bug_manifestation": "With negative days (e.g. relativedelta(days=-8)), the new floor-division weeks property returns -2 instead of -1, and writing back the read value flips days from -8 to +6; the setter round-trip is no longer an identity."
+ }
+}

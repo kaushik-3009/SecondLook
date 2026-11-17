@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4105,
+  "output_tokens": 758,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7302,
+  "cost_override": 0.00030876318,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "loguru/_handler.py",
+    "line": 228,
+    "end_line": 228,
+    "severity": "high",
+    "category": "api-misuse",
+    "title": "ErrorInterceptor.print called with wrong arguments (missing `error`), raising TypeError inside the except block",
+    "explanation": "Loguru's ErrorInterceptor.print has the signature `print(self, record, error)` (it is invoked elsewhere as `...error_interceptor.print(record, exception)` when handling logging errors). The new code calls `self._error_interceptor.print(None)` with only one argument. If `sink.stop()` raises while `should_catch()` is True, the error handler itself raises a TypeError (\"print() missing 1 required positional argument: 'error'\") that propagates out of `stop()` \u2014 worse than the original exception, and contrary to the intent of catching it.",
+    "failing_scenario": "Add a sink whose `stop()` raises (e.g. `logger.add(BrokenSink())` where `stop()` raises RuntimeError), then call `logger.remove(...)`. Expected: the exception is caught and printed as a sink error. Actual: a TypeError is raised from `ErrorInterceptor.print(None)` inside the except block, leaking out of `stop()`.",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 228,
+     "end_line": 228,
+     "replacement": "                self._error_interceptor.print(None, exc)"
+    },
+    "rule_id": "3bf7c1"
+   }
+  ]
+ }
+}

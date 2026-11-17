@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10641,
+  "output_tokens": 557,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4472,
+  "cost_override": 0.0005439159,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_to_decimal_infinite.py",
+  "test_code": "\"\"\"Regression test for the GH 662 edge case: _to_decimal must reject\nnon-finite Decimal conversions instead of silently returning them.\n\nThe parser's numeric tokens reach _to_decimal; before the guard was\nintroduced, tokens such as 'Infinity' or 'NaN' (which Decimal() happily\nconstructs) were returned as non-finite Decimals and corrupted downstream\nparsing arithmetic instead of raising a clean ValueError.\n\"\"\"\nimport pytest\n\nfrom dateutil.parser._parser import parser\n\n\n@pytest.mark.parametrize(\"value\", [\"Infinity\", \"-Infinity\", \"NaN\"])\ndef test_to_decimal_rejects_non_finite(value):\n    with pytest.raises(ValueError):\n        parser()._to_decimal(value)\n\n\n@pytest.mark.parametrize(\"value\", [\"0\", \"12.5\", \"-3\"])\ndef test_to_decimal_still_accepts_finite(value):\n    assert parser()._to_decimal(value) is not None\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_to_decimal_infinite.py",
+  "bug_manifestation": "On the PR's code, parser()._to_decimal('Infinity') returns Decimal('Infinity') instead of raising ValueError, so the test's pytest.raises(ValueError) fails; with the non-finite guard restored, the test passes."
+ }
+}

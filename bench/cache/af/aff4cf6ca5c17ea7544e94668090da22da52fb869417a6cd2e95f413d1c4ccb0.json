@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1273,
+  "output_tokens": 1130,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 10295,
+  "cost_override": 0.0003522915,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous run failed because `npx jest` tried to reach the npm registry (jest is not the repo's runner). This is the date-fns v3 repo, which uses vitest; the test now imports `describe/it/expect` from vitest and is run via the local vitest binary.",
+  "test_path": "src/eachMinuteOfInterval/secondlook.test.ts",
+  "test_code": "import { describe, it, expect } from 'vitest'\n\nimport eachMinuteOfInterval from './index'\n\ndescribe('eachMinuteOfInterval (second look: empty interval)', () => {\n  it('returns a single element when start and end fall within the same minute', () => {\n    const result = eachMinuteOfInterval({\n      start: new Date(2014, 9, 14, 13, 0, 0),\n      end: new Date(2014, 9, 14, 13, 0, 59),\n    })\n    expect(result).toEqual([new Date(2014, 9, 14, 13, 0)])\n  })\n})",
+  "command": "node_modules/.bin/vitest run src/eachMinuteOfInterval/secondlook.test.ts --no-file-parallelism",
+  "bug_manifestation": "The test asserts the correct behavior (a one-element array for an interval whose endpoints land in the same minute). With the current code, startOfMinute makes startTime === endTime, the `startTime >= endTime` check throws RangeError('Invalid interval'), so the test fails on the buggy code and passes on a fixed implementation."
+ }
+}

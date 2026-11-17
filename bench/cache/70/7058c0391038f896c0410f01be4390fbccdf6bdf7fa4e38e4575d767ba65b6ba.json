@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3797,
+  "output_tokens": 204,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3628,
+  "cost_override": 0.0001950399,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises the real code path: it forces WIN=True and calls the actual open_url, only replacing os.system to capture the command string that the Windows branch builds. The captured string on HEAD is `start  \"\" 'C:\\Program Files\\foo bar'`, i.e. POSIX single-quote quoting via shlex_quote, which cmd.exe does not interpret as quoting \u2014 the expectation that the path be double-quoted matches the pre-PR behavior (BASE passes with `\"...\"`) and correct Windows semantics. The test legitimately fails on HEAD due to the claimed defect at _termui_impl.py:521."
+ }
+}

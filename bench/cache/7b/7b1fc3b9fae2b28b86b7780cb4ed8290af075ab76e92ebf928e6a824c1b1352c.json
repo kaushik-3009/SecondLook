@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1439,
+  "output_tokens": 1192,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 15176,
+  "cost_override": 0.00027696834,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/click/decorators.py",
+    "line": 500,
+    "end_line": 503,
+    "severity": "high",
+    "category": "logic",
+    "title": "Removed import-name resolution breaks version detection for packages whose distribution name differs from the import name",
+    "explanation": "The deleted fallback used importlib.metadata.packages_distributions() to map top-level import names to distributions (e.g. `PIL` \u2192 `Pillow`, `yaml` \u2192 `PyYAML`, `cv2` \u2192 `opencv-python`). With it removed, version_option() called with only the import name \u2014 the common case when the package name differs from the distribution name and no explicit package_name= is passed \u2014 now always raises RuntimeError(\"'PIL' is not installed...\") even though the distribution is installed. Failing scenario: install Pillow, create a CLI module that imports PIL, run `mycli --version` relying on stack-frame detection returning 'PIL'; previously this printed the version, now it raises RuntimeError. If intentional, the docstring at lines 460-462 (\"The Python package name must match the installed package name, or be passed with package_name=\") and the deleted .. versionchanged:: 8.4.2 note make the silent removal of documented, released behavior a regression for existing users.",
+    "failing_scenario": "pip install Pillow; a package declares import name PIL with a --version-option command; run the CLI with --version in a fresh interpreter where stack detection yields 'PIL'. Current PR code: PackageNotFoundError \u2192 RuntimeError('PIL' is not installed). Expected: version printed (Pillow's version via packages_distributions mapping).",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 499,
+     "end_line": 503,
+     "replacement": "            except importlib.metadata.PackageNotFoundError:\n                distributions = importlib.metadata.packages_distributions().get(\n                    package_name, []\n                )\n                if len(distributions) == 1:\n                    version = importlib.metadata.version(distributions[0])\n                else:\n                    raise RuntimeError(\n                        f\"{package_name!r} is not installed. Try passing\"\n                        \" 'package_name' instead.\"\n                    ) from None"
+    },
+    "rule_id": "0"
+   }
+  ]
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3382,
+  "output_tokens": 84,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1919,
+  "cost_override": 0.000155925,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test's expectation is correct: an empty form value with a `default=` tag should use the default. HEAD fails (Name == \"\") while BASE passes (\"anon\"), matching the claimed removal of the empty-value reset. Thus the failure is a regression introduced by the PR."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10530,
+  "output_tokens": 1105,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9244,
+  "cost_override": 0.0006391242,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.8,
+  "explanation": "The change is an intentional behavior modification, not a defect. Evidence:\n\n1. **The PR explicitly updates the documentation to match the new behavior.** The old JSDoc in `source/types/options.ts` guaranteed: \"When an empty response body stream completes, the callback receives an empty chunk.\" The PR *removes* that guarantee, replacing it with \"Note: It's empty for the first call.\" A maintainer shipping docs that deliberately rescind a guarantee would not treat code matching those docs as a bug. The new code implements exactly what the new documentation promises: no synthetic progress event for zero-chunk streams.\n\n2. **The existing test suite already codifies the no-event-for-empty-stream behavior.** `test/browser.ts` ('should not copy response body with 204 status code when using `onDownloadProgress`') asserts `t.deepEqual(data.progress, [])` \u2014 i.e., a 204/empty body must produce *zero* progress events. The old flush behavior (`previousChunk ?? new Uint8Array()`) contradicted this assertion for streams that reach `flush()` without chunks; the new guard actually aligns the implementation with this existing test's expectation that an empty transfer yields no progress callbacks rather than a fabricated `percent: 1` event with `transferredBytes: 0`.\n\n3. **The 'progress bar stuck at 87%' argument doesn't hold.** For any non-empty stream, the final chunk still exists and `flush()` fires with `percent: 1` exactly as before \u2014 the guard only skips the event when the transferred byte count is genuinely zero. Reporting 100% for a transfer of 0 bytes is not obviously more 'correct' than reporting nothing; the progress of a completed empty transfer is a semantically degenerate case, and the maintainers chose (and documented) the 'no event' semantics.\n\n4. **The claimed repro is at the edge of reachability anyway.** For uploads, `streamRequest` bails early via `if (!request.body) return request` in some empty-body cases, and for downloads, `streamResponse` bails on `!response.body` and specially handles status 204. The remaining zero-chunk stream case is exactly the case the updated docs say produces no event.\n\nConclusion: the guard was added deliberately, with documentation updated in the same PR and behavior consistent with an existing test. This is a documented semantic change, not a regression a maintainer would accept as a defect. If the old empty-chunk-final-event contract mattered to users, the change is at minimum a documented breaking change to document in release notes \u2014 but not a bug against the code as it now stands."
+ }
+}

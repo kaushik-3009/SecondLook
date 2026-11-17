@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6459,
+  "output_tokens": 638,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4763,
+  "cost_override": 0.0003847833,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_fi_identitycard.js",
+  "test_code": "import { isIdentityCard } from '../src/lib/isIdentityCard';\n\ndescribe('isIdentityCard FI', () => {\n  it('rejects a Finnish HETU with an impossible date (month 00, day 32)', () => {\n    // '320200' would be day 32, month 00, year 00 - not a real date.\n    // checksum: 320200000 % 31 = 8 -> check char '8'\n    expect(isIdentityCard('320200-0008', 'FI')).toBe(false);\n  });\n\n  it('rejects serial number 000', () => {\n    // serial '000' is never issued; date part 01.01 is valid.\n    // checksum: 000101000 % 31 = ... compute below in test via remainder\n    const checkDigits = '0123456789ABCDEFHJKLMNPRSTUVWXY';\n    const remainder = 101000 % 31;\n    const check = checkDigits[remainder];\n    expect(isIdentityCard(`010100-000${check}`, 'FI')).toBe(false);\n  });\n\n  it('accepts a structurally valid HETU', () => {\n    const checkDigits = '0123456789ABCDEFHJKLMNPRSTUVWXY';\n    const remainder = 101001 % 31;\n    const check = checkDigits[remainder];\n    expect(isIdentityCard(`010100-001${check}`, 'FI')).toBe(true);\n  });\n});\n",
+  "command": "npx jest test/secondlook_fi_identitycard.js --testMatch '<rootDir>/test/secondlook_fi_identitycard.js' 2>/dev/null || node_modules/.bin/mocha test/secondlook_fi_identitycard.js --require @babel/register",
+  "bug_manifestation": "'320200-0008' passes the length and regex checks and its checksum arithmetic works out, so isIdentityCard returns true even though day 32 / month 00 is an impossible date; likewise serial '000' is accepted."
+ }
+}

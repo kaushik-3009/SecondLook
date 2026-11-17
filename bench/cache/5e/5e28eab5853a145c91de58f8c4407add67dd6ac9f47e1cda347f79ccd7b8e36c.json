@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10605,
+  "output_tokens": 511,
+  "cache_read_tokens": 64,
+  "cache_write_tokens": 0,
+  "latency_ms": 5223,
+  "cost_override": 0.00053663742,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.8,
+  "explanation": "The change intentionally moves the string-exclusion types into the signature default and removes the internal None-sentinel handling. Nothing in the docstring or doctests ever documented `base_type=None` as a *supported explicit value* \u2014 `None` was only ever the default sentinel meaning 'use the built-in string types'. Callers who relied on that sentinel behavior get the identical behavior by simply not passing the argument, since the new default is `(text_type, binary_type)`. Explicitly passing `base_type=None` was an undocumented implementation detail, and the PR is precisely the change that retires it; treating that as a regression would block any refactoring of a default into a real value. All documented behavior (default callers, custom tuple types like `base_type=dict`, non-iterable objects) is preserved, and the existing tests plus doctests cover exactly those paths. No maintainer would consider explicit-`None` breakage a defect given this is the deliberate design of the change."
+ }
+}

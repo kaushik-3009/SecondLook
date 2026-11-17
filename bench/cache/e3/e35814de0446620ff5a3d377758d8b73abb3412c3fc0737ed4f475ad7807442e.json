@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 739,
+  "output_tokens": 2282,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 17135,
+  "cost_override": 0.0005399361,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_difference_in_days.js",
+  "test_code": "import assert from 'assert'\nimport differenceInDays from '../src/differenceInDays/index.js'\n\nfunction run () {\n  // Same calendar day, different times of day: the number of full days must be 0\n  assert.strictEqual(\n    differenceInDays(new Date(2018, 0, 1, 12), new Date(2018, 0, 1, 0)),\n    0,\n    'expected 0 full days between 2018-01-01T12:00 and 2018-01-01T00:00'\n  )\n  assert.strictEqual(\n    differenceInDays(new Date(2018, 0, 1, 0), new Date(2018, 0, 1, 12)),\n    0,\n    'expected 0 full days between 2018-01-01T00:00 and 2018-01-01T12:00'\n  )\n\n  // Same calendar day, same time: must be 0 as well\n  assert.strictEqual(\n    differenceInDays(new Date(2018, 0, 1, 6, 30), new Date(2018, 0, 1, 6, 30)),\n    0,\n    'expected 0 full days between identical instants'\n  )\n}\n\nif (typeof describe === 'function' && typeof it === 'function') {\n  describe('differenceInDays (second look)', function () {\n    it('returns 0 for two dates on the same calendar day with different times', run)\n  })\n} else {\n  run()\n  console.log('all assertions passed')\n}",
+  "command": "if [ -x node_modules/.bin/jest ]; then node_modules/.bin/jest tests/test_secondlook_difference_in_days.js --silent; elif [ -x node_modules/.bin/mocha ]; then node_modules/.bin/mocha --require babel-register --require @babel/register tests/test_secondlook_difference_in_days.js 2>/dev/null || node_modules/.bin/mocha --compilers js:babel-core/register tests/test_secondlook_difference_in_days.js; else node tests/test_secondlook_difference_in_days.js; fi",
+  "bug_manifestation": "The earlier failure was purely infrastructural (npx tried to reach the network to fetch jest via the inline `node -e require('jest')` call and DNS was blocked). This revision avoids any network access entirely: it invokes the locally installed test runner binary directly (jest if present, otherwise mocha with babel transpilation of the ES-module source, which is how this repository's other ES-module tests are executed), and falls back to plain `node` execution of the file (the file is self-executing when no test-runner globals exist). The test itself imports the real `differenceInDays` implementation and asserts the correct behaviour: 0 full days when both dates fall on the same calendar day, including when their times of day differ and when they are identical."
+ }
+}

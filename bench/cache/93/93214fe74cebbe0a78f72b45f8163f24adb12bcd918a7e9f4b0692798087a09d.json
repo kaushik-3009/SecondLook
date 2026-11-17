@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9391,
+  "output_tokens": 360,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4996,
+  "cost_override": 0.00045605538,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_host_matching_build.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Regression test: building URLs on a host-matching Map without an explicit\nhost must fall back to the bound server_name, not produce 'http://None/...'.\"\"\"\n\nfrom werkzeug.routing import Map, Rule\n\n\ndef test_host_matching_build_defaults_to_server_name():\n    m = Map([Rule('/foo', endpoint='foo')], host_matching=True)\n    adapter = m.bind('example.org', '/')\n    url = adapter.build('foo', {}, force_external=True)\n    assert url == 'http://example.org/foo', url\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_host_matching_build.py",
+  "bug_manifestation": "adapter.build('foo', {}, force_external=True) on a host-matching Map bound with only a server_name returns 'http://None/foo' because get_host(None) now returns None instead of self.server_name."
+ }
+}

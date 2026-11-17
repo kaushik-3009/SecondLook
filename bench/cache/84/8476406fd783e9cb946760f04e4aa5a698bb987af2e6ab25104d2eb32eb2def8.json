@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8880,
+  "output_tokens": 1370,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 10195,
+  "cost_override": 0.0006187896,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "command.go",
+    "line": 544,
+    "end_line": 544,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Error message reads os.Args[1:] instead of the command's parsed args",
+    "explanation": "`Execute()` computes `args` from `c.args` when set (lines 483-487), but the new error message at line 544 unconditionally prints `os.Args[1:]`. For any program or test that calls `SetArgs(...)` (embedded commands, tests, CLI wrappers), the printed 'invalid command' list is wrong \u2014 it will show the host binary's own argv, or be empty. It should use the local `args` variable.",
+    "failing_scenario": "Run a test/binary that does `c.SetArgs(strings.Split(\"bogus\", \" \"))` and executes. The output prints `cobra-test: invalid command []` (the test binary's os.Args has no [1:]), instead of `cobra-test: invalid command ['bogus']`. Expected: the message reflect the arguments actually passed to the command.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 544,
+     "end_line": 544,
+     "replacement": "\t\t\tc.Printf(\"%v: invalid command %#q\\n\", c.Root().Name(), args)"
+    },
+    "rule_id": "bug-v1"
+   },
+   {
+    "path": "command.go",
+    "line": 544,
+    "end_line": 545,
+    "severity": "medium",
+    "category": "logic",
+    "title": "\"invalid command\" message is printed for every non-help error, not just unknown commands",
+    "explanation": "The new `else` branch at lines 543-545 runs for *any* error returned from `Execute()` except `flag.ErrHelp` \u2014 including flag parse errors (e.g. `unknown shorthand flag`, `invalid argument \"10E\" for -i10E`) and errors returned by user `Run` functions. Printing `%v: invalid command %#q` and `Run '%v help' for usage` for those errors is misleading: the command was valid; a flag value or RunE failed.",
+    "failing_scenario": "Execute a root command with a runnable `Run` and args like `echo -i10E` (bad int flag). Output now includes `Error: invalid argument \"10E\" for \"-i, --intone\"` followed by `cobra-test: invalid command ['echo' '-i10E']` and `Run 'cobra-test help' for usage` \u2014 telling the user 'echo' is an invalid command when it isn't.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "bug-v1"
+   }
+  ]
+ }
+}

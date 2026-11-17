@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9524,
+  "output_tokens": 1254,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 29404,
+  "cost_override": 0.00062443656,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "decode.go",
+    "line": 245,
+    "end_line": 245,
+    "severity": "high",
+    "category": "logic",
+    "title": "Removal of `reflect.Ptr` case breaks decoding into pointer fields (nil pointer dereference)",
+    "explanation": "The deleted `case reflect.Ptr` in `unify` was what made the decoder allocate and populate pointer destinations. Without it, when the destination value is a pointer (e.g. a `map[string]*Object` map value, or any `*T` field reached through a path that doesn't use `indirect`), `unify` falls through to `case reflect.Struct` and calls `md.unifyStruct(data, rv)` on the *nil* pointer value obtained via `reflect.Indirect(reflect.New(rv.Type().Elem()))` in `unifyMap` (decode.go:252). `unifyStruct` dereferences rv via `rv.FieldByName`/iteration, panicking with a nil pointer dereference, or the value is silently lost. Existing test `TestPointers` decodes `[NamedObject.foo]` into `NamedObject map[string]*Object` and would fail/crash.",
+    "failing_scenario": "Decode `ex1` from `TestPointers` into `type Dict struct { NamedObject map[string]*Object }` \u2014 the deleted Ptr case previously allocated the `*Object`, now `unifyMap` creates a nil `*Object` rvval, `unify` no longer handles Ptr, and decoding panics or errors where it previously succeeded.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 244,
+     "end_line": 245,
+     "replacement": "  case reflect.Ptr:\n  \telem := reflect.New(rv.Type().Elem())\n  \tif err := md.unify(data, reflect.Indirect(elem)); err != nil {\n  \t\treturn err\n  \t}\n  \trv.Set(elem)\n  \treturn nil\n  case reflect.Struct:"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "encode.go",
+    "line": 498,
+    "end_line": 505,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "`isValidTableName` now returns true for the empty string",
+    "explanation": "The `len(s) == 0` guard was removed, so an empty table-name component now passes validation (the `for range` loop over zero runes simply returns true). `panicIfInvalidKey` (encode.go:485) therefore no longer rejects an empty key component, and the encoder will emit a table header with an empty name (e.g. `[[]]` / `[]`), which is invalid TOML, instead of panicking with a proper error. Same applies to `isValidKeyName` (encode.go:507): an empty final key now passes, producing an invalid bare key.",
+    "failing_scenario": "Encode a struct field tagged `toml:\"\"` or `map[string]interface{}{\"\": 1}` \u2014 previously `Encode` returned the \"Key '' is not a valid table name\" / \"not a name\" error; after this change it writes output containing an empty key/table name, producing TOML that cannot be parsed back.",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 498,
+     "end_line": 499,
+     "replacement": "func isValidTableName(s string) bool {\n\tif len(s) == 0 {\n\t\treturn false\n\t}"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 242,
+  "output_tokens": 354,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 2665,
+  "cost_override": 0.00016806636,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Retry with a plain Node script that avoids missing mocha/babel binaries.",
+  "test_path": "test/isDate_secondlook.mjs",
+  "test_code": "import isDate from '../src/lib/isDate.js';\n\n// Repro: dot-delimited formats/inputs were valid before the regex change.\nconst withDelimiters = isDate('2021.10.10', { format: 'YYYY.MM.DD', delimiters: ['.'] });\nif (withDelimiters !== true) {\n  throw new Error(`isDate with dot delimiters should be true, got ${withDelimiters}`);\n}\n\n// Also exercise the legacy dot-delimiter regex path via a dot-containing custom format with defaults.\nconst withDefaults = isDate('2021.10.10', { format: 'YYYY.MM.DD' });\nif (withDefaults !== true) {\n  throw new Error(`isDate with YYYY.MM.DD format should be true, got ${withDefaults}`);\n}\n\nconsole.log('isDate dot-delimiter tests passed');",
+  "command": "node --experimental-modules test/isDate_secondlook.mjs 2>/dev/null || node test/isDate_secondlook.mjs",
+  "bug_manifestation": "`isDate('2021.10.10', { format: 'YYYY.MM.DD' })` returns false because isValidFormat no longer accepts dot delimiters in the format regex."
+ }
+}

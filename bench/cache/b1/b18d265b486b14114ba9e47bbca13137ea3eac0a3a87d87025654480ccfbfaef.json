@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1361,
+  "output_tokens": 325,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 2664,
+  "cost_override": 0.00039635046,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "pytest is not installed in the sandbox environment, so the test is rewritten with unittest, which runs with the standard library. The assertion itself is unchanged: dumping a heterogeneous collection where the Method field's schema method raises AttributeError should omit the key (missing_) rather than propagate the error.",
+  "test_path": "tests/test_secondlook_method_attributeerror.py",
+  "test_code": "# -*- coding: utf-8 -*-\nimport unittest\nfrom types import SimpleNamespace\n\nfrom marshmallow import Schema, fields\n\n\nclass TestMethodAttributeErrorOmitted(unittest.TestCase):\n    def test_method_field_omits_value_when_serialize_method_raises_attributeerror(self):\n        class S(Schema):\n            foo = fields.Method('get_foo')\n\n            def get_foo(self, obj):\n                return obj.foo\n\n        schema = S()\n        result = schema.dump([SimpleNamespace(foo=1), SimpleNamespace()])\n        self.assertEqual(result.data, [{'foo': 1}, {}])\n",
+  "command": "python -m unittest tests.test_secondlook_method_attributeerror -v",
+  "bug_manifestation": "Without the try/except around method(obj) in Method._serialize, the AttributeError raised when accessing obj.foo on an object lacking that attribute propagates out of schema.dump, instead of producing missing_ (field omitted from output)."
+ }
+}

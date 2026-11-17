@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 819,
+  "output_tokens": 1063,
+  "cache_read_tokens": 13824,
+  "cache_write_tokens": 0,
+  "latency_ms": 10467,
+  "cost_override": 0.00078880626,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_secondlook_and_or_ducktyped.py",
+  "test_code": "# Copyright 2016 \u00c9tienne Bersac\n#\n# Licensed under the Apache License, Version 2.0 (the \"License\");\n# you may not use this file except in compliance with the License.\n# You may obtain a copy of the License at\n#\n# http://www.apache.org/licenses/LICENSE-2.0\n#\n# Unless required by applicable law or agreed to in writing, software\n# distributed under the License is distributed on an \"AS IS\" BASIS,\n# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n# See the License for the specific language governing permissions and\n# limitations under the License.\n\n\"\"\"retry_base's __and__/__or__ must still support duck-typed operands.\n\nThe old implementation of ``retry_base.__and__`` explicitly handled the case\nwhere ``other`` is *not* a ``retry_base`` instance by wrapping it directly\n(``retry_all(self, other)``).  The new implementation unconditionally\ndelegates to ``other.__rand__(self)``, which raises ``AttributeError`` for\nany callable retry predicate that is not a ``retry_base`` subclass \u2014 a\nregression for callers passing duck-typed retry predicates.\n\"\"\"\n\nimport tenacity\nfrom tenacity import RetryCallState, retry_all, retry_never\n\n\n retry_never_singleton = retry_never  # singleton instance in tenacity\n\n\nclass DuckRetry:\n    \"\"\"A duck-typed retry predicate (callable, not a retry_base subclass).\"\"\"\n\n    def __call__(self, retry_state: RetryCallState) -> bool:\n        return False\n\n\ndef test_and_with_duck_typed_operand_does_not_raise() -> None:\n    duck = DuckRetry()\n    combined = retry_never_singleton & duck  # must not raise AttributeError\n    assert isinstance(combined, retry_all)\n    assert combined.retries == (retry_never_singleton, duck)\n\n\ndef test_or_with_duck_typed_operand_does_not_raise() -> None:\n    duck = DuckRetry()\n    combined = retry_never_singleton | duck  # must not raise AttributeError\n    assert isinstance(combined, tenacity.retry_any)\n    assert combined.retries == (retry_never_singleton, duck)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_secondlook_and_or_ducktyped.py",
+  "bug_manifestation": "On the PR head, `retry_never & DuckRetry()` raises `AttributeError: 'DuckRetry' object has no attribute '__rand__'` because `retry_base.__and__` no longer handles non-retry_base operands by wrapping them itself; the pre-PR code returned `retry_all(self, other)` instead. The test asserts the correct (pre-PR) behaviour and fails on the PR code."
+ }
+}

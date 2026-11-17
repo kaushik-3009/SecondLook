@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4262,
+  "output_tokens": 1156,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7944,
+  "cost_override": 0.00038779092,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The refactor removed the `finally` guarantee that cleared the timeout timer. If `options.fetch` throws synchronously, the promise-executor throws before the `.then(... => clearTimeout(timeoutId))` cleanup is ever registered, so the timer leaks and later fires, aborting the caller's AbortController. This is deterministically testable: catch the synchronous throw, wait past the timeout, and assert the controller was never aborted.",
+  "test_path": "test/timeout-secondlook.ts",
+  "test_code": "import test from 'ava';\nimport timeout, {type TimeoutOptions} from '../source/utils/timeout.js';\n\ntest('synchronously throwing fetch does not leave a pending timeout timer that aborts later', async t => {\n\tconst controller = new AbortController();\n\n\tconst options: TimeoutOptions = {\n\t\ttimeout: 50,\n\t\t// Simulates a fetch implementation that throws synchronously (e.g. invalid arguments).\n\t\t// eslint-disable-next-line @typescript-eslint/promise-function-async\n\t\tfetch: () => {\n\t\t\tthrow new TypeError('Failed to construct fetch synchronously');\n\t\t},\n\t};\n\n\tawait t.throwsAsync(\n\t\ttimeout(new Request('https://example.com'), {}, controller, options),\n\t\t{instanceOf: TypeError},\n\t);\n\n\t// Wait well past the timeout value. The (fixed) implementation must have\n\t// cleared the timer; the buggy implementation still has it pending, so it\n\t// fires at 50ms and aborts the controller.\n\tawait new Promise(resolve => {\n\t\tsetTimeout(resolve, 150);\n\t});\n\n\tt.false(controller.signal.aborted, 'leaked timeout timer aborted the request controller');\n});\n",
+  "command": "npx ava test/timeout-secondlook.ts",
+  "bug_manifestation": "With the PR's code, the leaked timer fires 50ms after the synchronous throw, calling `abortController.abort()`, so `controller.signal.aborted` is `true` and the final assertion fails. On the pre-PR code (or a fixed version), the `finally` block clears the timer before the rejection propagates, no abort ever occurs, and the test passes."
+ }
+}

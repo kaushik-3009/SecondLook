@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1718,
+  "output_tokens": 1115,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 6632,
+  "cost_override": 0.00055510092,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Previous run failed only because `mocha` wasn't on PATH (exit 127, `sh: 1: mocha: not found`). The test itself was correct. To be robust regardless of PATH/global installers, I'll rewrite the same test as a plain Node script (no mocha, no chai) that uses Node's built-in `assert`, exercising the real yargs API with captured console.log/process.exit. Running it with `node` is deterministic and immune to the infrastructure failure.",
+  "test_path": "test/no_help_no_version.js",
+  "test_code": "var assert = require('assert');\nvar yargs = require('../');\n\n// like checkUsage in test/usage.js: capture console.log and process.exit\nfunction capture (fn) {\n    var logs = [], errors = [], exit = false;\n    var _log = console.log, _error = console.error, _exit = process.exit;\n    console.log = function (msg) { logs.push(msg); };\n    console.error = function (msg) { errors.push(msg); };\n    process.exit = function () { exit = true; };\n    try {\n        var result = fn();\n    } finally {\n        console.log = _log;\n        console.error = _error;\n        process.exit = _exit;\n    }\n    return { result: result, logs: logs, errors: errors, exit: exit };\n}\n\nvar failures = [];\n\nfunction test (name, fn) {\n    try { fn(); console.log('ok - ' + name); }\n    catch (e) { failures.push(name); console.error('not ok - ' + name + '\\n  ' + e.message); }\n}\n\ntest('--no-help should not display help or exit', function () {\n    var r = capture(function () {\n        return yargs(['--no-help'])\n            .help('help')\n            .argv;\n    });\n    assert.equal(r.exit, false, 'process.exit was called for --no-help');\n    assert.equal(r.logs.length, 0, 'help text was printed for --no-help');\n    assert.equal(r.errors.length, 0, 'errors were printed for --no-help');\n    assert.strictEqual(r.result.help, false, 'argv.help should be false');\n});\n\ntest('--no-version should not display version or exit', function () {\n    var r = capture(function () {\n        return yargs(['--no-version'])\n            .version('1.0.1', 'version', 'Show version number')\n            .argv;\n    });\n    assert.equal(r.exit, false, 'process.exit was called for --no-version');\n    assert.equal(r.logs.length, 0, 'version was printed for --no-version');\n    assert.equal(r.errors.length, 0, 'errors were printed for --no-version');\n    assert.strictEqual(r.result.version, false, 'argv.version should be false');\n});\n\nif (failures.length) {\n    console.error(failures.length + ' test(s) failed');\n    process.exit(1);\n}\n",
+  "command": "node test/no_help_no_version.js",
+  "bug_manifestation": "On the PR code, `yargs(['--no-help']).help('help').argv` prints the help text (console.log) and calls process.exit(0) because parseArgs only checks key presence in argv, not its value; the test asserts no logs and no exit, so it fails against the buggy code."
+ }
+}

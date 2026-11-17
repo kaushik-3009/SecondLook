@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2834,
+  "output_tokens": 239,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2018,
+  "cost_override": 0.00016137396,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never actually ran \u2014 both HEAD and BASE failed with 'No module named pytest' (exit 1). This is an environment/infrastructure failure, not a demonstrated bug. Note: the underlying claim is plausible in code review terms \u2014 `_parse_rfc` upper-cases the entire string (`s = s.upper()`), so the TZID lookup at lines 1571-1573 receives 'AMERICA/NEW_YORK', and `tz.gettz` would return None, silently leaving DTSTART naive. However, since there is no real test output confirming the assertion fails on HEAD (and the code path may even be affected by unrelated factors), the bug cannot be 'confirmed' from this run. Fix the test environment (install pytest) and re-run to get a valid demonstration."
+ }
+}

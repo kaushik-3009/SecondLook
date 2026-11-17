@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2092,
+  "output_tokens": 2446,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 36271,
+  "cost_override": 0.0008131068,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The test logic was correct; the only failure was the build error caused by using the predeclared identifier `any` (the repository targets go1.16). Replaced with `interface{}`; nothing else changed.",
+  "test_path": "encode_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"bytes\"\n\t\"encoding\"\n\t\"testing\"\n\t\"time\"\n)\n\n// SecondLook: isMarshaler was changed from a type assertion on the dynamic\n// value (rv.Interface()) to rv.Type().Implements(...). For values reached\n// through interface-typed fields this inspects the static interface type\n// instead of the dynamic type. Two claimed regressions:\n//\n//  1. a field of type `interface{}` holding a time.Time (a TextMarshaler)\n//     would no longer be detected as a marshaler;\n//  2. a nil field whose static type is encoding.TextMarshaler would now\n//     report isMarshaler == true (an interface type implements itself) and\n//     the encoder would panic calling MarshalText on a nil interface.\n//\n// This test asserts the CORRECT behaviour for both scenarios.\nfunc TestSecondLookInterfaceMarshaler(t *testing.T) {\n\t// Scenario 1: an `interface{}` field holding a time.Time must be encoded\n\t// as a TOML datetime (time.Time's MarshalText must NOT be used, since\n\t// that would add extra quotes).\n\tvar buf bytes.Buffer\n\tenc := NewEncoder(&buf)\n\ttype S2 struct {\n\t\tV interface{}\n\t}\n\tin := S2{V: time.Date(2024, 3, 14, 15, 9, 26, 0, time.UTC)}\n\tif err := enc.Encode(in); err != nil {\n\t\tt.Fatalf(\"encode S2: %v\", err)\n\t}\n\tgot := buf.String()\n\tif want := \"V = 2024-03-14T15:09:26Z\"; !bytes.Contains([]byte(got), []byte(want)) {\n\t\tt.Fatalf(\"expected output to contain %q, got:\\n%s\", want, got)\n\t}\n\tif bytes.Contains([]byte(got), []byte(`\"`)) {\n\t\tt.Fatalf(\"datetime must not be quoted, got:\\n%s\", got)\n\t}\n\n\t// Scenario 2: struct with a nil encoding.TextMarshaler field must encode\n\t// without panicking (the nil field is simply skipped).\n\tbuf.Reset()\n\ttype S struct {\n\t\tT encoding.TextMarshaler\n\t}\n\tif err := NewEncoder(&buf).Encode(S{}); err != nil {\n\t\tt.Fatalf(\"encode S: %v\", err)\n\t}\n\tif got := buf.String(); got != \"\" {\n\t\tt.Fatalf(\"expected empty output for struct with only nil interface field, got:\\n%s\", got)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' -v .",
+  "bug_manifestation": "Scenario 1 exercises the marshaler detection path on an interface-typed struct field holding a time.Time; if the new isMarshaler misclassifies static interface types, the datetime is written via MarshalText (quoted) instead of as an unquoted TOML datetime. Scenario 2 asserts the encoder does not panic on a nil TextMarshaler-typed field."
+ }
+}

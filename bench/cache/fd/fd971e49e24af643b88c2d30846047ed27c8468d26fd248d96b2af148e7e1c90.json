@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6053,
+  "output_tokens": 287,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2977,
+  "cost_override": 0.00030396366,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "decode_secondlook_test.go",
+  "test_code": "package toml\n\nimport \"testing\"\n\nfunc TestSecondLookInlineTableCommas(t *testing.T) {\n\tvar out map[string]interface{}\n\tif err := Unmarshal([]byte(\"t = {a = 1, b = 2}\"), &out); err != nil {\n\t\tt.Fatalf(\"Unmarshal failed: %v\", err)\n\t}\n\tm, ok := out[\"t\"].(map[string]interface{})\n\tif !ok {\n\t\tt.Fatalf(\"expected 't' to decode to map, got %T\", out[\"t\"])\n\t}\n\tif m[\"a\"] != int64(1) || m[\"b\"] != int64(2) {\n\t\tt.Fatalf(\"unexpected values: %#v\", m)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLookInlineTableCommas$' ./",
+  "bug_manifestation": "Parsing `t = {a = 1, b = 2}` panics with a 'BUG: Expected key start but instead found \",\"' message (log.Fatalf), because the inline-table parsing loop never consumes the comma tokens between key/value pairs."
+ }
+}

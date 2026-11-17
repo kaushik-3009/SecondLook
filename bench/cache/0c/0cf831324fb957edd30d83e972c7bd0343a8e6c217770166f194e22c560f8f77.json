@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9231,
+  "output_tokens": 624,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4452,
+  "cost_override": 0.00049749282,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/test_secondlook_includer.js",
+  "test_code": "'use strict';\n\nvar assert = require('assert');\nvar ejs = require('../lib/ejs');\nvar fs = require('fs');\nvar path = require('path');\nvar os = require('os');\n\ndescribe('includer callback with missing include file', function () {\n  it('should throw the proper error when includer returns falsy for undefined filename', function () {\n    var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ejs-secondlook-'));\n    var mainPath = path.join(dir, 'main.ejs');\n    fs.writeFileSync(mainPath, 'include missing.ejs');\n\n    var includerCalled = false;\n    var receivedFilename = 'not-called';\n\n    try {\n      ejs.render('include missing.ejs', {\n        filename: mainPath,\n        includer: function (path_, filename) {\n          includerCalled = true;\n          receivedFilename = filename;\n          if (filename) {\n            return { filename: filename, template: 'ok' };\n          }\n        }\n      });\n    }\n    catch (err) {\n      // capture error for assertion below\n      assert.ok(err.message.indexOf('Could not find the include file') !== -1,\n        'expected \"Could not find the include file\" error, got: ' + err.message);\n      assert.ok(includerCalled, 'includer should have been called');\n      assert.strictEqual(receivedFilename, undefined,\n        'includer should receive undefined filename for a missing include');\n      return;\n    }\n    assert.fail('expected render to throw, but it succeeded');\n  });\n});\n",
+  "command": "mocha test/test_secondlook_includer.js",
+  "bug_manifestation": "When an include file is not found and an `includer` callback is present, `getIncludePath` no longer throws the proper error, so `includeFile` calls the includer with `filename === undefined` and then falls through to `handleCache` with `opts.filename === undefined`, producing a confusing error (or unexpected behavior) instead of `Could not find the include file \"missing.ejs\"`. The test asserts the correct behavior: the proper 'Could not find the include file' error should be thrown even when an includer callback is provided and returns falsy."
+ }
+}

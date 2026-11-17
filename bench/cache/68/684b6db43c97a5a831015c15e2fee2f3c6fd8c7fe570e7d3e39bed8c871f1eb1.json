@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 19876,
+  "output_tokens": 906,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 22533,
+  "cost_override": 0.00099148104,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": true,
+  "confidence": 0.95,
+  "explanation": "I attempted to refute the claim but could not. Trace through `_parse_rfc`: line 1505 does `s = s.upper()` on the *entire* input before any line splitting, so the DTSTART property line `DTSTART;TZID=America/New_York:19970902T090000` becomes `DTSTART;TZID=AMERICA/NEW_YORK:...`. The new code at lines 1571-1573 then extracts `tzkey = 'AMERICA/NEW_YORK'` from this upper-cased string and passes it to `tz.gettz(tzkey)`. I checked every fallback path in `gettz` for a way this could still succeed: (1) the `TZPATHS` file lookup \u2014 fails because zoneinfo directory names on Linux are case-sensitive (`/usr/share/zoneinfo/America/New_York` vs `America/NEW_YORK`); (2) the `replace(' ', '_')` heuristic doesn't help with case; (3) `get_zonefile_instance().get(name)` \u2014 the zoneinfo tarball keys are the canonical mixed-case zone names, so this also returns None; (4) `tzwin(name)` \u2014 Windows zone names don't match IANA names and this path isn't the fix; (5) the tzstr/tzutc/tzlocal fallbacks require digits or GMT/UTC/time.tzname membership \u2014 none match. So `gettz` returns None on Linux (and the zoneinfo path also fails even on case-insensitive filesystems). With TZID=None, the guard at 1587-1589 is skipped and dtstart stays naive \u2014 the feature silently does nothing for the canonical RFC 5545 mixed-case zone names, which is the primary use case this PR exists to support. Refutation attempts that fail: (a) macOS/Windows case-insensitive filesystems make the file lookup accidentally work, but dateutil's bundled zoneinfo fallback is used cross-platform and still fails, and Linux is fully broken; (b) tzinfos.get could rescue it only if the user supplies an all-uppercase key like {'AMERICA/NEW_YORK': ...}, which is undocumented and unnatural \u2014 a user with {'America/New_York': ...} in tzinfos still gets None silently. I also confirmed this is a *new* silent failure mode: before this PR, a TZID parm hit `raise ValueError("
+ }
+}

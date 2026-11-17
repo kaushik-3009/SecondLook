@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5366,
+  "output_tokens": 972,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 10267,
+  "cost_override": 0.0004001778,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "tenacity/__init__.py",
+    "line": 111,
+    "end_line": 111,
+    "severity": "high",
+    "category": "logic",
+    "title": "threading.local attribute only exists on the creating thread, breaking Retrying from other threads",
+    "explanation": "The PR moves statistics into a threading.local initialized in __init__ (`self._local.statistics = {}`). Attributes set on a threading.local instance are only visible from the thread that set them. When a Retrying object created in the main thread is used via `.call()` (or `.statistics` is read) from another thread \u2014 the very concurrency scenario this change targets \u2014 `self._local.statistics` raises `AttributeError` because that thread's local never had `statistics` assigned. Failing scenario: `r = Retrying()` in main thread, then `t = threading.Thread(target=lambda: r.call(f))` \u2014 inside the new thread, line 137 `self.statistics.clear()` accesses `self._local.statistics` and raises `AttributeError` before the wrapped function is even called. Previously this worked fine. The fix is to lazily initialize in the accessor (e.g., `try: return self._local.statistics except AttributeError: self._local.statistics = {}; return ...`) or initialize inside `call`.",
+    "failing_scenario": "Retrying object created in one thread, call()/statistics accessed from a worker thread raises AttributeError; it should return fresh statistics for that thread.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 119,
+     "end_line": 134,
+     "replacement": "    @property\n    def statistics(self):\n        \"\"\"A dictionary of runtime statistics this controller has gathered.\n\n        This dictionary will be empty when the controller has never been\n        ran. When it is running or has ran previously it should have (but\n        may not) have useful and/or informational keys and values when\n        running is underway and/or completed.\n\n        .. warning:: The keys in this dictionary **should** be some what\n                     stable (not changing), but there existence **may**\n                     change between major releases as new statistics are\n                     gathered or removed so before accessing keys ensure that\n                     they actually exist and handle when they do not.\n        \"\"\"\n        try:\n            return self._local.statistics\n        except AttributeError:\n            self._local.statistics = {}\n            return self._local.statistics"
+    },
+    "rule_id": "TPL1010"
+   },
+   {
+    "path": "tenacity/__init__.py",
+    "line": 110,
+    "end_line": 111,
+    "severity": "low",
+    "category": "logic",
+    "title": "Statistics set via __init__ on creating thread are lost for other threads even in the intented use case",
+    "explanation": "Even ignoring the AttributeError, assigning `self._local.statistics = {}` in __init__ gives no benefit for other threads: statistics for a worker thread start as an unset attribute, so any code that previously read `r.statistics` from a monitoring thread (e.g., polling stats while a retry loop runs in another thread) now silently sees different (possibly missing) data instead of the running statistics. This is a behaviour regression relative to the shared-dict design and is a direct consequence of the same initialization choice at lines 110-111.",
+    "failing_scenario": "Thread A runs r.call(f) which populates statistics; thread B reads r.statistics and gets AttributeError instead of the in-progress stats.",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "TPL1011"
+   }
+  ]
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3824,
+  "output_tokens": 151,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6876,
+  "cost_override": 0.0003213045,
+  "provider": "Tenstorrent"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs fail at import time with `ImportError: cannot import name 'Mapping' from 'collections'` \u2014 this old marshmallow codebase is incompatible with Python 3.12 (`Mapping` moved to `collections.abc`). The test never exercises the `Dict` field, so no claim about `self.container` vs `self.value_container` can be demonstrated. The failure is purely environmental/infrastructure and is identical before and after the PR."
+ }
+}

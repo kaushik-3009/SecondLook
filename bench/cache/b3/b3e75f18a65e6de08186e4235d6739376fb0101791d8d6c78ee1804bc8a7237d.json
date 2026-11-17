@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9445,
+  "output_tokens": 10996,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 86375,
+  "cost_override": 0.00239575446,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Deterministic unit test using the public yargs API: a nested command chain whose inner parse can return a Promise (async middleware) is exercised; the correct behaviour is that the awaited result of the command parse is a resolved argv object (not a Promise) with the expected keys. If the Promise from `runYargsParserAndExecuteCommands` is cast to a plain `Arguments` in `parseAndUpdateUsage` (lib/command.ts) instead of being awaited, the outer command receives a Promise where argv is expected and the assertions fail.",
+  "test_path": "test/secondlook-nested-async-command.cjs",
+  "test_code": "// Exercise the real command-handling pipeline through yargs' public API.\n// A nested command chain combined with async middleware causes the inner\n// parse (runYargsParserAndExecuteCommands) to return a Promise; the\n// command-handling code must await it before treating the value as argv.\nconst { expect } = require('chai');\nconst yargs = require('../yargs');\n\ndescribe('second look: nested commands whose inner parse returns a Promise', () => {\n  it('resolves the awaited argv (not a Promise) with expected keys', async function () {\n    this.timeout(12000);\n\n    const argv = await yargs(['outer', 'inner', 'value'])\n      .command('outer [file]', 'outer command', y => {\n        y.command('inner [name]', 'inner command');\n      })\n      // async middleware makes the inner parse pipeline promise-based\n      .middleware(() => Promise.resolve({ check: 'foo' }))\n      .parse();\n\n    // the value must be the fully-parsed argv object, never a Promise\n    expect(argv).to.not.be.an.instanceOf(Promise);\n    expect(argv.$0).to.be.a('string');\n    expect(argv._).to.be.an('array');\n    expect(argv._).to.include('value');\n    // async middleware must still have been applied to the result\n    expect(argv.check).to.equal('foo');\n  });\n});",
+  "command": "c8 mocha --enable-source-maps ./test/secondlook-nested-async-command.cjs --require ./test/before.cjs --timeout=12000 --check-leaks",
+  "bug_manifestation": "In lib/command.ts parseAndUpdateUsage(), the value returned by runYargsParserAndExecuteCommands (which can be a Promise when the inner command chain defers, e.g. async middleware) is blindly cast with `innerArgv as Arguments`. The removed isPromise branch used to await it, so the outer command level previously received a resolved argv object. With the cast, the outer command's applyMiddlewareAndGetResult receives a Promise where argv is expected (e.g. argv._ is undefined, positional population/middleware on a Promise), so awaited parse results break property access like argv._."
+ }
+}

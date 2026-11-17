@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 613,
+  "output_tokens": 1455,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 12691,
+  "cost_override": 0.00066460878,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "assert/secondlook_fail_format_test.go",
+  "test_code": "package assert\n\nimport (\n\t\"fmt\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// fakeT implements TestingT and applies fmt.Errorf semantics (format + args),\n// recording the final rendered message.\ntype fakeT struct {\n\trendered string\n}\n\nfunc (f *fakeT) Errorf(format string, args ...interface{}) {\n\tf.rendered = fmt.Sprintf(format, args...)\n}\n\n// TestSecondLookFailPreservesPercentInMessage asserts correct behaviour: when\n// an assertion fails, Fail must pass the failure message to t.Errorf as a\n// data argument (e.g. t.Errorf(\"%s\", msg)), so that any '%' characters in the\n// message are preserved verbatim. Passing the message itself as the format\n// string corrupts it (e.g. \"a%sb\" becomes \"a%!s(MISSING)b\").\nfunc TestSecondLookFailPreservesPercentInMessage(t *testing.T) {\n\tft := &fakeT{}\n\n\t// expected contains a literal \"%s\" that must survive into the failure output\n\tEqual(ft, \"a%sb\", \"b\")\n\n\tif ft.rendered == \"\" {\n\t\tt.Fatal(\"expected Fail to invoke t.Errorf with the failure message, but no message was recorded\")\n\t}\n\tif !strings.Contains(ft.rendered, \"a%sb\") {\n\t\tt.Fatalf(\"failure message lost its literal %%-verbs; rendered output was: %q\", ft.rendered)\n\t}\n\tif strings.Contains(ft.rendered, \"MISSING\") {\n\t\tt.Fatalf(\"failure message was interpreted as a format string; rendered output was: %q\", ft.rendered)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./assert/",
+  "bug_manifestation": "Fail calls t.Errorf(\"\\r\" + getWhitespaceString() + labeledOutput(content...)) without a format directive. Any expected/actual value containing '%' (e.g. Equal(t, \"a%sb\", \"b\")) causes the failure message to be re-interpreted as a format string, so the reported message is corrupted (\"a%!s(MISSING)b\") instead of showing the literal value."
+ }
+}

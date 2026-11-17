@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11328,
+  "output_tokens": 981,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6498,
+  "cost_override": 0.0006497172,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "marshmallow/schema.py",
+    "line": 485,
+    "end_line": 485,
+    "severity": "high",
+    "category": "logic",
+    "title": "strict schemas no longer raise on ValidationError from PRE_DUMP processors",
+    "explanation": "The diff removes `if self.strict: raise error` from the PRE_DUMP exception handler, but keeps it in the `_marshal` handler (line 507). A strict schema whose `pre_dump` processor raises ValidationError will now silently swallow the error: `errors` is set, `result` stays None, and the error is passed to the error handler and returned instead of raising. This breaks strict-mode contract for pre-dump failures and is inconsistent with the marshal path in the same function.",
+    "failing_scenario": "Schema with strict=True and a @pre_dump hook that raises ValidationError('boom'). Call schema.dump(obj): before this PR, dump raises ValidationError; after it, dump returns MarshalResult(None, {'_pre_dump': [...]}) without raising.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 483,
+     "end_line": 485,
+     "replacement": "        except ValidationError as error:\n            errors = error.normalized_messages()\n            result = None\n            if self.strict:\n                raise error\n"
+    },
+    "rule_id": "strict-dump-post"
+   },
+   {
+    "path": "marshmallow/schema.py",
+    "line": 522,
+    "end_line": 522,
+    "severity": "high",
+    "category": "logic",
+    "title": "strict schemas no longer raise on ValidationError from POST_DUMP processors",
+    "explanation": "The diff removes `if self.strict: raise error` from the POST_DUMP exception handler, while keeping strict raising for the main marshal path (line 507-508). A strict schema whose post_dump processor raises ValidationError now swallows the error instead of raising, and also merges its messages into `errors` via `errors.update(...)` even when `result` processing succeeded \u2014 inconsistent strict-mode behavior.",
+    "failing_scenario": "Schema with strict=True and a @post_dump hook that raises ValidationError. Call schema.dump(obj): before this PR, dump raises ValidationError; after it, dump returns MarshalResult(data, errors) without raising.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 521,
+     "end_line": 522,
+     "replacement": "            except ValidationError as error:\n                errors.update(error.normalized_messages())\n                if self.strict:\n                    raise error\n"
+    },
+    "rule_id": "strict-dump-pre"
+   }
+  ]
+ }
+}

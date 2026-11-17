@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1201,
+  "output_tokens": 1080,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9762,
+  "cost_override": 0.00024667038,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "click/core.py",
+    "line": 321,
+    "end_line": 322,
+    "severity": "medium",
+    "category": "logic",
+    "title": "pop_context() called on every __exit__ instead of only when the context is fully exited",
+    "explanation": "Previously pop_context() ran only when self._depth reached 0 (i.e. matching the single push in __enter__ for shared/nested usage via scope()). Moving it before the depth check makes __exit__ pop the global context stack on every exit, even when other nested `with` blocks on the same context object are still active. Example: `with ctx.scope() as a: with ctx.scope() as b: pass` \u2014 entering twice but the stack is only pushed based on depth; the inner __exit__ pops the context while _depth is still 1, leaving the global context stack corrupted (or raising IndexError from pop_context on an empty stack) and making `click.get_current_context()` return the wrong context afterwards.",
+    "failing_scenario": "Enter the same context twice via nested `scope()` blocks, exit the inner one: pop_context() removes an entry while _depth == 1, so the outermost context is popped off the stack prematurely; a subsequent get_current_context() inside the outer block returns the wrong context (or pop_context raises IndexError if the stack is empty).",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 320,
+     "end_line": 324,
+     "replacement": "    def __exit__(self, exc_type, exc_value, tb):\n        self._depth -= 1\n        if self._depth == 0:\n            self.close()\n            pop_context()"
+    },
+    "rule_id": "R2"
+   },
+   {
+    "path": "click/_termui_impl.py",
+    "line": 141,
+    "end_line": 141,
+    "severity": "low",
+    "category": "logic",
+    "title": "Days field rendered as non-zero-padded raw value after float division",
+    "explanation": "After `t /= 24`, t is a float; when days are shown it is interpolated with '%d'. While '%d' coerces floats, eta values that are not whole seconds (or accumulated float error from repeated /60 //24-style division with `t /=`) can render like '1.5d' if the eta is fractional, whereas the old strftime-based code always produced integral components.",
+    "failing_scenario": "Progress bar with eta known and fractional seconds (e.g. self.eta = 90000.5): t becomes a float and '%d' % (t after divisions) may display a fractional/garbled days value instead of a clean integer day count.",
+    "confidence": 0.3,
+    "suggested_fix": {
+     "start_line": 132,
+     "end_line": 132,
+     "replacement": "            t = int(self.eta) + 1"
+    },
+    "rule_id": "R3"
+   }
+  ]
+ }
+}

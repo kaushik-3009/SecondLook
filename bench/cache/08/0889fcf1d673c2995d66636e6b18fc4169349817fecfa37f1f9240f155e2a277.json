@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4169,
+  "output_tokens": 239,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2285,
+  "cost_override": 0.00021688326,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "toolz/dicttoolz/tests/test_get_in_secondlook.py",
+  "test_code": "def test_get_in():\n    transaction = {'name': 'Alice',\n                   'purchase': {'items': ['Apple', 'Orange'],\n                                'costs': [0.50, 1.25]}}\n    assert get_in(transaction, ['name']) == 'Alice'\n    assert get_in(transaction, ['purchase', 'items', 0]) == 'Apple'\n    assert get_in(transaction, ['purchase', 'total']) is None\n    assert get_in(transaction, ['purchase', 'total'], 0) == 0\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider toolz/dicttoolz/tests/test_get_in_secondlook.py",
+  "bug_manifestation": "get_in raises NameError because `reduce` is not defined/imported in the module under Python 3."
+ }
+}

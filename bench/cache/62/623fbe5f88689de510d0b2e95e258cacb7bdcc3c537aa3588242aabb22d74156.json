@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2693,
+  "output_tokens": 184,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1513,
+  "cost_override": 0.00014549238,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises real code and its expectation is correct: `define`'s docstring promises the auto_attribs guessing (and the UnannotatedAttributeError fallback), which historically ran during class creation even for the decorator-returning form. On HEAD, `@attr.define()` with an unannotated `attr.field()` body raises UnannotatedAttributeError at class creation \u2014 exactly the claimed manifestation, because with `maybe_cls=None` the eager `do_it(True)` call returns a decorator without running the guess/fallback. On BASE the same test passes, showing this is a regression introduced by the PR."
+ }
+}

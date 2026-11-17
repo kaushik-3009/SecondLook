@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10785,
+  "output_tokens": 2245,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 17485,
+  "cost_override": 0.0008573895,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": true,
+  "confidence": 0.72,
+  "explanation": "I tried to refute this and could not. Call-path: `build` \u2192 `_partial_build` \u2192 `rule.build(values)`, which for a host-matching map returns the rule's host as `domain_part`. Rules that do not declare a `host` (the common case, and the only usage shown anywhere in the repo \u2014 no test or caller ever sets `host`, and the existing tests all use subdomain or plain maps) yield `domain_part = None`. The old branch in `get_host` was exactly the guard for that case: it fell back to `self.server_name`. With it removed, `get_host(None)` returns `None`, and both consumers break: (1) in `build`, the shortcut `self.map.host_matching and host == self.server_name` never fires (None != server name), so even a rule bound to the current host gets a full external URL with host `None` \u2192 `http://None/foo`; (2) in `make_redirect_url`/`make_alias_redirect_url`, `get_host(domain_part)` interpolates `None` into redirect URLs the same way. There is no other guard, caller, or invariant that prevents `domain_part is None` under host matching \u2014 `MapAdapter.match` itself builds its match path from `self.server_name` when `host_matching` is set (line 1346), confirming the adapter's server name is the intended default host, which the removed branch implemented. The `wsgi.py` part of the diff is unrelated and harmless. So a maintainer would agree this is a real regression for `host_matching=True` maps whose rules omit an explicit host."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1324,
+  "output_tokens": 166,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1757,
+  "cost_override": 8.529048e-05,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed due to missing mocha binary ('node_modules/.bin/mocha: not found') and shell syntax errors \u2014 the test never executed. There is no observable test result, so the failure is pure infrastructure, not a demonstration of the bug. (Note: the test's expectations are plausible \u2014 the loop at lines 20\u201331 does skip params with falsy keys \u2014 but without a passing environment this cannot be confirmed.)"
+ }
+}

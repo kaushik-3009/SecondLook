@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 14735,
+  "output_tokens": 921,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8193,
+  "cost_override": 0.00078045066,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "mock/mock.go",
+    "line": 366,
+    "end_line": 366,
+    "severity": "medium",
+    "category": "logic",
+    "title": "AssertExpectations now fails when an expectation was satisfied via a duplicate identical expectation",
+    "explanation": "The change drops the `!m.methodWasCalled(...)` half of the condition, so an expectation is now flagged as unmet purely because its own `totalCalls == 0`. When a mock has two identical `On()` expectations for the same method and arguments (e.g. registered twice, or by two code paths setting up the same expectation), every call is matched against the first expectation and increments only its `totalCalls`. The second identical expectation stays at `totalCalls == 0`, but previously passed because `methodWasCalled` confirmed the method was called with those arguments. With this change, `AssertExpectations` incorrectly reports a failure and a missing call even though the code under test made the expected call. Failing scenario: `mock.On(\"Method\", 1).Return(nil); mock.On(\"Method\", 1).Return(nil); mock.Method(1); mock.AssertExpectations(t)` \u2014 old code returns true, new code returns false and logs `FAIL: ... expectation(s) were met`.",
+    "failing_scenario": "Register two identical expectations with .On(...), call the mocked method once, then call AssertExpectations: it returns false and reports the unmet duplicated expectation, when it should return true.",
+    "confidence": 0.65,
+    "suggested_fix": {
+     "start_line": 366,
+     "end_line": 366,
+     "replacement": "\t\tif !m.methodWasCalled(expectedCall.Method, expectedCall.Arguments) && expectedCall.totalCalls == 0 {"
+    },
+    "rule_id": "bug"
+   }
+  ]
+ }
+}

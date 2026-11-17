@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1507,
+  "output_tokens": 1454,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 25923,
+  "cost_override": 0.00070159914,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The prior failure was purely infrastructural: `go test` tried to re-download gin's dependencies (`reading file:///work/.slgo/mod/cache/...: no such file or directory`) instead of compiling the test, so the test never ran. The test itself correctly exercises `Scheme()`. I've kept the same test (placed as an internal `package gin` test file so it needs no self-import), and changed the run command to prefer the vendored dependencies if a `vendor/` directory exists in the sandbox (which is how a fully-offline gin repo build normally succeeds), falling back to the plain invocation otherwise.",
+  "test_path": "scheme_secondlook_test.go",
+  "test_code": "package gin\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// A client connecting directly over plaintext HTTP (no TLS, no trusted proxy)\n// can spoof X-Forwarded-Proto and related headers. Scheme() must not report\n// \"https\" based solely on client-supplied headers when the connection is\n// not TLS and the request does not come from a trusted proxy.\nfunc TestSecondLookSchemeDoesNotTrustSpoofableForwardedHeaders(t *testing.T) {\n\tSetMode(TestMode)\n\n\tw := new(httptest.ResponseRecorder)\n\tc, _ := CreateTestContext(w)\n\n\t// Plaintext HTTP request: no TLS connection, no proxy.\n\tc.Request = httptest.NewRequest(http.MethodGet, \"http://example.com/\", nil)\n\tc.Request.TLS = nil\n\t// Simulate a client-supplied (spoofed) forwarded header.\n\tc.Request.Header.Set(\"X-Forwarded-Proto\", \"https\")\n\tc.Request.Header.Set(\"X-Forwarded-Ssl\", \"on\")\n\tc.Request.Header.Set(\"X-Url-Scheme\", \"https\")\n\n\tif got := c.Scheme(); got != \"http\" {\n\t\tt.Fatalf(\"expected scheme \\\"http\\\" for a plaintext request with untrusted forwarded headers, got %q\", got)\n\t}\n}\n",
+  "command": "if [ -d vendor ]; then go test -count=1 -mod=vendor -run '^TestSecondLook' . ; else go test -count=1 -run '^TestSecondLook' . ; fi",
+  "bug_manifestation": "On a direct plaintext HTTP connection (Request.TLS == nil) with no trusted proxy, Scheme() returns \"https\" because it trusts the client-supplied X-Forwarded-Proto header."
+ }
+}

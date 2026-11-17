@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 15082,
+  "output_tokens": 1683,
+  "cache_read_tokens": 320,
+  "cache_write_tokens": 0,
+  "latency_ms": 15085,
+  "cost_override": 0.00094667364,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "dateutil/parser/isoparser.py",
+    "line": 354,
+    "end_line": 356,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Inconsistent colon separators in ISO times are now silently accepted",
+    "explanation": "The old code explicitly rejected times that used the colon separator inconsistently (raising 'Inconsistent use of colon separator' when comp==2 with has_sep but no colon at the seconds position). The rewrite skips the separator opportunistically at each component, so a time where only some components are separated is now parsed instead of raising. E.g. isoparse('2012-04-25T01:2530') (or time-only '01:2530'): has_sep is True, the colon after the hour is consumed, but the missing colon before the seconds is just skipped over, yielding 01:25:30. Previously this raised ValueError. Inconsistent separators like '01:2530' are not valid ISO 8601 and the removed check existed specifically to catch them.",
+    "failing_scenario": "Call isoparse('2012-04-25T01:2530'). Current code returns datetime(2012, 4, 25, 1, 25, 30) without error. Expected: ValueError, since the separator usage is inconsistent (only the hour/minute boundary has a colon).",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 354,
+     "end_line": 356,
+     "replacement": " if (has_sep and pos < len_str and\n         timestr[pos:pos + 1] == self._TIME_SEP):\n     pos += 1\n elif has_sep and comp > 0 and comp < 3 and pos < len_str:\n     raise ValueError('Inconsistent use of colon separator')"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "dateutil/parser/isoparser.py",
+    "line": 339,
+    "end_line": 339,
+    "severity": "low",
+    "category": "logic",
+    "title": "has_sep misdetection when hour is followed by fraction separator '.' or ','",
+    "explanation": "has_sep is computed only by checking timestr[2:3] == self._TIME_SEP. This is fine for detecting the colon, but it means a basic-format time like '103045' attached to a fractional separator is unaffected; however, a malformed string such as '10:45' vs '1045' is distinguished correctly only by position 2. A string like '10:4' (len 4) has has_sep True, minute becomes int(timestr[3:5]) = int('4') = 4, silently parsing a 1-digit minute that should be rejected as too short/invalid. Old code would also read timestr[pos:pos+2]='4' and int('4')=4... actually the old code had the same lenient slicing, so this is not a regression introduced by this diff.",
+    "failing_scenario": "isoparse('2012-04-25T10:4') parses as 10:04 both before and after the change, so no regression is attributable to this PR.",
+    "confidence": 0.15,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

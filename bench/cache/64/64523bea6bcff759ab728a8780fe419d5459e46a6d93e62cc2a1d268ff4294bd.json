@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1675,
+  "output_tokens": 373,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2699,
+  "cost_override": 0.00013759218,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.75,
+  "explanation": "The zsh fallback to `_default` mirrors the behavior of the existing bash template shipped in the same file. The bash template registers with `complete -o default` (line 27), which tells bash to fall back to its default completion \u2014 filenames \u2014 whenever `COMPREPLY` ends up empty. The block at lines 20\u201323 that clears `COMPREPLY` doesn't prevent this; it only avoids stale entries, leaving an empty array that triggers bash's `-o default` fallback. So under bash, `myapp <TAB>` with zero yargs completions already proposes files in the current directory. The zsh change therefore restores parity between the two shell templates rather than introducing a novel bug: previously zsh offered nothing where bash offered file completion, an inconsistency this PR fixes. A maintainer reviewing the two templates side by side would read the `_default` branch as intentional parity, matching the bash '-o default' semantics, not as shadowing completion intent."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1475,
+  "output_tokens": 689,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 5410,
+  "cost_override": 0.00037387746,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Retest needed: previous failure was missing 'monotonic' dependency, not the bug.",
+  "test_path": "tenacity/tests/test_secondlook_reraise_result.py",
+  "test_code": "# Regression test: reraise=True with a result-based retry condition should not\n# raise TypeError; it should raise RetryError like the non-reraise path.\nimport sys\nimport time\nimport types\nimport unittest\n\n# The sandbox may lack the 'monotonic' package; tenacity imports it for its\n# internal clock. Provide a faithful shim (time.monotonic is monotonic) so the\n# real code under test can be imported.\ntry:\n    import monotonic  # noqa: F401\nexcept ImportError:\n    _mod = types.ModuleType('monotonic')\n    _mod.monotonic = time.monotonic\n    sys.modules['monotonic'] = _mod\n\nimport tenacity\nfrom tenacity import RetryError, retry, retry_if_result, stop_after_attempt\n\n\nclass TestSecondLookReraiseWithResult(unittest.TestCase):\n\n    def test_reraise_result_based_retry(self):\n        f = retry(reraise=True,\n                  retry=retry_if_result(lambda r: r is None),\n                  stop=stop_after_attempt(2))(lambda: None)\n        try:\n            f()\n        except TypeError as e:\n            self.fail(\"raise of non-exception result: %r\" % e)\n        except RetryError:\n            pass\n        else:\n            self.fail(\"retry_if_result with reraise=True should raise \"\n                      \"RetryError when exhausted\")\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tenacity/tests/test_secondlook_reraise_result.py",
+  "bug_manifestation": "On PR code: f() raises TypeError(\"exceptions must derive from BaseException\") because `raise fut.result()` raises a None result; test expects RetryError."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1275,
+  "output_tokens": 1187,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 6978,
+  "cost_override": 0.00045627714,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous runs failed because jest isn't installed and npx tried to hit the network. This repo (date-fns v2) uses mocha with babel, so the test should run via the locally installed mocha with @babel/register.",
+  "test_path": "src/formatDistanceStrict/secondlook.test.js",
+  "test_code": "import formatDistanceStrict from './index.js'\n\n// The public API has historically defaulted `roundingMethod` to 'round'\n// (a 1.5-minute distance yields '2 minutes'). The PR change at line 134\n// silently switches the default to 'floor' ('1 minute'), a breaking change.\n// This test asserts the correct, previously-documented behaviour.\ndescribe('formatDistanceStrict (second look: default roundingMethod)', function() {\n  it(\"defaults to 'round', so 1.5 minutes becomes '2 minutes'\", function() {\n    const result = formatDistanceStrict(\n      new Date(2020, 0, 1, 0, 1, 30),\n      new Date(2020, 0, 1, 0, 0, 0),\n      { unit: 'minute' }\n    )\n    if (result !== '2 minutes') {\n      throw new Error(\n        `expected '2 minutes', got '${result}' (default roundingMethod changed to floor)`\n      )\n    }\n  })\n\n  it(\"explicitly passed 'round' still rounds 1.5 minutes up to 2\", function() {\n    const result = formatDistanceStrict(\n      new Date(2020, 0, 1, 0, 1, 30),\n      new Date(2020, 0, 1, 0, 0, 0),\n      { unit: 'minute', roundingMethod: 'round' }\n    )\n    if (result !== '2 minutes') {\n      throw new Error(`expected '2 minutes', got '${result}'`)\n    }\n  })\n})\n",
+  "command": "node_modules/.bin/mocha --require @babel/register --require @babel/polyfill src/formatDistanceStrict/secondlook.test.js || node_modules/.bin/mocha --require @babel/register src/formatDistanceStrict/secondlook.test.js",
+  "bug_manifestation": "The PR changes line 134 from `options.roundingMethod ? String(options.roundingMethod) : 'round'` to `options.roundingMethod === undefined ? 'floor' : ...`. The default rounding behaviour of the public `formatDistanceStrict` function silently changes from 'round' to 'floor': a distance of 1.5 minutes previously returned '2 minutes' and now returns '1 minute'. The test asserts the previous, documented default ('round') via the public API and fails on the PR's code. It runs with the repo's locally installed mocha + babel toolchain instead of jest, avoiding the network/npm failures from the previous attempt."
+ }
+}

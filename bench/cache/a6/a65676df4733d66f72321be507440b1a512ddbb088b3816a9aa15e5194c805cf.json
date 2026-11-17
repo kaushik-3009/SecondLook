@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1816,
+  "output_tokens": 680,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 24321,
+  "cost_override": 0.00057345552,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The only failure was infrastructure: `c8` (coverage runner) is not installed in the sandbox, so the test never ran. The test itself is correct and exercises the suspected bug via the public API. Rewriting without the coverage wrapper and using plain `assert` (avoiding reliance on `should` being initialized) so it runs cleanly with mocha.",
+  "test_path": "test/secondlook-coerce-alias.cjs",
+  "test_code": "'use strict';\n\nconst {assert} = require('chai');\nconst yargs = require('../yargs');\n\n// coerce() must still fire when the option is provided only via one of its\n// aliases. Regression guard for a change that switched the \"should we run the\n// coerce middleware\" check to only test the primary key.\n\ndescribe('coerce via alias', () => {\n  it('runs the coerce callback when only the alias was provided', () => {\n    const argv = yargs(['--y', '5'])\n      .option('x', {alias: 'y', type: 'number'})\n      .coerce('x', v => v + 1)\n      .parse();\n\n    // coercion of the value should also be applied to the key and alias\n    assert.equal(argv.x, 6);\n    assert.equal(argv.y, 6);\n  });\n\n  it('still coerces when the primary key was provided', () => {\n    const argv = yargs(['--x', '5'])\n      .option('x', {alias: 'y', type: 'number'})\n      .coerce('x', v => v + 1)\n      .parse();\n\n    assert.equal(argv.x, 6);\n  });\n});\n",
+  "command": "mocha --enable-source-maps ./test/secondlook-coerce-alias.cjs --require ./test/before.cjs --timeout=12000 --check-leaks",
+  "bug_manifestation": "With `--y 5`, argv only contains key `y` (the alias), so `hasOwnProperty(argv, 'x')` is false in the new coerce middleware and the coerce callback is skipped: `argv.x` stays undefined and `argv.y` remains the raw value 5 instead of the coerced 6."
+ }
+}

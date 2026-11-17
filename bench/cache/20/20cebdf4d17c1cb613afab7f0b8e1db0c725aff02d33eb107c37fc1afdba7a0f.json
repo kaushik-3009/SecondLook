@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3639,
+  "output_tokens": 213,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 27744,
+  "cost_override": 0.0001901097,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE executions failed with a harness error: '/work/.slvenv/bin/python: No module named pytest'. The test is a plain unittest script, but the runner tried pytest and never executed any test code. There is no result on HEAD (or BASE) showing the assertion failing, so the claimed behavior (whole multi-word PAGER string being quoted by shlex_quote in _tempfilepager) was not demonstrated. The test's expectation itself looks reasonable \u2014 shlex-quoting the whole command would break 'less -R' \u2014 but per the rules a failure caused by infrastructure/setup cannot be confirmed."
+ }
+}

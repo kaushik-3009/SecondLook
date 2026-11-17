@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1215,
+  "output_tokens": 1524,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 11903,
+  "cost_override": 0.00060868962,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_reset_levels.py",
+  "test_code": "import sys, types\n\n# The sandbox Python has no distutils; better_exceptions_fork (imported by\n# loguru._handler) needs distutils.sysconfig.  Provide a minimal shim.\ntry:\n    import distutils  # noqa: F401\nexcept ImportError:\n    import sysconfig\n    pkg = types.ModuleType(\"distutils\")\n    pkg.__path__ = []\n    sub = types.ModuleType(\"distutils.sysconfig\")\n    sub.get_config_var = sysconfig.get_config_var\n    sub.get_config_vars = sysconfig.get_config_vars\n    sub.get_python_inc = lambda *a, **k: sys.prefix\n    sub.get_python_lib = lambda *a, **k: sys.prefix\n    def _attr(name):\n        raise AttributeError(name)\n    sub.__getattr__ = _attr\n    pkg.sysconfig = sub\n    def _attr2(name):\n        raise AttributeError(name)\n    pkg.__getattr__ = _attr2\n    sys.modules[\"distutils\"] = pkg\n    sys.modules[\"distutils.sysconfig\"] = sub\n\nimport loguru\nfrom loguru._logger import Logger\n\n\ndef test_reset_of_one_logger_does_not_wipe_custom_levels_of_another():\n    # A custom level added through the global logger must survive a reset()\n    # performed by a completely independent Logger instance.  Before the PR\n    # levels were per-instance; after the PR reset() clears the shared\n    # class-level dict, wiping custom levels of every logger.\n    loguru.logger.add_level(\"FOO\", 15)\n\n    other = Logger()\n    other.reset()\n\n    # The custom level must still exist and be usable on the global logger.\n    assert loguru.logger.get_level(\"FOO\") == (15, \"\", \" \")\n\n    out = []\n    handler_id = loguru.logger.start(lambda m: out.append(m), format=\"{level.name} {message}\")\n    try:\n        loguru.logger.log(\"FOO\", \"hello\")\n    finally:\n        loguru.logger.stop(handler_id)\n\n    assert out == [\"FOO hello\"]\n\n\ndef test_reset_restores_default_levels():\n    other = Logger()\n    other.reset()\n    # reset() must restore the default levels, not leave the table empty\n    for name in (\"TRACE\", \"DEBUG\", \"INFO\", \"SUCCESS\", \"WARNING\", \"ERROR\", \"CRITICAL\"):\n        assert other.get_level(name) == Logger._default_levels[name]\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider test_secondlook_reset_levels.py",
+  "bug_manifestation": "On the PR code, Logger._levels is a class-level dict shared by all instances; Logger.reset() calls self._levels.clear(), wiping custom levels added by any other logger. After `loguru.logger.add_level(\"FOO\", 15); Logger().reset()`, `loguru.logger.get_level(\"FOO\")` raises KeyError and logging at level FOO fails with KeyError. The test asserts FOO survives the other logger's reset, which is correct behaviour, so it fails against the buggy PR code."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4828,
+  "output_tokens": 401,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3398,
+  "cost_override": 0.0002737944,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "no",
+  "explanation": "The test fails identically on HEAD and on BASE (same assertion, same 0 vs 3600 result), so it cannot demonstrate a defect introduced by this PR \u2014 the observed failure predates the change. Additionally, the test's own expectation is questionable: the TZ string 'ABC0DST0,10/2,300/2' specifies DST with offset '0', i.e. the same UTC offset as standard time, so asserting utcoffset()==+1h after the transition is not a promise the tzstr implementation ever made for this input. With a constant offset the test's post-transition assertion could only be satisfied by coincidence, and its failure is unrelated to the claimed off-by-one in `_post_epoch_days_before_year`."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2785,
+  "output_tokens": 784,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5694,
+  "cost_override": 0.00025861374,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test itself never executed (pytest not installed in either environment), but the behavior can be verified deterministically against the regex. On HEAD (line 65) the IPv6 alternative is `\\[?[A-F0-9]*:[A-F0-9:]+\\]?`, i.e. both brackets are optional independently. `URL.regex.search` backtracks freely since only `search` is used and the tail is `(?:/?|[/?]\\S+)$`:\n\n- `http://[::1:80/path`: matches with ipv6 alternative consuming `[::1:80` (open bracket, no close) and `/path` matched by `[/?]\\S+$` \u2192 validator returns the value instead of raising.\n- `http://::1/path`: ipv6 alternative matches `::1`, `/path` matched by tail \u2192 also accepted.\n\nOn BASE the ipv6 alternative requires literal `\\[...\\]` brackets, so both inputs fail to match and the validator correctly raises ValidationError. These URLs are genuinely invalid (unterminated bracket / missing brackets around an IPv6 literal host), so the test's expectation is correct. The regression is introduced by this PR (relaxing `\\[`/`\\]` to `\\]?`). Caveat: the 'confirmed' status is based on manual regex analysis, not an executed test run, since the test environment lacks pytest in both HEAD and BASE runs."
+ }
+}

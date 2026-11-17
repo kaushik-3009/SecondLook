@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1172,
+  "output_tokens": 919,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7889,
+  "cost_override": 0.0002161368,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "werkzeug/wsgi.py",
+    "line": 550,
+    "end_line": 550,
+    "severity": "high",
+    "category": "api-misuse",
+    "title": "Crash when real_filename is already bytes",
+    "explanation": "The old code used isinstance(real_filename, bytes) to avoid encoding a bytes value; the new code calls real_filename.encode(sys.getfilesystemencoding()) unconditionally. On Python 3 (or for a bytes-like real_filename passed by any caller), bytes has no .encode() method, so generate_etag raises AttributeError instead of returning an etag, breaking caching for wrapped files.",
+    "failing_scenario": "Call generate_etag(mtime, 100, b'/path/to/file') on Python 3. Now: AttributeError: 'bytes' object has no attribute 'encode'. Expected: returns an etag string as before.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 550,
+     "end_line": 550,
+     "replacement": "            adler32(real_filename if isinstance(real_filename, bytes) else real_filename.encode(sys.getfilesystemencoding())) & 0xffffffff"
+    },
+    "rule_id": "none"
+   },
+   {
+    "path": "werkzeug/http.py",
+    "line": 996,
+    "end_line": 1000,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "dump_cookie now raises for cookies slightly over 4096 bytes, changing behavior for existing valid deployments",
+    "explanation": "Previously dump_cookie succeeded for any size and it was the developer's choice whether the browser dropped an oversized cookie. Now any cookie whose header exceeds 4096 bytes raises ValueError. Since 4096 is only the per-cookie limit of some browsers and server-side cookies (e.g. large encrypted session payloads) were previously returned to the client, code that worked can now crash with an unhandled ValueError at response-build time.",
+    "failing_scenario": "Call dump_cookie('session', 'x' * 4100). Now: ValueError('Cookie too large...'). Previously: returned the full Set-Cookie string. Expected (per new intent it may be desired, but the check applies even where the caller intentionally sets a large cookie).",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "none"
+   }
+  ]
+ }
+}

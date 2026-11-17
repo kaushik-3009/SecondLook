@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 690,
+  "output_tokens": 812,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 4458,
+  "cost_override": 0.00055068156,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-implies-falsy.cjs",
+  "test_code": "'use strict';\n/* global describe, it */\nconst assert = require('assert');\nconst yargs = require('../index.cjs');\n\ndescribe('SecondLook: implies with explicitly-present falsy value', () => {\n  it('does not fail when the implied key exists but is 0', () => {\n    // `a` is truthy and implies `b`; `b` is explicitly present with value 0.\n    // keyExists must be based on key *existence* (hasOwnProperty), so an\n    // explicitly-present falsy value must satisfy the implication.\n    const argv = yargs('--a --b=0')\n      .option('a', {type: 'boolean'})\n      .option('b', {type: 'number'})\n      .implies('a', 'b')\n      .parse();\n\n    assert.strictEqual(argv.a, true);\n    assert.strictEqual(argv.b, 0);\n  });\n\n  it('fails when the implied key is genuinely absent', () => {\n    let captured = null;\n    yargs('--a')\n      .option('a', {type: 'boolean'})\n      .option('b', {type: 'number'})\n      .implies('a', 'b')\n      .fail(msg => {\n        captured = msg;\n      })\n      .parse();\n\n    assert.ok(captured, 'expected implication failure when b is missing');\n    assert.match(String(captured), /Implications failed/);\n    assert.match(String(captured), /a -> b/);\n  });\n});\n",
+  "command": "./node_modules/.bin/mocha --enable-source-maps ./test/secondlook-implies-falsy.cjs --require ./test/before.cjs --timeout=12000 --check-leaks",
+  "bug_manifestation": "If the suspected regression is real, the first test fails with 'Implications failed:\\n a -> b' because keyExists(argv, 'b') now returns argv.b === 0 (falsy) instead of a true existence check; on the pre-PR code (or fixed code) both tests pass. The second test verifies the genuine-missing case still fails, guarding against over-weakening."
+ }
+}

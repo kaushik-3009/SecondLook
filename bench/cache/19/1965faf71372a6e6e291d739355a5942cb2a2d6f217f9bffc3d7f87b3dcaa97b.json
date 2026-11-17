@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6429,
+  "output_tokens": 921,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 10064,
+  "cost_override": 0.00043508718,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "werkzeug/routing.py",
+    "line": 1427,
+    "end_line": 1427,
+    "severity": "high",
+    "category": "logic",
+    "title": "host_matching build with no explicit host produces invalid URL",
+    "explanation": "The removed `if domain_part is None: return self.server_name` branch handled host-matching maps built with `subdomain=None` (the default). Now `get_host(None)` returns `None`, so `MapAdapter.build()` with host matching constructs URLs like `'http://None/foo'` instead of using `server_name`.",
+    "failing_scenario": "Map([Rule('/foo', endpoint='foo')], host_matching=True) bound via map.bind('example.org'); call adapter.build('foo', {}). Expected 'http://example.org/foo', actual 'http://None/foo'.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 1427,
+     "end_line": 1427,
+     "replacement": "            if domain_part is None:\n                return self.server_name\n            return domain_part"
+    },
+    "rule_id": "api-misuse"
+   },
+   {
+    "path": "werkzeug/wsgi.py",
+    "line": 76,
+    "end_line": 77,
+    "severity": "low",
+    "category": "logic",
+    "title": "Non-ASCII codepoints above 255 produce malformed percent-encoding",
+    "explanation": "'%%%02X' % x truncates/mangles codepoints above 255 in a unicode QUERY_STRING: x=0x100 becomes '%100', which is not valid percent-encoding. Should use UTF-8 byte quoting.",
+    "failing_scenario": "environ['QUERY_STRING'] = u'a=b\u20ac'; get_current_url(environ). Current output contains '%20AC' (mangled); expected '%25E2%2582%25AC' (UTF-8 quoted euro sign).",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

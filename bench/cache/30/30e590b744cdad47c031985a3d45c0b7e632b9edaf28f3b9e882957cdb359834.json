@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2532,
+  "output_tokens": 1123,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9781,
+  "cost_override": 0.00030984624,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/werkzeug/_reloader.py",
+    "line": 115,
+    "end_line": 115,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Path splitting uses os.path.sep, breaking paths that use the other separator (notably Windows paths with \"/\")",
+    "explanation": "The previous code used PurePath(x).parts, which normalises both \"/\" and the OS separator. The replacement x.split(os.path.sep) only splits on the OS-specific separator. On Windows, a watch path supplied with forward slashes (e.g. \"C:/project/src\" \u2014 common in configs and produced by many tools) is not split at all, so _find_common_roots yields the whole string as one \"root\" instead of common prefixes.",
+    "failing_scenario": "On Windows call _find_common_roots([\"C:/project/src/app.py\", \"C:/project/src\"]): both entries split to a single chunk [\"C:/project/...\"] and are stored as distinct top-level keys, so the function returns the full file paths instead of the common root directory \"C:\\project\\src\" (or similar), which downstream watcher setup then treats as individual files/odd roots.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/werkzeug/_reloader.py",
+    "line": 130,
+    "end_line": 130,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Reconstructed roots always use \"/\" instead of os.path.join, producing invalid/unexpected paths on Windows",
+    "explanation": "_walk previously used os.path.join(*path), which reconstructs paths with the platform separator (and handles the drive prefix/root on Windows via ntpath.join semantics of the original string pieces). The replacement \"/\".join(path) hard-codes forward slashes. On Windows the returned roots use \"/\" while other reloader code (exclude-pattern matching with fnmatch against backslash paths, watchdog argument construction) expects backslash paths, so exclude_patterns no longer match and the watcher can be given malformed drive paths like \"C:/project/src\" where joining \"C:\" with \"project\" via ntpath would have produced \"C:project\". Even the simple reconstruction differs from os.path.join behaviour.",
+    "failing_scenario": "On Windows, _find_common_roots([\"C:\\\\project\\\\src\\\\app.py\", \"C:\\\\project\\\\src\\\\util.py\"]) now returns {\"C:/project/src\"} (forward slashes). The reloader then uses this as a watch root; user-supplied exclude patterns such as \"*/.git/*\" or backslash-based patterns tested with fnmatch against backslash-normalised paths fail to match, so excluded directories get watched. Previously os.path.join produced backslash paths consistent with the rest of the code.",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/werkzeug/exceptions.py",
+    "line": 574,
+    "end_line": 582,
+    "severity": "low",
+    "category": "api-misuse",
+    "title": "MisdirectedRequest missing from the aborter mapping / not covered by tests (minor)",
+    "explanation": "The new exception is not a bug per se \u2014 it subclasses HTTPException with code 421 and works with abort via the class. However, the Aborter mapping (Aborter.mapping) is built from defaults that must include 421 for exceptions.abort(421) to work. If the mapping is derived from HTTPException subclasses dynamically it's fine; if it is a static dict, 421 abort will raise LookupError. Verify the Aborter defaults include this class.",
+    "failing_scenario": "Call exceptions.abort(421). If Aborter's static mapping wasn't updated, this raises LookupError: 421 instead of raising MisdirectedRequest.",
+    "confidence": 0.2,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

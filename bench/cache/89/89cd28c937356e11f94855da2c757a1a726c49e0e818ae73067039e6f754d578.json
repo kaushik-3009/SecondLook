@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3303,
+  "output_tokens": 691,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4389,
+  "cost_override": 0.0002632113,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "no",
+  "explanation": "The test is valid: attr.define() documents that mutable classes validate on setattr, and the returned decorator object is legitimately reusable (define() with no class returns `wrap`). Since `wrap` declares `nonlocal frozen, on_setattr` and assigns `on_setattr = setters.NO_OP` (line 101) when it sees a frozen base, decorating `SubOfFrozen` permanently poisons the closure; the subsequent mutable `Mutable` class has `on_setattr` already set to NO_OP, so line 88's default-validation branch (`on_setattr is None`) is skipped and the class never validates on setattr. The test asserts genuinely correct behaviour (validation must fire) and fails on HEAD exactly as predicted.\n\nNote on BASE: the test also fails before the PR, but with a different manifestation \u2014 decorating `Mutable` raises `ValueError: Frozen classes can't use on_setattr.` because the same leaked NO_OP closure state collides with the previous implementation. So the closure-mutation/leak defect predates the PR (the PR adds the lines 87-89 default-validation branch the test is meant to protect, but the underlying nonlocal-state bug is inherited from BASE), hence the bug was not introduced by this PR."
+ }
+}

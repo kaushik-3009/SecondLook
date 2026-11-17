@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10660,
+  "output_tokens": 5915,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 43495,
+  "cost_override": 0.0015207192,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-parsed-restore.cjs",
+  "test_code": "'use strict'\n// Verifies that YargsInstance.parsed is restored to the state of the\n// *outer* parse after an explicit-args parse() call completes.\n//\n// The PR removed the `const tmpParsed = this.parsed` capture and the\n// `this.parsed = tmpParsed` restore for the explicit-args branch of\n// parse() (lib/yargs-factory.ts). For async parses, the restore used to\n// run in `.finally()` *after* the parse promise resolved \u2014 i.e. after any\n// nested parse() performed inside an async command handler \u2014 so it used\n// to undo the clobbering of `this.parsed` done by the nested parse.\n// With the restore removed, `this.parsed` permanently reflects the\n// nested/explicit parse instead of the outer parse.\n\nconst assert = require('assert')\nconst { describe, it } = require('mocha')\nconst yargs = require('../yargs')\n\ndescribe('secondlook: this.parsed restoration after explicit-args parse', () => {\n  it('restores the outer parse state when a nested explicit-args parse runs inside an async handler', async () => {\n    const y = yargs(['outer'])\n    y.command('outer', 'outer command', {}, async () => {\n      // Defer so the outer parse() call has already returned its promise\n      // (and captured tmpParsed) before the nested parse clobbers parsed:\n      await Promise.resolve()\n      y.parse(['--nested', '1'], () => {})\n    })\n\n    await y.parse('outer', () => {})\n\n    // Correct behaviour: this.parsed reflects the *outer* parse of 'outer'.\n    // With the bug, it reflects the nested parse of ['--nested', '1'].\n    assert.strictEqual(\n      y.parsed.argv.nested,\n      undefined,\n      'y.parsed should not reflect the nested parse of [--nested, 1]'\n    )\n    assert.ok(\n      y.parsed.argv._.includes('outer'),\n      'y.parsed should reflect the outer parse of the outer command'\n    )\n  })\n})\n",
+  "command": "mocha --enable-source-maps ./test/secondlook-parsed-restore.cjs --require ./test/before.cjs --timeout=12000 --check-leaks",
+  "bug_manifestation": "In `lib/yargs-factory.ts`, the explicit-args `parse()` branch no longer captures `tmpParsed` before the parse promise resolves, nor restores `this.parsed = tmpParsed` in `.finally()`. When an async command handler performs a nested `parse(...)` call (e.g., re-parsing arguments or handling a special flag), the nested parse clobbers `this.parsed` and it is never restored to the outer parse's state once the outer promise settles."
+ }
+}

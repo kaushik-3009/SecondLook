@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2959,
+  "output_tokens": 124,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1308,
+  "cost_override": 0.00014562306,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "ExceptionRecattr was previously a namedtuple; the PR replaces it with a plain class that implements only `__getitem__` and `__reduce__`. Value-based equality/hash/repr are lost. The test exercises the real API (`logger.exception` + sink), its expectation matches the prior documented tuple semantics, it fails on HEAD with an equality failure, and passes on BASE."
+ }
+}

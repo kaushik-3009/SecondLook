@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3891,
+  "output_tokens": 650,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4891,
+  "cost_override": 0.00028019178,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "Fish command substitution output is split on newlines, and the fish completion script's `for completion in $response` loop expects each completion item to be exactly one line with fields split internally (upstream Click uses a comma-separated single-line frame here). The PR changed `FishComplete.format_completion` to return `type\\nvalue\\nhelp`, which makes each field arrive as a separate loop iteration \u2014 the parser cannot recover value/help from a one-element `string split`, so completions are corrupted and fragments leak as bogus candidates. The test exercises the real code (no mocks), asserts the correct single-line-frame contract, fails on HEAD ('plain\\n--name\\n_'), and passes on BASE, confirming the regression was introduced by this PR. The docstring's claim that the script 'splits each response line on literal newlines' does not change the loop structure in the fish script, which iterates over `$response` line by line."
+ }
+}

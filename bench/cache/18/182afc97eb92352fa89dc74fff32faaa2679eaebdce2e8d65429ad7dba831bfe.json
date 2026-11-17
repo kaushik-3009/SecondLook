@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4230,
+  "output_tokens": 305,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2540,
+  "cost_override": 0.0002314422,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test `test_bind_shares_catch_with_parent` fails on HEAD because `bind()` (lines 79-82) constructs a full `Logger()`, giving the bound logger a brand-new `Catcher(self)` rather than sharing the parent's \u2014 exactly the claimed defect. On BASE the same test passed ('1 passed' alongside the unrelated failure), confirming the sharing existed before and was broken by this PR. The second test's BASE failure is an unrelated environment bug (pendulum `Interval(microseconds=...)` TypeError), not evidence about the bind behavior; it never reached an assertion on HEAD either (run stopped after first failure). The first test's expectation is reasonable: it directly checks the reference-sharing behavior the old code deliberately implemented, and identity of the Catcher is the documented mechanism for consistent catch behavior."
+ }
+}

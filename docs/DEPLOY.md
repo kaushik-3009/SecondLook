@@ -7,10 +7,17 @@ Settings → Developer settings → GitHub Apps → *New GitHub App* (or use the
 
 - **Webhook URL**: `https://<your-app>.fly.dev/webhooks/github`
 - **Webhook secret**: a random string (`openssl rand -hex 32`); it becomes `GITHUB_WEBHOOK_SECRET`
-- **Repository permissions**: Contents *read*, Metadata *read*, Pull requests *read & write*,
-  Checks *read & write*, Issues *read* (needed for the `@second-look review` command)
-- **Subscribe to events**: Pull request, Issue comment
+- **Repository permissions**: Contents *read & write* (write is only used for `@second-look add test`),
+  Metadata *read*, Pull requests *read & write*, Checks *read & write*, Issues *read*
+- **Subscribe to events**: Pull request, Issue comment, Pull request review comment
 - Generate a **private key** (`.pem`) and note the **App ID** and the app **slug**.
+
+### Sign in with GitHub (optional, for a shared or hosted dashboard)
+
+On the App's settings page, set **Callback URL** to `https://<your-app>.fly.dev/oauth/callback`, then
+`fly secrets set GITHUB_CLIENT_ID=… GITHUB_CLIENT_SECRET=… SESSION_SECRET=$(openssl rand -hex 32) PUBLIC_URL=https://<your-app>.fly.dev`.
+Anyone can then sign in with GitHub and sees only the installations they have access to; people without one are
+walked through installing the app. `DASHBOARD_TOKEN` still works as an operator view of everything.
 
 ## 2. Database
 

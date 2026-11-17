@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1038,
+  "output_tokens": 450,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 2627,
+  "cost_override": 0.00040569012,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "dateutil/test/test_secondlook_micro_comma.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Regression guard for fractional-second-free ISO times.\n\nAfter the _MICRO_SEPS change in _parse_isotime, at the end of a time\nstring like b'12:30:15' the empty slice b'' is a substring of b'.,', so\nthe parser wrongly enters the microsecond branch and raises\nValueError('Unused components in ISO string').\n\"\"\"\nimport datetime\nimport unittest\n\nfrom dateutil.parser import isoparser, isoparse\n\n\nclass TestSecondLookMicroSep(unittest.TestCase):\n    def test_parse_isotime_no_fraction(self):\n        parser = isoparser()\n        self.assertEqual(parser.parse_isotime('12:30:15'),\n                         datetime.time(12, 30, 15))\n\n    def test_parse_isotime_with_comma(self):\n        parser = isoparser()\n        self.assertEqual(parser.parse_isotime('12:30:15,123456'),\n                         datetime.time(12, 30, 15, 123456))\n\n    def test_isoparse_no_fraction(self):\n        self.assertEqual(isoparse('2014-02-04T12:30:15'),\n                         datetime.datetime(2014, 2, 4, 12, 30, 15))\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "python -m unittest dateutil.test.test_secondlook_micro_comma -v",
+  "bug_manifestation": "isoparse('2014-02-04T12:30:15') raises ValueError('Unused components in ISO string') instead of returning datetime(2014, 2, 4, 12, 30, 15)."
+ }
+}

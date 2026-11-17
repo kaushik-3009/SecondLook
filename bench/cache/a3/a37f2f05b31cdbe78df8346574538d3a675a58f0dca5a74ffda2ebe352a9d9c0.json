@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1530,
+  "output_tokens": 1670,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 8496,
+  "cost_override": 0.00074190204,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-implies-no-key.cjs",
+  "test_code": "/* eslint-disable no-unused-vars */\n'use strict';\n// Regression test: `keyExists` in lib/validation.ts must use *existence*\n// semantics (hasOwnProperty) for `--no-<key>` implication keys, not truthiness.\n//\n// When `a` is explicitly present in argv as `false` (parsed from `--no-a`),\n// the implication key `--no-a` must be considered NOT satisfied (the key\n// exists), so the implication must NOT be enforced. The buggy truthiness\n// semantics treats a present-but-false `a` as satisfied, wrongly enforcing\n// the implication.\nconst assert = require('assert');\nconst yargs = require('../index.cjs');\n\nlet failures = 0;\n\nfunction run(name, fn) {\n  try {\n    yargs.getInternalMethods().reset();\n    fn();\n    console.log(`ok - ${name}`);\n  } catch (err) {\n    failures++;\n    console.error(`not ok - ${name}\\n  ${err.message}`);\n  }\n}\n\n// Discriminating case: `a` exists in argv as false (from --no-a), `b` is\n// absent. With correct existence semantics the implication key `--no-a` is\n// NOT satisfied, so the implication on `b` must not fire => no failure.\n// With the buggy truthiness semantics, `--no-a` IS satisfied (a is falsy)\n// and `b` does not exist, so validation incorrectly fails.\nrun('does not enforce implication when --no-<key> operand exists as false', () => {\n  let failMsg = null;\n  yargs('--no-a')\n    .option('a', {type: 'boolean'})\n    .option('b', {type: 'boolean'})\n    .implies('--no-a', 'b')\n    .fail(msg => {\n      failMsg = msg;\n    })\n    .parse();\n  assert.strictEqual(\n    failMsg,\n    null,\n    'Implications must not fail when the --no-<key> operand exists in argv (even as false)'\n  );\n});\n\n// Same scenario via a default: `a` exists in argv as false (defaulted),\n// `b` is truly absent => implication must not be enforced.\nrun('does not enforce implication when --no-<key> operand is defaulted to false', () => {\n  let failMsg = null;\n  yargs('')\n    .option('a', {type: 'boolean', default: false})\n    .option('b', {type: 'boolean'})\n    .implies('--no-a', 'b')\n    .fail(msg => {\n      failMsg = msg;\n    })\n    .parse();\n  assert.strictEqual(\n    failMsg,\n    null,\n    'Implications must not fail when the --no-<key> operand was defaulted to false'\n  );\n});\n\n// Documenting correct behaviour: `a` truly absent => `--no-a` satisfied,\n// `b` absent => implication fails.\nrun('enforces implication when --no-<key> operand is truly absent', () => {\n  let failMsg = null;\n  yargs('')\n    .option('a', {type: 'boolean'})\n    .option('b', {type: 'boolean'})\n    .implies('--no-a', 'b')\n    .fail(msg => {\n      failMsg = msg;\n    })\n    .parse();\n  assert.ok(\n    failMsg !== null,\n    'Implications must fail when the --no-<key> operand is truly absent from argv'\n  );\n});\n\nif (failures > 0) {\n  console.error(`${failures} test(s) failed`);\n  process.exit(1);\n}\nconsole.log('all tests passed');\n",
+  "command": "node --require ./test/before.cjs test/secondlook-implies-no-key.cjs",
+  "bug_manifestation": "With the buggy truthiness semantics, `!argv['a']` is true when `a` is explicitly present as `false`, so an implication keyed on `--no-a` is treated as satisfied and its consequence (here the presence of `b`) is wrongly enforced, producing an \"Implications failed\" error and a non-zero exit. The first two tests capture this regression; the third documents the still-working absent-key case."
+ }
+}

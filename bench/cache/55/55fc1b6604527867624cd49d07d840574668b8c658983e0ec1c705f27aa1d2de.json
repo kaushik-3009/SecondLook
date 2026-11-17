@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6825,
+  "output_tokens": 488,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4246,
+  "cost_override": 0.00037267758,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": true,
+  "confidence": 0.8,
+  "explanation": "Attempted refutation and failed. Checking each path in Scheme(): (1) TLS branch returns a literal \"https\" \u2014 safe. (2) X-Forwarded-Ssl is compared to \"on\" before returning \"https\" \u2014 safe. (3) But X-Forwarded-Proto, X-Forwarded-Protocol, and X-Url-Scheme are returned verbatim from Request.Header.Get with no strings.ToLower, and no normalization happens anywhere else (requestHeader just calls Header.Get). Go's net/http does not canonicalize header *values*, only header *names*, so a proxy sending `X-Forwarded-Proto: HTTPS` or `X-Url-Scheme: HTTPS` propagates through unchanged. The doc comment claims the method returns \"http\" or \"https\", which the code can violate. The comparison against Request.URL.Scheme doesn't save it either \u2014 for inbound server requests URL.Scheme is normally empty (and when set by clients it's lowercased, but the header paths precede it anyway). There is no guard, caller, or invariant in the PR that makes a mixed/uppercase header value impossible; proxies emitting `HTTPS` or comma-chained values (`https, http`, per the MDN reference the comment itself cites) are realistic. A maintainer would reasonably agree this is a defect: either lowercase the header value (and possibly take the value before the first comma), or the doc comment should stop promising a normalized result. Minor caveat lowering confidence slightly: if the only intended callers are internal and always construct URLs (where Go tolerates case-insensitive schemes) the practical blast radius is small, but the public API contract is still broken."
+ }
+}

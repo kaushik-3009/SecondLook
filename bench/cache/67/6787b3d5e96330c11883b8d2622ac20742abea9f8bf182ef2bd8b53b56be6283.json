@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2062,
+  "output_tokens": 512,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4537,
+  "cost_override": 0.00017900388,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The regression is deterministically observable via the public `isDate` API: a caller passing a dot-delimited format (and dot delimiter) previously got `true` because `isValidFormat` accepted `[.\\/]`; the new regex `[\\/-]` rejects dot formats, so `isDate` now returns `false`.",
+  "test_path": "test/isDate_secondlook.js",
+  "test_code": "import { expect } from 'chai';\nimport isDate from '../src/lib/isDate';\n\ndescribe('isDate (secondlook)', () => {\n  it('should accept dot-delimited date formats (regression guard)', () => {\n    expect(isDate('2021.10.10', { format: 'YYYY.MM.DD', delimiters: ['.'] }),\n      'dot-separated format YYYY.MM.DD with matching input should be valid').to.equal(true);\n  });\n});",
+  "command": "npx mocha --reporter dot test/isDate_secondlook.js",
+  "bug_manifestation": "isDate('2021.10.10', { format: 'YYYY.MM.DD', delimiters: ['.'] }) returns false (was true before the change)."
+ }
+}

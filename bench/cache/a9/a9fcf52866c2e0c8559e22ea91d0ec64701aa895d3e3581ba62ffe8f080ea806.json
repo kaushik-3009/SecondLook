@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2001,
+  "output_tokens": 153,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1354,
+  "cost_override": 0.00011107206,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test did not actually run: both HEAD and BASE executions failed with `No module named pytest` (exit=1). This is an infrastructure/setup failure, not the claimed NameError. The bug claim is plausible from code inspection \u2014 `factor` at line 996 calls `is_prime(n)` which is not defined anywhere in recipes.py \u2014 but the claimed manifestation (NameError) was not observed, since pytest never ran. Cannot confirm a bug was demonstrated or whether it was introduced by this PR."
+ }
+}

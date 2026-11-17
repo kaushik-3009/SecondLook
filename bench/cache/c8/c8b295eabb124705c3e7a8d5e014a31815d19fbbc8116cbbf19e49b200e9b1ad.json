@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10817,
+  "output_tokens": 1063,
+  "cache_read_tokens": 384,
+  "cache_write_tokens": 0,
+  "latency_ms": 11930,
+  "cost_override": 0.0006589935,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_pager_quote.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"_tempfilepager must not quote the whole PAGER command, which may be\nmulti-word (e.g. PAGER=\"less -R\"). Quoting it turns the entire string into\na single command name that the shell cannot find.\"\"\"\nimport os\n\nimport click._termui_impl as termui_impl\n\n\ndef test_tempfilepager_keeps_multiword_command(monkeypatch, tmp_path):\n    monkeypatch.chdir(tmp_path)\n\n    calls = []\n\n    def fake_system(cmd):\n        calls.append(cmd)\n        return 0\n\n    monkeypatch.setattr(os, \"system\", fake_system)\n\n    termui_impl._tempfilepager(iter([\"hello\\n\"]), \"less -R\", None)\n\n    assert calls, \"os.system was not called\"\n    invoked = calls[0]\n    # The pager command must be passed through verbatim (shell handles\n    # splitting), not quoted as one word.\n    assert invoked.startswith(\"less -R \"), (\n        \"PAGER command was incorrectly quoted as a single argument: %r\" % invoked\n    )\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_pager_quote.py",
+  "bug_manifestation": "On POSIX, shlex_quote('less -R') returns \"'less -R'\", so _tempfilepager builds os.system(\"'less -R' /tmp/...\") \u2014 the whole PAGER string is treated as one program name and the shell fails with 'command not found' instead of paging."
+ }
+}

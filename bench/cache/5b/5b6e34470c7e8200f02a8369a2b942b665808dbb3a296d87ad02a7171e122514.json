@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13400,
+  "output_tokens": 1425,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 13521,
+  "cost_override": 0.00081675,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "context.go",
+    "line": 150,
+    "end_line": 150,
+    "severity": "high",
+    "category": "logic",
+    "title": "GlobalIsSet no longer inspects flags set on a root (parentless) context",
+    "explanation": "The old loop started at `ctx := c` (falling back to the parent only if one existed), so when the context had no parent, `c.flagSet` was still visited and its set flags recorded in `c.globalSetFlags`. The new loop starts at `c.parentContext` and skips `c` entirely, so for a context with no parent the visited set is empty. Calling `GlobalIsSet` on a flag that was actually parsed on that very context now returns false, and the empty result is also memoized in `c.globalSetFlags`. Failing scenario: build a single context with a flagset, parse `--myflagGlobal`, call `c.GlobalIsSet(\"myflagGlobal\")` \u2014 old code returned true, new code returns false.",
+    "failing_scenario": "context created via cli.NewContext(nil, globalSet, nil) after globalSet.Parse([]string{\"--myflagGlobal\"}); c.GlobalIsSet(\"myflagGlobal\") returns false; expected true.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 150,
+     "end_line": 150,
+     "replacement": "\t\tfor ctx := c; ctx != nil && c.globalSetFlags[name] == false; ctx = ctx.parentContext {"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "context.go",
+    "line": 233,
+    "end_line": 233,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Global* accessors on a root context no longer fall back to the context's own flag set",
+    "explanation": "The old `lookupGlobalFlagSet` only advanced to `parentContext` when one existed; for a root context (parent == nil) the loop still searched `ctx.flagSet` itself, so `GlobalInt`/`GlobalBool`/`GlobalString` etc. returned the locally-set value. The new `lookupParentFlagSet` unconditionally starts at `ctx.parentContext`, so on a root context every Global accessor returns the zero value (0, false, \"\", nil) even when the flag exists and was set locally. This silently breaks code that calls GlobalBool/GlobalString from an app-level action, and help.go's `c.GlobalBool(\"version\")` in a root context would stop seeing locally-parsed flags that the local lookup used to satisfy via the fallback.",
+    "failing_scenario": "set := flag.NewFlagSet(...); set.Int(\"myflag\", 42, \"doc\"); c := cli.NewContext(nil, set, nil); c.GlobalInt(\"myflag\") previously returned 42, now returns 0.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 233,
+     "end_line": 233,
+     "replacement": "\tfor ctx := ctx; ctx != nil; ctx = ctx.parentContext {"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "flag.go",
+    "line": 424,
+    "end_line": 424,
+    "severity": "low",
+    "category": "error-handling",
+    "title": "Int64Flag silently ignores unparsable EnvVar values and registration errors",
+    "explanation": "The doc comment says \"Errors if the value provided cannot be parsed\", but `strconv.ParseInt` errors are discarded: an invalid env value (e.g. APP_NUM=abc) is silently ignored and the default Value is used, unlike a command-line value which would error. Other flags in the repo have the same pattern, so this mirrors existing behaviour rather than a regression \u2014 flagged only because the comment promises error behaviour the code does not implement.",
+    "failing_scenario": "Int64Flag{Name:\"num\", EnvVar:\"APP_NUM\"} with APP_NUM=\"abc\": flag silently gets default value instead of an error; comment claims it errors.",
+    "confidence": 0.3,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

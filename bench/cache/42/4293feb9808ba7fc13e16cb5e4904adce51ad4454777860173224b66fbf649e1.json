@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6475,
+  "output_tokens": 4320,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 33351,
+  "cost_override": 0.0010561617,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "toolz/functoolz/core.py",
+    "line": 112,
+    "end_line": 112,
+    "severity": "high",
+    "category": "logic",
+    "title": "Memoize cache key ignores keyword argument values",
+    "explanation": "The cache key is `(args, frozenset(kwargs))`, which contains only the keyword names, not their values. Two calls with different keyword values hash to the same key, so the first result is wrongly reused for the second.",
+    "failing_scenario": "Call `f(x=1)` then `f(x=2)` on a memoized function. Both build key `(( ), frozenset({'x'}))`, so the second call returns the cached result `1` instead of `2` (and never calls `f`). Expected: `f(x=2) == 2`.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 112,
+     "end_line": 112,
+     "replacement": "            key = (args, tuple(sorted(kwargs.items())))"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "toolz/curried.py",
+    "line": 47,
+    "end_line": 47,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Curried merge_with can no longer be partially applied without dicts",
+    "explanation": "The special-cased curried `merge_with` was deleted. `toolz.merge_with` is still in `do_curry`, so `toolz.curried.merge_with` is now `curry(toolz.merge_with)`. Since `merge_with(func, *dicts)` has `co_argcount == 1` (only `func`), toolz's curry considers the call complete as soon as `func` is supplied and invokes it immediately \u2014 hitting the new `TypeError(\"No arguments\")` guard \u2014 instead of returning a curry awaiting the dicts.",
+    "failing_scenario": "`toolz.curried.merge_with(sum)({1: 1, 2: 2})` \u2014 a natural curried partial-application \u2014 previously returned `{1: 1, 2: 2}`. Now `merge_with(sum)` immediately raises `TypeError: No arguments` before the dict argument can be supplied. Expected: it returns a curried function that can later be applied to the dicts.",
+    "confidence": 0.65,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

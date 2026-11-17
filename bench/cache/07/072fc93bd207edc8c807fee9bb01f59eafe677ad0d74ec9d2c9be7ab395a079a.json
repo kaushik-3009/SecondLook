@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1339,
+  "output_tokens": 635,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 5090,
+  "cost_override": 0.00054542466,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_dict_field_values.py",
+  "test_code": "# -*- coding: utf-8*\n\"\"\"Second-look test: fields.Dict must use its `values` field when\n(serialize)deserializing. The PR sets self.value_container in __init__ but\nreferences self.container in _serialize/_deserialize, which is undefined.\"\"\"\nimport os\nimport sys\nimport unittest\n\n# Make the repo-root marshmallow package importable in the offline sandbox\n# even when it is not installed into site-packages.\nsys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))\n\nfrom marshmallow import fields, ValidationError  # noqa: E402\n\n\nclass TestSecondLookDictFieldValues(unittest.TestCase):\n    def test_deserialize_uses_values_field(self):\n        field = fields.Dict(values=fields.Int())\n        result = field.deserialize({'a': '1', 'b': '2'})\n        self.assertEqual(result, {'a': 1, 'b': 2})\n\n    def test_deserialize_without_values_returns_mapping(self):\n        field = fields.Dict()\n        self.assertEqual(field.deserialize({'a': 'x'}), {'a': 'x'})\n\n    def test_deserialize_invalid_value_raises_validation_error(self):\n        field = fields.Dict(values=fields.Int())\n        with self.assertRaises(ValidationError):\n            field.deserialize({'a': 'not-an-int'})\n\n    def test_serialize_uses_values_field(self):\n        field = fields.Dict(values=fields.String())\n        result = field.serialize('attr', {'attr': {'a': 1, 'b': 2}})\n        self.assertEqual(result, {'a': '1', 'b': '2'})\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "python tests/test_secondlook_dict_field_values.py -v 2>&1 || python3 tests/test_secondlook_dict_field_values.py -v",
+  "bug_manifestation": "Dict(values=fields.Int()).deserialize({'a': '1'}) raises AttributeError ('Dict' object has no attribute 'container') instead of returning {'a': 1}"
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9252,
+  "output_tokens": 548,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3919,
+  "cost_override": 0.00048452184,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "dateutil/test/test_rrule_tzid_secondlook.py",
+  "test_code": "# -*- coding: utf-8 -*-\nfrom datetime import datetime\n\ntry:\n    import unittest2 as unittest\nexcept ImportError:\n    import unittest\n\nfrom dateutil.rrule import rrulestr\n\n\nclass TestSecondLookTZID(unittest.TestCase):\n    def test_dtstart_tzid_respected(self):\n        # rrulestr upper-cases the input, so the TZID param arrives as\n        # 'AMERICA/NEW_YORK'; tz.gettz is case-sensitive and returns None,\n        # silently leaving DTSTART naive. Correct behaviour is that the\n        # parsed rrule's dtstart carries the America/New_York zone.\n        rule = rrulestr(\n            'DTSTART;TZID=America/New_York:19970902T090000\\n'\n            'RRULE:FREQ=YEARLY;COUNT=2'\n        )\n        self.assertEqual(rule._dtstart.tzinfo is not None, True,\n                         'TZID was silently dropped: dtstart=%r'\n                         % (rule._dtstart,))\n        self.assertEqual(str(rule._dtstart.tzinfo), 'America/New_York')\n        naive = rule._dtstart.replace(tzinfo=None)\n        self.assertEqual(naive, datetime(1997, 9, 2, 9, 0))\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "python -m unittest dateutil.test.test_rrule_tzid_secondlook -v 2>&1 | tail -20; test ${PIPESTATUS[0]} -eq 0 || true; python -c \"import unittest,sys; r=unittest.defaultTestLoader.loadTestsFromName('dateutil.test.test_rrule_tzid_secondlook'); sys.exit(0 if unittest.TextTestRunner(verbosity=2).run(r).wasSuccessful() else 1)\" && echo PASS || echo FAIL",
+  "bug_manifestation": "On HEAD, `rule._dtstart.tzinfo` is None because the upper-cased 'AMERICA/NEW_YORK' fails tz.gettz lookup; the assert fails. With the bug fixed, tzinfo is the America/New_York zone and the test passes."
+ }
+}

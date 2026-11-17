@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13194,
+  "output_tokens": 2107,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 17260,
+  "cost_override": 0.00093241764,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "count.go",
+    "line": 16,
+    "end_line": 16,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Explicit value `-1` for a count flag is silently treated as an increment",
+    "explanation": "Set() now treats any parsed value of -1 as the 'no value given' sentinel, not just the NoOptDefVal string. Previously the sentinel was the distinct string \"+1\", so a user could explicitly pass `--verbose=-1` and get -1. Now `--verbose=-1` parses successfully as -1 and the code increments the counter (and returns nil), so `-1` can never be assigned to a count flag and the user gets a surprising increment instead.",
+    "failing_scenario": "f.CountVarP(&c, \"verbose\", \"v\", \"\"); f.Parse([]string{\"--verbose=-1\"}) \u2192 no error, c incremented by 1 instead of being -1. A user explicitly passing -1 gets a wrong value and no error.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 14,
+     "end_line": 21,
+     "replacement": "\tv, err := strconv.ParseInt(s, 0, 64)\n\t// \"-1\" (the NoOptDefVal) means that no specific value was passed, so increment\n\tskipIncrement := err == nil && s != strconv.Itoa(int(v)) // only exact sentinel string, not user-supplied -1\n_ = skipIncrement\n\tif s == \"-1\" && err == nil {\n\t\t*i = countValue(*i + 1)\n\t} else if err == nil {\n\t\t*i = countValue(v)\n\t}\n\treturn err"
+    },
+    "rule_id": "R2"
+   },
+   {
+    "path": "count.go",
+    "line": 19,
+    "end_line": 19,
+    "severity": "low",
+    "category": "error-handling",
+    "title": "Parse failure clobbers the counter to 0 before returning the error",
+    "explanation": "When ParseInt fails, v is 0 but the else-branch still executes `*i = countValue(v)`, resetting a previously incremented counter to 0 even though the parse errored. After `--verbose --verbose --verbose=x`, the counter is 0 rather than 2 and the parse error is returned. Callers that ignore the error or continue end up with a silently reset count.",
+    "failing_scenario": "f.CountVarP(&c, \"verbose\", \"v\", \"\"); f.Parse([]string{\"-v\", \"-v\", \"--verbose=x\"}) \u2192 err returned but c == 0 (was 2).",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 16,
+     "end_line": 20,
+     "replacement": "\tif err != nil {\n\t\treturn err\n\t}\n\tif v == -1 {\n\t\t*i = countValue(*i + 1)\n\t} else {\n\t\t*i = countValue(v)\n\t}"
+    },
+    "rule_id": "R2"
+   },
+   {
+    "path": "flag.go",
+    "line": 675,
+    "end_line": 676,
+    "severity": "low",
+    "category": "logic",
+    "title": "Removing the count case changes usage output to show [=-1]",
+    "explanation": "The special 'count' case was deleted from FlagUsagesWrapped, so count flags now fall into the default branch and every usage string gains the suffix `[=-1]`. The sentinel value that is purely an internal increment marker is now surfaced as if it were a meaningful default in all --help output.",
+    "failing_scenario": "Register a flag with f.CountVarP(...); call f.FlagUsagesWrapped(0). Output for the flag now contains '--verbose [=-1]   a counter' where previously the NoOptDefVal marker was omitted.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "R2"
+   }
+  ]
+ }
+}

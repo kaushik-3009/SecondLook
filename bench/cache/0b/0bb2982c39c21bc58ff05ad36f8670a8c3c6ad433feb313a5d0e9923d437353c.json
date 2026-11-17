@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 898,
+  "output_tokens": 562,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 9801,
+  "cost_override": 0.00042027084,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "mux_secondlook_name_test.go",
+  "test_code": "package mux\n\nimport (\n\t\"testing\"\n)\n\n// TestSecondLookRouterName exercises the new Router.Name wrapper added by this PR.\n// Router.Name is documented as a thin wrapper around Route.Name (\"See Route.Name()\"),\n// so the correct behaviour is: it registers a new route with the given name on the\n// router's named-routes map and returns that route.\nfunc TestSecondLookRouterName(t *testing.T) {\n\tr := NewRouter()\n\n\troute := r.Name(\"foo\")\n\tif route == nil {\n\t\tt.Fatal(\"Router.Name returned nil\")\n\t}\n\n\t// The route returned by Router.Name must be retrievable via Router.Get.\n\tif got := r.Get(\"foo\"); got != route {\n\t\tt.Fatalf(\"Router.Get(%q) = %v, want the route returned by Router.Name\", \"foo\", got)\n\t}\n\n\t// A second route with a different name must also register cleanly.\n\tother := r.Name(\"bar\")\n\tif got := r.Get(\"bar\"); got != other {\n\t\tt.Fatalf(\"Router.Get(%q) = %v, want the route returned by Router.Name\", \"bar\", got)\n\t}\n\tif r.Get(\"foo\") != route {\n\t\tt.Fatal(\"route \\\"foo\\\" was overwritten or lost after registering \\\"bar\\\"\")\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLookRouterName' ./",
+  "bug_manifestation": "None expected. The suspected bug (Router.Name silently accepting an empty name) was self-assessed as not a real behavioral bug: Router.Name is a documented thin wrapper delegating to Route.Name, which already panics on an empty name with a useful message. This test therefore exercises the actual contract of Router.Name \u2014 registering a named route retrievable via Router.Get \u2014 and is expected to PASS against the PR code, confirming the new method works correctly."
+ }
+}

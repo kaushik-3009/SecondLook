@@ -15,6 +15,7 @@ from . import db, queue
 log = logging.getLogger(__name__)
 
 REVIEW_ACTIONS = {"opened", "reopened", "synchronize", "ready_for_review"}
+ADD_TEST_RX = re.compile(r"(^|\s)@?second[- ]?look\s+add[- ]?test\b", re.I)
 COMMAND_RX = re.compile(r"(^|\s)@?second[- ]?look\s+(review|re-?review)\b", re.I)
 
 
@@ -88,6 +89,17 @@ def _route(c, event: str, action: str | None, delivery_id: str, p: dict) -> Outc
             # Head SHA unknown here; the worker resolves it.
             return _enqueue_review(c, inst, repo, issue["number"], None, None, "manual", delivery_id)
         return Outcome("ignored", "comment")
+
+    if event == "pull_request_review_comment" and action == "created":
+        cm = p.get("comment") or {}
+        if cm.get("in_reply_to_id") and ADD_TEST_RX.search(cm.get("body") or "") and \
+                cm.get("author_association") in ("OWNER", "MEMBER", "COLLABORATOR"):
+            repo = p["repository"]["full_name"]
+            jid = queue.enqueue("add_test", {"installation_id": inst, "repo": repo, "pr": p["pull_request"]["number"],
+                                             "reply_to": cm["in_reply_to_id"], "requested_by": (cm.get("user") or {}).get("login")},
+                                dedup_key=f"add_test:{delivery_id}", priority=50, conn=c)
+            return Outcome("enqueued", "add test", jid)
+        return Outcome("ignored", "review comment")
 
     if event == "ping":
         return Outcome("recorded", "pong")

@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12315,
+  "output_tokens": 387,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4948,
+  "cost_override": 0.00058255362,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "marshmallow/fields.py",
+    "line": 161,
+    "end_line": 161,
+    "severity": "medium",
+    "category": "logic",
+    "title": "accessor is dropped when serializing collections (many=True)",
+    "explanation": "Marshaller.serialize recursively calls itself for each item in a collection but does not forward the new `accessor` argument, so `many=True` schemas with a custom accessor fall back to the default `utils.get_value` for every element. For a dict-based schema with `many=True`, values are looked up via `utils.get_value` on dicts (which happens to work) \u2014 but any accessor whose signature/semantics differ from `utils.get_value` silently stops being used, producing wrong/missing data with no error.",
+    "failing_scenario": "Define `Schema(many=True)` with `Meta: accessor = my_accessor` where `my_accessor` reads from a wrapper object differently than `utils.get_value` (e.g. `lambda key, obj: obj.data.get(key)`). `schema.dump([wrapper1, wrapper2])` returns None/missing values for every field because the accessor isn't propagated to the recursive call at line 161.",
+    "confidence": 0.92,
+    "suggested_fix": {
+     "start_line": 161,
+     "end_line": 161,
+     "replacement": "            return [self.serialize(d, fields_dict, many=False, strict=strict, accessor=accessor)\n                    for d in obj]"
+    },
+    "rule_id": "missing-kwargs"
+   }
+  ]
+ }
+}

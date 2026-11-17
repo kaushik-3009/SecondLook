@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2616,
+  "output_tokens": 4236,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 33314,
+  "cost_override": 0.00125448048,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-parsed-restore.cjs",
+  "test_code": "'use strict'\n// SecondLook: after an explicit-args parse() completes, YargsInstance.parsed\n// must reflect the parse that just ran.\n//\n// kFreeze() snapshots this.parsed, and kUnfreeze() restores that snapshot.\n// The old code captured `const tmpParsed = this.parsed` after the parse ran\n// and re-applied `this.parsed = tmpParsed` after kUnfreeze() in parse(), so\n// this.parsed ended up reflecting the completed parse. The PR removed that\n// restore from the explicit-args branch, so after unfreezing, this.parsed\n// reverts to the stale pre-parse snapshot.\n\nconst assert = require('assert')\nconst { describe, it } = require('mocha')\nconst yargs = require('../yargs')\n\ndescribe('secondlook: this.parsed after explicit-args parse', () => {\n  it('reflects the parse that just ran', () => {\n    const y = yargs()\n    const argv = y.parse(['--foo', '1'])\n\n    assert.strictEqual(argv.foo, 1, 'parse() should return the parsed argv')\n\n    // Correct behaviour: y.parsed reflects the parse of ['--foo', '1'].\n    // With the bug, kUnfreeze() has restored the stale pre-parse snapshot.\n    assert.ok(y.parsed, 'y.parsed should be set after parse()')\n    assert.strictEqual(\n      y.parsed.argv.foo,\n      1,\n      'y.parsed.argv should reflect the parse of [--foo, 1]'\n    )\n  })\n\n  it('keeps this.parsed in sync across consecutive parses', () => {\n    const y = yargs()\n    y.parse(['--foo', '1'])\n    y.parse(['--bar', '2'])\n\n    assert.ok(y.parsed, 'y.parsed should be set after parse()')\n    assert.strictEqual(\n      y.parsed.argv.bar,\n      2,\n      'y.parsed.argv should reflect the most recent parse'\n    )\n  })\n})\n",
+  "command": "./node_modules/.bin/mocha --enable-source-maps ./test/secondlook-parsed-restore.cjs --require ./test/before.cjs --timeout=12000 --check-leaks",
+  "bug_manifestation": ""
+ }
+}

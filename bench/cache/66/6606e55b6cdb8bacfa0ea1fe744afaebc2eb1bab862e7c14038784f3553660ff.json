@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4393,
+  "output_tokens": 142,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1207,
+  "cost_override": 0.00020852766,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test asserts the documented contract: partial_product('AB', repeat=2) must be equivalent to partial_product('AB', 'AB'), i.e. [('A','A'), ('B','A'), ('B','B')]. On HEAD, `iterables * repeat` yields the same iterator object twice, so the shared iterator gets exhausted by the second slot and only [('A','B')] is produced. The test passes on BASE, confirming the bug was introduced by this PR's change from materializing tuples to `iterables * repeat`."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 15278,
+  "output_tokens": 960,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8490,
+  "cost_override": 0.00081013284,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.82,
+  "explanation": "The removal is deliberate and correct, not a regression a maintainer would treat as a defect.\n\n1. The old behavior was itself harmful. In `Method._deserialize`, the old `try/except AttributeError: pass` wrapped both the *method lookup* and the *user-supplied method call*, and after `pass` execution fell through to the final `return value`. That means any `AttributeError` raised inside a user's deserialize method (a genuine bug, e.g. a typo like `value.nmae`) was silently swallowed and the raw, un-deserialized value was returned as if deserialization succeeded. That is silent data corruption, not graceful fallback: the caller gets a value in the output that was never processed, with no error and no indication anything failed.\n\n2. The `AttributeError` guard made no semantic sense on the deserialize path. On the serialize side (and in `schema.py`'s `__filter_fields`), `AttributeError` has a clear meaning \u2014 the object being dumped lacks the attribute the serializer was probing, and returning `missing_` is a sensible response. On deserialize, `value` is user-supplied input (typically already a plain dict from `load()`), not an object with a known attribute protocol; a deserialize method that 'probes attributes on arbitrary input values' is itself relying on exception swallowing as a control flow for type dispatch, which is exactly what the PR cleans up. If a deserialize method needs to handle heterogeneous input, it should use `isinstance` checks or raise `ValidationError` \u2014 marshmallow's own pattern (see `fields.Time`, `fields.Date`, which catch conversion errors and call `self.fail('invalid')`).\n\n3. The diff is consistent and intentional across all touched sites (`Method._serialize`, `Method._deserialize`, `Function._serialize`, `__filter_fields`): it removes blanket `AttributeError`/`KeyError` swallowing in favor of letting real errors surface. The comment removed in `Function._serialize` ('the object is not expected to have the attribute') described a legacy compat behavior, and existing tests (e.g. `test_uppercase_name`, `get_is_old` which deliberately raises `ValidationError`, not `AttributeError`) do not depend on the swallowed-error fallback.\n\n4. The failing scenario in the report describes behavior that is arguably *correct* new semantics: a deserialize method that does `value.name` on a plain string is buggy code, and the previous library behavior masked that bug by silently passing the string through. Raising the `AttributeError` (which, via `strict=True` schemas, becomes a reportable error rather than a silent passthrough) matches the library's stated error-handling direction in this PR.\n\nIn short: the old fallback hid real user-code errors and could return unde-sanitized values; the new code follows the documented contract that the deserialize method must handle the value. A maintainer would call this an intended behavioral cleanup, not a bug."
+ }
+}

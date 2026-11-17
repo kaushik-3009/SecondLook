@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3901,
+  "output_tokens": 195,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1575,
+  "cost_override": 0.00019772478,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "toolz/tests/test_secondlook_memoize_kwargs.py",
+  "test_code": "from toolz.functoolz import memoize\n\n\ndef test_memoize_distinguishes_kwarg_values():\n    calls = []\n\n    @memoize\n    def f(x):\n        calls.append(x)\n        return x\n\n    assert f(x=1) == 1\n    assert f(x=2) == 2\n    assert calls == [1, 2]\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider toolz/tests/test_secondlook_memoize_kwargs.py\n",
+  "bug_manifestation": "f(x=2) returns cached 1 because the cache key `(args, frozenset(kwargs))` only includes keyword names, not values."
+ }
+}

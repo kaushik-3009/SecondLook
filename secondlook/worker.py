@@ -16,7 +16,7 @@ import time
 import traceback
 from datetime import datetime, timezone
 
-from . import checkout, db, poster, queue
+from . import billing, checkout, db, poster, queue
 from . import repo_config as rc
 from .config import get_settings
 from .github.client import GitHub, GitHubError
@@ -78,6 +78,19 @@ def handle_review(job: queue.Job, ctl: Control | None = None) -> None:
         return _finish_review(review_id, "skipped", "author_skipped")
     if over_budget(inst):
         return _finish_review(review_id, "skipped", "budget_exceeded")
+    private = bool(((pr.get("base") or {}).get("repo") or {}).get("private", True))
+    db.execute("UPDATE reviews SET private=%s WHERE id=%s", (private, review_id))
+    allowed, why = billing.quota_check(inst, private)
+    if not allowed:
+        _finish_review(review_id, "skipped", "plan_limit")
+        if os.environ.get("SECONDLOOK_CHECK_RUNS", "1") == "1":
+            try:
+                gh.create_check_run(repo, head_sha, status="completed", conclusion="neutral",
+                                    output={"title": "Monthly review limit reached", "summary": why +
+                                            ". Upgrade the plan from the Second Look dashboard to keep reviewing."})
+            except GitHubError as e:
+                log.info("check run unavailable: %s", e)
+        return
 
     check_run_id = _ensure_check_run(gh, repo, head_sha, review_id)
     conclusion: tuple[str, str, str] = ("cancelled", "Review stopped", "The review did not finish (superseded or failed).")
@@ -334,7 +347,38 @@ def _final_lines_changed(p, rows, clients) -> None:
                        "ON CONFLICT DO NOTHING", (r["id"], head))
 
 
-HANDLERS = {"review": handle_review, "feedback": handle_feedback}
+def handle_add_test(job: queue.Job, ctl: Control | None = None) -> None:
+    """`@second-look add test` in reply to a confirmed comment: commit the test that
+    proved the bug to the pull request's branch. Never pushes to forks, never overwrites."""
+    p = job.payload
+    repo, number, reply_to = p["repo"], p["pr"], p["reply_to"]
+    gh = GitHub(p["installation_id"])
+    row = db.fetchone(
+        """SELECT f.verification, f.tier, f.title FROM comments c JOIN findings f ON f.id = c.finding_id
+           WHERE c.repo_full_name=%s AND c.pr_number=%s AND c.github_comment_id=%s""", (repo, number, reply_to))
+    say = lambda msg: gh.reply_to_review_comment(repo, number, reply_to, msg)  # noqa: E731
+    test = (row or {}).get("verification", {}).get("test") if row else None
+    if not row or row["tier"] != "confirmed" or not test:
+        say("I can only add tests for findings confirmed by a failing test, and this comment has none.")
+        return
+    pr = gh.pull(repo, number)
+    if pr["head"]["repo"] is None or pr["head"]["repo"]["full_name"] != repo:
+        say("This pull request comes from a fork, so I can't push to its branch. Here's the test to add yourself:\n\n"
+            f"`{test['test_path']}`\n\n" + poster._fence(test["test_code"]))
+        return
+    branch, path = pr["head"]["ref"], test["test_path"]
+    stem, dot, ext = path.rpartition(".")
+    n = 2
+    while gh.file_exists(repo, path, branch):
+        path = f"{stem}_{n}.{ext}" if dot else f"{test['test_path']}_{n}"
+        n += 1
+    res = gh.create_file(repo, path, branch=branch, content=test["test_code"].rstrip() + "\n",
+                         message=f"Add regression test: {row['title'][:60]}\n\nRequested by @{p.get('requested_by') or 'author'} via Second Look.")
+    sha = (res.get("commit") or {}).get("sha", "")[:7]
+    say(f"Added `{path}` in {sha}. It fails on the code as it was when I commented, and should pass once the bug is fixed.")
+
+
+HANDLERS = {"review": handle_review, "feedback": handle_feedback, "add_test": handle_add_test}
 
 
 # ---------------------------------------------------------------- loop

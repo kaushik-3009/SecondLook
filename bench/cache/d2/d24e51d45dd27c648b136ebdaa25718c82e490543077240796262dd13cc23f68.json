@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4216,
+  "output_tokens": 602,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3995,
+  "cost_override": 0.0002849616,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The real `_DatetimeWithFold.replace` code runs on HEAD and fails exactly as claimed: with `fold=0`, line 90 selects the plain `datetime` class but leaves `fold` in `kwargs`, so `dt_class(**kwargs)` forwards `fold` to a pre-3.6-style constructor, raising `TypeError: 'fold' is an invalid keyword argument`. The stubbed `datetime` faithfully reproduces the pre-PEP 495 constructor (rejecting `fold`) and merely hides the `fold` attribute to force the legacy branch \u2014 the code under test is the genuine repository `_common.py`. The test's expectation is correct per the class's documented contract (enfold docstring: fold=0 must yield an object where `getattr(dt,'fold',0)` returns 0, i.e. a plain datetime with the same fields). On BASE, the code returned a `_DatetimeWithFold` for `fold=0` (failing the type assertion), so the `dt_class = self.__class__ if kwargs.get('fold', 1) else datetime` selection that exposes this TypeError was introduced by this PR."
+ }
+}

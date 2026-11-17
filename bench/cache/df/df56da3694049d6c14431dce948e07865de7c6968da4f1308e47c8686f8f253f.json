@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 22187,
+  "output_tokens": 468,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8797,
+  "cost_override": 0.00100778634,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/dateutil/rrule.py",
+    "line": 1675,
+    "end_line": 1675,
+    "severity": "medium",
+    "category": "logic",
+    "title": "RRULE properties with X- (experimental) parameters now raise ValueError",
+    "explanation": "The old code explicitly skipped RRULE parameters starting with 'X-' ('Experimental random vendor features; safe to ignore'), raising only for other unsupported parms. The PR removes the X- special case entirely, so a vCalendar/iCalendar line such as 'RRULE;X-MICROSOFT-RRULE-EXT=FREQ=YEARLY:FREQ=YEARLY;COUNT=5' \u2014 which previously parsed fine \u2014 now raises ValueError('unsupported RRULE parm: X-MICROSOFT-RRULE-EXT=...'). This is a behavior regression for real-world calendar data that vendors (notably Microsoft/Outlook) emit.",
+    "failing_scenario": "rrulestr('DTSTART:19970902T090000\\nRRULE;X-FOO=BAR:FREQ=YEARLY;COUNT=5') now raises ValueError('unsupported RRULE parm: X-FOO=BAR'), whereas before this PR it parsed and returned a yearly rule with 5 occurrences.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 1674,
+     "end_line": 1675,
+     "replacement": "                    for parm in parms:\n                        if not parm.startswith(\"X-\"):\n                            raise ValueError(\"unsupported RRULE parm: \"+parm)"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

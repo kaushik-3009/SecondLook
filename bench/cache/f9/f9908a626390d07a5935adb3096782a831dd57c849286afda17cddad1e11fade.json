@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3985,
+  "output_tokens": 259,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 38564,
+  "cost_override": 0.00021287574,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never actually ran: both HEAD and BASE fail at import time with `AttributeError: module 'collections' has no attribute 'MutableSet'` in marshmallow/orderedset.py \u2014 a Python-version incompatibility in the environment, not the code under test. Because the test output is entirely an infrastructure/setup failure, we cannot confirm the preprocess/many=True bug from this run. (Note: the claimed bug is plausible by inspection \u2014 line 214 recurses without forwarding preprocess/postprocess/validators/strict \u2014 but per policy a test that fails for infrastructure reasons does not demonstrate it.)"
+ }
+}

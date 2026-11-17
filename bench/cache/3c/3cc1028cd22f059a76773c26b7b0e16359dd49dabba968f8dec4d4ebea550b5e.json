@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2526,
+  "output_tokens": 581,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 4135,
+  "cost_override": 0.00049142412,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "dateutil/test/test_secondlook_tzid_unknown.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Second-look test: unknown TZID in DTSTART should raise an error.\"\"\"\nimport unittest\n\nfrom dateutil.rrule import rrulestr\n\n\nclass SecondLookTzidUnknownTest(unittest.TestCase):\n    def test_unknown_tzid_raises(self):\n        # DTSTART specifies a TZID that cannot be resolved; this should\n        # raise rather than silently produce a naive dtstart.\n        with self.assertRaises(ValueError):\n            rrulestr('DTSTART;TZID=Nonexistent/Zone:19970902T090000\\n'\n                     'RRULE:FREQ=YEARLY;COUNT=1')\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "/work/.slvenv/bin/python -m unittest dateutil.test.test_secondlook_tzid_unknown -v 2>&1; exit $?",
+  "bug_manifestation": "The previous run failed because executing the test as a script file put the test's directory (dateutil/test) on sys.path instead of the repo root, so `dateutil` could not be imported. Using `python -m unittest dateutil.test.test_secondlook_tzid_unknown` from the repo root puts the repo root on sys.path, so the module resolves and the test actually executes; it then fails because rrulestr silently returns a naive datetime instead of raising ValueError for the unresolvable TZID."
+ }
+}

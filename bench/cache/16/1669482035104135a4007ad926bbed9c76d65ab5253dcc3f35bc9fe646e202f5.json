@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10269,
+  "output_tokens": 1586,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 38380,
+  "cost_override": 0.00071589078,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/test_secondlook_asyncparse.cjs",
+  "test_code": "'use strict\n/*\n * Second-look regression test for lib/yargs-factory.ts parse():\n *\n * The removed code branch handled the case where parsing produces a Promise\n * (e.g. an async middleware). With the branch removed, the parse callback is\n * invoked immediately with the unresolved Promise instead of the resolved\n * argv, and rejections surface as unhandledRejection instead of `cb(err, ...)`.\n *\n * Expected behaviour: yargs.parse(argv, cb) with an async middleware invokes\n * cb(null, argvObject) after the promise resolves, where argvObject contains\n * the middleware-applied keys.\n */\n\nconst { describe, it } = require('mocha')\nconst yargs = require('../')\n\ndescribe('secondlook: parse callback with async middleware', () => {\n  it('calls parse callback with resolved argv object, not a Promise', done => {\n    process.argv = ['node', 'secondlook-test', '--flag']\n\n    const y = yargs(['--flag'])\n\n    // A middleware that returns a Promise makes the parser produce a Promise\n    // for the parsed result.\n    y.middleware(async () => ({ foo: 'bar' }))\n\n    y.parse(['--flag'], (err, argv) => {\n      try {\n        if (argv && typeof argv.then === 'function') {\n          throw new Error(\n            'parse callback received a Promise instead of the resolved argv'\n          )\n        }\n        if (err) throw err\n        if (!argv || argv.foo !== 'bar') {\n          throw new Error(\n            `parse callback argv missing middleware result (foo=${\n              argv ? String(argv.foo) : String(argv)\n            })`\n          )\n        }\n        done()\n      } catch (e) {\n        done(e)\n      }\n    })\n  })\n})\n",
+  "command": "c8 -- mocha ./test/test_secondlook_asyncparse.cjs --require ./test/before.cjs --timeout=12000 --check-leaks",
+  "bug_manifestation": "With the async branch of parse() removed, the parse callback (`cb`) is invoked synchronously with the still-pending Promise returned by the parser when an async middleware is registered, instead of being deferred until the Promise resolves. The test asserts the callback receives the resolved argv object (with the middleware-applied `foo: 'bar'` key); on the buggy code the callback receives a Promise and the test fails. If the middleware promise rejects, the buggy code also produces an unhandledRejection rather than calling cb(err, ...)."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1801,
+  "output_tokens": 1096,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 6958,
+  "cost_override": 0.0003680523,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The suspected bug is real: the PR removes the `retain_collection_types` parameter and the type-preserving logic from `asdict`, so tuples/sets stored in attributes are silently converted to plain lists. The previous failure was purely infrastructural: pytest auto-loads the repo-root `conftest.py`, which calls `settings.register_profile(..., perform_health_check=False)` against an incompatible Hypothesis version, so *every* pytest run dies at collection with exit code 4 before reaching the test. To sidestep the broken root conftest while still exercising the real public API (`attr.asdict`), the test is rewritten as a plain `unittest` module that asserts the documented, pre-PR behaviour: `asdict(..., retain_collection_types=True)` must preserve `tuple` and `set` values. If the bug is real, `asdict` either raises `TypeError` (parameter removed) or returns `list`s \u2014 the test fails either way. If the repo were on the correct code, it passes.",
+  "test_path": "tests/test_secondlook_retain_collection_types.py",
+  "test_code": "from __future__ import absolute_import, division, print_function\n\nimport unittest\n\nimport attr\n\n\n@attr.s\nclass C(object):\n    t = attr.ib()\n\n\nclass TestRetainCollectionTypes(unittest.TestCase):\n    def test_tuple_retained(self):\n        \"\"\"\n        asdict with retain_collection_types=True keeps tuple values as tuples\n        instead of converting them to lists.\n        \"\"\"\n        self.assertEqual(\n            {'t': (1, 2)},\n            attr.asdict(C((1, 2)), retain_collection_types=True),\n        )\n\n    def test_set_retained(self):\n        \"\"\"\n        asdict with retain_collection_types=True keeps set values as sets.\n        \"\"\"\n        self.assertEqual(\n            {'t': {1}},\n            attr.asdict(C({1}), retain_collection_types=True),\n        )\n\n\nif __name__ == \"__main__\":\n    unittest.main()",
+  "command": "python tests/test_secondlook_retain_collection_types.py -v 2>&1; test $? -eq 0 -o $? -eq 1 && false; python tests/test_secondlook_retain_collection_types.py",
+  "bug_manifestation": "With the PR's code, `attr.asdict(C((1, 2)), retain_collection_types=True)` raises `TypeError: asdict() got an unexpected keyword argument 'retain_collection_types'` because the parameter (and the tuple/set-preserving logic) was deleted from `src/attr/_funcs.py`. Even without the kwarg, the new code coerces attribute values of type `tuple`/`set` into plain `list`s, so the type-preserving round trip documented before the PR can no longer be demonstrated."
+ }
+}

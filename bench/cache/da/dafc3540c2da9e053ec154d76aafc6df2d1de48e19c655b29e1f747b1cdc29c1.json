@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11510,
+  "output_tokens": 708,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 14889,
+  "cost_override": 0.00060755508,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "decode.go",
+    "line": 384,
+    "end_line": 384,
+    "severity": "critical",
+    "category": "logic",
+    "title": "SetInt on uint fields panics",
+    "explanation": "The change replaced rv.SetUint(unum) with rv.SetInt(num) for unsigned kinds. reflect.Value.SetInt panics unless the value's Kind is a signed integer kind, so decoding any TOML integer into any uint field now panics.",
+    "failing_scenario": "Decode(`v = 5`, &struct{ V uint }{}) panics with `reflect: SetInt using uint as value` instead of setting V = 5. Previously it worked via rv.SetUint(unum).",
+    "confidence": 0.98,
+    "suggested_fix": {
+     "start_line": 384,
+     "end_line": 384,
+     "replacement": "\t\t\trv.SetUint(unum)"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "lex.go",
+    "line": 499,
+    "end_line": 511,
+    "severity": "critical",
+    "category": "logic",
+    "title": "Unterminated raw string causes infinite loop",
+    "explanation": "lexRawString loops on any rune that is not a newline or rawStringEnd. At end of input, lx.next() returns eof every time, which matches neither case, so it recurses forever (or until stack overflow) instead of reporting an error.",
+    "failing_scenario": "Parsing `key = 'abc` (single quote never closed, EOF follows): lexRawString repeatedly reads eof and returns lexRawString, hanging/overflowing instead of producing an 'unterminated string' error.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 501,
+     "end_line": 503,
+     "replacement": "\t\tcase r == eof:\n\t\t\treturn lx.errorf(\"Unterminated raw string.\")\n\t\tcase isNL(r):\n\t\t\treturn lx.errorf(\"Strings cannot contain new lines.\")"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

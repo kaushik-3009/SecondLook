@@ -203,6 +203,26 @@ class GitHub:
                 return out
             after = rt["pageInfo"]["endCursor"]
 
+    def reply_to_review_comment(self, repo: str, pr: int, comment_id: int, body: str) -> dict:
+        return self.request("POST", f"/repos/{repo}/pulls/{pr}/comments/{comment_id}/replies", json={"body": body}).json()
+
+    def file_exists(self, repo: str, path: str, ref: str) -> bool:
+        try:
+            self.request("GET", f"/repos/{repo}/contents/{path}", params={"ref": ref})
+            return True
+        except GitHubError as e:
+            if e.status == 404:
+                return False
+            raise
+
+    def create_file(self, repo: str, path: str, *, branch: str, content: str, message: str) -> dict:
+        import base64
+
+        return self.request("PUT", f"/repos/{repo}/contents/{path}", json={
+            "message": message, "branch": branch,
+            "content": base64.b64encode(content.encode()).decode(),
+        }).json()
+
     def resolve_thread(self, thread_id: str) -> None:
         self.graphql(
             "mutation($id:ID!){ resolveReviewThread(input:{threadId:$id}) { thread { id isResolved } } }",

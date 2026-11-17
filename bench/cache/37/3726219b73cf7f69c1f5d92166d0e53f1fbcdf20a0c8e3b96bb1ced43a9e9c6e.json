@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4219,
+  "output_tokens": 653,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5138,
+  "cost_override": 0.0002943765,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "no",
+  "explanation": "The test fails on both HEAD and BASE, so the claimed defect was not introduced by this PR. Moreover, the failure mode on HEAD ('1d 00:00:00') does not match the claimed manifestation ('0d 23:59:59'); the test's expectation ('23:59:59' for an eta whose +1 lands just past a whole day, i.e. 86400.5s) doesn't match the old strftime-based behaviour either \u2014 BASE renders '00:00:00' (day count silently dropped by strftime). The new '1d 00:00:00' is arguably a more correct rendering than the old code's, so the test encodes a questionable expectation and demonstrates no defect."
+ }
+}

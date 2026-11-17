@@ -46,6 +46,10 @@ INFRA_PATTERNS = {
                    r"Error \[ERR_", r"npm (ERR!|error) code", r"EAI_AGAIN", r"getaddrinfo", r"ENOTFOUND"],
 }
 INFRA_PATTERNS["typescript"] = INFRA_PATTERNS["javascript"]
+INFRA_PATTERNS["java"] = [r"COMPILATION ERROR", r"cannot find symbol", r"No tests were executed",
+                          r"No tests found for given includes", r"Could not resolve dependencies",
+                          r"offline mode", r"Could not resolve all", r"Failed to execute goal", r"FAILURE: Build failed",
+                          r"command not found", r"Unsupported class file major version", r"error: package .* does not exist"]
 
 
 def classify(language: str, res: RunResult) -> str:
@@ -63,6 +67,9 @@ def classify(language: str, res: RunResult) -> str:
         return "infra"
     if not res.output.strip():
         return "infra"  # a silent non-zero exit demonstrates nothing
+    if language == "java" and re.search(r"There (are|were) test failures|Tests run: \d+, Failures: [1-9]|"
+                                        r"Tests run: \d+, Failures: \d+, Errors: [1-9]|tests completed, \d+ failed", res.output):
+        return "fail"  # Maven/Gradle report failing tests before their generic BUILD FAILURE
     for pat in INFRA_PATTERNS.get(language, []):
         if re.search(pat, res.output):
             return "infra"
@@ -86,8 +93,9 @@ def _claim(c: Candidate) -> str:
 class Verifier:
     def __init__(self, llm: LLM, sandbox: Sandbox | None, ledger: Ledger, *, max_repairs: int = 2,
                  judge_llm: LLM | None = None, check_cancelled=lambda: None, sandbox_cfg=None,
-                 setup_env: dict | None = None):
+                 setup_env: dict | None = None, unproven_min_confidence: float = 0.85):
         self.setup_env = setup_env or {}
+        self.unproven_min_confidence = unproven_min_confidence
         self.llm, self.sandbox, self.ledger = llm, sandbox, ledger
         self.judge = judge_llm or llm
         self.max_repairs = max_repairs
@@ -142,7 +150,7 @@ class Verifier:
         language = language_of(c.path) or "unknown"
         v = c.verification
         v["language"] = language
-        can_execute = bool(self.sandbox) and language in ("python", "go", "javascript", "typescript")
+        can_execute = bool(self.sandbox) and language in ("python", "go", "javascript", "typescript", "java")
         if can_execute:
             self.prepare(head_dir, base_dir, language)
             outcome = self._execute(c, ctx, head_dir, base_dir, language)
@@ -151,11 +159,16 @@ class Verifier:
                 c.tier = outcome
                 return
             if outcome == "preexisting":
-                c.tier = "plausible"
+                c.tier = "plausible" if c.confidence >= self.unproven_min_confidence else "unverified"
                 return
         else:
             v["outcome"] = "not_executed"
-        # Could not settle it by execution: a skeptic pass decides plausible vs unverified.
+        # Could not settle it by execution. Default policy (measured, see docs/EVALUATION.md): the
+        # model's own confidence decides. A skeptic pass is optional; on the benchmark it vetoed too
+        # many real bugs.
+        if not skeptic:
+            c.tier = "plausible" if c.confidence >= self.unproven_min_confidence else "unverified"
+            return
         if skeptic:
             s = self.judge.json_call(
                 stage="skeptic", system=prompts.SKEPTIC_SYSTEM,
@@ -180,12 +193,16 @@ class Verifier:
                                   user_prefix=self._shared_prefix(ctx), schema=prompts.WRITE_TEST_SCHEMA,
                                   ledger=self.ledger, max_tokens=24000)
 
-    @staticmethod
-    def _shared_prefix(ctx: ReviewContext) -> str:
+    def _shared_prefix(self, ctx: ReviewContext) -> str:
         """Identical for every candidate of a PR, so it is prompt-cached."""
         parts = ["PR diff:\n" + "\n".join(f.annotated() for f in ctx.files)[:30000]]
         if ctx.test_framework:
             parts.append(f"Test setup: {ctx.test_framework}")
+        cfg = getattr(self, "sandbox_cfg", None)
+        if cfg is not None and getattr(cfg, "services", None):
+            svc = "; ".join(f"`{x.name}` ({x.image}) reachable at hostname `{x.name}`" for x in cfg.services)
+            parts.append(f"Services running alongside the test: {svc}. Test environment variables: "
+                         + (", ".join(f"{k}={v}" for k, v in cfg.env.items()) or "none") + ".")
         example = next(iter(ctx.tests.items()), None)
         if example:
             parts.append(f"Example existing test `{example[0]}`:\n```\n{example[1][:8000]}\n```")
@@ -194,7 +211,8 @@ class Verifier:
     def _run(self, repo_dir: str, language: str, t: dict) -> RunResult:
         cfg = self.sandbox_cfg
         res = self.sandbox.run(repo_dir, language, t["command"], {t["test_path"]: t["test_code"]},
-                               image=getattr(cfg, "image", None), timeout=getattr(cfg, "timeout", None))
+                               image=getattr(cfg, "image", None), timeout=getattr(cfg, "timeout", None),
+                               services=getattr(cfg, "services", None), env=getattr(cfg, "env", None))
         self.sandbox_seconds += res.duration
         return res
 

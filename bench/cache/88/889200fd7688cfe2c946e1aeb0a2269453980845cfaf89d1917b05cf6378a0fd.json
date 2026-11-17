@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7595,
+  "output_tokens": 982,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 6765,
+  "cost_override": 0.00058820058,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The generated Windows command string can be captured deterministically by monkeypatching the module's WIN flag and os.system, without executing any real command.",
+  "test_path": "tests/test_secondlook_open_url_windows.py",
+  "test_code": "# -*- coding: utf-8 -*-\nimport click._termui_impl as termui\n\n\ndef test_open_url_windows_locate_quotes_path_with_spaces(monkeypatch):\n    \"\"\"On Windows, a path with spaces passed to `explorer /select,` must be\n    quoted with double quotes (which cmd.exe honours); single quotes would be\n    treated as part of the argument and break the path.\n    \"\"\"\n    captured = {}\n    monkeypatch.setattr(termui, 'WIN', True)\n    monkeypatch.setattr(termui.os, 'system', lambda args: captured.setdefault('args', args) or 0)\n\n    url = r'C:\\my folder\\file.txt'\n    termui.open_url(url, locate=True)\n\n    args = captured.get('args', '')\n    assert 'explorer /select,' in args\n    # The path itself (without stray quotes) must survive as a single quoted argument.\n    assert url in args.replace('\"', '').replace(\"'\", '')\n    # And it must be wrapped in *double* quotes, not single quotes.\n    assert '\"%s\"' % url in args, args\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_open_url_windows.py",
+  "bug_manifestation": "line 519 wraps the url with shlex.quote producing single quotes which are not honoured by cmd.exe"
+ }
+}

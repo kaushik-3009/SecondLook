@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7659,
+  "output_tokens": 1010,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 6576,
+  "cost_override": 0.00059596218,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_open_url_windows_quoting.py",
+  "test_code": "# -*- coding: utf-8 -*-\nimport click._termui_impl as termui\n\n\ndef test_open_url_windows_quotes_with_double_quotes(monkeypatch):\n    \"\"\"On Windows, open_url builds a command string that is run via cmd.exe\n    (os.system). cmd.exe does not understand POSIX single-quote quoting, so a\n    path containing spaces must be double-quoted, not shlex_quoted.\"\"\"\n    captured = {}\n\n    def fake_system(args):\n        captured['args'] = args\n        return 0\n\n    monkeypatch.setattr(termui, 'WIN', True)\n    monkeypatch.setattr(termui.os, 'system', fake_system)\n\n    termui.open_url('C:\\\\Program Files\\\\foo bar')\n\n    args = captured['args']\n    # shlex_quote (POSIX) would produce single quotes, which cmd.exe treats\n    # as ordinary characters, breaking the path into multiple arguments.\n    assert \"'C:\\\\Program Files\\\\foo bar'\" not in args\n    assert '\"C:\\\\Program Files\\\\foo bar\"' in args\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_open_url_windows_quoting.py",
+  "bug_manifestation": "open_url on Windows wraps paths/URLs in POSIX single quotes via shlex_quote. cmd.exe ignores single quotes, so a path with spaces is split into multiple arguments and fails to open, whereas the pre-PR code double-quoted it successfully."
+ }
+}

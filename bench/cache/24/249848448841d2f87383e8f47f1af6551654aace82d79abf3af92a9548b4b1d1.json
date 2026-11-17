@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9231,
+  "output_tokens": 569,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7234,
+  "cost_override": 0.00048747402,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "flag.go",
+    "line": 545,
+    "end_line": 545,
+    "severity": "high",
+    "category": "logic",
+    "title": "Removal of `--` stop-parsing breaks terminator semantics",
+    "explanation": "parseArgs previously broke out of the loop after processing `--` (the deleted block checked `len(s) == 2` and broke), so everything after `--` was treated as positional args. The PR deletes that block and just calls parseLongArg, so arguments after `--` are now parsed as flags.",
+    "failing_scenario": "Define flag `--foo` (e.g. `f.Bool(\"foo\", false, \"\")`), then call `f.Parse([]string{\"--\", \"--foo\"})`. Before the PR, `f.Args()` would contain `--foo` and the flag would remain false. After the PR, `--foo` is parsed as a flag (set to true / or unknown-flag error), silently changing the meaning of positional arguments. The existing `TestShorthand` test relies on `--` preventing `--i-look-like-a-flag` from being parsed; with the break removed it now fails with a parse error for the unknown flag.",
+    "confidence": 0.92,
+    "suggested_fix": {
+     "start_line": 544,
+     "end_line": 545,
+     "replacement": "\t\tif s[1] == '-' {\n\t\t\targs, err = f.parseLongArg(s, args)\n\n\t\t\tif len(s) == 2 {\n\t\t\t\t// stop parsing after --\n\t\t\t\tbreak\n\t\t\t}\n\t\t}"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

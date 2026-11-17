@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 669,
+  "output_tokens": 500,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 3180,
+  "cost_override": 0.00049297446,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": ",",
+  "test_path": "test/secondlook-nested-async-command.cjs",
+  "test_code": "// Exercise the real command-handling pipeline through yargs' public API.\n// A nested command chain combined with async middleware causes the inner\n// parse (runYargsParserAndExecuteCommands) to return a Promise; the\n// command-handling code must await it before treating the value as argv.\nconst { expect } = require('chai');\nconst yargs = require('../yargs');\n\ndescribe('second look: nested commands whose inner parse returns a Promise', () => {\n  it('resolves the awaited argv (not a Promise) with expected keys', async function () {\n    this.timeout(12000);\n\n    const argv = await yargs(['outer', 'inner', 'value'])\n      .command('outer [file]', 'outer command', y => {\n        y.command('inner [name]', 'inner command');\n      })\n      // async middleware makes the inner parse pipeline promise-based\n      .middleware(() => Promise.resolve({ check: 'foo' }))\n      .parse();\n\n    // the value must be the fully-parsed argv object, never a Promise\n    expect(argv).to.not.be.an.instanceOf(Promise);\n    expect(argv.$0).to.be.a('string');\n    expect(argv._).to.be.an('array');\n    expect(argv._).to.include('value');\n    // async middleware must still have been applied to the result\n    expect(argv.check).to.equal('foo');\n  });\n});\n",
+  "command": "mocha --enable-source-maps ./test/secondlook-nested-async-command.cjs --require ./test/before.cjs --timeout=12000 --check-leaks --exit",
+  "bug_manifestation": "With the `as Arguments` cast, `parseAndUpdateUsage` hands a raw Promise up as `innerArgv` when the nested parse pipeline is async, so callers receive a Promise where a parsed argv object is expected (e.g. `argv._` is undefined). The test exercises this via a nested command chain with async middleware and asserts the final value is a real argv object with the expected keys."
+ }
+}

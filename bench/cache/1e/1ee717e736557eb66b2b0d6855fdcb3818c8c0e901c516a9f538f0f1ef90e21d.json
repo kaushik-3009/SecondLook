@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3611,
+  "output_tokens": 238,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3506,
+  "cost_override": 0.00019349946,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never executed on either HEAD or BASE \u2014 both runs failed with `error Command \"mocha\" not found` (yarn offline cache / setup issue), not with an assertion failure. There is no observed test failure that can be attributed to the claimed defect. While the code at line 1034-1039 does appear to unfreeze and restore `this.parsed` without awaiting a possible Promise (the claimed defect looks plausible from inspection), the pipeline requires a demonstrated failing test execution, and here neither HEAD nor BASE ever ran the test. Additionally, the test's expectation itself is questionable: it asserts that parser state restored to the pre-parse snapshot discards a mutation from an async builder's inner yargs instance, which depends on details of how the builder's yargs instance shares state with the outer one \u2014 such correctness cannot be validated without an actual run on HEAD and BASE."
+ }
+}

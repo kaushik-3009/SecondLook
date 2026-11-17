@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2498,
+  "output_tokens": 594,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6653,
+  "cost_override": 0.00021206988,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The bug is real: removing the ^ and $ anchors makes isRFC3339 return true for strings merely containing a valid RFC3339 datetime. Previous attempts failed because mocha wasn't installed and vitest couldn't be fetched from the network. Switching to Node's built-in test runner (node --test), which requires no external packages and works fully offline.",
+  "test_path": "test/secondlook_rfc3339_anchors.test.js",
+  "test_code": "import { describe, it } from 'node:test';\nimport assert from 'node:assert/strict';\nimport isRFC3339 from '../src/lib/isRFC3339.js';\n\ndescribe('isRFC3339 anchors (secondlook)', () => {\n  it('rejects strings that merely contain a valid RFC3339 datetime as a substring', () => {\n    assert.equal(isRFC3339('xx 2020-01-01T00:00:00Z xx'), false);\n  });\n\n  it('still accepts a plain valid RFC3339 datetime', () => {\n    assert.equal(isRFC3339('2020-01-01T00:00:00Z'), true);\n  });\n});\n",
+  "command": "node --test test/secondlook_rfc3339_anchors.test.js",
+  "bug_manifestation": "With the anchors removed, rfc3339.test(str) succeeds on any substring match, so strings like 'xx 2020-01-01T00:00:00Z xx' are incorrectly reported as valid RFC3339 timestamps. On the fixed/PR-head code the first assertion fails (returns true); on correct code both assertions pass."
+ }
+}

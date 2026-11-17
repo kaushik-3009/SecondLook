@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 16817,
+  "output_tokens": 2312,
+  "cache_read_tokens": 64,
+  "cache_write_tokens": 0,
+  "latency_ms": 18190,
+  "cost_override": 0.00112300254,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.75,
+  "explanation": "The claim that `dump({'name': 'Monty'}, many=True)` previously returned `[{'name': 'Monty'}]` is incorrect. When `many=True`, the dump path in this version of marshmallow iterates the input collection and serializes each item (see `_do_dump`/the marshalling loop: `for idx, each in enumerate(data)`). Iterating a `dict` yields its *keys*, so with a plain mapping the old code would have attempted to serialize the string `'name'` as an object \u2014 hitting `getattr('name', 'name')` \u2192 AttributeError \u2192 the 'is not a valid field for ...' ValueError in `__filter_fields` (or garbage output at best). So passing a mapping with `many=True` was never a working/registered behaviour; the removed `except KeyError` fallback merely delayed the inevitable failure by using `next(iter(obj))` (the first key) as a field-inference prototype, after which the actual dump still operated on dict keys and failed. The getitem fast-path exists (per the comment) for homogeneous sequence-like collections (e.g. pymongo cursors) where `obj[0]` is the first item; mappings don't satisfy that contract. Both before and after the change, dumping a mapping with `many=True` is an error case \u2014 only the exception type/message differs (KeyError instead of a later AttributeError-derived message). No supported, documented behaviour regressed, and no existing test exercises mapping-as-collection. A maintainer would not treat this as a real defect; if anything, mapping inputs with `many=True` could warrant an explicit TypeError for a better error message, but that is an enhancement, not this PR introducing a regression."
+ }
+}

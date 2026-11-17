@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5822,
+  "output_tokens": 427,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3000,
+  "cost_override": 0.00031986108,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tenacity/tests/test_secondlook_stats_thread_local.py",
+  "test_code": "import threading\nimport unittest\n\nfrom tenacity import Retrying, retry_always, stop_after_attempt\n\n\nclass TestSecondLookStatisticsThreadLocal(unittest.TestCase):\n\n    def test_statistics_readable_from_other_thread(self):\n        \"\"\"Reading statistics from a monitoring thread while a retry loop runs\n        in a worker thread must not raise AttributeError.\"\"\"\n        r = Retrying(retry=retry_always,\n                     stop=stop_after_attempt(3),\n                     sleep=lambda s: None)\n        errors = []\n\n        def worker():\n            try:\n                r.call(lambda: None)\n            except Exception as e:  # pragma: no cover\n                errors.append(e)\n\n        t = threading.Thread(target=worker)\n        t.start()\n        t.join()\n\n        self.assertFalse(errors, \"worker thread failed: %r\" % errors)\n        # Monitoring threads must still see the last-run statistics.\n        stats = r.statistics\n        self.assertEqual(stats.get(\"attempt_number\"), 3)\n        self.assertIn(\"start_time\", stats)\n        self.assertIn(\"idle_for\", stats)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tenacity/tests/test_secondlook_stats_thread_local.py",
+  "bug_manifestation": "After the PR, `statistics` is backed by threading.local, so a worker thread calling `r.call(...)` populates statistics only for that thread. Reading `r.statistics` from any other thread raises AttributeError (the thread-local attribute was only set on the constructing thread), so monitoring code can no longer observe retry statistics."
+ }
+}

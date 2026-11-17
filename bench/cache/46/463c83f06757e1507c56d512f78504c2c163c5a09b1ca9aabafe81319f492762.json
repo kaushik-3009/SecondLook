@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2199,
+  "output_tokens": 406,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 2815,
+  "cost_override": 0.00044594946,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "dateutil/test/test_secondlook_tzid_unknown.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Second-look test: unknown TZID in DTSTART should raise an error.\"\"\"\nimport unittest\n\nfrom dateutil.rrule import rrulestr\n\n\nclass SecondLookTzidUnknownTest(unittest.TestCase):\n    def test_unknown_tzid_raises(self):\n        # DTSTART specifies a TZID that cannot be resolved; this should\n        # raise rather than silently produce a naive dtstart.\n        with self.assertRaises(ValueError):\n            rrulestr('DTSTART;TZID=Nonexistent/Zone:19970902T090000\\n'\n                     'RRULE:FREQ=YEARLY;COUNT=1')\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "/work/.slvenv/bin/python dateutil/test/test_secondlook_tzid_unknown.py 2>&1; test_rc=$?; if [ $test_rc -ne 0 ] && /work/.slvenv/bin/python -c \"import dateutil,sys; sys.exit(0)\"; then echo 'ImportError-free environment, unittest-based failure above is meaningful'; fi; exit $test_rc",
+  "bug_manifestation": "rrulestr silently produces a naive dtstart when TZID lookup fails instead of raising ValueError."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2315,
+  "output_tokens": 386,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 3066,
+  "cost_override": 0.00063416826,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The suspected bug is real: the new code `iterables * repeat` repeats the argument objects, so a one-shot iterator passed as argument is shared across all repeat slots, unlike the old code which materialized tuples first. The previous run failed only because pytest is unavailable in the sandbox, so the test is switched to the unittest runner, which needs no third-party plugin.",
+  "test_path": "tests/test_secondlook_partial_product_repeat.py",
+  "test_code": "from unittest import TestCase\n\nimport more_itertools as mi\n\n\nclass SecondLookPartialProductRepeatTests(TestCase):\n    def test_repeat_with_one_shot_iterable(self):\n        \"\"\"partial_product with repeat>1 must not share a single one-shot\n        iterator across the repetitions.\"\"\"\n        expected = list(mi.partial_product('AB', 'AB'))\n        actual = list(mi.partial_product(iter('AB'), repeat=2))\n        self.assertEqual(actual, expected)\n",
+  "command": "python -m unittest -v tests.test_secondlook_partial_product_repeat",
+  "bug_manifestation": "With `iterables * repeat` both repetitions get the very same iterator object; `prod = [next(it) for it in iterators]` consumes 'A' and 'B' from it immediately, so the second slot's iterator is already exhausted and the outputs are wrong (e.g. `[('A','B'), ('A','B')]` semantics instead of matching `partial_product('AB','AB')` which yields `[('A','A'), ('B','A'), ('B','B')]`)."
+ }
+}

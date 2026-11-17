@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10494,
+  "output_tokens": 1652,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 13438,
+  "cost_override": 0.00073726884,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "loguru/_recattrs.py",
+    "line": 46,
+    "end_line": 55,
+    "severity": "medium",
+    "category": "logic",
+    "title": "ExceptionRecattr loses tuple equality and repr from namedtuple",
+    "explanation": "ExceptionRecattr was previously a namedtuple, so `record[\"exception\"] == (type, value, tb)` compared equal by value, and it had a useful repr. The new plain class only adds `__getitem__`; equality falls back to identity, so a tuple with the same contents is no longer equal. Any user code (or repo tests) comparing the record's exception to a tuple now gets False.",
+    "failing_scenario": "Log `logger.exception(...)` inside a try/except, capture the record in a sink, then evaluate `msg.record[\"exception\"] == (exc_type, exc_value, tb)`. Before the PR this evaluates True (namedtuple __eq__); after it evaluates False because the class does not define __eq__. Similarly `repr(record[\"exception\"])` changes from the namedtuple form to '<loguru._recattrs.ExceptionRecattr object at 0x...>'.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 46,
+     "end_line": 55,
+     "replacement": "class ExceptionRecattr:\n    __slots__ = (\"type\", \"value\", \"traceback\")\n\n    def __init__(self, type_, value, traceback):\n        self.type = type_\n        self.value = value\n        self.traceback = traceback\n\n    def __getitem__(self, index):\n        return (self.type, self.value, self.traceback)[index]\n\n    def __eq__(self, other):\n        if isinstance(other, ExceptionRecattr):\n            other = tuple(other)\n        if isinstance(other, tuple):\n            return (self.type, self.value, self.traceback) == other\n        return NotImplemented\n\n    def __repr__(self):\n        return \"ExceptionRecattr(%r, %r, %r)\" % (self.type, self.value, self.traceback)"
+    },
+    "rule_id": "python.lang.compatibility"
+   }
+  ]
+ }
+}

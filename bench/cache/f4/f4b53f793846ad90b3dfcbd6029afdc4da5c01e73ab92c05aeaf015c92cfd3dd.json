@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10178,
+  "output_tokens": 803,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7343,
+  "cost_override": 0.00056947572,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.8,
+  "explanation": "The failing scenario requires a spec-violating environ value. Per PEP 3333 (and the Python 2 WSGI spec in force here), QUERY_STRING is a bytestring (str), never unicode. The guard at line 73-74 (qs.decode('ascii')) triggers the fallback branch precisely when the string contains non-ASCII *bytes*; since str elements are bytes 0..255, ord(x) can never exceed 255 and '%%%02X' is always a valid 2-hex-digit escape (the mangled '%20AC' output only occurs if someone hands in a *unicode* string, which violates the WSGI contract \u2014 and even then ord('\u20ac')=8364 yields '%20AC' only because the caller broke the contract first). The comment block itself ('we want to urllib quote it badly') documents this as a deliberate best-effort hack for IE sending raw non-ASCII bytes, not a guarantee of standards-compliant UTF-8 quoting. Note also the branch cannot do 'proper' UTF-8 quoting on bytes: it has no encoding information, so the suggested fix ('%E2%82%AC' via UTF-8 encoding) is only applicable to unicode input, which is out of contract. Given werkzeug/test.py and wrappers.py all feed it standard bytestring envlons, a maintainer would treat the unicode case as undefined, out-of-spec input rather than a defect."
+ }
+}

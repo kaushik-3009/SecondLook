@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2519,
+  "output_tokens": 322,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2339,
+  "cost_override": 0.00016339554,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed with 'No module named pytest' \u2014 a setup/infrastructure failure, not a test failure, so no execution of the code under test occurred on either revision. Additionally, the test's premise is questionable: `Function._serialize` (line 1244) simply invokes the callable; nothing in its documented contract promises to swallow `AttributeError` and return `missing_`, and the past catching of attribute errors was a behavior of the older dump loop, not necessarily of this code path. A failure after fixing the environment could still be a wrong expectation (false positive), so the run does not demonstrate the claimed bug."
+ }
+}

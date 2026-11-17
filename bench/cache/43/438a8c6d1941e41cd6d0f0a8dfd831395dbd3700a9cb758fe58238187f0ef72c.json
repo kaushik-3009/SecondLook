@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1000,
+  "output_tokens": 1124,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6795,
+  "cost_override": 0.00024632784,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "more_itertools/more.py",
+    "line": 4942,
+    "end_line": 4942,
+    "severity": "high",
+    "category": "logic",
+    "title": "partial_product with repeat misinterprets string iterables and shares iterators",
+    "explanation": "The old code materialized each argument via tuple(map(tuple, iterables)) * repeat, producing a list of `repeat` independent tuples per argument. The new code computes `iterables * repeat` before converting: for string arguments like partial_product('AB', repeat=2), `('AB',) * 2` becomes ('AB', 'AB') then map(tuple, ...) is NOT applied anymore \u2014 instead map(iter, ...) runs over 'ABAB' producing a single iterator of length 4, not two iterators of length 2. Output order/results differ. Worse, if a caller passes a generator/iterator argument with repeat=2, the same iterator object appears twice and gets exhausted by the first use.",
+    "failing_scenario": "partial_product('AB', 'CD', repeat=2) used to give a product over four 2-element sequences (16 outputs, grouped 2+2); now it runs over ('AB','CD','AB','CD') \u2014 actually correct for tuples \u2014 but partial_product('ABC', repeat=2) now creates one iterator over 'ABCABC' (1 iterator, 6 items) instead of two iterators of 3 items each, producing completely different (and wrong-length) results. Similarly passing a generator with repeat=2 silently yields nothing for the second copy.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 4942,
+     "end_line": 4942,
+     "replacement": "     all_iterables = tuple(map(tuple, iterables)) * repeat\n     iterators = tuple(map(iter, all_iterables))"
+    },
+    "rule_id": "n/a"
+   },
+   {
+    "path": "more_itertools/more.py",
+    "line": 4900,
+    "end_line": 4900,
+    "severity": "low",
+    "category": "logic",
+    "title": "gray_product with repeat no longer validates each repeated copy correctly for generators",
+    "explanation": "Old code materialized each argument to a tuple first (`tuple(map(tuple, iterables))`), so the subsequent `len(iterable) < 2` check worked even for generators, and each repeated copy was independent. New code applies `iterables * repeat` on raw arguments: a generator passed with repeat=2 is repeated as the same exhausted iterator; also for string args like gray_product('AB', repeat=2), iterables*repeat = ('AB','AB') \u2014 same as before for strings, so strings are fine, but generator/iterator arguments break the length check or raise TypeError on len().",
+    "failing_scenario": "gray_product(gen(), gen(), repeat=1) where gen yields [1,2]: old code converts to tuple and works; new code calls len(iterable) at line 4903 on a generator, raising TypeError: object of type 'generator' has no len().",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 4900,
+     "end_line": 4900,
+     "replacement": "     all_iterables = tuple(map(tuple, iterables)) * repeat"
+    },
+    "rule_id": "n/a"
+   },
+   {
+    "path": "more_itertools/recipes.py",
+    "line": 697,
+    "end_line": 697,
+    "severity": "low",
+    "category": "api-misuse",
+    "title": "prepend no longer accepts a positional keyword mismatch \u2014 actually fine",
+    "explanation": "The rename from `iterator` to `iterable` is cosmetic (chain accepts either); no behavior change.",
+    "failing_scenario": "None \u2014 chain([value], iterable) behaves identically for any iterable or iterator.",
+    "confidence": 0.05,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "n/a"
+   }
+  ]
+ }
+}

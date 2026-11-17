@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1470,
+  "output_tokens": 1778,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 31036,
+  "cost_override": 0.00066556116,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/contrib/test_redis_cache_delete_many_secondlook.py",
+  "test_code": "import os\nimport sys\nimport types\nfrom importlib.machinery import SourceFileLoader\n\n# The werkzeug package __init__.py is Python-2 only (uses ``iteritems``), so we\n# cannot import the package normally on this interpreter. Load the cache module\n# directly from its source file instead, stubbing out the package entry points\n# so that any ``werkzeug`` import inside it cannot trigger __init__.py.\n_TEST_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))\n_CACHE_PATH = os.path.join(_TEST_ROOT, 'werkzeug', 'contrib', 'cache.py')\n\nif 'werkzeug' not in sys.modules:\n    sys.modules['werkzeug'] = types.ModuleType('werkzeug')\nif 'werkzeug.contrib' not in sys.modules:\n    sys.modules['werkzeug.contrib'] = types.ModuleType('werkzeug.contrib')\n\n_loader = SourceFileLoader('_wkz_cache_secondlook', _CACHE_PATH)\n_cache_mod = types.ModuleType('_wkz_cache_secondlook')\n_cache_mod.__file__ = _CACHE_PATH\n_loader.exec_module(_cache_mod)\n\nRedisCache = _cache_mod.RedisCache\n\n\nclass _FakeRedis(object):\n    \"\"\"Mimics redis-py's Redis client: DELETE requires at least one key.\"\"\"\n\n    def __init__(self, **kwargs):\n        self.deleted = []\n\n    def delete(self, *keys):\n        if not keys:\n            raise TypeError('delete() requires at least one key')\n        self.deleted.append(keys)\n\n\nclass _FakeRedisModule(types.ModuleType):\n    def __init__(self):\n        types.ModuleType.__init__(self, 'redis')\n        self.Redis = _FakeRedis\n\n\ndef test_redis_cache_delete_many_no_keys():\n    \"\"\"RedisCache.delete_many() with zero keys should not raise.\"\"\"\n    old = sys.modules.get('redis')\n    sys.modules['redis'] = _FakeRedisModule()\n    try:\n        cache = RedisCache()\n        # must not raise, unlike calling redis DELETE with no arguments\n        cache.delete_many()\n        # and should still work with real keys\n        cache.delete_many('a', 'b')\n        assert cache._client.deleted == [('a', 'b')]\n    finally:\n        if old is None:\n            del sys.modules['redis']\n        else:\n            sys.modules['redis'] = old\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/contrib/test_redis_cache_delete_many_secondlook.py",
+  "bug_manifestation": "Calling ``RedisCache().delete_many()`` with zero keys invokes ``self._client.delete()`` with no arguments, which raises ``TypeError`` in redis-py (and ``ResponseError`` in some versions), whereas the other backends' ``delete_many()`` quietly do nothing."
+ }
+}

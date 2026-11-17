@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1562,
+  "output_tokens": 15336,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 120654,
+  "cost_override": 0.00285855372,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "encode.go",
+    "line": 590,
+    "end_line": 590,
+    "severity": "high",
+    "category": "logic",
+    "title": "isMarshaler now misclassifies values stored in interface-typed fields",
+    "explanation": "The old code type-asserted rv.Interface(), which inspects the *dynamic* value inside an interface-typed field. The new code calls rv.Type().Implements, but for a Value obtained from a field of interface type, rv.Type() is the *static* interface type, not the dynamic type. Two regressions: (a) a field declared `any` (or any interface that doesn't embed TextMarshaler) holding a time.Time or other TextMarshaler is no longer detected as a marshaler; (b) a nil field whose static type is e.g. `encoding.TextMarshaler` or `Marshaler` now returns true (an interface type implements itself), so enc.writeKeyValue is invoked and will panic converting/calling on a nil interface.",
+    "failing_scenario": "type S struct { T encoding.TextMarshaler } \u2014 Marshal(S{}) panics (previously the nil field was not treated as a marshaler). Also: type S2 struct { V any } with S2{V: time.Now()} \u2014 old code marshaled V via MarshalText; new code sees rv.Type()==interface{} and no longer detects it.",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 589,
+     "end_line": 590,
+     "replacement": "if rv.Kind() == reflect.Interface {\n\t\tif rv.IsNil() {\n\t\t\treturn false\n\t\t}\n\t\trv = rv.Elem()\n\t}\n\treturn rv.Type().Implements(marshalText) ||\n\t\trv.Type().Implements(marshalToml)"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "encode.go",
+    "line": 164,
+    "end_line": 164,
+    "severity": "medium",
+    "category": "logic",
+    "title": "encode() dispatch switch lost dynamic-type check for interface fields",
+    "explanation": "Same root cause as isMarshaler: `case isMarshaler(rv)` at the top of encode() is now based on rv.Type(), which for a Value of Kind Interface is the static interface type. Old code matched via rv.Interface().(type), i.e. the dynamic value. Any TextMarshaler/Marshaler stored behind an `any`-typed field that reaches encode() before interface unwrapping is no longer routed to writeKeyValue and instead falls through to the generic kind switch, producing wrong output (e.g. a time value emitted as an empty table instead of a TOML datetime) unless every downstream path happens to re-enter encode() with the concrete value.",
+    "failing_scenario": "Marshal(struct{ V any }{V: time.Now()}) \u2014 verify output contains a datetime, not an empty table.",
+    "confidence": 0.3,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

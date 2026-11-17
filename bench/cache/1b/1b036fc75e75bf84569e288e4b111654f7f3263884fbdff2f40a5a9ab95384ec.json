@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 14880,
+  "output_tokens": 383,
+  "cache_read_tokens": 64,
+  "cache_write_tokens": 0,
+  "latency_ms": 3641,
+  "cost_override": 0.00069107544,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.72,
+  "explanation": "The unsafe pattern is intentional and mirrors the long-standing `showHelp` implementation (usage.ts:605-610), which uses the identical `typeof level === 'function' ? level : logger[level]` logic without member validation. The PR explicitly changes `showVersion` to match `showHelp`'s signature and behavior (both now accept `'error' | 'log' | function`, both default to `'error'`). The public TypeScript type (`showVersion(level?: 'error' | 'log' | ((message: string) => void))`) restricts valid inputs, and argsert's string|function check matches what `showHelp` has always done. A user passing 'warn' would produce the same TypeError on the pre-existing `showHelp` API \u2014 this is accepted, documented-by-type behavior of the API surface, not a new defect introduced by this PR. At most it's a shared design limitation of both methods; a maintainer would treat the runtime TypeError for an out-of-contract string as consistent with `showHelp`, not a bug in this change."
+ }
+}

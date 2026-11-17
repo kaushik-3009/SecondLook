@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1100,
+  "output_tokens": 975,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6739,
+  "cost_override": 0.000223344,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "lib/yargs-factory.ts",
+    "line": 1060,
+    "end_line": 1061,
+    "severity": "high",
+    "category": "logic",
+    "title": "Async parse results now resolve to a Promise instead of argv",
+    "explanation": "The removed code branch handled the case where parsing produces a Promise (e.g. when an async middleware/plugin is registered, or the parser returns a promise). With the new code, `this.#parseFn(this.#exitError, parsed, ...)` is called immediately with `parsed` still being a Promise, so the callback receives a Promise object instead of the resolved argv. Additionally, if the promise rejects, `this.#parseFn` is never invoked with the error, producing an unhandled promise rejection instead of a callback error. Finally `this[kUnfreeze]()` pops the internal stack before the async operation completes, so a subsequent parse during the pending async operation operates on a frozen/stale instance state.",
+    "failing_scenario": "Register a middleware that returns a Promise (or use an async completion/validation hook), then call `yargs.parse('--flag', cb)`. Expected: `cb(null, argvObject)` fires after the promise resolves; Actual: `cb(null, Promise)` fires immediately with a Promise, and any rejection inside the async path results in an unhandledRejection crashing the process rather than `cb(err, ...)`.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 1060,
+     "end_line": 1061,
+     "replacement": "      if (isPromise(parsed)) {\n        return parsed\n          .then(argv => {\n            if (this.#parseFn) this.#parseFn(this.#exitError, argv, this.#output);\n            return argv;\n          })\n          .catch(err => {\n            if (this.#parseFn) {\n              this.#parseFn!(\n                err,\n                (this.parsed as DetailedArguments).argv,\n                this.#output\n              );\n            }\n            throw err;\n          })\n          .finally(() => {\n            this[kUnfreeze](); // Pop the stack.\n          });\n      }\n      if (this.#parseFn) this.#parseFn(this.#exitError, parsed, this.#output);\n      this[kUnfreeze](); // Pop the stack."
+    },
+    "rule_id": "async-parse-regression"
+   },
+   {
+    "path": "lib/completion-templates.ts",
+    "line": 49,
+    "end_line": 49,
+    "severity": "low",
+    "category": "logic",
+    "title": "Zsh fallback to _default may shadow file completion intent",
+    "explanation": "When yargs returns no completions, the zsh template now falls back to `_default`. Because the completion call already passed `${words[@]}` and the array is populated via command substitution, this is a behavioral change: previously an empty reply simply displayed nothing. With `_default`, zsh will complete files/directories in every context where yargs intentionally returns no completions (e.g., commands that disable completion), which may produce incorrect suggestions for subcommands that expect no file arguments.",
+    "failing_scenario": "Run `myapp <TAB>` for a subcommand that accepts no positional file arguments and returns zero completions from `--get-yargs-completions`. Expected (before): empty completion list. Actual (after): zsh proposes all files in the current directory.",
+    "confidence": 0.3,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "zsh-default-fallback"
+   }
+  ]
+ }
+}

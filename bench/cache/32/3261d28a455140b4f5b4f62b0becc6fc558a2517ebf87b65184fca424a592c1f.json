@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1618,
+  "output_tokens": 918,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6039,
+  "cost_override": 0.00023449932,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "loguru/_logger.py",
+    "line": 947,
+    "end_line": 949,
+    "severity": "high",
+    "category": "logic",
+    "title": "Async functions decorated with @logger.catch no longer have exceptions caught",
+    "explanation": "The PR removed the `iscoroutinefunction` branch and now always installs a synchronous wrapper. When `@logger.catch` is applied to a coroutine function, `catch_wrapper` will catch only exceptions raised while *creating* the coroutine object, not exceptions raised when it is awaited inside the event loop. Previously the `async def` wrapper caught runtime errors of the awaited function; now a raised exception inside the async function propagates uncaught and is not logged by the catcher.",
+    "failing_scenario": "```\nimport asyncio\nfrom loguru import logger\n\n@logger.catch\nclass NotCalled(Exception):\n    pass\n\n@logger.catch\nasync def main():\n    raise ValueError(\"boom\")\n\nasyncio.run(main())  # previously: exception caught and logged by loguru, no propagation\n# now: ValueError(\"boom\") propagates out of asyncio.run uncaught and unlogged\n``` Also, because the sync wrapper is not a coroutine function, `inspect.iscoroutinefunction` now returns False for the decorated function, which breaks other async introspection code.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 946,
+     "end_line": 949,
+     "replacement": "                 if inspect.iscoroutinefunction(function):\n                     @functools.wraps(function)\n                     async def catch_wrapper(*args, **kwargs):\n                         with catcher:\n                             return await function(*args, **kwargs)\n                 else:\n                     @functools.wraps(function)\n                     def catch_wrapper(*args, **kwargs):\n                         with catcher:\n                             return function(*args, **kwargs)"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "loguru/_defaults.py",
+    "line": 61,
+    "end_line": 61,
+    "severity": "low",
+    "category": "logic",
+    "title": "Success icon changed from '\u2714\ufe0f' (U+2705 with FE0F) to '\u2705' (U+2705 alone) \u2014 no, changed from \u2714\ufe0f to \u2705",
+    "explanation": "Every other icon in the PR is an escape-sequence-only change preserving the same characters, but the success icon actually changes value: it was '\u2714\ufe0f' (U+2713? \u2014 actually U+2714 U+FE0F) and is now '\\u2705' (\u2705, U+2705), a different codepoint.",
+    "failing_scenario": "A user comparing rendered log output or asserting on the default icon gets '\u2705' instead of the previous '\u2714\ufe0f'. If the intent was only to make the file ASCII-escape-safe, the success line should be `\"\\u2714\\uFE0F\"`.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 61,
+     "end_line": 61,
+     "replacement": " LOGURU_SUCCESS_ICON = env(\"LOGURU_SUCCESS_ICON\", str, \"\\u2714\\uFE0F\")  # Heavy Check Mark"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

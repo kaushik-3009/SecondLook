@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4507,
+  "output_tokens": 418,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3515,
+  "cost_override": 0.00026354394,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "no",
+  "explanation": "The test fails with a `TypeError: _retry_never.__call__() missing 1 required positional argument: 'retry_state'` \u2014 not the claimed `AttributeError` from `__rand__` delegation. The cause is a bug in the test itself: in tenacity, `retry_never` is already a singleton *instance* of `_retry_never` (defined as `retry_never = _retry_never()`), so `retry_never()` invokes the instance's `__call__` without a `retry_state`, raising before any `&`/`|` logic is reached. The test must use `retry_never & DuckRetry()`. Moreover, the failure is identical on BASE, so it cannot demonstrate a regression introduced by the PR \u2014 the claimed `__rand__`/`__ror__` code path is never executed."
+ }
+}

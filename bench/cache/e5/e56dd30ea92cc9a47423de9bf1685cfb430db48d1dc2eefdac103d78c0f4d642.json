@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 845,
+  "output_tokens": 708,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5409,
+  "cost_override": 0.00016410438,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "loguru/_logger.py",
+    "line": 37,
+    "end_line": 37,
+    "severity": "critical",
+    "category": "logic",
+    "title": "filter_module crashes when record[\"name\"] is None",
+    "explanation": "The old filter_module explicitly returned False when record[\"name\"] is None (records created via logging.log(...) with no name, or internal records, can have name=None). The new implementation does record[\"name\"] + \".\" unconditionally, raising TypeError: unsupported operand type(s) for +: 'NoneType' and 'str' whenever a record with name=None is evaluated, instead of filtering it out.",
+    "failing_scenario": "Trigger a log record whose 'name' is None (e.g. via a logger handler receiving a record with name=None) with a handler using a module-based filter; currently raises TypeError, previously the record was correctly filtered out (return False).",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 36,
+     "end_line": 37,
+     "replacement": "def filter_module(self, record):\n    if record[\"name\"] is None:\n        return False\n    return (record[\"name\"] + \".\")[: self._length] == self._parent"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "loguru/_logger.py",
+    "line": 747,
+    "end_line": 747,
+    "severity": "critical",
+    "category": "api-misuse",
+    "title": "Call site uses old filter_module signature, causing TypeError at handler creation",
+    "explanation": "loguru/_logger.py:747 still calls functools.partial(filter_module, parent=parent, length=length). The new filter_module is written as a bound-method style (self, record) reading self._length and self._parent, so passing parent=/length= keyword arguments raises TypeError: filter_module() got an unexpected keyword argument 'parent'. Even if partial were updated, filter_module is not bound to the handler instance, so self would receive the record dict and self._length would raise AttributeError.",
+    "failing_scenario": "Call logger.add(..., filter='<module.name>') which reaches line 747; functools.partial(filter_module, parent=..., length=...) raises TypeError immediately at logger.add() time, so any module-based filter is broken. Expected: partial constructed against the new bound-method signature, e.g. types.MethodType(filter_module, handler) or functools.partial(filter_module, handler) with the closure storing _parent/_length.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

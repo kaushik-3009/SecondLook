@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3896,
+  "output_tokens": 190,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1765,
+  "cost_override": 0.00019660608,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test directly checks documented public API: `ctx.lookup_default('x')` and `ctx.default_map`. On HEAD this raises `AttributeError: 'Context' object has no attribute 'lookup_default'` (the constructor no longer accepts/honors `default_map` and the method was removed), while on BASE the same test prints `ok`. The test runs against real click code (no mocking), the expectation is correct per the documented Context contract shown (previously `default_map` was accepted and used for default lookup), and the failure is caused precisely by the claimed removal. Note the repo-root/sys.path handling is fine and the test fails for the claimed reason, not infrastructure issues."
+ }
+}

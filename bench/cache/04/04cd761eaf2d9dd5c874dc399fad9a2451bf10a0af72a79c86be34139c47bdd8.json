@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1355,
+  "output_tokens": 1580,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 13049,
+  "cost_override": 0.0003441537,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/attr/_funcs.py",
+    "line": 44,
+    "end_line": 49,
+    "severity": "high",
+    "category": "api-misuse",
+    "title": "`retain_collection_types` removed; tuples/sets are now always converted to `list`",
+    "explanation": "The PR deletes the `retain_collection_types` parameter from `asdict`. Besides breaking the public API (any existing caller passing `retain_collection_types=True` now raises `TypeError: asdict() got an unexpected keyword argument`), the remaining code hardcodes `list`, so a `tuple` or `set` attribute value is silently coerced to a `list` in the output. Repro: define `@attr.s class C: t = attr.ib(default=(1,2))`, call `attr.asdict(C())` \u2014 result is `{'t': [1, 2]}` instead of `{'t': (1, 2)}`. This is a behavioural and backwards-compatibility regression; the correct fix is to keep the parameter and the `cf = v.__class__ if retain_collection_types is True else list` logic.",
+    "failing_scenario": "Call `attr.asdict(inst, retain_collection_types=True)` on a class with a tuple or set attribute after this PR. It should return the tuple/set, but instead raises TypeError (keyword removed) or returns a list.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 9,
+     "end_line": 9,
+     "replacement": "def asdict(inst, recurse=True, filter=None, dict_factory=dict,\n           retain_collection_types=False):"
+    },
+    "rule_id": "api-regression"
+   },
+   {
+    "path": "src/attr/_funcs.py",
+    "line": 44,
+    "end_line": 49,
+    "severity": "high",
+    "category": "api-misuse",
+    "title": "Removal of `retain_collection_types` breaks the public API of `asdict`",
+    "explanation": "The PR deletes the `retain_collection_types` parameter from `asdict` without deprecating it. Any existing caller that passes `retain_collection_types=True` now raises `TypeError: asdict() got an unexpected keyword argument 'retain_collection_types'`. Additionally, all tuple/set attributes are now always coerced to `list`, silently changing output for users who relied on the previous behaviour (which preserved collection types when requested). Repro: `attr.asdict(inst, retain_collection_types=True)` on a class with a tuple attribute previously returned `{'t': (1, 2)}`; now it raises TypeError at the call site, and without the kwarg returns `{'t': [1, 2]}`.",
+    "failing_scenario": "Given `@attr.s class C: t = attr.ib(default=(1, 2))`, call `attr.asdict(C(), retain_collection_types=True)` after the PR. Expected: `{'t': (1, 2)}`. Actual: `TypeError: asdict() got an unexpected keyword argument 'retain_collection_types'`.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "backwards-compatibility"
+   },
+   {
+    "path": "src/attr/_make.py",
+    "line": 289,
+    "end_line": 291,
+    "severity": "medium",
+    "category": "logic",
+    "title": "`repr_ns` handling dropped: nested classes lose their `__name__` reconstruction",
+    "explanation": "The old code, when `repr_ns` was not None (i.e. a nested class created inside another class body where `__qualname__`/naming differs), used `cls.__name__` for the new class name \u2014 the new code also uses `cls.__name__`, so that part matches. However, the new code sets `cls.__qualname__ = qualname` **after** the type recreation for all cases where qualname exists, including when `repr_ns` was set. Previously, when `repr_ns` was set, the class name passed to `type()` came from `cls.__name__` and the qualname was *not* re-imposed. Now the original qualname (which may point at the nested scope containing the `repr_ns` placeholder) is restored, so `repr()` of a nested attrs class can render the wrong namespace. More importantly, if `cls_dict` lacks `__module__` (e.g. some metaclass setups), `type(...)` recreation now silently picks up the calling module, changing `cls.__module__`. The reproducible, concrete failure: for a nested class with `repr_ns` set, `repr(instance)` previously produced `Outer<Inner(...)>` using `repr_ns`; the new code restores the original `__qualname__` and the `repr_ns` variable is now computed but never used, so nested-class repr output changes.",
+    "failing_scenario": "Create an attrs class nested inside another class (so `repr_ns` is set) and call `repr()` on an instance. Before the PR the repr used the `repr_ns`-based name; after the PR the restored `__qualname__` yields a different string, breaking existing doctests/tests that assert on the nested repr format.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 288,
+     "end_line": 291,
+     "replacement": "            if repr_ns is None:\n                cls_name = getattr(cls, \"__qualname__\", cls.__name__)\n            else:\n                cls_name = cls.__name__\n\n            cls = type(cls_name, cls.__bases__, cls_dict)"
+    },
+    "rule_id": "regression"
+   }
+  ]
+ }
+}

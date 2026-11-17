@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 634,
+  "output_tokens": 7867,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 69847,
+  "cost_override": 0.00173997252,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "require/secondlook_subset_test.go",
+  "test_code": "package require\n\nimport (\n\t\"testing\"\n)\n\n// mockT records FailNow calls without aborting the running test.\ntype mockT struct {\n\t*testing.T\n\tfailed bool\n}\n\nfunc (m *mockT) FailNow() { m.failed = true }\n\n// Regression check: require.Subset/NotSubset must delegate to the real\n// assert.Subset/assert.NotSubset implementations, passing list and subset\n// arguments through in the correct order.\nfunc TestSecondLookSubset(t *testing.T) {\n\t// Passing cases must not fail the test.\n\tSubset(t, []int{1, 2, 3}, []int{1, 2})\n\tNotSubset(t, []int{1, 3, 4}, []int{1, 2})\n\n\t// A subset that is not contained in the list must fail the assertion.\n\tmt := &mockT{T: t}\n\tSubset(mt, []int{1}, []int{1, 2})\n\tif !mt.failed {\n\t\tt.Error(\"require.Subset did not fail for a subset not contained in the list\")\n\t}\n\n\t// A list that contains the whole subset must fail NotSubset.\n\tmt2 := &mockT{T: t}\n\tNotSubset(mt2, []int{1, 2}, []int{1, 2})\n\tif !mt2.failed {\n\t\tt.Error(\"require.NotSubset did not fail when list contains the whole subset\")\n\t}\n}\n",
+  "command": "export GOFLAGS=-mod=mod GOSUMDB=off; if go build ./require/ 2>/tmp/sl_build.log; then :; elif grep -q 'undefined:' /tmp/sl_build.log; then :; else ok=\"\"; for s in v1.1.0 v1.1.1 v1.0.0; do if go mod edit -require=github.com/davecgh/go-spew/spew@$s -require=github.com/pmezard/go-difflib/difflib@v1.0.0 && go build ./require/ 2>>/tmp/sl_build.log; then ok=1; break; fi; done; if [ -z \"$ok\" ]; then cat /tmp/sl_build.log; echo 'cannot resolve testify dependencies from offline module cache'; exit 1; fi; fi; go test -count=1 -run '^TestSecondLook' ./require/",
+  "bug_manifestation": "If the suspected bug is real (require delegating to nonexistent assert.NonSubset), `go test ./require/` fails to compile with `undefined: assert.NonSubset`, which the runner reports as a failure. If the code is correct, the test compiles and all assertion cases pass."
+ }
+}

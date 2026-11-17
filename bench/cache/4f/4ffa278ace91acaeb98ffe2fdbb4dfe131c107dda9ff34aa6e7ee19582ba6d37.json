@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9027,
+  "output_tokens": 2087,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 22262,
+  "cost_override": 0.00075551058,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "source/core/Ky.ts",
+    "line": 282,
+    "end_line": 284,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "`prefixUrl` passed with a non-string input is silently ignored instead of throwing the migration error",
+    "explanation": "The `prefixUrl` deprecation check at lines 282-284 is only reached inside `if (typeof this.#input === 'string')`. When a caller passes `ky(new URL('https://example.com/foo'), {prefixUrl: 'https://example.com/api'})` or a `Request` instance, no error is thrown; the stray `prefixUrl` property is just forwarded into `new globalThis.Request(this.#input, this.#options)` (line 328), where it is ignored. This is inconsistent with the string-input path, which throws a clear error, so v1 users migrating with URL/Request inputs silently get no prefix applied instead of a helpful migration message.",
+    "failing_scenario": "Call `ky(new URL(server.url + '/foo'), {prefixUrl: server.url + '/api'}).text()`. Current code silently fetches `/foo` (no prefix), returning the wrong resource; it should throw the `prefixUrl has been renamed prefix` error just like the string-input case does.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 281,
+     "end_line": 284,
+     "replacement": "\t\tif ((this.#options as any).prefixUrl) {\n\t\t\tthrow new Error('The `prefixUrl` option has been renamed `prefix` in v2 and enhanced to allow slashes in input. See also the new `baseUrl` option for improved flexibility with standard URL resolution: https://github.com/sindresorhus/ky#baseurl');\n\t\t}\n\n\t\tif (typeof this.#input === 'string') {"
+    },
+    "rule_id": "no-unused-key"
+   },
+   {
+    "path": "source/core/Ky.ts",
+    "line": 297,
+    "end_line": 297,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "Relative `baseUrl` throws in Node because `new Request(relativeUrl)` requires an absolute URL",
+    "explanation": "Line 297 resolves `baseUrl` by constructing `new Request(this.#options.baseUrl)`. The docs (options.ts line 102) advertise that a relative `baseUrl` such as `'/api/'` is resolved against the environment base URL (document.baseURI). In Node (undici), `new Request('/api/')` throws `TypeError: Failed to parse URL` because there is no document base URI, so any Node user passing a relative `baseUrl` (which the documented `baseUrl: '/api/'` example encourages) crashes instead of resolving against the process CWD or at least receiving a clear error.",
+    "failing_scenario": "In Node, run `await ky('users', {baseUrl: '/api/'}).text()`. Current code throws `TypeError: Failed to parse URL from /api/` from `new Request('/api/')` at line 297; the documented behavior would be a resolved URL request (or at minimum a clear error message about relative baseUrl being browser-only).",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 296,
+     "end_line": 298,
+     "replacement": "\t\t\tif (this.#options.baseUrl) {\n\t\t\t\tlet base = this.#options.baseUrl;\n\t\t\t\tif (typeof base === 'string' && !URL.canParse(base)) {\n\t\t\t\t\tthrow new TypeError('A relative `baseUrl` is only supported in browsers; use an absolute URL in Node.');\n\t\t\t\t}\n\n\t\t\t\tthis.#input = new URL(this.#input, (new Request(base)).url);\n\t\t\t}"
+    },
+    "rule_id": "no-unused-key"
+   }
+  ]
+ }
+}

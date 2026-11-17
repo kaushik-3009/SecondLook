@@ -42,12 +42,13 @@ def run_review(
     check_cancelled()
 
     t = time.monotonic()
-    cands = stage1.propose(llm, ctx, ledger)
+    cands = stage1.propose(llm, ctx, ledger, hunt=opts.hunt or cfg.deep_review)
     timings["candidates"] = time.monotonic() - t
     check_cancelled()
 
     verifier = Verifier(llm, sandbox, ledger, judge_llm=judge_llm, check_cancelled=check_cancelled,
-                        sandbox_cfg=cfg.sandbox, setup_env={"SL_GO_MODULE": f"github.com/{inp.repo}"})
+                        sandbox_cfg=cfg.sandbox, setup_env={"SL_GO_MODULE": f"github.com/{inp.repo}"},
+                        unproven_min_confidence=cfg.unproven_min_confidence)
     t = time.monotonic()
     if opts.verify:
         live = [c for c in cands if c.dropped_reason is None and not cfg.ignored(c.path)]

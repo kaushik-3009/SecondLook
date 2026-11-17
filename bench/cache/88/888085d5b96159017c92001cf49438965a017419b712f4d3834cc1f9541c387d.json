@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2572,
+  "output_tokens": 1601,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 11547,
+  "cost_override": 0.00077265936,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Environment lacks `six`/`pytest`, which broke collection. The rewritten test is a stdlib `unittest` module that installs a minimal `six` compatibility shim in `sys.modules` (only if the real `six` is absent) solely to satisfy the third-party import, then exercises the real `parser._to_decimal`. It asserts the correct behaviour: non-finite conversions must raise ValueError (GH 662 guard).",
+  "test_path": "dateutil/test/test_secondlook_to_decimal_infinite.py",
+  "test_code": "\"\"\"Regression test for GH 662: parser._to_decimal must reject non-finite values.\n\n``Decimal()`` happily constructs Decimal('Infinity'), Decimal('-Infinity') and\nDecimal('NaN').  The parser relies on ``_to_decimal`` raising ValueError for\nsuch inputs (the GH 662 guard added specifically for that edge case);\notherwise non-finite Decimals flow into downstream arithmetic (e.g. the\n``int(value)`` calls in ``_assign_hms``) and raise opaque OverflowError/\nInvalidOperation errors instead of the clean ValueError.\n\"\"\"\nimport sys\nimport unittest\n\n# The sandbox may lack the third-party `six` dependency.  _parser imports it\n# unconditionally, so provide a minimal, faithfully-behaving shim *only* if\n# the real six is unavailable.  This never touches the code under test.\ntry:\n    import six  # noqa: F401\nexcept ImportError:\n    class _SixMoves(object):\n        input = input\n\n    class _Six(object):\n        PY2 = False\n        PY3 = True\n        text_type = str\n        binary_type = bytes\n        string_types = (str,)\n        integer_types = (int,)\n        moves = _SixMoves\n\n        @staticmethod\n        def raise_from(value, exc):\n            # Match six's raise-from semantics on Python 3.\n            exec(\"raise value from exc\")\n\n        @staticmethod\n        def add_metaclass(metaclass):\n            def wrapper(cls):\n                orig_members = dict(cls.__dict__)\n                orig_bases = cls.__bases__\n                return metaclass(cls.__name__, orig_bases, orig_members)\n            return wrapper\n\n        @staticmethod\n        def add_move(move):\n            pass\n\n        @staticmethod\n        def iteritems(d):\n            return iter(d.items())\n\n    sys.modules['six'] = _Six()\n\nfrom dateutil.parser._parser import parser  # noqa: E402\n\n\nclass TestToDecimalNonFinite(unittest.TestCase):\n    \"\"\"_to_decimal must raise ValueError for non-finite conversions.\"\"\"\n\n    def setUp(self):\n        self.p = parser()\n\n    def test_rejects_infinity(self):\n        with self.assertRaises(ValueError):\n            self.p._to_decimal(\"Infinity\")\n\n    def test_rejects_negative_infinity(self):\n        with self.assertRaises(ValueError):\n            self.p._to_decimal(\"-Infinity\")\n\n    def test_rejects_nan(self):\n        with self.assertRaises(ValueError):\n            self.p._to_decimal(\"NaN\")\n\n    def test_accepts_finite(self):\n        from decimal import Decimal\n        self.assertEqual(self.p._to_decimal(\"12.5\"), Decimal(\"12.5\"))\n        self.assertEqual(self.p._to_decimal(\"0\"), Decimal(\"0\"))\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+  "command": "python -m unittest -v dateutil.test.test_secondlook_to_decimal_infinite 2>&1 | tail -40; exit ${PIPESTATUS[0]}",
+  "bug_manifestation": "With the non-finite guard removed, `Decimal('Infinity')`/`Decimal('NaN')` are returned successfully instead of raising ValueError, so the three rejection tests fail on the PR's code while passing on the pre-PR code."
+ }
+}

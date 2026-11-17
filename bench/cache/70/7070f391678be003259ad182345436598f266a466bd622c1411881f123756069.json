@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5263,
+  "output_tokens": 2342,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 46832,
+  "cost_override": 0.00089513325,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "command.go",
+    "line": 945,
+    "end_line": 951,
+    "severity": "high",
+    "category": "logic",
+    "title": "Root commands permanently absorb all process-global flags from flag.CommandLine, changing parse/error behavior",
+    "explanation": "Every call to mergePersistentFlags on a root command copies every flag registered on flag.CommandLine into the root's PersistentFlags. Any global flags defined by the embedding program (or by the test binary: test.v, test.run, test.timeout, ...) silently become persistent cobra flags. Concretely: a program with `verbose := flag.Bool(\"verbose\", ...)` on flag.CommandLine plus a cobra root with a subcommand will now accept `app print --verbose` on the subcommand instead of returning \"unknown flag: --verbose\", and under `go test` every root command accepts `-test.v`-style flags. Commands that are used both as a root and later as a child keep these injected flags permanently, since they are never removed.",
+    "failing_scenario": "Register a Bool flag named \"verbose\" on flag.CommandLine, build a root command with a subcommand, and execute the subcommand with args [\"--verbose\"]. Before the PR: error \"unknown flag: --verbose\". After the PR: no error, because the flag was injected into the root's persistent flags and inherited by the subcommand. Expected (pre-PR behavior): the error.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "command.go",
+    "line": 942,
+    "end_line": 951,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Injected flags are added to c.PersistentFlags after c.lflags is snapshot, so LocalFlags/help omits flags that parsing accepts",
+    "explanation": "c.lflags is built from c.Flags() and c.PersistentFlags() at lines 938-942, before rmerge runs and mutates c.PersistentFlags() (lines 945-951). Any flag.CommandLine flag injected into the root's persistent flags is accepted by ParseFlags (which parses c.Flags() after rmerge adds them at line 955) but is absent from c.lflags, so help/usage output (which uses lflags) does not list them. On the second call, the lflags cache is reused and never sees them either.",
+    "failing_scenario": "Define a flag on flag.CommandLine, execute a root cobra command with `--help`. The flag parses successfully (it was injected into c.Flags() via rmerge), but the printed usage does not contain the flag, because c.lflags was snapshotted before the injection. Expected: help output consistent with the parseable flag set.",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6815,
+  "output_tokens": 401,
+  "cache_read_tokens": 64,
+  "cache_write_tokens": 0,
+  "latency_ms": 11632,
+  "cost_override": 0.00035901162,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.85,
+  "explanation": "The scenario assumes that invoking the alias (`--y 5`) leaves argv with only the key `y`. That is not how yargs-parser behaves: when an alias is configured, yargs-parser populates argv with both the canonical key and the alias (e.g. `argv.x = 5` and `argv.y = 5`), unless `strip-aliased: true` is explicitly set in the parser configuration (in which case coercion via alias is intentionally not expected, and the new code's explicit handling of `strip-aliased` shows that case was considered). Since `strip-aliased` defaults to false, `Object.prototype.hasOwnProperty.call(argv, 'x')` is true when the user supplies `--y 5`, so `shouldCoerce` is true, the coerce callback runs, and the result is written back to both `keys` and its aliases. Notably, the removed code's 'narrow to keys present in argv' logic and the re-added logic are functionally equivalent under default configuration; the PR appears to revert to the well-tested upstream behavior rather than introduce a regression."
+ }
+}

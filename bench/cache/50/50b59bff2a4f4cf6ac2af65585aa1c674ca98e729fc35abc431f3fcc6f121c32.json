@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3077,
+  "output_tokens": 2658,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 34597,
+  "cost_override": 0.00061212294,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "regexp.go",
+    "line": 38,
+    "end_line": 38,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Query values containing '?' can no longer match",
+    "explanation": "Go's `r.URL.RawQuery` is everything after the leading `?`, and a `?` inside a query value is legal per RFC 3986 (e.g. `/x?q=a?b` yields RawQuery `q=a?b`). The old default `.*` matched such values; the new `[^?&]*` stops at the `?`, so a route like `/?q={q}` no longer matches these URLs. If the goal was to stop over-matching, the value class only needs to exclude `&` (the `?` never terminates the query string, only the first one terminates the path).",
+    "failing_scenario": "Route: `r.NewRoute().Path(\"/items\").Queries(\"q\", \"\")` (template `/items?q=`, matchQuery=true). Request: `GET /items?q=a?b`. RawQuery is `q=a?b`, and `^q=[^?&]*$` fails at the internal `?`, so the route returns no match and the request 404s (or falls through to a later route), whereas the pre-PR code (`.*`) matched it. Expected: the value `a?b` matches.",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 38,
+     "end_line": 38,
+     "replacement": "\t\tdefaultPattern = \"[^&]*\""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "regexp.go",
+    "line": 38,
+    "end_line": 38,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Route with empty query value no longer matches URLs with additional query params",
+    "explanation": "For templates like `?q=` (empty default value), the generated pattern is now `^q=[^?&]*$`. Previously `^q=.*$` matched `q=&x=1`. With the new class, the `&` terminator is excluded and the `$` anchor forbids trailing content, so any URL that has additional parameters after an empty value for the declared param stops matching. If the intent was only to prevent one variable from swallowing subsequent `&`-separated params, this case should still match.",
+    "failing_scenario": "Route template `/items?q=` (Queries with empty value \u2192 matchQuery=true). Request `GET /items?q=&page=2` gives RawQuery `q=&page=2`; new regexp `^q=[^?&]*$` does not match, old `^q=.*$` did. The route stops matching such requests \u2014 a behavioural regression for existing users who intentionally used `.*` semantics.",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 38,
+     "end_line": 38,
+     "replacement": "\t\tdefaultPattern = \"[^&]*\""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

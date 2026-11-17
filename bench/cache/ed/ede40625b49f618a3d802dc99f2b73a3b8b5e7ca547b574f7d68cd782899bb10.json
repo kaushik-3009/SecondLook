@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9612,
+  "output_tokens": 665,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5312,
+  "cost_override": 0.00052080336,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_nested_slots.py",
+  "test_code": "import pytest\nimport attr\n\n\nclass Outer(object):\n    @attr.s(slots=True, repr_ns=\"Outer\")\n    class Inner(object):\n        x = attr.ib(default=1)\n\n\n@attr.s(slots=True)\nclass TopLevel(object):\n    y = attr.ib(default=2)\n\n\ndef test_nested_slots_class_keeps_name_and_repr():\n    assert Outer.Inner.__name__ == \"Inner\"\n    assert repr(Outer.Inner()) == \"Outer.Inner(x=1)\"\n\n\ndef test_top_level_slots_class_qualname_preserved():\n    assert TopLevel.__name__ == \"TopLevel\"\n    assert TopLevel.__qualname__ == \"TopLevel\"\n    assert repr(TopLevel()) == \"TopLevel(y=2)\"\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_nested_slots.py",
+  "bug_manifestation": ""
+ }
+}

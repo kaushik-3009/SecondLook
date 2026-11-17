@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9690,
+  "output_tokens": 253,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 3739,
+  "cost_override": 0.00054251604,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": false,
+  "reason": "No failing scenario exists: when 'hide-types' is true, the empty ui.div() merely preserves the blank-line layout that already occurs whenever `extra` is absent, so the refactor is behaviorally identical in both branches. The suspected issue is a stylistic/layout-intent concern ('a hidden row shouldn't emit a blank div'), not a demonstrable bug \u2014 any test asserting the new layout preference would encode an unverifiable expectation rather than a regression, and the PR's actual observable behavior (types hidden from help output when configured) is correct and testable only as a passing test.",
+  "test_path": "",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": ""
+ }
+}

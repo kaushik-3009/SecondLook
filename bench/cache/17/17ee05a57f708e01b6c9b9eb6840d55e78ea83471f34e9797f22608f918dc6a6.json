@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9112,
+  "output_tokens": 482,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3861,
+  "cost_override": 0.00046667808,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_includer_missing_file.js",
+  "test_code": "// Reproduces: includer returns undefined (does not manage the include) for a\n// nonexistent include file. Correct behaviour is a descriptive not-found error;\n// the buggy code swallows that error and crashes with an unrelated internal error.\n\n'use strict';\n\nconst assert = require('assert');\nconst ejs = require('./lib/ejs.js');\n\ntry {\n  ejs.render(\n    'x <%- include(\"no_such_file\") %> y',\n    {},\n    {\n      includer: function () {\n        // Includer cannot handle this include: returns a falsy value.\n        return undefined;\n      }\n    }\n  );\n} catch (err) {\n  assert.ok(\n    /Could not find the include file/.test(err.message),\n    'Expected a descriptive not-found error, got: ' + err.message\n  );\n}\n\n// If no error was thrown above, fail explicitly.\nassert.fail('Expected render() to throw for a missing include with an unusable includer');\n",
+  "command": "node test_secondlook_includer_missing_file.js",
+  "bug_manifestation": "test fail"
+ }
+}

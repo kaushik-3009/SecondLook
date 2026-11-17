@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2497,
+  "output_tokens": 210,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2537,
+  "cost_override": 0.00014207886,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test could not run in either environment: `No module named pytest` (exit=1 on both HEAD and BASE). This is an infrastructure failure, not evidence of the claimed TypeError. Additionally, the shown `Context.__init__` source contains no `default_map` handling, and without a successful BASE run there is no evidence the parameter was ever supported in this codebase or that this PR removed it."
+ }
+}

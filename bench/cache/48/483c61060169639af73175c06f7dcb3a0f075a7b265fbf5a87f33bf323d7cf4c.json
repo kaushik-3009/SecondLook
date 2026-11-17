@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8450,
+  "output_tokens": 1806,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 11667,
+  "cost_override": 0.00068033196,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "more_itertools/more.py",
+    "line": 263,
+    "end_line": 263,
+    "severity": "high",
+    "category": "logic",
+    "title": "_get_slice ignores step for negative-step slices with a positive stop, returning wrong results",
+    "explanation": "The rewritten _get_slice drops the old logic that cached the whole iterable when step < 0. For a slice like slice(None, 3, -1) (start is None, stop=3, step=-1), neither start nor stop is negative, so it falls into the `stop >= cache_len` branch and caches only items 0..2, then evaluates list(cache)[None:3:-1] on a 3-element cache. Correct behaviour (as before the PR) is to cache the whole iterable, since a negative step with no explicit start indexes from the right.",
+    "failing_scenario": "p = peekable(range(10)); p[:3:-1] should return [9, 8, 7, 6, 5, 4] (as list(range(10))[:3:-1] does) but returns [2] because only 3 items are cached.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 256,
+     "end_line": 267,
+     "replacement": "        start = index.start\n        stop = index.stop\n\n        if (\n            ((start is not None) and (start < 0)) or\n            ((stop is not None) and (stop < 0)) or\n            (index.step is not None and index.step < 0)\n        ):\n            stop = None\n        elif (\n            (start is not None) and (stop is not None) and (start > stop)\n        ):\n            stop = start + 1"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "more_itertools/more.py",
+    "line": 18,
+    "end_line": 18,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "maxsize import removed \u2014 check for other uses of maxsize in more.py",
+    "explanation": "The PR removes `maxsize` from the `sys` import. If any other code in more.py still references `maxsize` (the old _get_slice was the only shown use, but e.g. `prepend`, `__getitem__`, or other peekable helpers in the file may use it), this becomes a NameError at runtime. A grep-level verification is needed; if a use exists, the import removal is a real crash bug.",
+    "failing_scenario": "Any code path in more.py executing `maxsize` after this change raises NameError instead of functioning.",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

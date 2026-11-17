@@ -1,0 +1,119 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1545,
+  "output_tokens": 1359,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9920,
+  "cost_override": 0.00031179654,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "marshmallow/fields.py",
+    "line": 1173,
+    "end_line": 1173,
+    "severity": "high",
+    "category": "logic",
+    "title": "`_serialize` uses undefined `self.container`",
+    "explanation": "`__init__` stores the value field as `self.value_container`, but `_serialize` dereferences `self.container` (which only exists on List fields). Any Dict with a values field will crash with AttributeError during serialization.",
+    "failing_scenario": "Schema with `numbers = fields.Dict(values=fields.Int())`, dump `{\"numbers\": {\"a\": 1}}` -> AttributeError: 'Dict' object has no attribute 'container'. Should return `{\"a\": 1}`.",
+    "confidence": 0.98,
+    "suggested_fix": {
+     "start_line": 1173,
+     "end_line": 1173,
+     "replacement": "                key: self.value_container._serialize(item, attr, obj)"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "marshmallow/fields.py",
+    "line": 1169,
+    "end_line": 1169,
+    "severity": "high",
+    "category": "logic",
+    "title": "Reference to undefined `self.key_container` in `_serialize`",
+    "explanation": "`key_container` is never assigned anywhere in the class; checking `not self.key_container` raises AttributeError whenever `value_container` is None (plain `fields.Dict()`).",
+    "failing_scenario": "`fields.Dict()._serialize({'a': 1}, 'k', obj)` -> AttributeError: 'Dict' object has no attribute 'key_container'. Should return `{'a': 1}`.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 1169,
+     "end_line": 1169,
+     "replacement": "        if not self.value_container:"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "marshmallow/fields.py",
+    "line": 1181,
+    "end_line": 1181,
+    "severity": "high",
+    "category": "logic",
+    "title": "Reference to undefined `self.key_container` in `_deserialize`",
+    "explanation": "Same undefined attribute in `_deserialize`; a bare `fields.Dict()` load crashes with AttributeError instead of passing the value through.",
+    "failing_scenario": "`fields.Dict()._deserialize({'a': 1}, 'k', data)` -> AttributeError: no attribute 'key_container'. Should return `{'a': 1}`.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 1181,
+     "end_line": 1181,
+     "replacement": "        if not self.value_container:"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "marshmallow/fields.py",
+    "line": 1188,
+    "end_line": 1188,
+    "severity": "high",
+    "category": "logic",
+    "title": "`_deserialize` uses `self.container`, not `self.value_container`",
+    "explanation": "Even when a values field is supplied, `_deserialize` calls `self.container.deserialize(item)`, but that attribute was never set on Dict \u2014 loading always crashes with AttributeError.",
+    "failing_scenario": "`fields.Dict(values=fields.Int())._deserialize({'a': '1'}, 'k', data)` -> AttributeError. Should return `{'a': 1}`.",
+    "confidence": 0.98,
+    "suggested_fix": {
+     "start_line": 1188,
+     "end_line": 1188,
+     "replacement": "                result.update({key: self.value_container.deserialize(item)})"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "marshmallow/fields.py",
+    "line": 1194,
+    "end_line": 1194,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "ValidationError raised without `field_name` context",
+    "explanation": "`raise ValidationError(errors, data=result)` loses the `attr` key context; callers relying on messages keyed by field name (e.g. via `schema._invoke_field_or_schema_method` error handling) won't get errors nested under the Dict field's name. Minor compared to the AttributeErrors above.",
+    "failing_scenario": "Schema-level load with `d = fields.Dict(values=fields.Int())`; nested validation error surfaces as top-level `{}`-style message dict rather than `{'d': {'a': ...}}`.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 1194,
+     "end_line": 1194,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "marshmallow/validate.py",
+    "line": 65,
+    "end_line": 65,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Making ipv6 brackets optional accepts invalid URLs",
+    "explanation": "Changing `\\[` / `\\]` to `\\]?` allows bracket-less IPv6 hosts and unterminated brackets, e.g. `http://::1:80/path` or `http://[::1:80/path`, which are invalid URLs.",
+    "failing_scenario": "`Url.validate('http://[::1:80/path')` now returns True; should be False.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 65,
+     "end_line": 65,
+     "replacement": "r'\\[[A-F0-9]*:[A-F0-9:]+\\])'"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

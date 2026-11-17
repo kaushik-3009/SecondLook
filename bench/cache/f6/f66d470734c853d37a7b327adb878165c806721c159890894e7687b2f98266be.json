@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2031,
+  "output_tokens": 1748,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 13010,
+  "cost_override": 0.0007769421,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_accessor_many.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Second-look test: demonstrates that Marshaller.serialize drops the custom\n``accessor`` when serializing collections (many=True): the recursive call at\nmarshmallow/fields.py line 161 does not forward the accessor, so each element\nis read with the default utils.get_value instead of the schema's accessor.\n\nThe test asserts the CORRECT behaviour (accessor is used for every item),\nso it FAILS on the PR's code if the bug is real.\n\nRuns with the stdlib unittest runner (pytest is not available in this\nsandbox). Old marshmallow versions reference ``collections.MutableSet`` etc.,\nwhich were removed from the ``collections`` module in Python 3.10, so we\nalias them from ``collections.abc`` before importing the package.\n\"\"\"\nimport collections\nimport collections.abc\nimport unittest\n\nfor _name in ('MutableSet', 'Mapping', 'MutableMapping', 'Sequence',\n              'MutableSequence', 'Hashable', 'Iterable', 'Callable'):\n    if not hasattr(collections, _name) and hasattr(collections.abc, _name):\n        setattr(collections, _name, getattr(collections.abc, _name))\n\nfrom marshmallow import Schema, fields\n\n\nclass Wrapper(object):\n    \"\"\"Object that does not expose its data as attributes; only the\n    custom accessor below knows how to read from it.\"\"\"\n\n    def __init__(self, data):\n        self._data = data\n\n\ndef wrapper_accessor(key, obj):\n    return obj._data.get(key)\n\n\nclass WrapperSchema(Schema):\n    name = fields.Str()\n    email = fields.Email()\n\n    class Meta:\n        accessor = wrapper_accessor\n\n\nclass TestAccessorWithMany(unittest.TestCase):\n\n    def test_accessor_is_used_for_each_item(self):\n        data = [\n            Wrapper({'name': 'joe', 'email': 'joe@shmoe.com'}),\n            Wrapper({'name': 'ann', 'email': 'ann@foo.com'}),\n        ]\n        schema = WrapperSchema(many=True)\n        result = schema.dump(data)\n        self.assertEqual(result.errors, {})\n        self.assertEqual(result.data, [\n            {'name': 'joe', 'email': 'joe@shmoe.com'},\n            {'name': 'ann', 'email': 'ann@foo.com'},\n        ])\n\n    def test_accessor_used_without_many(self):\n        # sanity check: the accessor IS used in the non-collection case\n        schema = WrapperSchema()\n        result = schema.dump(Wrapper({'name': 'joe', 'email': 'joe@shmoe.com'}))\n        self.assertEqual(result.errors, {})\n        self.assertEqual(result.data, {'name': 'joe', 'email': 'joe@shmoe.com'})\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "python tests/test_secondlook_accessor_many.py",
+  "bug_manifestation": "On the PR's code, `Marshaller.serialize` is called with `many=True`; the recursive per-item call omits `accessor=accessor`, so each `Wrapper` element is read with `utils.get_value`, which raises AttributeError (Wrappers have no `name`/`email` attributes). The errors are stored (not strict), so `result.data` contains `{'name': None, 'email': None}` entries and non-empty `result.errors` instead of the correct serialized dicts. The fixed code forwards the accessor and serializes correctly."
+ }
+}

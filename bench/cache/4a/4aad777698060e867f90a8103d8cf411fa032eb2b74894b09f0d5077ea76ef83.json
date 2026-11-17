@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4152,
+  "output_tokens": 105,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1362,
+  "cost_override": 0.00019176696,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "HEAD fails with AttributeError from real_filename.encode() when real_filename is bytes, while BASE passes. The old code guarded with isinstance(real_filename, bytes); the PR removed that check. The middleware's internal loaders can produce real filenames from the filesystem (possibly bytes), and the previous contract accepted bytes, so the test's expectation is reasonable and the failure is due to the claimed regression."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1498,
+  "output_tokens": 934,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 6190,
+  "cost_override": 0.00060650172,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "pytest is not installed in the sandbox; the same tests rewritten with stdlib unittest run correctly and exercise the real Retrying.iter path: if wait is computed before the stop check (the PR's reordering), a raising wait on the final attempt leaks its exception instead of RetryError, and the wait counter increments on attempts that never sleep.",
+  "test_path": "tests/test_secondlook_wait_not_called_on_stop.py",
+  "test_code": "# mypy: disable-error-code=no-untyped-def,no-untyped-call\nimport unittest\n\nimport tenacity\nfrom tenacity import RetryError, Retrying, stop_after_attempt\n\n\nclass TestWaitNotCalledWhenStopped(unittest.TestCase):\n    def test_wait_not_called_on_final_attempt_when_stopped(self) -> None:\n        \"\"\"The wait strategy must not be invoked once retrying is stopped.\"\"\"\n        calls = []\n\n        def counting_wait(retry_state):\n            calls.append(retry_state)\n            return 0.1\n\n        r = Retrying(stop=stop_after_attempt(2), wait=counting_wait)\n\n        def f():\n            raise ValueError(\"boom\")\n\n        with self.assertRaises(RetryError):\n            r(f)\n\n        self.assertEqual(\n            len(calls),\n            0,\n            \"wait strategy was called {} time(s) even though the retry was stopped\".format(len(calls)),\n        )\n\n    def test_wait_exception_does_not_mask_retry_error(self) -> None:\n        \"\"\"If stop triggers, a raising wait must not replace RetryError.\"\"\"\n\n        def exploding_wait(retry_state):\n            raise RuntimeError(\"wait should never be called\")\n\n        r = Retrying(stop=stop_after_attempt(2), wait=exploding_wait)\n\n        def f():\n            raise ValueError(\"boom\")\n\n        with self.assertRaises(RetryError):\n            r(f)\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n",
+  "command": "python -m unittest -v tests.test_secondlook_wait_not_called_on_stop 2>&1",
+  "bug_manifestation": "On PR head, Retrying.iter computes self.wait(retry_state) before the stop check. When stop_after_attempt(2) triggers, the wait callable has already been invoked on the final attempt: the counting wait records an extra call (assertEqual(len(calls), 0) fails with 1), and with an exploding wait, iter raises RuntimeError from the wait instead of the expected RetryError."
+ }
+}

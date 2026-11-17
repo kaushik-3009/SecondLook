@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7651,
+  "output_tokens": 398,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5282,
+  "cost_override": 0.00039062826,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/contrib/test_cache_redis_add.py",
+  "test_code": "import sys\nimport types\n\nfrom werkzeug.contrib.cache import RedisCache\n\n\nclass FakeRedis(object):\n    def __init__(self, host=None, port=None):\n        self.store = {}\n        self.ttls = {}\n\n    def get(self, key):\n        return self.store.get(key)\n\n    def setex(self, key, value, timeout):\n        self.store[key] = value\n        self.ttls[key] = timeout\n\n    def setnx(self, key, value):\n        if key in self.store:\n            return False\n        self.store[key] = value\n        return True\n\n    def expire(self, key, timeout):\n        self.ttls[key] = timeout\n\n    def delete(self, *keys):\n        for key in keys:\n            self.store.pop(key, None)\n            self.ttls.pop(key, None)\n\n\nfake_redis = types.ModuleType('redis')\nfake_redis.Redis = FakeRedis\nsys.modules['redis'] = fake_redis\n\n\ndef test_rediscache_add_returns_bool():\n    \"\"\"RedisCache.add should return True when the value was added and\n    False when the key already existed (per BaseCache.add contract).\"\"\"\n    cache = RedisCache()\n    assert cache.add('k', 'v') is True\n    assert cache.add('k', 'other') is False",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/contrib/test_cache_redis_add.py",
+  "bug_manifestation": ""
+ }
+}

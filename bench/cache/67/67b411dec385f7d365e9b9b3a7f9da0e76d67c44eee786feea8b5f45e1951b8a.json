@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3829,
+  "output_tokens": 706,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7085,
+  "cost_override": 0.00028781478,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "marshmallow/fields.py",
+    "line": 549,
+    "end_line": 551,
+    "severity": "high",
+    "category": "logic",
+    "title": "Selection.format returns None for valid values",
+    "explanation": "format() only raises on invalid input; for a value that IS in the selection it falls off the end and returns None instead of returning the value. So any serialized output through a Selection field of a valid attribute is always None.",
+    "failing_scenario": "Given a User with sex='male' and a field `sex = Selection(('male','female'), attribute='sex')`, serializing yields `data['sex'] is None`, but should be 'male'.",
+    "confidence": 0.92,
+    "suggested_fix": {
+     "start_line": 549,
+     "end_line": 551,
+     "replacement": "    def format(self, value):\n        if value not in self.selection:\n            raise MarshallingError('%s is not in the selection' % value)\n        return value"
+    },
+    "rule_id": "python.return-missing"
+   },
+   {
+    "path": "marshmallow/fields.py",
+    "line": 547,
+    "end_line": 547,
+    "severity": "medium",
+    "category": "api-misuse",
+    "title": "__init__ returns the result of super().__init__()",
+    "explanation": "Returning the result of super().__init__() from __init__ is a latent TypeError: if the base class ever returns a non-None value (or if a future base does), Python raises `TypeError: __init__() returned non-None`. The `return` keyword is unnecessary and the pattern is fragile.",
+    "failing_scenario": "If Raw.__init__ ever returns a non-None value (or is refactored to), `Selection(('a','b'))` raises TypeError at construction time; it should simply call super and return None.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 547,
+     "end_line": 547,
+     "replacement": "        super(Selection, self).__init__(default, attribute, error)"
+    },
+    "rule_id": "python.init-return"
+   }
+  ]
+ }
+}

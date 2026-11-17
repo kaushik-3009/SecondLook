@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13018,
+  "output_tokens": 470,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4183,
+  "cost_override": 0.00062690364,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_bucket_falsey_validator.py",
+  "test_code": "from unittest import TestCase\n\nimport more_itertools as mi\n\n\nclass FalseyValidator:\n    \"\"\"A callable, but falsey, validator: odd digits only.\"\"\"\n\n    def __call__(self, x):\n        return x in {1, 3, 5, 7, 9}\n\n    def __bool__(self):\n        return False\n\n\nclass BucketFalseyValidatorTests(TestCase):\n    def test_falsey_validator_is_used(self):\n        \"\"\"A callable-but-falsey validator must not be silently replaced.\"\"\"\n        s = mi.bucket(\n            [str(n) for n in range(1, 11)],\n            key=lambda x: int(x) % 10,\n            validator=FalseyValidator(),\n        )\n        self.assertFalse(2 in s)\n        self.assertEqual(list(s[2]), [])\n        self.assertEqual(list(s[1]), ['1'])\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_bucket_falsey_validator.py",
+  "bug_manifestation": "On PR code, `validator or (lambda x: True)` discards the falsey validator, so bucket() uses an always-true validator: items with even keys are cached and `2 in s` is True / `list(s[2])` returns ['2', ...] instead of empty."
+ }
+}

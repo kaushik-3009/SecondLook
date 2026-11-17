@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1027,
+  "output_tokens": 782,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 5891,
+  "cost_override": 0.00055922922,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Previous runs failed for infrastructure reasons: (1) the venv has no pytest, and (2) running the script directly put only tests/ on sys.path, so the local `marshmallow` package was not importable. Fix: insert the repo root into sys.path inside the test and use unittest so no pytest is needed. The assertion of correct behaviour (dumping a mapping with many=True must not raise KeyError) is unchanged.",
+  "test_path": "tests/test_secondlook_dict_many_dump.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Dumping a mapping with many=True must not raise KeyError.\n\nRuns with plain unittest (pytest is not installed in the sandbox) but is\nalso collectable by pytest.\n\"\"\"\nimport os\nimport sys\nimport unittest\n\n# Make the repo root importable regardless of how the test is invoked.\nsys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))\n\nfrom marshmallow import Schema  # noqa: E402\n\n\nclass DictManySchema(Schema):\n    class Meta:\n        fields = ('name',)\n\n\nclass TestDictManyDump(unittest.TestCase):\n\n    def test_dump_dict_with_many_true_does_not_raise_keyerror(self):\n        schema = DictManySchema(many=True)\n        result, errors = schema.dump({'name': 'Monty'})\n        self.assertEqual(errors, {})\n        self.assertEqual(result, [{'name': 'Monty'}])\n\n    def test_dump_list_of_dicts_with_many_true_still_works(self):\n        schema = DictManySchema(many=True)\n        result, errors = schema.dump([{'name': 'Monty'}, {'name': 'Python'}])\n        self.assertEqual(errors, {})\n        self.assertEqual(result, [{'name': 'Monty'}, {'name': 'Python'}])\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "cd /work && /work/.slvenv/bin/python tests/test_secondlook_dict_many_dump.py",
+  "bug_manifestation": "With the PR's code, schema.dump({'name': 'Monty'}) on a many=True schema raises KeyError: 0 in __filter_fields (obj[0] on a mapping), instead of returning [{'name': 'Monty'}] with no errors."
+ }
+}
