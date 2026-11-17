@@ -1,0 +1,32 @@
+{
+ "stage": "candidates",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 12671,
+  "output_tokens": 28570,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 123916
+ },
+ "output": {
+  "candidates": [
+   {
+    "category": "logic",
+    "confidence": 0.8,
+    "end_line": 675,
+    "explanation": "The `count` case was removed from `FlagUsagesWrapped`, so a count flag now falls into the `default` branch and appends `[=-1]` to its usage text. `-1` is the internal no-option sentinel for count flags (meaning \"increment\"), not a valid value users should see. For example, after `f.CountVarP(&c, \"verbose\", \"v\", \"a counter\")`, `f.FlagUsages()` contains `--verbose count[=-1]`, which is incorrect and misleading.",
+    "failing_scenario": "Call `f.CountVarP(&c, \"verbose\", \"v\", \"a counter\")` and then `f.FlagUsages()`; the returned usage string contains `[=-1]`. It should not show the internal sentinel.",
+    "line": 675,
+    "path": "flag.go",
+    "rule_id": "runtime-error:0",
+    "severity": "medium",
+    "suggested_fix": {
+     "end_line": 675,
+     "replacement": "\t\t\tcase \"count\":\n\t\t\t\tif flag.NoOptDefVal != \"-1\" {\n\t\t\t\t\tline += fmt.Sprintf(\"[=%s]\", flag.NoOptDefVal)\n\t\t\t\t}\n\t\t\tdefault:",
+     "start_line": 675
+    },
+    "title": "Count flags show `[=-1]` in usage output"
+   }
+  ]
+ }
+}

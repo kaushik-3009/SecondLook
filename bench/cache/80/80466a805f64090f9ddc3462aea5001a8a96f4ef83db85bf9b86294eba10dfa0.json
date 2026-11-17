@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 9205,
+  "output_tokens": 648,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 3972
+ },
+ "output": {
+  "bug_manifestation": "COMPILE_FAIL",
+  "command": "go test -count=1 -run '^TestSecondLook' ./require/",
+  "reason": "Test imports require package which fails to compile if assert.Subset/NotSubset don't exist",
+  "test_code": "package require\n\nimport \"testing\"\n\nfunc TestSecondLookRequireSubsetCompiles(t *testing.T) {\n\t// This test only needs to compile and reference require.Subset/NotSubset.\n\t// If assert.Subset/assert.NotSubset do not exist, the require package\n\t// (and therefore this test) fails to compile.\n\t_ = Subset\n\t_ = NotSubset\n}",
+  "test_path": "require/require_secondlook_subset_test.go",
+  "testable": true
+ }
+}

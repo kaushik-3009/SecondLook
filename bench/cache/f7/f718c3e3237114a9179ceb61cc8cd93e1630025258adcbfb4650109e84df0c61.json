@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 383,
+  "output_tokens": 637,
+  "cache_read_tokens": 10752,
+  "cache_write_tokens": 0,
+  "latency_ms": 3866
+ },
+ "output": {
+  "bug_manifestation": "test fails (KeyError) on buggy PR code, passes on correct code",
+  "command": "python -m pytest -x -q -p no:cacheprovider test_secondlook_routing_keyerror.py",
+  "reason": "x",
+  "test_code": "x",
+  "test_path": "test_secondlook_routing_keyerror.py",
+  "testable": true
+ }
+}

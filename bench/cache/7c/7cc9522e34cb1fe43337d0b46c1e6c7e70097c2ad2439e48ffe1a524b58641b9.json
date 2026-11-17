@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 2924,
+  "output_tokens": 3222,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 25517
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "middleware/strip_secondlook_test.go",
+  "test_code": "package middleware\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\n\t\"github.com/go-chi/chi\"\n)\n\nfunc TestSecondLookRedirectSlashesPreservesQueryString(t *testing.T) {\n\tt.Parallel()\n\n\trecorder := httptest.NewRecorder()\n\n\tr := chi.NewRouter()\n\tr.Use(RedirectSlashes)\n\tr.Get(\"/accounts/someuser\", func(w http.ResponseWriter, r *http.Request) {})\n\n\treq, _ := http.NewRequest(\"GET\", \"/accounts/someuser/?page=2\", nil)\n\tr.ServeHTTP(recorder, req)\n\n\tres := recorder.Result()\n\n\tif res.StatusCode != http.StatusMovedPermanently {\n\t\tt.Errorf(\"expected status 301, got %d\", res.StatusCode)\n\t}\n\n\tlocation := res.Header.Get(\"Location\")\n\twant := \"/accounts/someuser?page=2\"\n\tif location != want {\n\t\tt.Errorf(\"expected Location %q, got %q\", want, location)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLookRedirectSlashesPreservesQueryString$' ./middleware/",
+  "bug_manifestation": "The test sends GET /accounts/someuser/?page=2 through RedirectSlashes and asserts the 301 Location header is /accounts/someuser?page=2. On the PR's code, http.Redirect is called with only the stripped path, discarding RawQuery, so Location is /accounts/someuser and the assertion fails."
+ }
+}

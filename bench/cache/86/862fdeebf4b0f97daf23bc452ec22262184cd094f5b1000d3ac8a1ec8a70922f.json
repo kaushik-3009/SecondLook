@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 2055,
+  "output_tokens": 679,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 3887
+ },
+ "output": {
+  "bug_manifestation": "misleading_error_message",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_milliseconds_argcount.py",
+  "reason": "Not applicable",
+  "test_code": "import pytest\nimport datefns\n\n\ndef test_milliseconds_zero_args_throws_requiredargs_message():\n    \"\"\"Calling milliseconds() with zero args must throw the documented\n    requiredArgs TypeError message, not a destructuring TypeError.\"\"\"\n    with pytest.raises(TypeError) as exc_info:\n        datefns.milliseconds()\n    assert \"1 arguments required, but only 0 present\" in str(exc_info.value)\n",
+  "test_path": "tests/test_secondlook_milliseconds_argcount.py",
+  "testable": true
+ }
+}

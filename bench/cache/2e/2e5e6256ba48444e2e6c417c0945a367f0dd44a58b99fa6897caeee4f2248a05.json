@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 396,
+  "output_tokens": 3152,
+  "cache_read_tokens": 12992,
+  "cache_write_tokens": 0,
+  "latency_ms": 48902,
+  "cost_override": 0.000646150428,
+  "provider": "Relace"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous runs failed because `go` resolved the full module graph, which includes github.com/cpuguy83/go-md2man/v2, whose .mod file is missing from the sandbox's module cache. cobra's root package only depends on pflag; md2man is only used by the generator tooling. Temporarily removing the md2man require lines from go.mod (restoring them afterwards) lets the cobra package tests compile offline and exercise the real findNext/hasNameOrAliasPrefix code.",
+  "test_path": "case_insensitive_prefix_secondlook_test.go",
+  "test_code": "package cobra\n\nimport \"testing\"\n\nfunc TestSecondLookCaseInsensitivePrefixMatching(t *testing.T) {\n\tEnableCaseInsensitive = true\n\tEnablePrefixMatching = true\n\tdefer func() {\n\t\tEnableCaseInsensitive = defaultCaseInsensitive\n\t\tEnablePrefixMatching = defaultPrefixMatching\n\t}()\n\n\trootCmd := &Command{Use: \"root\", Run: func(cmd *Command, args []string) {\n\t\tt.Error(\"root command should not be run; 'CH' should match child\")\n\t}}\n\tchildCalled := false\n\tchildCmd := &Command{Use: \"child\", Run: func(cmd *Command, args []string) {\n\t\tchildCalled = true\n\t}}\n\trootCmd.AddCommand(childCmd)\n\trootCmd.SetArgs([]string{\"CH\"})\n\n\t_, err := rootCmd.ExecuteC()\n\tif err != nil {\n\t\tt.Errorf(\"expected 'root CH' with EnableCaseInsensitive=true and EnablePrefixMatching=true to match child command case-insensitively; got error: %v\", err)\n\t}\n\tif !childCalled {\n\t\tt.Errorf(\"expected child command to be invoked via case-insensitive prefix 'CH'; child was not executed\")\n\t}\n}\n",
+  "command": "cp go.mod go.mod.secondlook.bak && grep -v 'go-md2man' go.mod > go.mod.secondlook.tmp && mv go.mod.secondlook.tmp go.mod && GOFLAGS=-mod=mod GOPROXY=off GONOSUMDB='*' GONOSUMCHECK=1 GOFLAGS=-mod=mod go test -count=1 -p no:cacheprovider -run '^TestSecondLookCaseInsensitivePrefixMatching$' . ; rc=$? ; mv go.mod.secondlook.bak go.mod ; exit $rc",
+  "bug_manifestation": "The test fails with: \"expected child command to be invoked via case-insensitive prefix 'CH'; child was not executed\" and an 'unknown command \"CH\" for \"root\"' error, because hasNameOrAliasPrefix performs a case-sensitive strings.HasPrefix while findNext's prefix-matching path ignores EnableCaseInsensitive."
+ }
+}

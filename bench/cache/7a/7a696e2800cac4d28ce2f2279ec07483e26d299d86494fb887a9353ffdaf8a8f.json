@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3798,
+  "output_tokens": 111,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1457,
+  "cost_override": 0.000158640174,
+  "provider": "Relace"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises real pflag code and correctly expects count flags not to display a default-value suffix in usage. On HEAD it fails, showing '--verbose count[=-1]' because the removed 'count' case in FlagUsagesWrapped now falls through to the default branch appending '[=-1]' (CountVarP sets NoOptDefVal to '-1'). On BASE the test passes, so the regression was introduced by this PR."
+ }
+}

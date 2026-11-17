@@ -1,0 +1,32 @@
+{
+ "stage": "candidates",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 14482,
+  "output_tokens": 15627,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 60292
+ },
+ "output": {
+  "candidates": [
+   {
+    "category": "api-misuse",
+    "confidence": 0.76,
+    "end_line": 454,
+    "explanation": "Scan discards the result of the type assertion, so any driver value that is not a string silently becomes \"\". database/sql passes the raw driver value straight to Scanner.Scan without converting it, and several drivers (e.g. go-sql-driver/mysql in text protocol, lib/pq for text columns) return []byte rather than string for character columns. Scanning such a column then runs NewVersion(\"\") and returns \"Malformed version: \" even though the column holds a perfectly valid version string. Non-string/non-[]byte values (int64, nil) also produce the same confusing malformed-version error instead of a type error.",
+    "failing_scenario": "var v Version; err := v.Scan([]byte(\"1.2.3\")) // err = \"Malformed version: \", want nil and v.String() == \"1.2.3\"",
+    "line": 442,
+    "path": "version.go",
+    "rule_id": "unchecked-type-assertion",
+    "severity": "medium",
+    "suggested_fix": {
+     "end_line": 454,
+     "replacement": "// Scan implements the SQL.Scanner interface.\nfunc (v *Version) Scan(value interface{}) error {\n\tvar s string\n\tswitch value := value.(type) {\n\tcase string:\n\t\ts = value\n\tcase []byte:\n\t\ts = string(value)\n\tdefault:\n\t\treturn fmt.Errorf(\"unable to scan %T into a version\", value)\n\t}\n\n\ttemp, err := NewVersion(s)\n\tif err != nil {\n\t\treturn err\n\t}\n\tv.major = temp.major\n\tv.minor = temp.minor\n\tv.patch = temp.patch\n\tv.pre = temp.pre\n\tv.metadata = temp.metadata\n\tv.original = temp.original\n\treturn nil\n}",
+     "start_line": 439
+    },
+    "title": "Version.Scan silently fails for []byte values returned by database drivers"
+   }
+  ]
+ }
+}

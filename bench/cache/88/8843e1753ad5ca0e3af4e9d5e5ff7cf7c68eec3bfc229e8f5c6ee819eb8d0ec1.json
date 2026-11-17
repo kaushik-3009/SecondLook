@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 2169,
+  "output_tokens": 1608,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 6809
+ },
+ "output": {
+  "bug_manifestation": "manifest",
+  "command": "node_modules/.bin/mocha --require @babel/register test_secondlook_differenceInDays.js 2>&1 | tail -40",
+  "reason": "the test asserts Object.is(0) strict equality (via assert.strictEqual), which fails on -0",
+  "test_code": "import assert from 'assert'\nimport differenceInDays from '../src/differenceInDays/index.js'\n\ndescribe('differenceInDays -0 regression (secondlook)', function () {\n  it('returns +0 (not -0) for two times on the same calendar day', function () {\n    const result = differenceInDays(new Date(2020, 0, 1, 10, 0), new Date(2020, 0, 1, 12, 0))\n    // Object.is distinguishes +0 from -0; strictEqual uses Object.is semantics\n    assert.strictEqual(result, 0)\n  })\n\n  it('returns +0 (not -0) for identical instants', function () {\n    const result = differenceInDays(new Date(2020, 0, 1, 12, 0), new Date(2020, 0, 1, 12, 0))\n    assert.strictEqual(result, 0)\n  })\n})\n",
+  "test_path": "test_secondlook_differenceInDays.js",
+  "testable": true
+ }
+}

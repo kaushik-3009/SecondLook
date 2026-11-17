@@ -1,0 +1,87 @@
+{
+ "instances": 30,
+ "bug_prs": 18,
+ "clean_prs": 12,
+ "errors": 1,
+ "recall": 0.2222,
+ "recall_ci": [
+  0.0526,
+  0.4288
+ ],
+ "candidate_recall": 0.3889,
+ "precision_auto": 0.5,
+ "precision_auto_ci": [
+  0.125,
+  1.0
+ ],
+ "precision_est": 0.5,
+ "posted_total": 8,
+ "posted_on_bug_prs": 8,
+ "unmatched_posted": 4,
+ "labeled_unmatched": 0,
+ "false_comments_per_clean_pr": 0.0,
+ "false_comments_per_clean_pr_labeled": 0.0,
+ "clean_prs_with_any_comment": 0.0,
+ "precision_by_tier": {
+  "confirmed": {
+   "correct": 0,
+   "posted": 1,
+   "precision": 0.0
+  },
+  "plausible": {
+   "correct": 4,
+   "posted": 7,
+   "precision": 0.5714
+  }
+ },
+ "latency_p50": 91.583,
+ "latency_p95": 499.4718,
+ "cost_per_pr": 0.0,
+ "cost_p95": 0.0,
+ "cost_total": 0.0,
+ "sandbox_seconds_avg": 40.8213,
+ "by_language": {
+  "go": {
+   "recall": 0.2857142857142857,
+   "precision_auto": 0.6666666666666666,
+   "false_comments_per_clean_pr": 0.0,
+   "n": 11
+  },
+  "js": {
+   "recall": 0.4,
+   "precision_auto": 0.5,
+   "false_comments_per_clean_pr": 0.0,
+   "n": 9
+  },
+  "python": {
+   "recall": 0.0,
+   "precision_auto": 0.0,
+   "false_comments_per_clean_pr": 0.0,
+   "n": 10
+  }
+ },
+ "config": {
+  "name": "nemotron",
+  "reviewer": "secondlook",
+  "model": "nvidia/nemotron-3.5-super-vl:free",
+  "judge_model": null,
+  "effort": "high",
+  "no_verify": false,
+  "no_context": false,
+  "sandbox": "docker",
+  "sandbox_timeout": 180,
+  "max_comments": 5,
+  "max_verify": 6,
+  "verify_parallelism": 2,
+  "min_tier": "plausible",
+  "severity_threshold": "low",
+  "dataset": "diluted",
+  "ids": null,
+  "languages": null,
+  "kinds": null,
+  "sample": 30,
+  "replay": false,
+  "replay_of": null
+ },
+ "dataset": "diluted"
+}

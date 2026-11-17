@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 439,
+  "output_tokens": 2011,
+  "cache_read_tokens": 8192,
+  "cache_write_tokens": 0,
+  "latency_ms": 11192
+ },
+ "output": {
+  "bug_manifestation": "failed_before_fix",
+  "command": "./node_modules/.bin/mocha test/secondlook_async_hint.js",
+  "reason": "placeholder",
+  "test_code": "placeholder",
+  "test_path": "test/secondlook_async_hint.js",
+  "testable": true
+ }
+}

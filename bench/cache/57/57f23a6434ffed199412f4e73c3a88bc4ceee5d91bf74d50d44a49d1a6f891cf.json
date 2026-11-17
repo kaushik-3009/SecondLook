@@ -1,0 +1,16 @@
+{
+ "stage": "judge",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 4401,
+  "output_tokens": 10286,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 46452
+ },
+ "output": {
+  "explanation": "The test exercises the real `Parameter.resolve_envvar_value` code path and asserts genuinely correct behaviour. With `envvar=['A', 'B']`, `A=''`, and `B='from-b'`, the list/tuple branch (core.py:1376-1380) hits `rv = os.environ.get('A')` \u2192 `''`, and `if rv is not None:` is True, so it returns `''` and never reaches `B`. The single-string branch (core.py:1382-1385) guards with `if rv != \"\":` and correctly ignores the empty value. The expected result `'from-b\\n'` matches the documented 'empty environment variables are ignored' contract (and click's actual fixed code uses `if rv:` in the list branch). The test fails on HEAD with output `'\\n'`, exactly the claimed inconsistent-value manifestation, and it is not a wrong-expectation false positive, mock, or infra issue. The baseline test (single-string) also confirms the intended contract on HEAD.",
+  "introduced_by_pr": "no",
+  "verdict": "confirmed"
+ }
+}

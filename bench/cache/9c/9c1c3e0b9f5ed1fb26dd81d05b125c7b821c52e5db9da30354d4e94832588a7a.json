@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 503,
+  "output_tokens": 457,
+  "cache_read_tokens": 3840,
+  "cache_write_tokens": 0,
+  "latency_ms": 2759
+ },
+ "output": {
+  "bug_manifestation": "nonexistent_dependency_reproduction_attempt",
+  "command": "./node_modules/.bin/mocha --require @babel/register --reporter dot test/secondlook_isRFC3339.js",
+  "reason": "The mocha binary does not exist at the expected path (exit 127: not found), so the test harness could not be located. The failing dependency (mocha) is required to run the repository's existing test suite (package.json test script: 'nyc mocha --require @babel/register --reporter dot'), so the bug cannot be exercised deterministically without it.",
+  "test_code": "import assert from 'assert';\nimport validator from '../src/index';\n\ndescribe('SecondLook: isRFC3339', () => {\n  it('rejects timestamps with surrounding content', () => {\n    const valid = '2020-01-01T00:00:00Z';\n    assert.strictEqual(validator.isRFC3339(valid), true);\n\n    const invalid = [\n      `foobar${valid}`,\n      `prefix ${valid}`,\n      `${valid}-oops`,\n      `${valid}\\n<script>`,\n    ];\n\n    invalid.forEach((value) => {\n      assert.strictEqual(\n        validator.isRFC3339(value),\n        false,\n        `isRFC3339(${JSON.stringify(value)}) should be false`\n      );\n    });\n  });\n});",
+  "test_path": "test/secondlook_isRFC3339.js",
+  "testable": false
+ }
+}

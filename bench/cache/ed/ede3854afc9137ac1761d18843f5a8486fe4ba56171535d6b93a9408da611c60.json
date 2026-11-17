@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 3802,
+  "output_tokens": 2341,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 11532
+ },
+ "output": {
+  "bug_manifestation": "isRFC3339 accepts strings with leading or trailing garbage because the RFC3339 regex is no longer anchored, so substring matches are treated as valid timestamps.",
+  "command": "./node_modules/.bin/mocha --require @babel/register --reporter dot test/secondlook_isRFC3339.js",
+  "reason": "The test asserts that valid RFC3339 timestamps are accepted while timestamps with surrounding content are rejected. On the PR head, the unanchored regex makes isRFC3339 return true for the invalid wrapped timestamps, so the test fails.",
+  "test_code": "import assert from 'assert';\nimport validator from '../src/index';\n\ndescribe('SecondLook: isRFC3339', () => {\n  it('rejects timestamps with surrounding content', () => {\n    const valid = '2020-01-01T00:00:00Z';\n    assert.strictEqual(validator.isRFC3339(valid), true);\n\n    const invalid = [\n      `foobar${valid}`,\n      `prefix ${valid}`,\n      `${valid}-oops`,\n      `${valid}\\n<script>`,\n    ];\n\n    invalid.forEach((value) => {\n      assert.strictEqual(\n        validator.isRFC3339(value),\n        false,\n        `isRFC3339(${JSON.stringify(value)}) should be false`\n      );\n    });\n  });\n});\n",
+  "test_path": "test/secondlook_isRFC3339.js",
+  "testable": true
+ }
+}

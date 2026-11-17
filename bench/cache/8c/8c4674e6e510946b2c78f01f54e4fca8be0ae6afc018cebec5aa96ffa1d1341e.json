@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 3200,
+  "output_tokens": 9578,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 68623
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/milliseconds/index.js",
+  "test_code": "'use strict'\n\nconst assert = require('assert')\nconst mod = require('../../src/milliseconds/index')\nconst milliseconds = mod.default || mod\n\ndescribe('milliseconds', function () {\n  it('throws the documented requiredArgs TypeError when called with no arguments', function () {\n    assert.throws(\n      function () {\n        milliseconds()\n      },\n      { name: 'TypeError', message: /argument/i },\n      'expected milliseconds() to throw the documented requiredArgs TypeError about a missing argument, not a parameter-destructuring TypeError'\n    )\n  })\n})",
+  "command": "node node_modules/mocha/bin/mocha test/milliseconds/index.js --exit",
+  "bug_manifestation": "On the PR's code, `milliseconds()` destructures its argument before `requiredArgs(1, arguments)` can run, so a zero-argument call throws \"Cannot destructure property ... of undefined\" instead of the documented TypeError about a missing argument. The assertion expects a message matching /argument/i, which the destructuring error does not produce, so the test fails on the buggy code and passes once a default parameter (e.g. `= {}`) lets `requiredArgs` execute."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3532,
+  "output_tokens": 125,
+  "cache_read_tokens": 320,
+  "cache_write_tokens": 0,
+  "latency_ms": 1668,
+  "cost_override": 0.000158723532,
+  "provider": "Relace"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed with a module download error (go-md2man/v2@v2.0.2.mod not found), so the test never actually executed against either version. The failure is infrastructure/setup, not a demonstration of the claimed case-sensitivity defect in hasNameOrAliasPrefix."
+ }
+}

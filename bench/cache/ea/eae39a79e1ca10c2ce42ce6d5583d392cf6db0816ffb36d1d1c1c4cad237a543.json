@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 3725,
+  "output_tokens": 590,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 3685
+ },
+ "output": {
+  "bug_manifestation": "observation",
+  "command": "npx mocha --require @babel/register --reporter dot test/isBase64_secondlook.js",
+  "reason": "Investigating whether merge mutates the caller's options object before deciding the bug is real.",
+  "test_code": "// Inspect merge to determine if the bug is real\nimport merge from '../src/lib/util/merge';\nconsole.log(merge.toString());",
+  "test_path": "test/isBase64_secondlook.js",
+  "testable": true
+ }
+}

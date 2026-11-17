@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 4234,
+  "output_tokens": 3316,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 23291
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/test_secondlook_samesite_none_secure.js",
+  "test_code": "var assert = require('assert');\n\nvar cookie = require('..');\n\nsuite('serialize sameSite none');\n\ntest('sameSite None must be accompanied by Secure', function() {\n  var threw = false;\n  var str;\n\n  try {\n    str = cookie.serialize('foo', 'bar', { sameSite: 'none' });\n  } catch (e) {\n    threw = true;\n  }\n\n  // Per the SameSite specification, SameSite=None requires the Secure\n  // attribute. The serializer must either reject the combination or\n  // emit Secure; it must never emit SameSite=None without Secure.\n  if (threw) {\n    return;\n  }\n\n  assert.ok(str.indexOf('Secure') !== -1,\n    'expected SameSite=None cookie to include the Secure attribute');\n});",
+  "command": "npx mocha --reporter spec --bail --check-leaks test/test_secondlook_samesite_none_secure.js",
+  "bug_manifestation": "serialize('foo', 'bar', { sameSite: 'none' }) returns 'foo=bar; SameSite=None' without Secure, so the assertion fails because the string does not contain 'Secure' and no error is thrown."
+ }
+}

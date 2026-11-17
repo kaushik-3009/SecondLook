@@ -1,0 +1,32 @@
+{
+ "stage": "candidates",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 915,
+  "output_tokens": 2988,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 14729
+ },
+ "output": {
+  "candidates": [
+   {
+    "category": "api-misuse",
+    "confidence": 0.62,
+    "end_line": 0,
+    "explanation": "public API chalk.hasColor removed",
+    "failing_scenario": "Dropping `var hasAnsi = require('has-ansi')` and `chalk.hasColor = hasAnsi` removes a documented public property from the module. Any consumer (and any existing test in this repo, e.g. `describe('hasColor()')` in test.js which asserts `chalk.hasColor('\\u001b[38;5;4;1mmeow\\u001b[0m') === true`) now does `const chalk = require('./index.js'); chalk.hasColor(str)` and gets `TypeError: chalk.hasColor is not a function` instead of a boolean. `npm test` / `mocha` therefore fails, and the README-documented `hasColor` API is silently gone. Expected: `chalk.hasColor` still exists (deprecated or not, but present and callable) unless the removal is accompanied by doc/test/major-version updates, none of which this PR contains.",
+    "line": 4,
+    "path": "index.js",
+    "rule_id": "MUST-CALL-EXISTING-API",
+    "severity": "high",
+    "suggested_fix": {
+     "end_line": 5,
+     "replacement": "var hasAnsi = require('has-ansi');\nvar supportsColor = require('supports-color');",
+     "start_line": 5
+    },
+    "title": "Removing `chalk.hasColor` breaks a public API and its existing tests"
+   }
+  ]
+ }
+}

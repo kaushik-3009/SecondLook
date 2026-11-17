@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 611,
+  "output_tokens": 4947,
+  "cache_read_tokens": 7680,
+  "cache_write_tokens": 0,
+  "latency_ms": 20837
+ },
+ "output": {
+  "bug_manifestation": "infrastructure",
+  "command": "./node_modules/.bin/mocha test/secondlook_async_hint.js",
+  "reason": "placeholder",
+  "test_code": "'use strict';\n\nvar assert = require('assert');\nvar ejs = require('../lib/ejs');\n\ndescribe('secondlook async hint', function () {\n  it('keeps the documented async option hint with backticks', function () {\n    var err;\n    try {\n      ejs.compile('<% if %>');\n    } catch (e) {\n      err = e;\n    }\n    assert(err, 'expected ejs.compile to throw');\n    assert(err.message.indexOf('pass `async: true` as an option.') !== -1,\n      'expected async hint with backticks, got: ' + err.message);\n  });\n});",
+  "test_path": "test/secondlook_async_hint.js",
+  "testable": true
+ }
+}

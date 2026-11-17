@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 4074,
+  "output_tokens": 366,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 2733
+ },
+ "output": {
+  "bug_manifestation": "I'll investigate the repository to verify whether the suspected bug is real before writing the test.",
+  "command": "true command here",
+  "reason": "reason here",
+  "test_code": "def test_...(): pass",
+  "test_path": "path here",
+  "testable": true
+ }
+}

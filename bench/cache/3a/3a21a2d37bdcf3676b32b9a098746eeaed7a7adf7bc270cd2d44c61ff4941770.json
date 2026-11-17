@@ -1,0 +1,32 @@
+{
+ "stage": "candidates",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 187,
+  "output_tokens": 6219,
+  "cache_read_tokens": 6656,
+  "cache_write_tokens": 0,
+  "latency_ms": 25032
+ },
+ "output": {
+  "candidates": [
+   {
+    "category": "data-loss",
+    "confidence": 0.82,
+    "end_line": 112,
+    "explanation": "This PR removes the guard that rejects route templates whose variable patterns contain capturing groups (e.g. `(a|b)` instead of `(?:a|b)`). Variable extraction in `extractVars` uses positional submatch indices `matches[2*i+2]:matches[2*i+3]`, which assumes each route variable contributes exactly one capturing group. When a user's pattern contains an inner capturing group, the compiled regex has extra groups, so the positional indices for all subsequent variables are shifted and they receive the wrong values. Previously this was caught by the `reg.NumSubexp() != len(idxs)/2` check (panic). Removing it turns a loud failure into a silent wrong-result bug. For example, route `/{v1:(a|b)}/{v2}` matched against `/a/xyz` yields `v1=\"a\"` (correct) but `v2=\"a\"` (incorrect; should be `\"xyz\"`), because `v2`'s index now points at the inner `(a|b)` group instead of the `v2` group.",
+    "failing_scenario": "route := new(Route).Path(\"/{v1:(a|b)}/{v2}\"); match a GET request to \"/a/xyz\". Compiled pattern is `^/(?P<v0>(a|b))/(?P<v1>[^/]+)$` with capturing groups: group0=v0, group1=(a|b), group2=v1. extractVars(names=[\"v1\",\"v2\"]) sets v1=input[matches[2]:matches[3]]=\"a\" and v2=input[matches[4]:matches[5]]=\"a\" \u2014 but v2 should be \"xyz\". The removed check would have panicked instead; now callers silently get corrupted route vars.",
+    "line": 112,
+    "path": "regexp.go",
+    "rule_id": "sl-001",
+    "severity": "high",
+    "suggested_fix": {
+     "end_line": 112,
+     "replacement": "\t}\n\n\t// Check for capturing groups which used to work in older versions\n\tif reg.NumSubexp() != len(idxs)/2 {\n\t\tpanic(fmt.Sprintf(\"route %s contains capture groups in its regexp. \", template) +\n\t\t\t\"Only non-capturing groups are accepted: e.g. (?:pattern) instead of (pattern)\")\n\t}\n\n\t// Done!",
+     "start_line": 111
+    },
+    "title": "Removing the capturing-group check silently corrupts route vars"
+   }
+  ]
+ }
+}

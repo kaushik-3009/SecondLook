@@ -1,0 +1,32 @@
+{
+ "stage": "candidates",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 1648,
+  "output_tokens": 5241,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 23019
+ },
+ "output": {
+  "candidates": [
+   {
+    "category": "error-handling",
+    "confidence": 0.8,
+    "end_line": 274,
+    "explanation": "The new conflict-renaming line calls `fast_now()`, but `fast_now` is neither imported nor defined anywhere in `_file_sink.py`. This hunk actually removes the module's only time/random-related imports (`random`, `time`, `base36`) and adds no replacement import, and the import block shown (lines 3-11) contains no `fast_now` import. The old code built the unique id inline, so `fast_now` never existed before. As a result, whenever the conflict branch runs (`check_conflict=True` and `new_path == old_path`, i.e. a static filename undergoing rotation), evaluating the argument raises `NameError: name 'fast_now' is not defined` before `os.rename` is ever reached. Concretely: `logger.add('test.log', rotation='10 B')`, write enough bytes to trigger rotation \u2014 the rotation handler calls `terminate(check_conflict=True, ..., create_new=True)` (line 253), `new_path == old_path`, and the sink crashes instead of renaming the old file. This breaks the very scenario the updated `test_renaming`/`test_compression_renamed_file` tests exercise.",
+    "failing_scenario": "Add a file sink with a static name and size-based rotation, e.g. logger.add('test.log', rotation='10 B'), then log >10 bytes. The rotation path enters terminate(check_conflict=True), new_path == old_path == '.../test.log', so line 274 executes and raises NameError: name 'fast_now' is not defined, aborting the rotation instead of renaming the file to 'test.<timestamp>.log'.",
+    "line": 274,
+    "path": "loguru/_file_sink.py",
+    "rule_id": "runtime-error",
+    "severity": "high",
+    "suggested_fix": {
+     "end_line": 274,
+     "replacement": "            renamed_path = \"{}.{}{}\".format(root, pendulum.now().format(\"YYYY-MM-DD_HH-mm-ss_SSSSSS\"), ext)",
+     "start_line": 274
+    },
+    "title": "Undefined `fast_now()` raises NameError during conflict renaming on rotation"
+   }
+  ]
+ }
+}

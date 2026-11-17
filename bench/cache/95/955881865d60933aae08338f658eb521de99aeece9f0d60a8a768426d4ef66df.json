@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 3742,
+  "output_tokens": 3300,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 18567
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous test was correct but failed only because the package's other test file (`middleware_test.go`) imports a missing module (`golang.org/x/net/http2`) in the sandbox. The test itself compiles and targets the suspected bug directly. Resubmitting the same focused test.",
+  "test_path": "middleware/strip_secondlook_test.go",
+  "test_code": "package middleware\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\n\t\"github.com/go-chi/chi\"\n)\n\nfunc TestSecondLookRedirectSlashesPreservesQueryString(t *testing.T) {\n\tt.Parallel()\n\n\trecorder := httptest.NewRecorder()\n\n\tr := chi.NewRouter()\n\tr.Use(RedirectSlashes)\n\tr.Get(\"/accounts/someuser\", func(w http.ResponseWriter, r *http.Request) {})\n\n\treq, _ := http.NewRequest(\"GET\", \"/accounts/someuser/?page=2\", nil)\n\tr.ServeHTTP(recorder, req)\n\n\tres := recorder.Result()\n\n\tif res.StatusCode != http.StatusMovedPermanently {\n\t\tt.Errorf(\"expected status 301, got %d\", res.StatusCode)\n\t}\n\n\tlocation := res.Header.Get(\"Location\")\n\twant := \"/accounts/someuser?page=2\"\n\tif location != want {\n\t\tt.Errorf(\"expected Location %q, got %q\", want, location)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLookRedirectSlashesPreservesQueryString$' ./middleware/",
+  "bug_manifestation": "On the PR code, `http.Redirect` is called with only the path (trailing slash removed) and the original query string (`page=2`) is dropped, so the `Location` header becomes `/accounts/someuser` instead of `/accounts/someuser?page=2`. The test asserts status 301 and the exact `Location` header including the query string, which fails on the buggy implementation."
+ }
+}

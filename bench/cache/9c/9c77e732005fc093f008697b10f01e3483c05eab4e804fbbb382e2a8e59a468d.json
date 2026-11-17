@@ -1,0 +1,32 @@
+{
+ "stage": "candidates",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 5150,
+  "output_tokens": 10091,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 45707
+ },
+ "output": {
+  "candidates": [
+   {
+    "category": "error-handling",
+    "confidence": 0.41,
+    "end_line": 49,
+    "explanation": "In the new `fs.stat` mock (and the `fs.readFile` / `path.exists` mocks), the callback `fn` is invoked *inside* the `try` block. Any exception thrown by the callback itself \u2014 which is normal control flow in this code base (`static.js` does `if (err) throw err`) \u2014 is caught by the mock's own `catch` and the callback is invoked a second time with the error. Real `fs.stat` never invokes the callback twice.\n\nConcrete failure: `fs.stat('some/file', function(err, stats){ throw new Error('boom') })` calls the callback twice \u2014 first with `(null, stats)`, then with `(boom)` as the only argument. A caller that guards with `if (err) return ...` then runs its error path after already running its success path; in `static.js` this means `request.halt()` can be invoked again / content sent twice for a single request. The same double-invocation exists in the `path.exists` mock (line 34-35: `fn(true)` inside `try`, `fn(false)` in `catch`), where an exception from the exists-callback causes a second `fn(false)`.\n\nFix: perform the filesystem call inside `try`, but invoke the callback outside of it.",
+    "failing_scenario": "Load the mocks (`require('express/spec/mocks')`) and call `fs.stat('spec/fixtures/user.json', function(err, stats){ throw new Error('boom') })`. Expected: callback runs once and the error propagates. Actual: the mock's `catch` swallows the error and calls the callback a second time (with the Error as `err`). A counter assertion (`calls.should.eql 1`) fails with 2.",
+    "line": 46,
+    "path": "lib/express/spec/mocks.js",
+    "rule_id": "",
+    "severity": "medium",
+    "suggested_fix": {
+     "end_line": 49,
+     "replacement": "  var stats\n  try {\n    stats = fs.statSync(path)\n  } catch (e) {\n    return fn(e)\n  }\n  fn(null, stats)",
+     "start_line": 45
+    },
+    "title": "fs.stat mock invokes the callback twice when the callback throws"
+   }
+  ]
+ }
+}

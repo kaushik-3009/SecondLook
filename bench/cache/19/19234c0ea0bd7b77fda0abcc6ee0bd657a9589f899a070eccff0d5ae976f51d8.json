@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 490,
+  "output_tokens": 340,
+  "cache_read_tokens": 5632,
+  "cache_write_tokens": 0,
+  "latency_ms": 2840
+ },
+ "output": {
+  "bug_manifestation": "The FI validator only checks the length, the shape of the string (6 digits + separator + 3 digits + check character), and the mod-31 checksum. It never validates that the first six digits represent a real calendar date. Consequently '310299-999C' passes: it has 11 characters, matches the regex, and 310299999 % 31 = 12 which maps to 'C' in the check-digit alphabet, so the checksum is satisfied even though 31 February 1999 does not exist.",
+  "command": "npx --no-install mocha --require @babel/register --reporter dot test/isIdentityCard_secondlook.js",
+  "reason": "",
+  "test_code": "const assert = require('assert');\n\nconst isIdentityCard = require('../src/lib/isIdentityCard').default;\n\ndescribe('isIdentityCard (FI)', () => {\n  it('rejects impossible Finnish birth dates', () => {\n    // 31 February 1999 is not a real date; 310299999 % 31 === 12 -> 'C' so the checksum passes.\n    assert.strictEqual(isIdentityCard('310299-999C', 'FI'), false);\n  });\n\n  it('accepts a real Finnish birth date with a matching check character', () => {\n    assert.strictEqual(isIdentityCard('010101-0101', 'FI'), true);\n  });\n});\n",
+  "test_path": "test/isIdentityCard_secondlook.js",
+  "testable": true
+ }
+}

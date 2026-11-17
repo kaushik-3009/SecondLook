@@ -115,3 +115,107 @@ def test_openrouter_request_and_response_mapping():
     u = ledger.calls[0]
     assert (u.input_tokens, u.output_tokens, u.cache_read_tokens) == (100, 30, 20) and u.cost == 0.0
     assert isinstance(make_llm("claude-opus-5-5"), LLM) and not isinstance(make_llm("claude-opus-5-5"), OpenRouterLLM)
+
+
+def test_openrouter_limiter_never_exceeds_20_per_minute():
+    import threading
+
+    from secondlook.llm import LLMError, RequestLimiter
+
+    now = [0.0]
+    lock = threading.Lock()
+
+    def sleep(s):
+        with lock:
+            now[0] += s
+
+    lim = RequestLimiter(20, clock=lambda: now[0], sleep=sleep)
+    stamps = []
+
+    def worker():
+        for _ in range(15):
+            lim.acquire()
+            with lock:
+                stamps.append(now[0])
+
+    ts = [threading.Thread(target=worker) for _ in range(4)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    stamps.sort()
+    assert len(stamps) == 60
+    for i, t in enumerate(stamps):  # any 60 s window holds at most 20 requests
+        assert sum(1 for u in stamps[i:] if u - t < 60.0) <= 20
+    assert stamps[-1] >= 120.0  # 60 requests at 20/min need >= 2 full windows
+
+    capped = RequestLimiter(100, max_total=3, clock=lambda: 0.0, sleep=lambda s: None)
+    for _ in range(3):
+        capped.acquire()
+    with pytest.raises(LLMError, match="request cap"):
+        capped.acquire()
+
+
+def test_openrouter_provider_chain_falls_back_in_order(monkeypatch):
+    import json as _json
+
+    from secondlook import llm as llm_mod
+    from secondlook.llm import OpenRouterLLM, RequestLimiter
+
+    monkeypatch.setattr(llm_mod.time, "sleep", lambda s: None)
+    OpenRouterLLM._no_schema.clear()
+    calls = []
+
+    class R:
+        def __init__(self, code, payload=None, text=""):
+            self.status_code, self._p, self.text, self.headers = code, payload, text or _json.dumps(payload or {}), {}
+
+        def json(self):
+            return self._p
+
+    def ok(content, provider):
+        return R(200, {"provider": provider, "choices": [{"finish_reason": "stop", "message": {"content": content}}],
+                       "usage": {"prompt_tokens": 10, "completion_tokens": 5, "cost": 0.000012}})
+
+    class Http:
+        def post(self, url, json, headers):
+            prov = json["provider"]["order"][0]
+            mode = "schema" if "response_format" in json else "prompt"
+            calls.append((prov, mode, json["provider"]["allow_fallbacks"]))
+            if prov == "relace/fp4":
+                return R(404, text='{"error":{"message":"No endpoints found for z-ai/glm-5.3-flash."}}') if mode == "schema" \
+                    else ok("Sure! here you go: {x: 1}", "Relace")
+            if prov == "wafer/us":
+                return R(429, text="rate limited upstream")
+            return ok('{"x": 3}', "Morph")
+
+    llm = OpenRouterLLM("z-ai/glm-5.3-flash", api_key="k", http=Http(), providers="relace/fp4,wafer/us,morph/fp8",
+                        limiter=RequestLimiter(1000))
+    ledger = Ledger()
+    assert llm.json_call(stage="s", system="S", user="U", schema=SCHEMA, ledger=ledger) == {"x": 3}
+    assert calls == [("relace/fp4", "schema", False), ("relace/fp4", "prompt", False),
+                     ("wafer/us", "schema", False), ("morph/fp8", "schema", False)]
+    assert ledger.calls[0].provider == "Morph" and ledger.calls[0].cost == 0.000012
+    # Relace's lack of schema support is remembered: next call goes straight to prompt mode.
+    calls.clear()
+    llm.json_call(stage="s", system="S", user="U2", schema=SCHEMA)
+    assert calls[0] == ("relace/fp4", "prompt", False)
+
+
+def test_schema_problem_validator():
+    from secondlook.llm import _schema_problem
+    from secondlook.pipeline.prompts import CANDIDATE_SCHEMA
+
+    good = {"candidates": [{"path": "a.py", "line": 3, "end_line": 3, "severity": "high", "category": "logic",
+                            "title": "t", "explanation": "e", "failing_scenario": "f", "confidence": 0.9,
+                            "suggested_fix": {"start_line": 0, "end_line": 0, "replacement": ""}, "rule_id": ""}]}
+    assert _schema_problem(good, CANDIDATE_SCHEMA) is None
+    bad = _json_copy(good)
+    bad["candidates"][0]["severity"] = "urgent"
+    assert "enum" in _schema_problem(bad, CANDIDATE_SCHEMA)
+    del bad["candidates"][0]["line"]
+    assert "missing" in _schema_problem(bad, CANDIDATE_SCHEMA)
+
+
+def _json_copy(o):
+    import json as _j
+
+    return _j.loads(_j.dumps(o))

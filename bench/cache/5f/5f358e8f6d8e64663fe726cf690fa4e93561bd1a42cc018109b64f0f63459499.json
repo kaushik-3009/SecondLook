@@ -1,0 +1,16 @@
+{
+ "stage": "judge",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 3158,
+  "output_tokens": 4755,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 20806
+ },
+ "output": {
+  "explanation": "The test is valid and directly exercises the public API. On HEAD, `FlagUsages()` returns `-v, --verbose count[=-1] a counter`; this happens because the `count` case was removed from `FlagUsagesWrapped`, so the internal `NoOptDefVal` sentinel is rendered by the `default` branch. Showing `[=-1]` is incorrect user-facing usage output. BASE passes, so this is a regression introduced by the PR.",
+  "introduced_by_pr": "yes",
+  "verdict": "confirmed"
+ }
+}

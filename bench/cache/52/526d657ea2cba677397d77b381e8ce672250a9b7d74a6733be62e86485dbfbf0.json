@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 2773,
+  "output_tokens": 11006,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 89079
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/milliseconds/index.test.js",
+  "test_code": "require('ts-node/register')\nconst assert = require('assert')\n\nconst milliseconds = require('../../src/milliseconds/index').default\n\ndescribe('milliseconds', function () {\n  it('matches the documented examples (singular year/month keys)', function () {\n    assert.strictEqual(milliseconds({ year: 1 }), 31556952000)\n    assert.strictEqual(milliseconds({ month: 3 }), 7889238000)\n  })\n})",
+  "command": "npx mocha --exit test/milliseconds/index.test.js",
+  "bug_manifestation": "On the PR code the destructured params are `years`/`months` (plural), so `{ year: 1 }` leaves `years` undefined and the function returns `0` instead of `31556952000`; likewise `{ month: 3 }` returns `0` instead of `7889238000`. The test asserts the documented examples, so it fails on the PR code."
+ }
+}

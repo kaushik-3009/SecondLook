@@ -123,7 +123,16 @@ Generated tables: [`bench/results/REPORT.md`](../bench/results/REPORT.md). Curre
 |---|---|---|---|---|---|
 | heuristic | diluted | 275 | 28.7% (22.0–35.2) | 17.4% | 1.00 |
 | heuristic-plain | plain | 324 | 99.5% (98.5–100) | 66.6% | 1.00 |
-| full / no-verify / no-context / sonnet | diluted | — | *pending API key* | | |
+| **ernie** (`baidu/ernie-5.5-flash-preview:free`) | diluted, 30-PR stratified sample | 30 | **50.0%** (26.7–75.0) | **69.2%** | **0.08** |
+| **nemotron** (`nvidia/nemotron-3.5-super-vl:free`) | same 30 | 30 | 22.2% (5.3–42.9) | 50.0% | 0.00 |
+| full / no-verify / no-context / sonnet (Claude) | diluted | — | *pending Anthropic key* | | |
+
+Free-model runs via OpenRouter, 20 requests/minute, $0. Verification tiers: ERNIE's **confirmed**
+comments were 83% precise (5/6) vs 57% for **plausible** (4/7), which is the execution-verification effect
+on a small sample. Latency p50/p95: ERNIE 79s/408s, Nemotron 92s/499s. Caveats: n=30, so the CIs are wide;
+"precision (auto)" is a lower bound until unmatched comments are hand-labelled; repos whose dependencies
+weren't already in the sandbox cache couldn't install here (no container egress), so those PRs fell back
+to the skeptic tier.
 
 **Oracle, all 214 bug PRs with a hidden test** (`make oracle-proxy` in this cloud environment;
 summary in `bench/results/oracle.json`, per-PR rows in `bench/runs/_oracle/results.jsonl`):

@@ -1,0 +1,16 @@
+{
+ "stage": "judge",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 2837,
+  "output_tokens": 5475,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 25534
+ },
+ "output": {
+  "explanation": "The test does exercise the real completion path (`get_choices` \u2192 `resolve_ctx` \u2192 `_bashcomplete`), and the decisive assertion on HEAD (`'--flag' in choices`) is genuinely correct: for `cli foo value --<TAB>`, `foo` has an option `--flag` and the completion machinery is supposed to list `foo`'s options. On HEAD `get_choices` returns an empty set, i.e. `resolve_ctx` returned `None` because `a = ctx.args + ctx.protected_args` puts `'value'` (an argument value) at `a[0]`, so `get_command(ctx, 'value')` is `None` \u2014 exactly the claimed defect. On BASE the same call yields `{'--flag'}`, so the regression was introduced by this PR.\n\nCaveat (test flaw, not a code flaw): the second assertion `choices == {'--flag', '--help'}` is wrong for this codebase. `get_choices` iterates `ctx.command.params`, which does not include the auto-added help option (that is appended in `Command.get_params`, not `params`). That is why BASE fails at line 37 with `{'--flag'} != {'--flag', '--help'}`. So the test as written is not a clean regression test and should drop the `'--help'` expectation (and the analogous assertions in the other two tests). But the HEAD failure occurs earlier, at the correct assertion, and is caused by the args/protected_args swap \u2014 the bug is real and demonstrated.",
+  "introduced_by_pr": "yes",
+  "verdict": "confirmed"
+ }
+}

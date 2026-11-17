@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 12781,
+  "output_tokens": 7791,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 64476
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "version_secondlook_test.go",
+  "test_code": "package semver\n\nimport (\n\t\"testing\"\n)\n\nfunc TestSecondLookValueScanRoundTrip(t *testing.T) {\n\tv, err := NewVersion(\"1.2.3+meta\")\n\tif err != nil {\n\t\tt.Fatalf(\"unexpected error parsing version: %s\", err)\n\t}\n\n\tval, err := v.Value()\n\tif err != nil {\n\t\tt.Fatalf(\"unexpected error from Value(): %s\", err)\n\t}\n\n\tstrVal, ok := val.(string)\n\tif !ok {\n\t\tt.Fatalf(\"Value() did not return a string, got %T\", val)\n\t}\n\n\tvar v2 Version\n\tif err := v2.Scan(strVal); err != nil {\n\t\tt.Fatalf(\"unexpected error scanning %q: %s\", strVal, err)\n\t}\n\n\tif v2.String() != v.String() {\n\t\tt.Errorf(\"round-trip mismatch: original=%q scanned=%q\", v.String(), v2.String())\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "Version.Value() returns String() which includes build metadata. Scanning that value back via Scan/NewVersion should round-trip losslessly. If Value() produces a string that Scan cannot accept, or if the scanned version's String() differs, the round-trip is broken."
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13628,
+  "output_tokens": 1694,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8662,
+  "cost_override": 0.000669801132,
+  "provider": "Relace"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "flag.go",
+    "line": 675,
+    "end_line": 677,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Removing the \"count\" case makes count flags display an ugly \"[=-1]\" in usage",
+    "explanation": "The \"count\" case in FlagUsagesWrapped was removed, but CountVarP now sets NoOptDefVal to \"-1\" (not empty). The default branch therefore appends \"[=-1]\" to every count flag's usage line, e.g. \"  -v, --verbose[=-1]   a counter\". Previously the sentinel value was suppressed. The special case should be kept, updated for the new sentinel.",
+    "failing_scenario": "Create a FlagSet with f.CountVarP(&c, \"verbose\", \"v\", \"a counter\") and print f.Usage(). Actual output contains \"--verbose[=-1]\"; expected \"--verbose\" (or at most the old suppressed form). Any user of --help sees the confusing \"[=-1]\".",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 674,
+     "end_line": 677,
+     "replacement": "\t\t\tcase \"count\":\n\t\t\t\tif flag.NoOptDefVal != \"-1\" {\n\t\t\t\t\tline += fmt.Sprintf(\"[=%s]\", flag.NoOptDefVal)\n\t\t\t\t}\n\t\t\tdefault:\n\t\t\t\tline += fmt.Sprintf(\"[=%s]\", flag.NoOptDefVal)"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "count.go",
+    "line": 16,
+    "end_line": 20,
+    "severity": "low",
+    "category": "logic",
+    "title": "Set treats an explicit value of -1 as an increment, and clobbers the counter on parse error",
+    "explanation": "Using -1 as the implicit-increment sentinel means an explicit \"--verbose=-1\" increments instead of setting -1, so users can never set the counter to -1. Worse, when ParseInt fails (e.g. \"-v=a\") v is 0, the else branch runs and sets *i = 0 before the error is returned, silently resetting the counter even though the flag value was rejected.",
+    "failing_scenario": "Parse [\"-v=2\", \"-v=x\"]: the second Set returns an error (expected) but the counter variable is reset from 2 to 0 (unexpected; on error the previous value should be preserved). Also Parse [\"--verbose=-1\"] yields count 1 instead of -1.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 13,
+     "end_line": 22,
+     "replacement": "func (i *countValue) Set(s string) error {\n\tif s == \"-1\" {\n\t\t// \"-1\" means that no specific value was passed, so increment\n\t\t*i = countValue(*i + 1)\n\t\treturn nil\n\t}\n\tv, err := strconv.ParseInt(s, 0, 64)\n\tif err != nil {\n\t\treturn err\n\t}\n\t*i = countValue(v)\n\treturn nil\n}"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

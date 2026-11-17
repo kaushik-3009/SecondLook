@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 10062,
+  "output_tokens": 354,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 3425
+ },
+ "output": {
+  "bug_manifestation": "test_new_file.py fails with KeyError on the PR head code",
+  "command": "python -m pytest -x -q -p no:cacheprovider test_secondlook_routing_keyerror.py",
+  "reason": "The bug is demonstrable: environ with HTTP_HOST but no SERVER_NAME causes eager evaluation of environ['SERVER_NAME'] as the default to .get(), raising KeyError in bind_to_environ. A deterministic unit test exercises the real Map.bind_to_environ API and fails on the PR head while passing on the pre-PR code.",
+  "test_code": "import pytest\nfrom werkzeug.routing import Map, Rule\n\n\ndef test_bind_to_environ_http_host_without_server_name():\n    \"\"\"Regression: environ.get('HTTP_HOST', environ['SERVER_NAME']) eagerly\n    evaluates environ['SERVER_NAME'] and raises KeyError when HTTP_HOST is\n    present but SERVER_NAME is missing.\"\"\"\n    url_map = Map([Rule('/', endpoint='index', subdomain='wiki')])\n    environ = {\n        'HTTP_HOST': 'wiki.example.com',\n        'SERVER_PORT': '80',\n        'SCRIPT_NAME': '',\n        'PATH_INFO': '/',\n        'REQUEST_METHOD': 'GET',\n        'wsgi.url_scheme': 'http',\n    }\n    adapter = url_map.bind_to_environ(environ, server_name='example.com')\n    endpoint, args = adapter.match('/')\n    assert endpoint == 'index'\n    assert args == {}",
+  "test_path": "test_secondlook_routing_keyerror.py",
+  "testable": true
+ }
+}

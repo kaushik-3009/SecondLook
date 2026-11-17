@@ -1,0 +1,32 @@
+{
+ "stage": "candidates",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 5179,
+  "output_tokens": 10815,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 94312
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "werkzeug/contrib/cache.py",
+    "line": 463,
+    "end_line": 463,
+    "severity": "high",
+    "category": "logic",
+    "title": "RedisCache.set passes setex arguments in wrong order",
+    "explanation": "redis.Redis.setex(name, time, value) expects the timeout before the value (mirroring the Redis SETEX key seconds value command). RedisCache.set calls self._client.setex(key, value, timeout), so the stored value is sent as the expiry time and the timeout as the value.",
+    "failing_scenario": "Back RedisCache with a real or faked redis client and call cache.set('foo', 'bar') (timeout defaults to 300). The code issues SETEX foo bar 300; Redis rejects the non-integer timeout and redis-py raises (e.g. ResponseError: value is not an integer), so the write crashes instead of storing foo=bar with a 300s TTL.",
+    "confidence": 0.96,
+    "suggested_fix": {
+     "start_line": 463,
+     "end_line": 463,
+     "replacement": "        self._client.setex(key, timeout, value)"
+    },
+    "rule_id": "redis-setex-arg-order"
+   }
+  ]
+ }
+}

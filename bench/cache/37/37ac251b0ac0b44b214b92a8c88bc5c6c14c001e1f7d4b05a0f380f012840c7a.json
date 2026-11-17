@@ -1,0 +1,49 @@
+{
+ "stage": "candidates",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 1000,
+  "output_tokens": 9729,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 42969
+ },
+ "output": {
+  "candidates": [
+   {
+    "category": "logic",
+    "confidence": 0.4,
+    "end_line": 76,
+    "explanation": "The new FI validator only verifies the check character; it never verifies that the first six digits are a real calendar date. Finnish personal identity codes must encode a valid birth date, but any six digits pass. `isIdentityCard('310299-999C', 'FI')` returns true today (31 Feb 1999 does not exist; 310299999 % 31 = 12 -> 'C', so the checksum also passes). A maintainer would expect false for impossible dates like day 00, day 32, or month 00/13+. Fix: validate the day/month/year (and optionally the century marker) before the checksum.",
+    "failing_scenario": "isIdentityCard('310299-999C', 'FI') === true; expected false because 31 February is not a date. Same for e.g. '321299-999X'-style inputs where day > 31 or month > 12 with a matching check character.",
+    "line": 74,
+    "path": "src/lib/isIdentityCard.js",
+    "rule_id": "",
+    "severity": "medium",
+    "suggested_fix": {
+     "end_line": 76,
+     "replacement": "    if (!str.match(/^\\d{6}[\\-A\\+]\\d{3}[0-9ABCDEFHJKLMNPRSTUVWXY]{1}$/)) {\n      return false;\n    }\n\n    const day = parseInt(str.slice(0, 2), 10);\n    const month = parseInt(str.slice(2, 4), 10);\n    const year = parseInt(str.slice(4, 6), 10);\n    const century = str[6] === '+' ? 1800 : (str[6] === '-' ? 1900 : 2000);\n    const fullYear = century + year;\n    const date = new Date(fullYear, month - 1, day);\n\n    if (date.getFullYear() !== fullYear || date.getMonth() !== month - 1 || date.getDate() !== day) {\n      return false;\n    }",
+     "start_line": 74
+    },
+    "title": "FI identity card validator accepts impossible birth dates"
+   },
+   {
+    "category": "logic",
+    "confidence": 0.28,
+    "end_line": 0,
+    "explanation": "The regex accepts any three-digit individual number (000-999), but DVV only issues 002-899 (900-999 are reserved for test/temporary identifiers, 000-001 unused). Consequently `isIdentityCard('010190-000N', 'FI')` returns true even though individual number 000 is never assigned (010190000 % 31 = 21 -> 'N', so the check character matches). The validator should reject out-of-range individual numbers.",
+    "failing_scenario": "isIdentityCard('010190-000N', 'FI') === true; expected false because individual number 000 (and 900-999) is outside the issued range 002-899.",
+    "line": 74,
+    "path": "src/lib/isIdentityCard.js",
+    "rule_id": "",
+    "severity": "low",
+    "suggested_fix": {
+     "end_line": 0,
+     "replacement": "",
+     "start_line": 0
+    },
+    "title": "FI identity card validator accepts non-issued individual numbers (000, 900-999)"
+   }
+  ]
+ }
+}

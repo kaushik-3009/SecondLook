@@ -1,0 +1,32 @@
+{
+ "stage": "candidates",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 6682,
+  "output_tokens": 24079,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 104341
+ },
+ "output": {
+  "candidates": [
+   {
+    "category": "api-misuse",
+    "confidence": 0.6,
+    "end_line": 9,
+    "explanation": "asdict no longer accepts the documented public `retain_collection_types` argument (it was present in the pre-PR signature and documented with `.. versionadded:: 16.1.0`). Any caller that opts into preserving tuple/set types \u2014 e.g. `attr.asdict(C(x=(1, 2)), retain_collection_types=True)` \u2014 now fails with `TypeError: asdict() got an unexpected keyword argument 'retain_collection_types'` instead of returning `{'x': (1, 2)}`. Positional callers (`asdict(inst, True, None, dict, True)`) fail the same way with \"takes from 1 to 4 positional arguments but 5 were given\". Even ignoring the keyword, the tuple/list/set branch now unconditionally builds a `list`, so tuple and set attribute values are silently coerced to lists with no way to opt out. If dropping the argument is intentional it needs to be a deprecation first; otherwise the parameter and the `cf = v.__class__ if retain_collection_types is True else list` branch should be restored (lines 43-49).",
+    "failing_scenario": "define `@attr.s class C: x = attr.ib()`, then call `attr.asdict(C(x=(1, 2)), retain_collection_types=True)`; expected `{'x': (1, 2)}`, actual `TypeError`.",
+    "line": 9,
+    "path": "src/attr/_funcs.py",
+    "rule_id": "python-attrs-retain-collection-types",
+    "severity": "medium",
+    "suggested_fix": {
+     "end_line": 9,
+     "replacement": "def asdict(inst, recurse=True, filter=None, dict_factory=dict,\n           retain_collection_types=False):",
+     "start_line": 9
+    },
+    "title": "asdict drops retain_collection_types, so existing calls raise TypeError and tuple/set values are always coerced to list"
+   }
+  ]
+ }
+}

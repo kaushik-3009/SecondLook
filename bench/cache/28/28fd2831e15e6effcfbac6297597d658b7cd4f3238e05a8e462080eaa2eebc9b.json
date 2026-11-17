@@ -1,0 +1,32 @@
+{
+ "stage": "candidates",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 876,
+  "output_tokens": 3369,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 24003
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "lib/ejs.js",
+    "line": 661,
+    "end_line": 661,
+    "severity": "high",
+    "category": "logic",
+    "title": "Async hint always shown because e.async is used instead of opts.async",
+    "explanation": "In the compile-error catch block, `e` is the thrown Error object, which has no `async` property, so `!e.async` is always true. The original code checked `opts.async` (the compilation options). As a result, the 'pass async: true as an option' hint is appended to every compile error, even when the user already passed `async: true`.",
+    "failing_scenario": "Compile a template with `{ async: true }` that contains a compile error, e.g. `ejs.compile('<% if (true) { %>', { async: true })`. The thrown error's message now misleadingly tells the user to pass `async: true`, although they already did. With the original `opts.async` check, that hint would be omitted for async compilations.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 661,
+     "end_line": 661,
+     "replacement": "         if (!opts.async) {"
+    },
+    "rule_id": "ejs.async-option-hint"
+   }
+  ]
+ }
+}

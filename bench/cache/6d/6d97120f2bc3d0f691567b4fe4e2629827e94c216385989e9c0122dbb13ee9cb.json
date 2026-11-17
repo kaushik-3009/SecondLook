@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 3818,
+  "output_tokens": 791,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 4897
+ },
+ "output": {
+  "bug_manifestation": "The PR swaps `ctx.protected_args + ctx.args` to `ctx.args + ctx.protected_args` in `resolve_ctx` (click/_bashcomplete.py). Since `MultiCommand.parse_args` stores the subcommand name in `protected_args` and the remaining tokens in `args`, the new order puts an argument value at `a[0]`, so `get_command()` fails to find the command and `resolve_ctx` returns `None` (or resolves the wrong sibling command). I'll exercise the real completion path via `get_choices`/`do_complete` with a group whose subcommand takes a trailing argument.",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_bashcomplete_args_order.py",
+  "reason": "",
+  "test_code": "# -*- coding: utf-8 -*-\nimport os\n\nimport click\n\nfrom click._bashcomplete import do_complete, get_choices\n\n\ndef _make_cli():\n    @click.group()\n    def cli():\n        pass\n\n    @cli.command()\n    @click.argument('name', required=False)\n    @click.option('--flag', is_flag=True)\n    def foo(name, flag):\n        pass\n\n    @cli.command()\n    @click.option('--bar', is_flag=True)\n    def baz(bar):\n        pass\n\n    return cli\n\n\ndef test_complete_subcommand_options_after_positional_arg():\n    \"\"\"`cli foo value --<TAB>` must complete foo's own options.\n\n    The subcommand name lives in ctx.protected_args and the trailing value in\n    ctx.args, so resolve_ctx must look at protected_args first.\n    \"\"\"\n    cli = _make_cli()\n    choices = set(get_choices(cli, 'cli', ['foo', 'value'], '--'))\n    assert '--flag' in choices\n    assert choices == {'--flag', '--help'}\n\n\ndef test_complete_subcommand_not_confused_by_sibling_name():\n    \"\"\"`cli foo baz --<TAB>` completes foo (arg value 'baz'), not command baz.\"\"\"\n    cli = _make_cli()\n    choices = set(get_choices(cli, 'cli', ['foo', 'baz'], '--'))\n    assert choices == {'--flag', '--help'}\n    assert '--bar' not in choices\n\n\ndef test_do_complete_subcommand_with_trailing_arg(monkeypatch, capsys):\n    \"\"\"End-to-end through do_complete: candidates are emitted, not silently dropped.\"\"\"\n    monkeypatch.setenv('COMP_WORDS', 'cli foo value --')\n    monkeypatch.setenv('COMP_CWORD', '3')\n    assert do_complete(_make_cli(), 'cli') is True\n    out = capsys.readouterr().out.split()\n    assert '--flag' in out\n    assert '--help' in out\n",
+  "test_path": "tests/test_secondlook_bashcomplete_args_order.py",
+  "testable": true
+ }
+}

@@ -1,0 +1,32 @@
+{
+ "stage": "candidates",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 3380,
+  "output_tokens": 6343,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 42443
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "index.js",
+    "line": 173,
+    "end_line": 175,
+    "severity": "high",
+    "category": "logic",
+    "title": "SameSite=None emitted without required Secure attribute",
+    "explanation": "Per the SameSite cookie specification, a cookie with SameSite=None must also be marked Secure. Without Secure, browsers will ignore/reject the SameSite=None directive, so the produced cookie will not work for cross-site use (the entire purpose of SameSite=None). The new code at index.js:173-175 unconditionally emits SameSite=None without checking or enforcing opt.secure, generating an invalid cookie string.",
+    "failing_scenario": "Call cookie.serialize('foo', 'bar', { sameSite: 'none' }). It returns 'foo=bar; SameSite=None', which no browser will honor cross-site because Secure is missing. It should either throw an error or automatically require/include Secure.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 173,
+     "end_line": 175,
+     "replacement": "case 'none':\n          if (!opt.secure) {\n            throw new TypeError('option sameSite \"None\" requires option secure');\n          }\n          str += '; SameSite=None';\n          break;"
+    },
+    "rule_id": "security/invalid-cookie-attribute-combination"
+   }
+  ]
+ }
+}

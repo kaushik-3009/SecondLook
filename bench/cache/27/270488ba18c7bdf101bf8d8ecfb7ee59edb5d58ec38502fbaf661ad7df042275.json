@@ -1,0 +1,49 @@
+{
+ "stage": "candidates",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 14968,
+  "output_tokens": 2650,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 13576
+ },
+ "output": {
+  "candidates": [
+   {
+    "category": "security",
+    "confidence": 0.85,
+    "end_line": 234,
+    "explanation": "Changing `t.Errorf(\"%s\", ...)` to `t.Errorf(<single string>)` turns the fully-built failure output into a printf format string. Any `%` in the message \u2014 very common in assertion values \u2014 is reinterpreted as a format verb and the real text is lost. Worse, this is exactly the pattern that `go vet`'s printf analyzer rejects (non-constant format string in call to Errorf), which is run by default under `go test` on modern Go toolchains and would break `go test ./assert` outright.",
+    "failing_scenario": "mockT := &bufferT{}; Equal(mockT, \"50%\", \"60%\") \u2014 the failure message contains `50%`, so the format string contains `%",
+    "line": 234,
+    "path": "assert/assertions.go",
+    "rule_id": "printf-nonconstant-format",
+    "severity": "high",
+    "suggested_fix": {
+     "end_line": 234,
+     "replacement": "\tt.Errorf(\"%s\", \"\\r\"+getWhitespaceString()+labeledOutput(content...))",
+     "start_line": 234
+    },
+    "title": "Fail passes non-constant string as Errorf format string"
+   },
+   {
+    "category": "other",
+    "confidence": 0.35,
+    "end_line": 377,
+    "explanation": "require.Subset/require.NotSubset call assert.Subset/assert.NotSubset, but this PR makes no corresponding change to the assert package (only whitespace/format edits in assertions.go) and does not touch the generated assertion_forward.go. If assert.Subset/assert.NotSubset do not already exist in the tree, the require package fails to compile and every test in the repo that imports require breaks.",
+    "failing_scenario": "`go build ./require` (or any `go test ./...`) fails with `undefined: assert.Subset` / `undefined: assert.NotSubset` at require.go:377 and require.go:421, because no Subset/NotSubset implementation is added to package assert anywhere in this change.",
+    "line": 377,
+    "path": "require/require.go",
+    "rule_id": "undefined-symbol",
+    "severity": "high",
+    "suggested_fix": {
+     "end_line": 0,
+     "replacement": "",
+     "start_line": 0
+    },
+    "title": "require.Subset/NotSubset reference assert functions that may not exist"
+   }
+  ]
+ }
+}

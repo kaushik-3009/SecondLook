@@ -1,0 +1,16 @@
+{
+ "stage": "skeptic",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 16229,
+  "output_tokens": 6600,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 28722
+ },
+ "output": {
+  "confidence": 0.0,
+  "explanation": "",
+  "upheld": false
+ }
+}

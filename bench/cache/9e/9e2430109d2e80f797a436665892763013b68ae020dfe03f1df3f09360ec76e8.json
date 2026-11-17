@@ -1,0 +1,49 @@
+{
+ "stage": "candidates",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 224,
+  "output_tokens": 28654,
+  "cache_read_tokens": 2048,
+  "cache_write_tokens": 0,
+  "latency_ms": 115576
+ },
+ "output": {
+  "candidates": [
+   {
+    "category": "error-handling",
+    "confidence": 0.5,
+    "end_line": 47,
+    "explanation": "The removed early return made differenceInDays return -0 (negative zero) instead of 0 whenever the two dates fall on the same calendar day, which breaks the previous +0 contract and any strict-equality test.",
+    "failing_scenario": "differenceInDays(new Date(2020,0,1,10,0), new Date(2020,0,1,12,0)) now returns -0, not 0. This is because difference=0 makes setDate a no-op, so: with sign=-1 the result is (-1)*(0-0) = -0; with identical instants sign=0, isLastDayNotFull=(0===-0)=true, and the result is 0*(0-1) = -0. Under Object.is-based strict equality (Node assert.strictEqual, Jest toBe) Object.is(-0, 0) is false, so the value is no longer considered equal to 0.",
+    "line": 47,
+    "path": "src/differenceInDays/index.js",
+    "rule_id": "bug",
+    "severity": "low",
+    "suggested_fix": {
+     "end_line": 47,
+     "replacement": "  var difference = Math.abs(differenceInCalendarDays(dateLeft, dateRight, dirtyOptions))\n\n  // exit early if the days are the same\n  if (difference === 0) return 0\n\n  dateLeft.setDate(dateLeft.getDate() - sign * difference)",
+     "start_line": 46
+    },
+    "title": "differenceInDays returns -0 instead of 0 for same-calendar-day inputs"
+   },
+   {
+    "category": "error-handling",
+    "confidence": 0.2,
+    "end_line": 45,
+    "explanation": "Destructuring the single parameter in the function signature throws before requiredArgs runs, so the thrown message is not the documented '1 arguments required, but only 0 present'.",
+    "failing_scenario": "milliseconds() (zero args) throws 'TypeError: Cannot destructure property \"years\" of \"undefined\" as it is undefined' from the parameter binding, never reaching requiredArgs(1, arguments). The documented contract (@throws {TypeError} 1 argument required) expects the message '1 arguments required, but only 0 present'. A test asserting that message (or that requiredArgs is what guards the call) fails. Note: it still throws a TypeError, so a plain assert.throws(fn, TypeError) would pass \u2014 this is only observable via the message.",
+    "line": 36,
+    "path": "src/milliseconds/index.ts",
+    "rule_id": "bug",
+    "severity": "low",
+    "suggested_fix": {
+     "end_line": 45,
+     "replacement": "export default function milliseconds(duration: Duration): number {\n  requiredArgs(1, arguments)\n\n  const {\n    years,\n    months,\n    weeks,\n    days,\n    hours,\n    minutes,\n    seconds\n  } = duration",
+     "start_line": 36
+    },
+    "title": "milliseconds() throws wrong error (destructuring runs before requiredArgs)"
+   }
+  ]
+ }
+}

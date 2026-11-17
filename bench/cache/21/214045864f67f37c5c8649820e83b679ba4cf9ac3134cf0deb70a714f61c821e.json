@@ -1,0 +1,32 @@
+{
+ "stage": "candidates",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 1395,
+  "output_tokens": 12146,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 87931
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/lib/isDate.js",
+    "line": 10,
+    "end_line": 10,
+    "severity": "medium",
+    "category": "resource-leak",
+    "title": "isDate: dot removed as a valid date separator",
+    "explanation": "isValidFormat's separator character class changed from `[./-]` to `[/-]`, dropping the literal dot `.`. Inside a character class `.` is already literal, so this is purely subtractive with no regex-safety rationale. Date formats using `.` (e.g. `dd.mm.yyyy`, standard across much of Europe) that were previously accepted are now rejected \u2014 a regression in `isDate`.\n\nFailing scenario: `isDate('31.12.2023', { format: 'dd.mm.yyyy' })`. Previously `isValidFormat('dd.mm.yyyy')` returned `true` and the real date was validated; now `isValidFormat` returns `false`, so the call takes the invalid-format branch and fails although the input and format were previously supported.\n\nFix: restore `[./-]`.",
+    "failing_scenario": "isDate('31.12.2023', { format: 'dd.mm.yyyy' }) previously returned true (dot separator accepted); after the change isValidFormat returns false and the date is no longer validated correctly, despite 31.12.2023 being a valid date and dot being a common separator.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 10,
+     "end_line": 10,
+     "replacement": "   return /(^(y{4}|y{2})[.\\/-](m{1,2})[.\\/-](d{1,2})$)|(^(m{1,2})[.\\/-](d{1,2})[.\\/-]((y{4}|y{2})$))|(^(d{1,2})[.\\/-](m{1,2})[.\\/-]((y{4}|y{2})$))/gi.test(format);"
+    },
+    "rule_id": "validatorjs-isDate-dot-separator-removed"
+   }
+  ]
+ }
+}

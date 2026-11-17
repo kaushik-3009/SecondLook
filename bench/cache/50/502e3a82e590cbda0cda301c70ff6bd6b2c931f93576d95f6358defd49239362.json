@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3846,
+  "output_tokens": 127,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1551,
+  "cost_override": 0.000161778078,
+  "provider": "Relace"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed with a Go module resolution error ('go-md2man/v2@v2.0.2: ... no such file or directory') before compiling or running the test. This is an infrastructure/setup failure, not evidence of the claimed case-insensitive prefix-matching bug; no test output on the actual behavior was obtained."
+ }
+}

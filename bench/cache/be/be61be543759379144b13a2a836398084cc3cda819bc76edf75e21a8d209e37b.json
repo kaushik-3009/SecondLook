@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 656,
+  "output_tokens": 1056,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 5127
+ },
+ "output": {
+  "bug_manifestation": "build_error",
+  "command": "cd /repo 2>/dev/null && find . -maxdepth 2 -name 'go.mod' -o -maxdepth 2 -name 'vendor' -o -maxdepth 2 -name 'go.sum' | head -50; echo '---LSROOT---'; ls -la; echo '---ASSERT-SUBSET-CHECK---'; grep -rn 'func Subset' assert/ 2>/dev/null; grep -rn 'func NotSubset' assert/ 2>/dev/null; echo '---GOVERSION---'; cat go.mod; echo '---VENDOR?---'; ls vendor 2>/dev/null | head",
+  "reason": "Investigating dependency availability and whether assert.Subset/NotSubset exist.",
+  "test_code": "package require\n\nimport \"testing\"\n\nfunc TestSecondLookRequireSubsetCompiles(t *testing.T) {\n\t_ = Subset\n\t_ = NotSubset\n}\n",
+  "test_path": "require/require_secondlook_subset_test.go",
+  "testable": true
+ }
+}

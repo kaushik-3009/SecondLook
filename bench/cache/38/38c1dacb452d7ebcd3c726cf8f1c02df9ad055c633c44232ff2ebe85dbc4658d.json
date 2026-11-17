@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 3095,
+  "output_tokens": 2322,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 20259
+ },
+ "output": {
+  "testable": true,
+  "reason": "The bug is deterministic: singular keys `{ year: 1 }` / `{ month: 3 }` produce 0 instead of the documented values because the code destructures plural `years`/`months`. A unit test calling the public API with those documented inputs will fail on the PR code. The previous run failed only because `npx` tried to fetch mocha from the network; using the locally installed mocha binary avoids that.",
+  "test_path": "test/milliseconds/index.test.js",
+  "test_code": "require('ts-node/register')\nconst assert = require('assert')\n\nconst milliseconds = require('../../src/milliseconds/index').default\n\ndescribe('milliseconds', function () {\n  it('matches the documented examples (singular year/month keys)', function () {\n    assert.strictEqual(milliseconds({ year: 1 }), 31556952000)\n    assert.strictEqual(milliseconds({ month: 3 }), 7889238000)\n  })\n})",
+  "command": "node_modules/.bin/mocha --exit test/milliseconds/index.test.js",
+  "bug_manifestation": "The function destructures `years` and `months` (plural). Passing `{ year: 1 }` leaves `years` undefined, so `totalDays` stays 0 and the function returns 0 instead of 31556952000. Same for `{ month: 3 }` (expects 7889238000, gets 0)."
+ }
+}

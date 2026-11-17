@@ -29,7 +29,9 @@ async def lifespan(app: FastAPI):
     db.close_pool()
 
 
-app = FastAPI(title="Second Look", lifespan=lifespan)
+from . import __version__ as _VERSION  # noqa: E402
+
+app = FastAPI(title="Second Look", version=_VERSION, lifespan=lifespan)
 
 
 @app.post("/webhooks/github")
@@ -49,6 +51,11 @@ async def github_webhook(request: Request):
     out = await run_in_threadpool(webhooks.handle, event, delivery, payload)
     log.info("delivery %s %s.%s -> %s %s", delivery, event, payload.get("action"), out.status, out.detail)
     return JSONResponse({"status": out.status, "detail": out.detail, "job_id": out.job_id}, status_code=202)
+
+
+@app.get("/version")
+async def version():
+    return {"version": _VERSION, "commit": os.environ.get("GIT_SHA", "")}
 
 
 @app.get("/healthz")
@@ -101,7 +108,7 @@ async def dashboard(request: Request, days: int = 30):
     o = await run_in_threadpool(stats.overview, days)
     recent = await run_in_threadpool(stats.recent_reviews, 50)
     bench = _bench_summary()
-    resp = HTMLResponse(templates.get_template("dashboard.html").render(o=o, recent=recent, bench=bench,
+    resp = HTMLResponse(templates.get_template("dashboard.html").render(o=o, recent=recent, bench=bench, version=_VERSION,
                                                                          token=request.query_params.get("token", "")))
     if request.query_params.get("token"):
         resp.set_cookie("sl_token", request.query_params["token"], httponly=True, samesite="lax", secure=True)

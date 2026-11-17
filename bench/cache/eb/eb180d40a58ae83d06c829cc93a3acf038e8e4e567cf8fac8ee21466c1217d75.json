@@ -1,0 +1,49 @@
+{
+ "stage": "candidates",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 108,
+  "output_tokens": 4285,
+  "cache_read_tokens": 5376,
+  "cache_write_tokens": 0,
+  "latency_ms": 18796
+ },
+ "output": {
+  "candidates": [
+   {
+    "category": "error-handling",
+    "confidence": 0.85,
+    "end_line": 44,
+    "explanation": "The old code re-attached r.URL.RawQuery to the truncated path before redirecting; the new code redirects to the bare path, so query parameters are silently dropped on every trailing-slash redirect. http.Redirect uses the string it is given verbatim for the Location header, so nothing else restores the query.",
+    "failing_scenario": "Router with r.Use(RedirectSlashes) and r.Route(\"/accounts/{accountID}\", ...) (as in strip_test.go). Issue GET /accounts/someuser/?page=2 with redirect-following disabled. Today the response is 301 with Location: /accounts/someuser \u2014 the ?page=2 query is lost. Expected Location: /accounts/someuser?page=2, so the client lands on the intended resource state instead of the default one. The same loss happens for POST-style flows and any request relying on query params (filters, pagination, tokens in the query).",
+    "line": 44,
+    "path": "middleware/strip.go",
+    "rule_id": "bug-behavior",
+    "severity": "medium",
+    "suggested_fix": {
+     "end_line": 44,
+     "replacement": "\t\t\tpath = path[:len(path)-1]\n\t\t\tif r.URL.RawQuery != \"\" {\n\t\t\t\tpath += \"?\" + r.URL.RawQuery\n\t\t\t}",
+     "start_line": 44
+    },
+    "title": "RedirectSlashes drops the query string from the redirect target"
+   },
+   {
+    "category": "error-handling",
+    "confidence": 0.3,
+    "end_line": 25,
+    "explanation": "Per RFC 9110, Content-Encoding is a list-valued field, so \"Content-Encoding: gzip, br\" arrives as a single header value \"gzip, br\" in r.Header[\"Content-Encoding\"]. The whole value is lowercased/trimmed and looked up in the whitelist as one token, so a chain whose individual codings are all allowed is rejected. The sibling ContentCharset middleware splits its field for exactly this reason.",
+    "failing_scenario": "r.Use(AllowContentEncoding(\"gzip\", \"br\")) and a POST to \"/\" with body \"hello\" and header Content-Encoding: gzip, br. Both codings are whitelisted, so the middleware should call the next handler (200); instead the lookup for \"gzip, br\" misses the map and the request gets 415 Unsupported Media Type.",
+    "line": 25,
+    "path": "middleware/content_encoding.go",
+    "rule_id": "bug-behavior",
+    "severity": "low",
+    "suggested_fix": {
+     "end_line": 0,
+     "replacement": "",
+     "start_line": 0
+    },
+    "title": "AllowContentEncoding rejects a valid multi-coding Content-Encoding header when each coding is whitelisted"
+   }
+  ]
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 3820,
+  "output_tokens": 4678,
+  "cache_read_tokens": 8672,
+  "cache_write_tokens": 0,
+  "latency_ms": 30968
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_deserialize_non_dict.py",
+  "test_code": "# -*- coding: utf-8 -*-\nimport sys\nimport collections\n\n# Compatibility shims so old marshmallow imports on newer Python versions\nif not hasattr(collections, \"MutableSet\"):\n    import collections.abc\n    collections.MutableSet = collections.abc.MutableSet\n\nimport marshmallow.compat\nif not hasattr(marshmallow.compat, \"zip_longest\"):\n    from itertools import zip_longest\n    marshmallow.compat.zip_longest = zip_longest\n\nimport pytest\nfrom marshmallow import fields\nfrom marshmallow.exceptions import ValidationError\nfrom marshmallow.fields import Unmarshaller\n\n\nclass TestDeserializeNonDictData:\n\n    def test_deserialize_with_non_dict_raises_validation_error(self):\n        unmarshaller = Unmarshaller()\n        fields_dict = {\"name\": fields.String()}\n        with pytest.raises(ValidationError):\n            unmarshaller.deserialize([], fields_dict)",
+  "command": "python -m pytest -x -q -p no:cacheprovider test_secondlook_deserialize_non_dict.py",
+  "bug_manifestation": "AttributeError propagates instead of ValidationError"
+ }
+}

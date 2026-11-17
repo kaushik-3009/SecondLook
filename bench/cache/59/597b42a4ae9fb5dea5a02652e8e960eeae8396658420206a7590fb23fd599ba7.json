@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 10148,
+  "output_tokens": 11556,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 48504
+ },
+ "output": {
+  "bug_manifestation": "Lines 233->234 change `t.Errorf(\"%s\", <built>)` to `t.Errorf(<built>)`. `Fail` now hands the fully-assembled failure text (which routinely contains `%` from assertion values) to `Errorf` as the printf *format string* with no args. Every `%` is reinterpreted as a verb (e.g. `expected: \"100%\"` becomes `expected: \"100%!\")(MISSING)`), corrupting/losing the real message. (It also trips `go vet`'s non-constant-format-string check, which is why the command uses -vet=off to exercise the runtime corruption directly.)",
+  "command": "go test -count=1 -vet=off -run '^TestSecondLook' ./assert/",
+  "reason": "Fail() builds a failure message and passes it as the Errorf format string instead of via \"%s\". Any '%' in the message (extremely common in compared values) is consumed as a printf verb, mangling the output.",
+  "test_code": "package assert\n\nimport (\n\t\"fmt\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// secondLookCaptureT is a minimal TestingT that records what testing.T.Errorf\n// would render. Like the real testing.T, it treats its first argument as a\n// printf format string.\ntype secondLookCaptureT struct {\n\toutput string\n}\n\nfunc (c *secondLookCaptureT) Errorf(format string, args ...interface{}) {\n\tc.output = fmt.Sprintf(format, args...)\n}\n\n// TestSecondLookFailPercentVerbatim verifies that failure messages containing a\n// literal '%' are reported verbatim. When Fail passes the fully-built message as\n// the Errorf format string (instead of \"%%s\"), the '%' is interpreted as a printf\n// verb and the real text is corrupted (e.g. expected: \"100%\" -> expected: \"100%!\")(MISSING)\").\nfunc TestSecondLookFailPercentVerbatim(t *testing.T) {\n\tmockT := &secondLookCaptureT{}\n\tEqual(mockT, \"100%\", \"200%\")\n\n\tif !strings.Contains(mockT.output, `expected: \"100%\"`) {\n\t\tt.Errorf(\"failure output should contain the expected value verbatim %q, got:\\n%s\", `expected: \"100%\"`, mockT.output)\n\t}\n\tif !strings.Contains(mockT.output, `actual: \"200%\"`) {\n\t\tt.Errorf(\"failure output should contain the actual value verbatim %q, got:\\n%s\", `actual: \"200%\"`, mockT.output)\n\t}\n}\n",
+  "test_path": "assert/assertions_secondlook_test.go",
+  "testable": true
+ }
+}

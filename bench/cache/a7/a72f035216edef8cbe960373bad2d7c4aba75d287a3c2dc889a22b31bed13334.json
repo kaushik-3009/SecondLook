@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 5601,
+  "output_tokens": 6954,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 30645
+ },
+ "output": {
+  "bug_manifestation": "deterministic_unit_test",
+  "command": "npx mocha --require @babel/register --reporter dot test/isIdentityCard_secondlook.js",
+  "reason": "",
+  "test_code": "import isIdentityCard from '../src/lib/isIdentityCard';\n\nconst assert = require('assert');\n\ndescribe('isIdentityCard', () => {\n  it('rejects impossible Finnish birth dates', () => {\n    assert.strictEqual(isIdentityCard('310299-999C', 'FI'), false);\n  });\n});",
+  "test_path": "test/isIdentityCard_secondlook.js",
+  "testable": true
+ }
+}

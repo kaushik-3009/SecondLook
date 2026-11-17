@@ -1,0 +1,49 @@
+{
+ "stage": "candidates",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 532,
+  "output_tokens": 8498,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 35900
+ },
+ "output": {
+  "candidates": [
+   {
+    "category": "logic",
+    "confidence": 0.6,
+    "end_line": 663,
+    "explanation": "The condition was changed from `!opts.async` to `!e.async`, but `e` here is the SyntaxError raised by `new Function(...)` and has no `async` property, so `e.async` is always `undefined` and the branch is always taken. The hint therefore now fires even when the caller did pass `async: true`, telling users to pass an option they already passed. (In the default `async: false` case the behaviour is unchanged, which is why this is easy to miss.) Separately, the message text no longer matches the documented form.",
+    "failing_scenario": "ejs.compile('<% if %>', {async: true}) throws a SyntaxError renamed 'Template render error'. Its message currently ends with '... pass async: true as an option.' even though async: true was supplied. Expected: when opts.async is true, that hint is omitted. Assert on e.message from compile(str, {async: true}) vs compile(str, {}) to see the difference disappear.",
+    "line": 661,
+    "path": "lib/ejs.js",
+    "rule_id": "",
+    "severity": "low",
+    "suggested_fix": {
+     "end_line": 663,
+     "replacement": "        if (!opts.async) {\n          e.message += '\\n';\n          e.message += 'Or, if you meant to create an async function, pass `async: true` as an option.';\n",
+     "start_line": 661
+    },
+    "title": "Async hint condition checks e.async instead of opts.async"
+   },
+   {
+    "category": "logic",
+    "confidence": 0.2,
+    "end_line": 663,
+    "explanation": "The wording of the compile-error hint was changed from 'pass `async: true` as an option.' to 'pass async: true as an option.' (backticks dropped). Any test or tooling that asserts on the documented message string will now fail; this is user-visible output, not a formatting change.",
+    "failing_scenario": "ejs.compile('<% if %>') throws an error whose message no longer contains the substring 'pass `async: true` as an option.'; a test asserting the documented hint text fails.",
+    "line": 663,
+    "path": "lib/ejs.js",
+    "rule_id": "",
+    "severity": "low",
+    "suggested_fix": {
+     "end_line": 663,
+     "replacement": "          e.message += 'Or, if you meant to create an async function, pass `async: true` as an option.';\n",
+     "start_line": 663
+    },
+    "title": "Async hint message text changed (backticks removed)"
+   }
+  ]
+ }
+}

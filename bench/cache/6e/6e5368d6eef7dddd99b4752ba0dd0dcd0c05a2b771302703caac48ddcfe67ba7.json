@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 1174,
+  "output_tokens": 5785,
+  "cache_read_tokens": 13008,
+  "cache_write_tokens": 0,
+  "latency_ms": 36666
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "assert/fail_percent_secondlook_test.go",
+  "test_code": "package assert\n\nimport (\n\t\"bytes\"\n\t\"fmt\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// recordingT captures the output of Errorf, interpreting format verbs\n// the same way testing.T.Errorf does.\ntype recordingT struct {\n\tbuf bytes.Buffer\n}\n\nfunc (t *recordingT) Errorf(format string, args ...interface{}) {\n\t t.buf.WriteString(fmt.Sprintf(format, args...))\n}\n\nfunc TestSecondLookFailPrintsPercentSignsLiterally(t *testing.T) {\n\tmockT := &recordingT{}\n\tFail(mockT, \"failure rate: 50%\")\n\n\tgot := mockT.buf.String()\n\n\tif !strings.Contains(got, \"failure rate: 50%\") {\n\t\tt.Fatalf(\"expected output to contain the literal failure message; got: %q\", got)\n\t}\n\tif strings.Contains(got, \"%!\") {\n\t\tt.Fatalf(\"expected no format-string artifacts; got: %q\", got)\n\t}\n}",
+  "command": "go mod download && go test -count=1 -run '^TestSecondLookFailPrintsPercentSignsLiterally' ./assert/",
+  "bug_manifestation": "Fail passes user-controlled failure text as a format string to t.Errorf instead of as a %s argument, causing percent signs in messages to be interpreted as format verbs."
+ }
+}

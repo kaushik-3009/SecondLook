@@ -1,0 +1,32 @@
+{
+ "stage": "candidates",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 2937,
+  "output_tokens": 11675,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 54138
+ },
+ "output": {
+  "candidates": [
+   {
+    "category": "error-handling",
+    "confidence": 0.4,
+    "end_line": 49,
+    "explanation": "The name-based fallback in isHTTPError lets any thrown value with name 'HTTPError' satisfy the guard, even when it has no .response. This is now consumed by the retry logic in _calculateRetryDelay (Ky.ts:266-267), where a matched error immediately hits `error.response.status`. For a duck-typed error lacking a response this throws `TypeError: Cannot read properties of undefined (reading 'status')`, whereas the previous `instanceof HTTPError` check fell through and retried/threw the original error. This is a regression: the guard's `error is HTTPError<T>` contract is violated and the retry path crashes. Concrete repro: `ky.create({ fetch: () => { const e = new Error('x'); e.name = 'HTTPError'; throw e; }, retry: { limit: 1, delay: () => 0 } }).get(url)` \u2014 old code retried once then rejected with the original error; new code rejects with an unrelated TypeError.",
+    "failing_scenario": "Custom/mocked fetch (or any thrown object) with `name = 'HTTPError'` but no `response`, with `retry.limit >= 1`. `_calculateRetryDelay` calls `isHTTPError(error)` -> true, then reads `error.response.status` on line 267 where `error.response` is `undefined`, throwing a TypeError instead of retrying or rethrowing the original error.",
+    "line": 49,
+    "path": "source/utils/type-guards.ts",
+    "rule_id": "fix-1-1",
+    "severity": "medium",
+    "suggested_fix": {
+     "end_line": 49,
+     "replacement": "\treturn error instanceof HTTPError || ((error as any)?.name === HTTPError.name && typeof (error as any).response?.status === 'number');",
+     "start_line": 49
+    },
+    "title": "isHTTPError name fallback crashes retry logic on errors lacking .response"
+   }
+  ]
+ }
+}

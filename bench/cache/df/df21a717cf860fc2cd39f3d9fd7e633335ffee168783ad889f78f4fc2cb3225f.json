@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 371,
+  "output_tokens": 322,
+  "cache_read_tokens": 3840,
+  "cache_write_tokens": 0,
+  "latency_ms": 3207
+ },
+ "output": {
+  "bug_manifestation": "Style baseline",
+  "command": "npx mocha --require @babel/register --reporter dot test/isBase64_secondlook.js",
+  "reason": "Used `npx` which attempted network access; mocha is already installed locally and must be invoked without npx.",
+  "test_code": "// Verify that isBase64 does not leak a derived default back into the caller's options object.\nimport assert from 'assert';\nimport isBase64 from '../src/lib/isBase64';\n\ndescribe('isBase64 options object reuse', () => {\n  it('should not persist a urlSafe-derived padding default across calls', () => {\n    const opts = { urlSafe: true };\n\n    // First call with urlSafe: true -> padding defaults to false (no padding expected).\n    assert.strictEqual(isBase64('aGVsbG8', opts), true);\n\n    // Caller reuses the same object with urlSafe: false.\n    opts.urlSafe = false;\n\n    // padding should now default to true (base64 with padding is expected).\n    // With the suspected bug, the stale `padding: false` cached from the first call\n    // makes this return false.\n    assert.strictEqual(isBase64('Zg==', opts), true);\n  });\n});\n",
+  "test_path": "test/isBase64_secondlook.js",
+  "testable": true
+ }
+}

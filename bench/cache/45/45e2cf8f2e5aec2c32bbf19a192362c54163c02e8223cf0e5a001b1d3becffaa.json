@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 681,
+  "output_tokens": 12428,
+  "cache_read_tokens": 13008,
+  "cache_write_tokens": 0,
+  "latency_ms": 78461
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous failure was purely environmental (missing module cache entries for the assert package's own dependencies), not a test logic problem. The test below directly exercises the public Fail() API through a minimal TestingT implementation whose Errorf behaves like testing.T.Errorf (i.e. it runs fmt.Sprintf on the format string). If Fail passes the composed message as the format string rather than as a %s argument, the literal '%' in 'failure rate: 50%' will be mangled into a %!(...) artifact. The test asserts the literal message appears verbatim and that no %! artifacts are present.",
+  "test_path": "assert/fail_percent_secondlook_test.go",
+  "test_code": "package assert\n\nimport (\n\t\"bytes\"\n\t\"fmt\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// recordingT implements TestingT by passing the format string and args through\n// fmt.Sprintf, mimicking how testing.T.Errorf interprets format verbs.\ntype recordingT struct {\n\tbuf bytes.Buffer\n}\n\nfunc (t *recordingT) Errorf(format string, args ...interface{}) {\n\t t.buf.WriteString(fmt.Sprintf(format, args...))\n}\n\nfunc TestSecondLookFailPrintsPercentSignsLiterally(t *testing.T) {\n\tmockT := &recordingT{}\n\tFail(mockT, \"failure rate: 50%\")\n\n\tgot := mockT.buf.String()\n\n\tif !strings.Contains(got, \"failure rate: 50%\") {\n\t\t t.Fatalf(\"expected output to contain the literal failure message; got: %q\", got)\n\t}\n\tif strings.Contains(got, \"%!\") {\n\t\t t.Fatalf(\"expected no format-string artifacts; got: %q\", got)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLookFailPrintsPercentSignsLiterally' ./assert/",
+  "bug_manifestation": "Passing failure text containing '%' directly as the format argument to t.Errorf causes fmt to interpret it as a format verb, emitting '%!'-style artifacts instead of the literal message."
+ }
+}

@@ -1,0 +1,32 @@
+{
+ "stage": "candidates",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 10767,
+  "output_tokens": 9330,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 38820
+ },
+ "output": {
+  "candidates": [
+   {
+    "category": "error-handling",
+    "confidence": 0.6,
+    "end_line": 285,
+    "explanation": "The removed try/except converted an AttributeError (raised when `data` is not a dict and has no `.get`) into a proper marshmallow `ValidationError`. With the guard gone, passing non-mapping input reaches `data.get(attr_name, missing)` on a non-dict object and raises a raw AttributeError that propagates out of the unmarshaller. This breaks the documented error contract for a very common user mistake (e.g. `Schema().load(['a','b'])`, or a Nested field receiving a scalar), where callers/tests expect a ValidationError instead of an unexpected AttributeError crash.",
+    "failing_scenario": "class S(Schema): foo = fields.String()\\nS().load(['not', 'a', 'dict'])  # new code: raises AttributeError: 'list' object has no attribute 'get'; old code raised ValidationError('Data must be a dict, got a list')",
+    "line": 285,
+    "path": "marshmallow/fields.py",
+    "rule_id": "non-dict-load-raises-attributeerror",
+    "severity": "medium",
+    "suggested_fix": {
+     "end_line": 285,
+     "replacement": "                try:\n                    raw_value = data.get(attr_name, missing)\n                except AttributeError:\n                    msg = 'Data must be a dict, got a {0}'.format(data.__class__.__name__)\n                    raise ValidationError(msg, field=field_obj)",
+     "start_line": 285
+    },
+    "title": "Non-dict input to load now raises unhandled AttributeError instead of ValidationError"
+   }
+  ]
+ }
+}

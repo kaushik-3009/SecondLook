@@ -113,7 +113,9 @@ def llm_smoke(models: list[str]) -> int:
             print(f"  stage 1: {len(cands)} candidate(s) in {time.monotonic() - t0:.1f}s; found the off-by-one: {'YES' if hit else 'NO'}")
             for c in cands:
                 print(f"    - {c.path}:{c.line} [{c.severity}, conf {c.confidence:.2f}] {c.title}")
-            print(f"  tokens in/out: {ledger.input_tokens}/{ledger.output_tokens}, cost ${ledger.cost:.4f}")
+            served = sorted({u.provider for u in ledger.calls if u.provider})
+            print(f"  tokens in/out: {ledger.input_tokens}/{ledger.output_tokens}, cost ${ledger.cost:.4f}"
+                  + (f", served by: {', '.join(served)}" if served else ""))
             ok_all &= hit
         except Exception as ex:  # noqa: BLE001
             ok_all = False

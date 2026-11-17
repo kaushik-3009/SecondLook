@@ -1,0 +1,32 @@
+{
+ "stage": "candidates",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 16445,
+  "output_tokens": 4839,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 34146
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "assert/assertions.go",
+    "line": 234,
+    "end_line": 234,
+    "severity": "high",
+    "category": "logic",
+    "title": "Fail passes user-controlled failure text as a format string to t.Errorf",
+    "explanation": "Line 234 changed `t.Errorf(\"%s\", <formatted string>)` to `t.Errorf(<formatted string>)`. The string built by `labeledOutput(content...)` includes the raw `failureMessage` and user `msgAndArgs` text, which can contain `%` format verbs (e.g. `Fail(t, \"discount: 50%\")` or `Fail(t, \"value: %s\")`). With the single-argument call, `testing.T.Errorf` interprets those verbs as format specifiers, producing `%!(MISSING)` or other mangled output instead of the literal message. The previous `%s` form treated the entire string as data. This is a behavior change for any failure message containing a percent sign.\n\nConcrete scenario: call `Fail(t, \"Connection failed: 50%\")`. Old code prints `Connection failed: 50%`; new code interprets the trailing `%` as an invalid format verb and prints something like `%!(EXTRA ...)` or `%!` garbage. Likewise `Fail(t, \"expected %s got %d\", \"x\", 1)` without msgAndArgs would render `%!s(MISSING)` / `%!d(MISSING)`.\n\nFix: restore the `%s` argument form so the composed message is printed literally.",
+    "failing_scenario": "Call `Fail(t, \"failure rate: 50%\")` on a `bufferT`/real `testing.T`. The captured output will contain `%!` formatting artifacts instead of the literal `failure rate: 50%`.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 234,
+     "end_line": 234,
+     "replacement": "\t\terr.Errorf(\"%s\", \"\\r\" + getWhitespaceString() + labeledOutput(content...))"
+    },
+    "rule_id": "FMT_PRINTF_CALL"
+   }
+  ]
+ }
+}

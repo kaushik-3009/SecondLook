@@ -1,0 +1,49 @@
+{
+ "stage": "candidates",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 4560,
+  "output_tokens": 14279,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 53115
+ },
+ "output": {
+  "candidates": [
+   {
+    "category": "error-handling",
+    "confidence": 0.72,
+    "end_line": 463,
+    "explanation": "redis-py's `setex` signature is `setex(name, time, value)` (it maps directly to the Redis `SETEX key seconds value` command). The new code calls `self._client.setex(key, value, timeout)`, which swaps the expiry time and the value. As written it stores `timeout` (e.g. 300) as the cached value and uses the actual cached value as the TTL.",
+    "failing_scenario": "Mock the redis module (so `import redis` succeeds), build `RedisCache(host='localhost', port=6379, default_timeout=300)`, then call `cache.set('k', 'v', 60)`. Expected: the client is asked to store value 'v' with a 60s expiry, i.e. `setex('k', 60, 'v')`. Actual: `setex` is called as `setex('k', 'v', 60)`, so it stores 60 as the value with a 'v'-second expiry. The cached value/TTL are inverted.",
+    "line": 463,
+    "path": "werkzeug/contrib/cache.py",
+    "rule_id": "RT-RU-4",
+    "severity": "high",
+    "suggested_fix": {
+     "end_line": 463,
+     "replacement": "        self._client.setex(key, timeout, value)",
+     "start_line": 463
+    },
+    "title": "RedisCache.set passes setex arguments in wrong order"
+   },
+   {
+    "category": "error-handling",
+    "confidence": 0.5,
+    "end_line": 1097,
+    "explanation": "`environ.get('HTTP_HOST', environ['SERVER_NAME'])` evaluates its default argument `environ['SERVER_NAME']` eagerly, before `.get()` runs. When HTTP_HOST is present but SERVER_NAME is absent, this raises KeyError. The previous code used an explicit `if 'HTTP_HOST' in environ:` guard and never touched SERVER_NAME in that case, so this is a regression.",
+    "failing_scenario": "Build an environ that contains HTTP_HOST but no SERVER_NAME (e.g. {'HTTP_HOST': 'wiki.example.com', 'SERVER_PORT': '80', 'SCRIPT_NAME': '', 'PATH_INFO': '', 'REQUEST_METHOD': 'GET', 'wsgi.url_scheme': 'http'}) and call `Map([Rule('/', endpoint='index', subdomain='wiki')]).bind_to_environ(env, server_name='example.com')`. With the old code this binds successfully and `adapter.match('/')` returns ('index', {}). With the new code it raises KeyError: 'SERVER_NAME'.",
+    "line": 1097,
+    "path": "werkzeug/routing.py",
+    "rule_id": "RT-ER-3",
+    "severity": "medium",
+    "suggested_fix": {
+     "end_line": 1097,
+     "replacement": "            if 'HTTP_HOST' in environ:\n                wsgi_server_name = environ['HTTP_HOST']\n            else:\n                wsgi_server_name = environ['SERVER_NAME']",
+     "start_line": 1097
+    },
+    "title": "bind_to_environ raises KeyError when HTTP_HOST present but SERVER_NAME missing"
+   }
+  ]
+ }
+}

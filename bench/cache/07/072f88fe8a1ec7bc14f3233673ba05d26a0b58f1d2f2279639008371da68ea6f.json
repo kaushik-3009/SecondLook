@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 4957,
+  "output_tokens": 12538,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 49052
+ },
+ "output": {
+  "bug_manifestation": "The suspected bug is not real. The PR's change to Flush() (calling basicWriter.maybeWriteHeader()) is a correct fix, not a regression. The suspected-bug reasoning is based on incorrect HTTP semantics.\n\nAnalysis of the claimed failing scenario (Flush() then WriteHeader(500) on a recorder, expecting Code == 500):\n- After Flush(), the response header is committed. With no prior header write, net/http defaults to 200 OK. A subsequent WriteHeader(500) is a superfluous no-op (both net/http's real server and httptest.ResponseRecorder ignore it). So the correct observed code is 200, NOT 500.\n- Crucially, the PRE-PR code ALSO yields 200 for this exact scenario: `f.wroteHeader = true` sets the wrapper's flag, so a later wrapper.WriteHeader(500) is a no-op, and the recorder's Flush() independently writes 200. So asserting 500 would fail on both old and new code because 500 is simply the wrong expectation.\n\nWhat actually differs between old and new is the wrapper's reported Status(): pre-PR, Flush left basicWriter.code unset (Status() == 0) even though a 200 was flushed; the PR fixes this so Status() correctly returns 200. That is the genuinely correct behavior and matches upstream chi.\n\nI therefore wrote a test asserting the correct behavior (Status() == 200 after Flush). It passes on the PR's code. I did not assert the buggy-but-claimed expectation (500), since that would assert incorrect HTTP semantics and produce a false-positive bug report.",
+  "command": "go test -count=1 -run '^TestSecondLook' ./middleware/",
+  "reason": "Suspected bug is based on wrong HTTP semantics; the PR's Flush() change is a correct fix that makes Status() report the flushed 200. Test asserts the correct behavior and passes on PR code.",
+  "test_code": "package middleware\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// TestSecondLookFlushWritesStatus checks the correct behavior of Flush on a\n// wrapped http.ResponseWriter.\n//\n// http.Flusher.Flush() sends the response header. When no header has been\n// written yet, net/http defaults the status to 200 OK. Therefore, after Flush\n// the wrapped writer must report Status() == 200 rather than 0.\n//\n// The PR implements this by calling basicWriter.maybeWriteHeader() inside\n// Flush (which records the 200 via WriteHeader). The suspected bug claims that\n// Flush should NOT force a status; that would leave Status() at 0 even though a\n// 200 header was actually flushed, which is incorrect. This test asserts the\n// correct behavior and passes on the PR's code.\nfunc TestSecondLookFlushWritesStatus(t *testing.T) {\n\trec := httptest.NewRecorder()\n\tw := NewWrapResponseWriter(rec, 1)\n\n\tfl, ok := w.(http.Flusher)\n\tif !ok {\n\t\tt.Fatalf(\"wrapped writer should implement http.Flusher\")\n\t}\n\n\t// Nothing written yet: no status has been sent.\n\tif got := w.Status(); got != 0 {\n\t\tt.Fatalf(\"expected Status() == 0 before any write, got %d\", got)\n\t}\n\n\t// Flush commits the response; with no prior header this defaults to 200.\n\tfl.Flush()\n\n\tif got := w.Status(); got != http.StatusOK {\n\t\tt.Errorf(\"expected Status() == 200 after Flush, got %d\", got)\n\t}\n\tif !rec.Flushed {\n\t\tt.Errorf(\"expected the underlying ResponseWriter to be flushed\")\n\t}\n}\n",
+  "test_path": "middleware/wrap_writer_secondlook_test.go",
+  "testable": true
+ }
+}

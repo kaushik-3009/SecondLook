@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 508,
+  "output_tokens": 406,
+  "cache_read_tokens": 5888,
+  "cache_write_tokens": 0,
+  "latency_ms": 3122
+ },
+ "output": {
+  "bug_manifestation": "test_failure",
+  "command": "node_modules/.bin/mocha --require @babel/register --reporter dot test/isIdentityCard_secondlook.js",
+  "reason": "isIdentityCard('310299-999C', 'FI') returns true, but 31 February 1999 is not a valid date, so it should return false.",
+  "test_code": "import isIdentityCard from '../src/lib/isIdentityCard';\nimport { expect } from 'chai';\n\ndescribe('isIdentityCard FI impossible dates', () => {\n  it('rejects impossible birth dates (31 Feb 1999)', () => {\n    expect(isIdentityCard('310299-999C', 'FI')).to.equal(false);\n  });\n\n  it('rejects day 00', () => {\n    expect(isIdentityCard('000199-999D', 'FI')).to.equal(false);\n  });\n\n  it('rejects day 32', () => {\n    expect(isIdentityCard('320199-999R', 'FI')).to.equal(false);\n  });\n\n  it('rejects month 00', () => {\n    expect(isIdentityCard('010099-999H', 'FI')).to.equal(false);\n  });\n\n  it('rejects month 13', () => {\n    expect(isIdentityCard('011399-999L', 'FI')).to.equal(false);\n  });\n});\n",
+  "test_path": "test/isIdentityCard_secondlook.js",
+  "testable": true
+ }
+}

@@ -235,7 +235,8 @@ class Sandbox:
                 pass
             marker.write_text(f"from-cache {key}")
             return RunResult(0, f"env cache hit {key}", time.monotonic() - t0)
-        res = self._exec(repo_dir, image, script, network=True, timeout=max(self.timeout, 900))
+        res = self._exec(repo_dir, image, script, network=True,
+                         timeout=int(os.environ.get("SANDBOX_SETUP_TIMEOUT", "0")) or max(self.timeout, 900))
         if res.exit_code == 0:
             marker.write_text(str(time.time()))
             if cached:

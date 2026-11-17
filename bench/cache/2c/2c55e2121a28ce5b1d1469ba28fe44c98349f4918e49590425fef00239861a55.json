@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 2686,
+  "output_tokens": 652,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3413
+ },
+ "output": {
+  "bug_manifestation": "Dropped query string on trailing-slash redirect",
+  "command": "go test -count=1 -run '^TestSecondLookRedirectSlashesPreservesQuery$' ./middleware/",
+  "reason": "The PR diff removed the fmt.Sprintf branch that appended r.URL.RawQuery to the truncated path before calling http.Redirect. RedirectSlashes now passes only the bare path, and http.Redirect writes that string verbatim as the Location header, so a request like GET /accounts/someuser/?page=2 is redirected to /accounts/someuser with ?page=2 silently lost. The test drives the real middleware through a chi router, disables redirect following with CheckRedirect, and asserts the Location header keeps the query string (r.URL.Query() on the redirect target must return page=2). It fails on the PR code and would pass on the pre-change code.",
+  "test_code": "package middleware\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\n\t\"github.com/go-chi/chi\"\n)\n\n// TestSecondLookRedirectSlashesPreservesQuery verifies that RedirectSlashes keeps\n// the query string when redirecting a path with a trailing slash.\nfunc TestSecondLookRedirectSlashesPreservesQuery(t *testing.T) {\n\tt.Parallel()\n\n\tvar recorder = httptest.NewRecorder()\n\n\tvar r = chi.NewRouter()\n\tr.Use(RedirectSlashes)\n\tr.Get(\"/accounts/{accountID}\", func(w http.ResponseWriter, r *http.Request) {})\n\n\tvar req, err = http.NewRequest(\"GET\", \"/accounts/someuser/?page=2\", nil)\n\tif err != nil {\n\t\tt.Fatalf(\"could not build request: %v\", err)\n\t}\n\n\tr.ServeHTTP(recorder, req)\n\n\tvar res = recorder.Result()\n\tif res.StatusCode != http.StatusMovedPermanently {\n\t\tt.Fatalf(\"expected status %d, got %d\", http.StatusMovedPermanently, res.StatusCode)\n\t}\n\n\tvar location = res.Header.Get(\"Location\")\n\tif location != \"/accounts/someuser?page=2\" {\n\t\tt.Fatalf(\"expected Location %q, got %q\", \"/accounts/someuser?page=2\", location)\n\t}\n\n\tvar redirected, err = http.NewRequest(\"GET\", location, nil)\n\tif err != nil {\n\t\tt.Fatalf(\"could not parse redirect target %q: %v\", location, err)\n\t}\n\n\tif page := redirected.URL.Query().Get(\"page\"); page != \"2\" {\n\t\tt.Errorf(\"expected redirect target to carry query param page=2, got %q\", page)\n\t}\n}\n",
+  "test_path": "middleware/strip_secondlook_redirect_query_test.go",
+  "testable": true
+ }
+}

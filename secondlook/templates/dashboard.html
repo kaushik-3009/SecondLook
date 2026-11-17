@@ -47,4 +47,5 @@
 <td><span class="pill s-{{ r.status }}" title="{{ r.status_reason or '' }}">{{ r.status }}</span></td><td class="num">{{ r.n_candidates }}</td><td class="num">{{ r.n_confirmed }}</td><td class="num">{{ r.n_posted }}</td>
 <td class="num">{{ '%.0fs'|format(r.latency_ms/1000) if r.latency_ms else '—' }}</td><td class="num">${{ '%.3f'|format(r.cost_usd) }}</td></tr>{% else %}<tr><td colspan="9" class="sub">No reviews yet. Install the app on a repository and open a pull request.</td></tr>{% endfor %}
 </table></div>
+<p class="sub" style="margin-top:28px">Second Look v{{ version }}</p>
 {% endblock %}

@@ -1,0 +1,32 @@
+{
+ "stage": "candidates",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 2264,
+  "output_tokens": 12601,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 89123
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "loguru/_file_sink.py",
+    "line": 274,
+    "end_line": 276,
+    "severity": "high",
+    "category": "data-loss",
+    "title": "Rotated-file rename can collide and silently overwrite (or crash) a previously rotated file",
+    "explanation": "The conflict-rename now builds `renamed_path` from `fast_now()` alone (microsecond timestamp). The old code added a millisecond timestamp plus a random base36 component, making collisions practically impossible. Two `terminate(check_conflict=True)` calls within the same microsecond (rapid/same-millisecond rotation, or deterministically by monkeypatching `fast_now` to a constant) produce the identical `renamed_path`. On POSIX `os.rename(old, new)` silently replaces an existing file, so the earlier rotated log is overwritten and log data is lost (breaks the preserved-rotated-files invariant and the tests' file-count/content assertions). On Windows `os.rename` raises `FileExistsError` (WinError 183), crashing logging. Concrete failing scenario: monkeypatch `loguru._file_sink.fast_now` to return a fixed pendulum datetime, then trigger two conflict-renames with a fixed filename; the second `os.rename` overwrites the first rotated file instead of preserving both.",
+    "failing_scenario": "Patch fast_now to a constant, start logger on `test.log` with small rotation, emit enough to rotate twice with `check_conflict=True`. Expected: both rotated files preserved. Actual: second rename overwrites the first (POSIX) or raises FileExistsError (Windows), losing a rotated log.",
+    "confidence": 0.65,
+    "suggested_fix": {
+     "start_line": 272,
+     "end_line": 276,
+     "replacement": "          if check_conflict and new_path == old_path:\n              root, ext = os.path.splitext(old_path)\n              now = fast_now()\n              renamed_path = \"{}.{:YYYY-MM-DD_HH-mm-ss_SSSSSS}{}\".format(root, now, ext)\n              if os.path.exists(renamed_path):\n                  counter = getattr(self, \"_conflict_counter\", 0) + 1\n                  self._conflict_counter = counter\n                  renamed_path = \"{}.{:YYYY-MM-DD_HH-mm-ss_SSSSSS}_{:06d}{}\".format(root, now, counter, ext)\n              os.rename(old_path, renamed_path)\n              old_path = renamed_path"
+    },
+    "rule_id": "FILE_SINK_RENAME_COLLISION"
+   }
+  ]
+ }
+}

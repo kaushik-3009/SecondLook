@@ -1,0 +1,49 @@
+{
+ "stage": "candidates",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 2635,
+  "output_tokens": 12756,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 98122
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/milliseconds/index.ts",
+    "line": 45,
+    "end_line": 45,
+    "severity": "high",
+    "category": "error-handling",
+    "title": "milliseconds() with no arguments throws a destructuring error instead of the documented requiredArgs error",
+    "explanation": "Because the parameter is destructured with no default value, calling milliseconds() binds the parameter to undefined and throws 'Cannot destructure property ... of undefined' before the function body runs. So requiredArgs(1, arguments) on line 45 never executes, and the documented '@throws {TypeError} 1 argument required' behaviour is not produced. A test asserting the clean requiredArgs error for a zero-argument call would fail.",
+    "failing_scenario": "Call milliseconds() with no arguments. Expected: TypeError from requiredArgs about 1 argument required. Actual: a parameter-destructuring TypeError is thrown first (different message), and requiredArgs is bypassed.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 36,
+     "end_line": 45,
+     "replacement": "export default function milliseconds(duration: Duration): number {\n  requiredArgs(1, arguments)\n\n  var years = duration.years\n  var months = duration.months\n  var weeks = duration.weeks\n  var days = duration.days\n  var hours = duration.hours\n  var minutes = duration.minutes\n  var seconds = duration.seconds\n\n  let totalDays = 0"
+    },
+    "rule_id": "F-EH-03"
+   },
+   {
+    "path": "src/milliseconds/index.ts",
+    "line": 28,
+    "end_line": 34,
+    "severity": "medium",
+    "category": "api-misuse",
+    "title": "Doc examples use singular year/month while the code and Duration type expect plural years/months",
+    "explanation": "The JSDoc examples call milliseconds({ year: 1 }) and milliseconds({ month: 3 }) (lines 29 and 33) and promise results 31556952000 and 7889238000. But the function destructures years and months (lines 37-38), and the imported Duration type uses plural fields, so { year: 1 } leaves years undefined and the function returns 0 instead of 31556952000. A test copying the documented examples would fail.",
+    "failing_scenario": "Call milliseconds({ year: 1 }). Documented: => 31556952000. Actual: years is undefined, totalDays stays 0, returns 0. Same for { month: 3 } (expects 7889238000, gets 0).",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 28,
+     "end_line": 34,
+     "replacement": "* @example\n * // 1 year in milliseconds\n * milliseconds({ years: 1 })\n * //=> 31556952000\n *\n * // 3 months in milliseconds\n * milliseconds({ months: 3 })\n * //=> 7889238000"
+    },
+    "rule_id": "N-API-03"
+   }
+  ]
+ }
+}

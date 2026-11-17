@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 432,
+  "output_tokens": 206,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 2413
+ },
+ "output": {
+  "bug_manifestation": "Test setup uses karma/mocha; need import via CommonJS and run karma. Inspect package.json and config.",
+  "command": "pwd && ls -la && cat package.json 2>/dev/null | head -120 && find . -maxdepth 2 -name '*karma*' -o -name '*mocha*' | head -50",
+  "reason": "",
+  "test_code": "placeholder",
+  "test_path": "placeholder",
+  "testable": true
+ }
+}

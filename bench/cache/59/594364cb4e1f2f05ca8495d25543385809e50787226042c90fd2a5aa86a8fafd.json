@@ -1,0 +1,32 @@
+{
+ "stage": "candidates",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 5561,
+  "output_tokens": 9437,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 63484
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/lib/isRFC3339.js",
+    "line": 22,
+    "end_line": 22,
+    "severity": "high",
+    "category": "logic",
+    "title": "isRFC3339 regex no longer anchors to full string",
+    "explanation": "Line 22 removed the `^` and `$` anchors from the rfc3339 regex. `RegExp.test()` then performs a substring search, so any string that merely contains a valid RFC 3339 timestamp is accepted instead of requiring the entire input to be one. Failing scenario: `validator.isRFC3339('not-a-date 2023-01-01T10:00:00Z')` (or `'2023-01-01T10:00:00Z junk'`) currently returns `true` because the pattern is found inside the string; it should return `false` since the whole input is not a valid RFC 3339 timestamp. The old code anchored the pattern and rejected these.",
+    "failing_scenario": "Call `validator.isRFC3339('not-a-date 2023-01-01T10:00:00Z')`. Current: returns `true` (partial match). Expected: returns `false` (entire string must be the timestamp).",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 22,
+     "end_line": 22,
+     "replacement": "const rfc3339 = new RegExp(`^${fullDate.source}[ tT]${fullTime.source}$`);"
+    },
+    "rule_id": "GENERIC.LOGIC"
+   }
+  ]
+ }
+}

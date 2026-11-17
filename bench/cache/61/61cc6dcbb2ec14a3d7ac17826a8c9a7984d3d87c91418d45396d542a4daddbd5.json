@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 654,
+  "output_tokens": 9578,
+  "cache_read_tokens": 3072,
+  "cache_write_tokens": 0,
+  "latency_ms": 36129
+ },
+ "output": {
+  "bug_manifestation": "confirmed",
+  "command": "go test -count=1 -run '^TestSecondLookRedirectSlashesPreservesQuery$' ./secondlook/",
+  "reason": "The suspected bug is real and reproducible offline, but the earlier attempt failed for an infrastructure reason rather than exercising the code: it was placed in the `middleware` package, so `go test ./middleware/` compiled the existing `middleware/middleware_test.go`, which imports `golang.org/x/net/http2` \u2014 a module absent from the offline cache \u2014 causing `[setup failed]` before any test ran. Fix: put the test in its own new package directory (`secondlook/`) that imports the public `middleware.RedirectSlashes`. Building `./secondlook/` compiles only the non-test source files of `github.com/go-chi/chi` and `github.com/go-chi/chi/middleware` (neither imports http2) plus this test; it never compiles the sibling `middleware_test.go`, so the http2 dependency is never needed. The test uses the real chi router and real middleware and asserts the correct Location header (`/accounts/someuser?page=2`); with the PR's code RedirectSlashes redirects to the bare `/accounts/someuser`, dropping the query, so the test fails as intended.",
+  "test_code": "//go:build !ignore_secondlook\n\npackage secondlook\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\n\t\"github.com/go-chi/chi\"\n\t\"github.com/go-chi/chi/middleware\"\n)\n\n// TestSecondLookRedirectSlashesPreservesQuery checks that RedirectSlashes keeps the\n// request query string when it redirects a path that has a trailing slash.\n//\n// It lives in its own package (rather than inside the middleware package) so that\n// the middleware package's own test files \u2014 which import golang.org/x/net/http2 and\n// are unavailable in the offline module cache \u2014 are not compiled while running it.\nfunc TestSecondLookRedirectSlashesPreservesQuery(t *testing.T) {\n\tt.Parallel()\n\n\tvar recorder = httptest.NewRecorder()\n\n\tvar r = chi.NewRouter()\n\tr.Use(middleware.RedirectSlashes)\n\tr.Get(\"/accounts/{accountID}\", func(w http.ResponseWriter, r *http.Request) {})\n\n\tvar req, err = http.NewRequest(http.MethodGet, \"/accounts/someuser/?page=2\", nil)\n\tif err != nil {\n\t\tt.Fatalf(\"could not build request: %v\", err)\n\t}\n\n\tr.ServeHTTP(recorder, req)\n\n\tvar res = recorder.Result()\n\tif res.StatusCode != http.StatusMovedPermanently {\n\t\tt.Fatalf(\"expected status %d, got %d\", http.StatusMovedPermanently, res.StatusCode)\n\t}\n\n\tconst want = \"/accounts/someuser?page=2\"\n\tif got := res.Header.Get(\"Location\"); got != want {\n\t\tt.Fatalf(\"expected redirect Location %q (query must be preserved), got %q\", want, got)\n\t}\n}\n",
+  "test_path": "secondlook/strip_redirect_query_secondlook_test.go",
+  "testable": true
+ }
+}

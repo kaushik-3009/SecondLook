@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 490,
+  "output_tokens": 1843,
+  "cache_read_tokens": 2816,
+  "cache_write_tokens": 0,
+  "latency_ms": 8025
+ },
+ "output": {
+  "bug_manifestation": "happens_in_core_logic",
+  "command": "go test -count=1 -run '^TestSecondLook' ./middleware/ // want compile of middleware_test.go (broken) == avoided; want fail: got 415 want 200",
+  "reason": "fails_due_to_unrelated_broken_testfile",
+  "test_code": "package secondlook_test\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"strings\"\n\t\"testing\"\n\n\t\"github.com/go-chi/chi\"\n\t\"github.com/go-chi/chi/middleware\"\n)\n\nfunc TestSecondLookAllowContentEncodingMultiCoding(t *testing.T) {\n\tt.Parallel()\n\n\tvar recorder = httptest.NewRecorder()\n\n\tvar r = chi.NewRouter()\n\tr.Use(middleware.AllowContentEncoding(\"gzip\", \"br\"))\n\tr.Post(\"/\", func(w http.ResponseWriter, r *http.Request) {})\n\n\tvar req, _ = http.NewRequest(\"POST\", \"/\", strings.NewReader(\"hello\"))\n\t// A list-valued Content-Encoding field: every coding is whitelisted.\n\treq.Header.Set(\"Content-Encoding\", \"gzip, br\")\n\n\tr.ServeHTTP(recorder, req)\n\tvar res = recorder.Result()\n\n\tif res.StatusCode != http.StatusOK {\n\t\tt.Errorf(\"response is incorrect, got %d, want %d\", recorder.Code, http.StatusOK)\n\t}\n}",
+  "test_path": "middleware/secondlook/content_encoding_secondlook_test.go",
+  "testable": true
+ }
+}

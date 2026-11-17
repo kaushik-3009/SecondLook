@@ -1,0 +1,49 @@
+{
+ "stage": "candidates",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 4735,
+  "output_tokens": 15066,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 60376
+ },
+ "output": {
+  "candidates": [
+   {
+    "category": "logic",
+    "confidence": 0.93,
+    "end_line": 22,
+    "explanation": "Dropping the `^`/`$` anchors turns isRFC3339 into a substring matcher. The composed sub-patterns (dateFullYear/dateMonth/timeOffset etc.) contribute no top-level anchors that would restore the constraint, so any string that *contains* a valid RFC3339 timestamp now validates. `isRFC3339('foobar2020-01-01T00:00:00Z')` and `isRFC3339('2020-01-01T00:00:00Z trailing garbage')` both return true, whereas they must return false. This is a validation bypass for every consumer of the exported validator (untrusted date input is accepted with arbitrary leading/trailing content).",
+    "failing_scenario": "validator.isRFC3339('2020-01-01T00:00:00Z-oops') \u2192 returns true today (match succeeds on the embedded timestamp); expected false. Same for 'prefix 2020-01-01T00:00:00Z' and '2020-01-01T00:00:00Z\\n<script>'.",
+    "line": 22,
+    "path": "src/lib/isRFC3339.js",
+    "rule_id": "logic-001",
+    "severity": "high",
+    "suggested_fix": {
+     "end_line": 22,
+     "replacement": "const rfc3339 = new RegExp(`^${fullDate.source}[ tT]${fullTime.source}$`);",
+     "start_line": 22
+    },
+    "title": "Removing the anchors from the rfc3339 regex accepts strings with leading/trailing garbage"
+   },
+   {
+    "category": "logic",
+    "confidence": 0.3,
+    "end_line": 11,
+    "explanation": "`merge(options, ...)` writes the defaults back into the caller's object. Because the new `padding` default is derived from `options.urlSafe`, the derived value is cached in the caller's object; if the same object is later reused with a different `urlSafe`, the stale `padding` wins and the result is wrong. Before this change the only cached key was the constant `urlSafe: false`, so this cross-call contamination is newly introduced.",
+    "failing_scenario": "```js\nconst opts = { urlSafe: true };\nisBase64('aGVsbG8', opts); // mutates opts to { urlSafe: true, padding: false }\nopts.urlSafe = false;\nisBase64('Zg==', opts);     // returns false, expected true (padding should default to true when urlSafe is false)\n```",
+    "line": 11,
+    "path": "src/lib/isBase64.js",
+    "rule_id": "logic-002",
+    "severity": "low",
+    "suggested_fix": {
+     "end_line": 0,
+     "replacement": "",
+     "start_line": 0
+    },
+    "title": "urlSafe-dependent padding default is cached into the caller's options object"
+   }
+  ]
+ }
+}

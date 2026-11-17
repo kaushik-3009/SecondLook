@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7145,
+  "output_tokens": 750,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4230,
+  "cost_override": 0.000340446645,
+  "provider": "Relace"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The empty-PAGER regression can be reproduced deterministically by making the pager take the tty branch (monkeypatching isatty) and setting PAGER=''; the buggy code passes an empty command to _pipepager, which crashes on cmd.rsplit('/',1)[-1].split()[0], while correct code strips it and falls through to the TERM='dumb' null pager.",
+  "test_path": "tests/test_secondlook_empty_pager.py",
+  "test_code": "import io\nimport os\n\nimport click\nimport click._termui_impl as termui_impl\n\n\ndef test_pager_with_empty_pager_env_falls_back(monkeypatch):\n    \"\"\"PAGER='' or whitespace-only should be ignored, like it used to be.\"\"\"\n    monkeypatch.setattr(termui_impl, 'isatty', lambda f: True)\n    monkeypatch.setenv('PAGER', '')\n    monkeypatch.setenv('TERM', 'dumb')\n\n    buf = io.StringIO()\n\n    class FakeDefaultStdout(io.StringIO):\n        pass\n\n    monkeypatch.setattr(termui_impl, '_default_text_stdout', lambda: buf)\n\n    # Should not raise; empty PAGER must be treated as unset.\n    termui_impl.pager('hello\\n')\n    assert buf.getvalue() == 'hello\\n'\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_empty_pager.py",
+  "bug_manifestation": "IndexError: list index out of range raised from _pipepager (cmd.rsplit('/',1)[-1].split()[0] with an empty PAGER string), instead of the text being written by the null pager."
+ }
+}

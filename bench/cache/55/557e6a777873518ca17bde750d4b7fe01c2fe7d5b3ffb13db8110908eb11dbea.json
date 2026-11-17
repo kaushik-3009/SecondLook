@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 2676,
+  "output_tokens": 5732,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 36794
+ },
+ "output": {
+  "testable": true,
+  "reason": "mocha/nyc binaries are not available in the sandbox, so run the test directly with node using @babel/register. The test asserts the expected behaviour: dot-separated formats are accepted. It supplies delimiters including '.' so the delimiter-based split also works once isValidFormat accepts the format.",
+  "test_path": "test/test_secondlook_is_date_dot_separator.js",
+  "test_code": "const assert = require('assert');\nconst mod = require('../src/lib/isDate');\nconst isDate = mod.default || mod;\n\nassert.strictEqual(\n  isDate('31.12.2023', { format: 'dd.mm.yyyy', delimiters: ['.', '/', '-'] }),\n  true,\n  'isDate should accept dd.mm.yyyy with dot separator'\n);",
+  "command": "node --require @babel/register test/test_secondlook_is_date_dot_separator.js",
+  "bug_manifestation": "isValidFormat rejects '.' as a separator, so isDate('31.12.2023', { format: 'dd.mm.yyyy' }) returns false instead of true."
+ }
+}

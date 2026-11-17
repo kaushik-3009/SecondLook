@@ -1,0 +1,14 @@
+{
+ "stage": "candidates",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 106,
+  "output_tokens": 923,
+  "cache_read_tokens": 9472,
+  "cache_write_tokens": 0,
+  "latency_ms": 5156
+ },
+ "output": {
+  "candidates": []
+ }
+}

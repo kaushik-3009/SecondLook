@@ -1,0 +1,49 @@
+{
+ "stage": "candidates",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 15541,
+  "output_tokens": 12653,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 92093
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "version.go",
+    "line": 442,
+    "end_line": 443,
+    "severity": "high",
+    "category": "data-loss",
+    "title": "Scan silently discards non-string driver values (e.g. []byte) and fails on valid versions",
+    "explanation": "database/sql drivers commonly return []byte (and may return nil for NULL) from text columns. Scan does `s, _ = value.(string)`, discarding the ok flag, so a []byte(\"1.2.3\") becomes \"\", then NewVersion(\"\") returns an error and Scan fails even though the value is a valid version. A nil SQL NULL also yields \"\" and an error instead of being handled gracefully.",
+    "failing_scenario": "var v Version; err := v.Scan([]byte(\"1.2.3\")) -> err is non-nil (NewVersion(\"-\") parse failure), v stays zero; expected err == nil and v == 1.2.3. Similarly Scan(nil) errors instead of being handled.",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 441,
+     "end_line": 443,
+     "replacement": "var s string\nswitch value := value.(type) {\ncase nil:\n    return nil\ncase string:\n    s = value\ncase []byte:\n    s = string(value)\ndefault:\n    return fmt.Errorf(\"semver: cannot scan type %T into Version\", value)\n}"
+    },
+    "rule_id": "G104"
+   },
+   {
+    "path": "version.go",
+    "line": 457,
+    "end_line": 459,
+    "severity": "low",
+    "category": "api-misuse",
+    "title": "Value returns String() which includes build metadata, breaking round-trip with Scan/NewVersion",
+    "explanation": "Version.String() appends build metadata (e.g. \"1.2.3+build\"). Value() returns that string, so scanning it back fails because NewVersion rejects build metadata containing invalid characters / metadata is not part of comparable version and round-trip may not preserve original. For driver.Valuer, returning String() is reasonable but metadata-bearing values won't round-trip through Scan/NewVersion.",
+    "failing_scenario": "v, _ := NewVersion(\"1.2.3+meta\"); val, _ := v.Value(); var v2 Version; err := v2.Scan(val.(string)) -> NewVersion(\"1.2.3+meta\") may error or v2.String() != val, breaking round-trip.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 457,
+     "end_line": 459,
+     "replacement": "return v.String(), nil"
+    },
+    "rule_id": "G104"
+   }
+  ]
+ }
+}

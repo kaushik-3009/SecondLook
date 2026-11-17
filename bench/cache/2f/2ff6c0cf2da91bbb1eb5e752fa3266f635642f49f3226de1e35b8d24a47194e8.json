@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 7006,
+  "output_tokens": 10500,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 40833
+ },
+ "output": {
+  "bug_manifestation": "The PR removes the guard in newRouteRegexp that rejects route templates containing capturing groups (reg.NumSubexp() != len(idxs)/2). Variable extraction in extractVars uses positional submatch indices (matches[2*i+2]:matches[2*i+3]), assuming each route variable contributes exactly one capturing group. When a user pattern like {v1:(a|b)} introduces an inner capturing group, the compiled regex has an extra group, shifting the positional indices for every subsequent variable. For route /{v1:(a|b)}/{v2} matched against /a/xyz, the regex ^/(?P<v0>(a|b))/(?P<v1>[^/]+)$ produces groups [full, v0=\"a\", (a|b)=\"a\", v1=\"xyz\"]. extractVars assigns v1=input[matches[2]:matches[3]]=\"a\" (correct) but v2=input[matches[4]:matches[5]]=\"a\" (wrong, should be \"xyz\"). Previously this panicked; now it silently corrupts vars.",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "reason": "Deterministic, offline unit test that exercises the real Route.Path + Route.Match code path and inspects RouteMatch.Vars. It fails on the PR code because v2 is silently corrupted to \"a\" instead of \"xyz\", while accepting either a loud rejection (previous panic behaviour) or a correct extraction as valid.",
+  "test_code": "// Copyright 2012 The Gorilla Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage mux\n\nimport (\n\t\"net/http\"\n\t\"testing\"\n)\n\n// TestSecondLookCaptureGroupVarCorruption verifies that a route variable whose\n// pattern contains an inner capturing group (e.g. \"(a|b)\") does not silently\n// corrupt the extracted route variables.\n//\n// extractVars reads named variables positionally\n// (matches[2*i+2]:matches[2*i+3]), assuming each variable contributes exactly\n// one capturing group. An inner capturing group shifts every subsequent index.\n// The previous code rejected such templates (a panic in newRouteRegexp); this\n// test accepts either that loud rejection or a correct extraction, but fails on\n// the silent-corruption behaviour introduced by removing the guard.\nfunc TestSecondLookCaptureGroupVarCorruption(t *testing.T) {\n\tdefer func() {\n\t\tif recover() != nil {\n\t\t\t// Template rejected loudly (previous behaviour) \u2014 acceptable.\n\t\t\treturn\n\t\t}\n\t}()\n\n\troute := new(Route).Path(\"/{v1:(a|b)}/{v2}\")\n\n\treq, err := http.NewRequest(\"GET\", \"/a/xyz\", nil)\n\tif err != nil {\n\t\tt.Fatalf(\"failed to build request: %v\", err)\n\t}\n\n\tvar match RouteMatch\n\tif !route.Match(req, &match) {\n\t\tt.Fatalf(\"expected route %q to match %q\", \"/{v1:(a|b)}/{v2}\", \"/a/xyz\")\n\t}\n\n\tif got, want := match.Vars[\"v1\"], \"a\"; got != want {\n\t\tt.Fatalf(\"v1 = %q, want %q (vars: %v)\", got, want, match.Vars)\n\t}\n\tif got, want := match.Vars[\"v2\"], \"xyz\"; got != want {\n\t\tt.Fatalf(\"v2 = %q, want %q; silent variable corruption (vars: %v)\",\n\t\t\tgot, want, match.Vars)\n\t}\n}\n",
+  "test_path": "secondlook_capturegroup_test.go",
+  "testable": true
+ }
+}

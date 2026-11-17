@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 2481,
+  "output_tokens": 520,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2823
+ },
+ "output": {
+  "bug_manifestation": "logic",
+  "command": "go test -count=1 -run '^TestSecondLook' ./middleware/",
+  "reason": "The new AllowContentEncoding middleware iterates over r.Header[\"Content-Encoding\"] and normalizes/looks up each entire header value as a single token. Per RFC 9110 Content-Encoding is a list-valued field, so a request header 'Content-Encoding: gzip, br' (as used by go's http.Header, which stores one slice element per header line) is presented as the single string 'gzip, br'. That whole value is lowercased/trimmed and looked up in the whitelist, which misses, and the request is rejected with 415 even though both individual codings are whitelisted. The sibling ContentCharset middleware splits its field for exactly this reason (see split()). The test drives the real middleware through its public API (AllowContentEncoding wired into a chi router, POST with a body and the list-valued header) and asserts the correct expected behaviour: a chain of two whitelisted codings must reach the next handler and yield 200. On the PR code it fails with 415.",
+  "test_code": "package middleware\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"strings\"\n\t\"testing\"\n\n\t\"github.com/go-chi/chi\"\n)\n\nfunc TestSecondLookAllowContentEncodingMultiCoding(t *testing.T) {\n\tt.Parallel()\n\n\tvar recorder = httptest.NewRecorder()\n\n\tvar r = chi.NewRouter()\n\tr.Use(AllowContentEncoding(\"gzip\", \"br\"))\n\tr.Post(\"/\", func(w http.ResponseWriter, r *http.Request) {})\n\n\tvar req, _ = http.NewRequest(\"POST\", \"/\", strings.NewReader(\"hello\"))\n\t// A list-valued Content-Encoding field: every coding is whitelisted.\n\treq.Header.Set(\"Content-Encoding\", \"gzip, br\")\n\n\tr.ServeHTTP(recorder, req)\n\tvar res = recorder.Result()\n\n\tif res.StatusCode != http.StatusOK {\n\t\tt.Errorf(\"response is incorrect, got %d, want %d\", recorder.Code, http.StatusOK)\n\t}\n}\n",
+  "test_path": "middleware/content_encoding_secondlook_test.go",
+  "testable": true
+ }
+}

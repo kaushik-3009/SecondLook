@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 12668,
+  "output_tokens": 368,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3045
+ },
+ "output": {
+  "bug_manifestation": "root_cause_reachable_via_public_api",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "reason": "The count case was removed from FlagUsagesWrapped, so count flags fall into the default branch and render the internal no-option sentinel as '[=-1]' in usage output. This is reachable via the public FlagUsages() API after defining a count flag with CountVarP.",
+  "test_code": "package pflag\n\nimport (\n\t\"strings\"\n\t\"testing\"\n)\n\nfunc TestSecondLookCountFlagNoSentinel(t *testing.T) {\n\tf := NewFlagSet(\"test\", ContinueOnError)\n\tvar c int\n\tf.CountVarP(&c, \"verbose\", \"v\", \"a counter\")\n\n\tusages := f.FlagUsages()\n\tif strings.Contains(usages, \"[=-1]\") {\n\t\tt.Fatalf(\"count flag usage contains internal sentinel [=-1]: %q\", usages)\n\t}\n}",
+  "test_path": "count_secondlook_test.go",
+  "testable": true
+ }
+}

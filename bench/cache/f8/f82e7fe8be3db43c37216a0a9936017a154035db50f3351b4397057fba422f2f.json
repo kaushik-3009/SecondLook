@@ -1,0 +1,32 @@
+{
+ "stage": "candidates",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 5875,
+  "output_tokens": 5515,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 55604
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "middleware/strip.go",
+    "line": 44,
+    "end_line": 44,
+    "severity": "high",
+    "category": "resource-leak",
+    "title": "RedirectSlashes drops the URL query string when redirecting",
+    "explanation": "The previous implementation preserved r.URL.RawQuery in the redirect Location (e.g. /path/?foo=bar -> /path?foo=bar). The new code unconditionally strips the trailing slash and discards the query string, so a request to /accounts/someuser/?page=2 redirects to /accounts/someuser, losing page=2. This is a behavioral regression that breaks clients relying on query parameters.",
+    "failing_scenario": "Mount RedirectSlashes, send GET /accounts/someuser/?page=2 with a non-redirecting client. Expect Location: /accounts/someuser?page=2 and status 301; actual Location: /accounts/someuser with the query lost.",
+    "confidence": 0.92,
+    "suggested_fix": {
+     "start_line": 44,
+     "end_line": 44,
+     "replacement": "path = path[:len(path)-1]\n\t\t\tif r.URL.RawQuery != \"\" {\n\t\t\t\tpath = path + \"?\" + r.URL.RawQuery\n\t\t\t}"
+    },
+    "rule_id": "G1"
+   }
+  ]
+ }
+}

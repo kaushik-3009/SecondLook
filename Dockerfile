@@ -4,7 +4,11 @@
 # inner Docker daemon is supported. Set SANDBOX_BACKEND=unshare to skip dockerd.
 FROM python:3.12-slim-bookworm
 
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+ARG GIT_SHA=""
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 GIT_SHA=${GIT_SHA}
+LABEL org.opencontainers.image.source="https://github.com/kaushik-3009/SecondLook" \
+      org.opencontainers.image.title="Second Look" \
+      org.opencontainers.image.description="PR reviewer that confirms bugs by running tests before commenting"
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git ca-certificates curl tini util-linux iptables \

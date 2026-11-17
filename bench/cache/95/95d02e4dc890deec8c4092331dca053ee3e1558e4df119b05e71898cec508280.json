@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12576,
+  "output_tokens": 475,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8456,
+  "cost_override": 0.000533632176,
+  "provider": "Relace"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The bug can be exercised via findNext through Execute with prefix matching and case-insensitive mode enabled; a prefix argument that differs only in case should still match but won't, since hasNameOrAliasPrefix is case-sensitive.",
+  "test_path": "case_insensitive_prefix_secondlook_test.go",
+  "test_code": "package cobra\n\nimport (\n\t\"strings\"\n\t\"testing\"\n)\n\nfunc TestSecondLookCaseInsensitivePrefixMatching(t *testing.T) {\n\tEnableCaseInsensitive = true\n\tEnablePrefixMatching = true\n\tdefer func() {\n\t\tEnableCaseInsensitive = defaultCaseInsensitive\n\t\tEnablePrefixMatching = defaultPrefixMatching\n\t}()\n\n\trootCmd := &Command{Use: \"root\"}\n\tchildCalled := false\n\tchildCmd := &Command{Use: \"child\", Run: func(cmd *Command, args []string) {\n\t\tchildCalled = true\n\t}}\n\trootCmd.AddCommand(childCmd)\n\trootCmd.SetArgs([]string{\"CH\"})\n\n\tvar err error\n\trootCmd.Execute()\n\tif err != nil {\n\t\tt.Errorf(\"Unexpected error executing 'root CH' with prefix+case-insensitive matching: %v\", err)\n\t}\n\tif !childCalled {\n\t\tt.Errorf(\"expected child command to be invoked for prefix 'CH' with EnableCaseInsensitive=true and EnablePrefixMatching=true; got unknown command: %s\", strings.Join(rootCmd.args, \" \"))\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLookCaseInsensitivePrefixMatching$' .",
+  "bug_manifestation": "Test fails: executing 'root CH' reports unknown command / child not called, because hasNameOrAliasPrefix does a case-sensitive strings.HasPrefix, so 'CH' does not match command 'child' even with EnableCaseInsensitive=true."
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 6659,
+  "output_tokens": 4202,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 16779
+ },
+ "output": {
+  "bug_manifestation": "confirms",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/contrib/test_secondlook_redis_setex.py",
+  "reason": "",
+  "test_code": "import sys\nimport types\n\nfrom werkzeug.contrib.cache import RedisCache\n\n\nclass _RecordingRedis(object):\n    \"\"\"Minimal stand-in for ``redis.Redis`` that records ``setex`` calls.\n\n    A real Redis server is unavailable in the offline sandbox, so this fake\n    client only captures the arguments the cache backend passes to ``setex``.\n    It does not replace the code under test (``RedisCache.set``).\n    \"\"\"\n\n    def __init__(self, *args, **kwargs):\n        self.setex_calls = []\n\n    def setex(self, *args, **kwargs):\n        self.setex_calls.append(args)\n        return True\n\n\ndef test_redis_cache_set_uses_correct_setex_argument_order():\n    \"\"\"RedisCache.set must call redis setex(name, time, value).\n\n    redis-py's ``setex`` maps directly to the Redis command\n    ``SETEX key seconds value`` -- the expiry time is the *second* argument and\n    the cached value the *third*. So ``cache.set('k', 'v', 60)`` must result in\n    ``setex('k', 60, 'v')`` (store value 'v' with a 60s TTL).\n    \"\"\"\n    fake_redis = types.ModuleType('redis')\n    fake_redis.Redis = _RecordingRedis\n\n    had_redis = 'redis' in sys.modules\n    original_redis = sys.modules.get('redis')\n    sys.modules['redis'] = fake_redis\n    try:\n        cache = RedisCache(host='localhost', port=6379, default_timeout=300)\n        cache.set('k', 'v', 60)\n    finally:\n        if had_redis:\n            sys.modules['redis'] = original_redis\n        else:\n            del sys.modules['redis']\n\n    client = cache._client\n    assert isinstance(client, _RecordingRedis)\n    assert client.setex_calls, 'setex was not called by RedisCache.set'\n    call = client.setex_calls[0]\n    assert call == ('k', 60, 'v'), (\n        'setex called with wrong argument order: %r; expected '\n        \"('k', 60, 'v') i.e. setex(name, time, value)\" % (call,))\n",
+  "test_path": "tests/contrib/test_secondlook_redis_setex.py",
+  "testable": true
+ }
+}

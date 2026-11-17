@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 10691,
+  "output_tokens": 357,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 3217
+ },
+ "output": {
+  "bug_manifestation": "api-misuse",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "reason": "",
+  "test_code": "package semver\n\nimport \"testing\"\n\nfunc TestSecondLookScanByteSlice(t *testing.T) {\n\tvar v Version\n\tif err := v.Scan([]byte(\"1.2.3\")); err != nil {\n\t\tt.Fatalf(\"Scan of []byte driver value returned error: %v\", err)\n\t}\n\tif got := v.String(); got != \"1.2.3\" {\n\t\tt.Fatalf(\"Scan of []byte produced %q, want %q\", got, \"1.2.3\")\n\t}\n}",
+  "test_path": "version_secondlook_test.go",
+  "testable": true
+ }
+}

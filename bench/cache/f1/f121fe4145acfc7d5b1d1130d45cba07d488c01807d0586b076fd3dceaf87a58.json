@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 3243,
+  "output_tokens": 12409,
+  "cache_read_tokens": 8672,
+  "cache_write_tokens": 0,
+  "latency_ms": 85791
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous test failed at import time because `marshmallow/validate.py` (imported by `marshmallow.fields`) tries `from marshmallow.compat import zip_longest`, but `compat.py` in this snapshot doesn't define it. The test itself is sound. To make it runnable, the test file pre-loads `marshmallow/compat.py` directly via importlib and supplies `zip_longest` before importing marshmallow, and it is placed at the repo root so pytest does not load the broken `tests/conftest.py` chain. The assertion still requires `ValidationError` (not `AttributeError`) when `deserialize` receives non-dict data.",
+  "test_path": "test_secondlook_deserialize_non_dict.py",
+  "test_code": "# -*- coding: utf-8 -*-\nimport importlib.util\nimport sys\n\ntry:\n    from itertools import zip_longest\nexcept ImportError:  # pragma: no cover - PY2 fallback\n    from itertools import izip_longest as zip_longest\n\n# Pre-load marshmallow.compat so marshmallow.validate can import zip_longest.\n# compat.py may be missing zip_longest in this snapshot.\nspec = importlib.util.spec_from_file_location(\n    'marshmallow.compat', 'marshmallow/compat.py',\n    submodule_search_locations=[]\n)\n_compat = importlib.util.module_from_spec(spec)\nsys.modules['marshmallow.compat'] = _compat\nspec.loader.exec_module(_compat)\nif not hasattr(_compat, 'zip_longest'):\n    _compat.zip_longest = zip_longest\n\nimport pytest\nfrom marshmallow import fields\nfrom marshmallow.exceptions import ValidationError\nfrom marshmallow.fields import Unmarshaller\n\n\nclass TestDeserializeNonDictData:\n\n    def test_deserialize_with_non_dict_raises_validation_error(self):\n        unmarshaller = Unmarshaller()\n        fields_dict = {'name': fields.String()}\n        with pytest.raises(ValidationError):\n            unmarshaller.deserialize([], fields_dict)",
+  "command": "python -m pytest -x -q -p no:cacheprovider test_secondlook_deserialize_non_dict.py",
+  "bug_manifestation": "Before the PR, `Unmarshaller.deserialize` wrapped `data.get(...)` in try/except AttributeError and raised `ValidationError('Data must be a dict, got a ...')` for non-dict, non-None input. The PR removed that guard, so an uncaught `AttributeError` (e.g. `'list' object has no attribute 'get'`) propagates instead of `ValidationError`. The test asserts `ValidationError` is raised, so it fails on the buggy code and passes on the original code."
+ }
+}

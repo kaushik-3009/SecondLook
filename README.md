@@ -1,5 +1,7 @@
 # Second Look
 
+![version](https://img.shields.io/badge/version-0.3.0-2742c9) ![tests](https://img.shields.io/badge/tests-60%20passing-1f7a43) ![bench](https://img.shields.io/badge/benchmark-599%20PRs%20%C2%B7%203%20languages-5b6577)
+
 A GitHub App that reviews pull requests, **runs code in a sandbox to confirm suspected bugs**, and posts
 only high-confidence inline comments, usually with a one-click suggested fix. It is built to be operated
 like a production service, and its precision is *measured* on a benchmark mined from real bug fixes.
@@ -84,3 +86,5 @@ The method, metric definitions, the known weaknesses of the benchmark, and the c
 - [`docs/OPERATIONS.md`](docs/OPERATIONS.md): runbook (stuck queue, rate limits, costs, rollbacks)
 - [`docs/CONFIG.md`](docs/CONFIG.md): `.secondlook.yml` reference
 - [`docs/STATUS.md`](docs/STATUS.md): what is done, what still needs credentials or time
+- [`CHANGELOG.md`](CHANGELOG.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) (branching, releases) · [`SECURITY.md`](SECURITY.md)
+- [`site/index.html`](site/index.html): the project website (single static page; serve it from anywhere)

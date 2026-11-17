@@ -1,0 +1,49 @@
+{
+ "stage": "candidates",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 44,
+  "output_tokens": 5215,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 20035
+ },
+ "output": {
+  "candidates": [
+   {
+    "category": "error-handling",
+    "confidence": 0.95,
+    "end_line": 0,
+    "explanation": "The PR changes the compression writer's `Flush()` to call `basicWriter.maybeWriteHeader()` instead of only setting `wroteHeader = true`. With the compression middleware, `compressResponseWriter` has its own `WriteHeader` that calls the underlying writer's `WriteHeader`, but `maybeWriteHeader` on `basicWriter` will now call the *basic writer's* `WriteHeader`, potentially bypassing the compressor's encoder/header logic. This can cause the response header (Content-Encoding) to be omitted or the compressed writer's state to become inconsistent, producing a corrupt/uncompressed response. A test that constructs a compressor with a handler that calls `Flush()` and then writes body bytes, using `httptest.NewRecorder()` as the underlying writer, would show a missing/incorrect `Content-Encoding` header or a body that is not gzip/deflate compressed.",
+    "failing_scenario": "1. Create a Compressor with gzip/deflate allowed. 2. Handler calls `w.(http.Flusher).Flush()` before writing 'hello'. 3. Read the recorder body. The gzip/deflate stream is not properly initiated because the compressor's WriteHeader was bypassed, so the response is either empty or not compressed, and Content-Encoding may be absent.",
+    "line": 148,
+    "path": "middleware/wrap_writer.go",
+    "rule_id": "go-chi/chi#compress-flush",
+    "severity": "high",
+    "suggested_fix": {
+     "end_line": 0,
+     "replacement": "",
+     "start_line": 0
+    },
+    "title": "Flush() bypasses compressor WriteHeader via maybeWriteHeader"
+   },
+   {
+    "category": "api-misuse",
+    "confidence": 0.85,
+    "end_line": 0,
+    "explanation": "In `httpFancyWriter.Flush()` (and `http2FancyWriter.Flush()`), `maybeWriteHeader()` calls `basicWriter.WriteHeader`, which calls `ResponseWriter.WriteHeader(200)`. This makes Flush write a 200 header even when the handler has already explicitly called `WriteHeader` with a non-200 status on the wrapped writer but not through the wrapper's WriteHeader. More importantly, if `wroteHeader` is false and the underlying `http.ResponseWriter` is a `httptest.ResponseRecorder`, calling `WriteHeader(200)` on Flush changes behavior: previously Flush only marked wroteHeader and let a later explicit WriteHeader be honored (as in the original test semantics). Now a handler that calls Flush() and then WriteHeader(500) gets a 200 response instead of 500. A test calling `f.Flush(); f.WriteHeader(500)` on a recorder and checking `Code == 500` would fail (got 200).",
+    "failing_scenario": "1. Wrap httptest.NewRecorder() with NewWrapResponseWriter. 2. Call w.Flush(). 3. Call w.WriteHeader(http.StatusInternalServerError). 4. Assert recorder.Code == 500. With the new code it is 200.",
+    "line": 148,
+    "path": "middleware/wrap_writer.go",
+    "rule_id": "go-chi/chi#flush-status-code",
+    "severity": "medium",
+    "suggested_fix": {
+     "end_line": 0,
+     "replacement": "",
+     "start_line": 0
+    },
+    "title": "Flush() now forces a 200 status code"
+   }
+  ]
+ }
+}

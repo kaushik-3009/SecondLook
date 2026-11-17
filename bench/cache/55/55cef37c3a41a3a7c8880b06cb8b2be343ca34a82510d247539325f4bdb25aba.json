@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "baidu/ernie-5.5-flash-preview:free",
+ "usage": {
+  "input_tokens": 8736,
+  "output_tokens": 380,
+  "cache_read_tokens": 256,
+  "cache_write_tokens": 0,
+  "latency_ms": 3008
+ },
+ "output": {
+  "bug_manifestation": "The patch at `marshmallow/fields.py:285` replaces the guarded `data.get(...)` with an unguarded call, removing the `AttributeError -> ValidationError` conversion. As a result, `Unmarshaller.deserialize` (and therefore `Schema.load`) raises a raw `AttributeError` whenever the input is not a mapping, instead of the documented `ValidationError`. This is observable through the public `Schema.load` API.",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_non_dict_load.py",
+  "reason": "",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Regression test: Schema.load with non-dict input must raise a ValidationError\nwith a helpful message, not a raw AttributeError.\n\"\"\"\nimport pytest\n\nfrom marshmallow import Schema, fields, ValidationError\n\n\nclass S(Schema):\n    foo = fields.String()\n\n\ndef test_load_non_dict_raises_validation_error():\n    # Expected: a ValidationError explaining the data must be a dict.\n    # Bug: an unguarded data.get() raises AttributeError instead.\n    with pytest.raises(ValidationError) as exc_info:\n        S().load(['not', 'a', 'dict'])\n    msg = str(exc_info.value)\n    assert 'Data must be a dict' in msg\n    assert 'list' in msg\n\n\ndef test_load_non_dict_other_types():\n    for bad_input in (42, 'a string', object()):\n        with pytest.raises(ValidationError):\n            S().load(bad_input)\n",
+  "test_path": "tests/test_secondlook_non_dict_load.py",
+  "testable": true
+ }
+}

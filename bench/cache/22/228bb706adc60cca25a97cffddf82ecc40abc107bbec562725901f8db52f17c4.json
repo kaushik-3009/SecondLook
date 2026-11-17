@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 5410,
+  "output_tokens": 8772,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 58560
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_filesink_conflict_rename.py",
+  "test_code": "import pendulum\n\nfrom loguru import logger\n\n\ndef test_rotated_files_are_not_overwritten_when_clock_is_constant(tmpdir, monkeypatch):\n    monkeypatch.setattr(\n        \"loguru._file_sink.fast_now\",\n        lambda: pendulum.datetime(2024, 6, 15, 12, 0, 0, 0),\n    )\n\n    path = str(tmpdir.join(\"test.log\"))\n    logger.add(path, rotation=\"10 bytes\")\n\n    # Each formatted line exceeds 10 bytes, so every write rotates the file.\n    # A frozen clock makes every conflict-rename target the same path.\n    for _ in range(5):\n        logger.debug(\"hello world\")\n\n    logger.remove()\n\n    files = sorted(p.basename for p in tmpdir.listdir())\n\n    # The current file plus every rotated file must be preserved. The buggy\n    # code renames all rotated files to the same path, silently overwriting\n    # earlier ones (POSIX) or raising FileExistsError (Windows), so only two\n    # files remain.\n    assert len(files) > 2, files\n    assert \"test.log\" in files",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_filesink_conflict_rename.py",
+  "bug_manifestation": "On the PR's code, all conflict-renames produce the identical path `test.2024-06-15_12-00-00_000000.log`, so `os.rename` silently overwrites the previous rotated file. The directory ends up with only `test.log` and a single rotated file (2 total), so `len(files) > 2` fails. With correct unique naming, five rotated files plus the current file survive (6 total) and the test passes."
+ }
+}

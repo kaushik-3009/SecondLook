@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 13990,
+  "output_tokens": 1777,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 12780
+ },
+ "output": {
+  "testable": true,
+  "reason": "Can be tested deterministically with pytest on Python 3.7+.",
+  "test_path": "tests/test_secondlook_iterate_stopiteration.py",
+  "test_code": "from unittest import TestCase\n\nimport more_itertools as mi\n\n\nclass IterateSecondLookTests(TestCase):\n    def test_iterate_stops_cleanly_when_func_raises_stopiteration(self):\n        \"\"\"iterate should stop cleanly when func raises StopIteration.\"\"\"\n\n        def raise_stopiteration(x):\n            raise StopIteration\n\n        self.assertEqual(list(mi.iterate(raise_stopiteration, 1)), [1])",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_iterate_stopiteration.py",
+  "bug_manifestation": "On Python 3.7+, the removed try/except StopIteration lets StopIteration escape the generator, which PEP 479 converts to RuntimeError, crashing list(mi.iterate(...)) instead of returning [1]."
+ }
+}

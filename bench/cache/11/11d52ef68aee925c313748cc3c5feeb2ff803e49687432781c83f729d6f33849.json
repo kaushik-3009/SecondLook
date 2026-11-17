@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 18621,
+  "output_tokens": 276,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4422,
+  "cost_override": 0.000756970137,
+  "provider": "Relace"
+ },
+ "output": {
+  "upheld": true,
+  "confidence": 0.8,
+  "explanation": "The diff makes exact-name and alias matching honor EnableCaseInsensitive via commandNameMatches, but the EnablePrefixMatching path still calls hasNameOrAliasPrefix, which uses a case-sensitive strings.HasPrefix. With EnableCaseInsensitive=true and EnablePrefixMatching=true, typing 'CH' with a command 'child' fails to match, while typing 'child' succeeds\u2014an inconsistency a maintainer would consider a defect (the two globals are documented as orthogonal user-facing settings, and SuggestionsFor already lowercases prefixes, showing case-insensitive prefix intent elsewhere). Nothing in the callers or tests guards this combination; the tests do not set both flags together, so it is untested and plausibly unintended. Note the scenario only applies when the typed arg differs in case from a strict prefix of the name (exact match short-circuits otherwise), but such cases are realistic and produce a surprising unknown-command failure."
+ }
+}

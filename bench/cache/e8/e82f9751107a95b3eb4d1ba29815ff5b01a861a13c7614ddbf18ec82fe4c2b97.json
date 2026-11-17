@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 3262,
+  "output_tokens": 12313,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 92319
+ },
+ "output": {
+  "testable": true,
+  "reason": "The bug is deterministic: the JSDoc examples call `milliseconds({ year: 1 })` / `milliseconds({ month: 3 })` with singular keys, but the implementation destructures the plural `years`/`months`, so those calls return `0` instead of the documented `31556952000` / `7889238000`. This can be exercised directly with Node + ts-node; no network, browser, or mocha binary is needed. mocha is not installed locally and `npx` cannot reach the registry, so the test is run with plain `node` (loading the real TS source through ts-node) instead of the mocha runner. The assertions use `strictEqual` against the documented values, so on the PR code `milliseconds({ year: 1 })` returns `0` and the test fails (exit 1).",
+  "test_path": "test/milliseconds/index.test.js",
+  "test_code": "require('ts-node/register')\nconst assert = require('assert')\n\nconst milliseconds = require('../../src/milliseconds/index').default\n\n// Documented examples use the singular keys \"year\" and \"month\".\n// The function destructures the plural keys \"years\" and \"months\", so the\n// documented calls must return the documented millisecond counts.\nassert.strictEqual(milliseconds({ year: 1 }), 31556952000)\nassert.strictEqual(milliseconds({ month: 3 }), 7889238000)",
+  "command": "TS_NODE_TRANSPILE_ONLY=1 node -r ts-node/register test/milliseconds/index.test.js",
+  "bug_manifestation": "On the PR code, `years`/`months` are `undefined` for singular-key inputs, so `totalDays` stays `0` and the function returns `0`; `assert.strictEqual` throws and the process exits non-zero, demonstrating the bug."
+ }
+}

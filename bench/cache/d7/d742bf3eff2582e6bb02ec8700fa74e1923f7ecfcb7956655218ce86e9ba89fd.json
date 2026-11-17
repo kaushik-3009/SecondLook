@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 3918,
+  "output_tokens": 8102,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 65810
+ },
+ "output": {
+  "testable": true,
+  "reason": "The spec requires SameSite=None to be paired with Secure. The PR code emits `SameSite=None` unconditionally without Secure, so a test asserting that invariant (either by throwing or by including Secure) fails on the PR code but passes on a corrected implementation.",
+  "test_path": "test/test_secondlook_samesite_none_secure.js",
+  "test_code": "var assert = require('assert');\n\nvar cookie = require('..');\n\nsuite('serialize sameSite none');\n\ntest('sameSite None must be accompanied by Secure', function() {\n  var threw = false;\n  var str;\n\n  try {\n    str = cookie.serialize('foo', 'bar', { sameSite: 'none' });\n  } catch (e) {\n    threw = true;\n  }\n\n  // Per the SameSite specification, SameSite=None requires the Secure\n  // attribute. The serializer must either reject the combination or\n  // emit Secure; it must never emit SameSite=None without Secure.\n  if (threw) {\n    return;\n  }\n\n  assert.ok(str.indexOf('Secure') !== -1,\n    'expected SameSite=None cookie to include the Secure attribute');\n});",
+  "command": "./node_modules/.bin/mocha --reporter spec --bail --check-leaks test/test_secondlook_samesite_none_secure.js",
+  "bug_manifestation": "On the PR code, `cookie.serialize('foo', 'bar', { sameSite: 'none' })` returns `foo=bar; SameSite=None` with no `Secure`, so `str.indexOf('Secure')` is -1 and `assert.ok` fails."
+ }
+}

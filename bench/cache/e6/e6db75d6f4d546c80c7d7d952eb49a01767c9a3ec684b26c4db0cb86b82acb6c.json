@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13202,
+  "output_tokens": 416,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3135,
+  "cost_override": 0.000553780458,
+  "provider": "Relace"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "command.go",
+    "line": 683,
+    "end_line": 683,
+    "severity": "low",
+    "category": "logic",
+    "title": "Case-insensitive matching is not applied to prefix matching",
+    "explanation": "findNext uses commandNameMatches for exact matches but the EnablePrefixMatching path calls hasNameOrAliasPrefix, which does a case-sensitive strings.HasPrefix comparison. With EnableCaseInsensitive=true and EnablePrefixMatching=true, an uppercase typed command like 'CHILD' will not match child command 'child', inconsistent with the new case-insensitive behavior the PR introduces.",
+    "failing_scenario": "Set EnableCaseInsensitive=true and EnablePrefixMatching=true; root has child command Use:\"child\". Execute root with arg \"CHILD\". Expected: child runs. Actual: prefix match fails, exact match fails (since prefix branch is only reached on exact failure... actually exact match succeeds here), so instead use \"CH\" with prefix matching: expected child matched by prefix case-insensitively, actual unknown command.",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

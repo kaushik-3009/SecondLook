@@ -5,7 +5,9 @@ SAMPLE ?=
 JOBS ?= 3
 SAMPLE_ARG = $(if $(SAMPLE),--sample $(SAMPLE),)
 
-.PHONY: help install test bench bench-replay bench-run bench-all oracle oracle-proxy mine dilute label dev web worker migrate docker
+VERSION ?=
+
+.PHONY: release help install test bench bench-replay bench-run bench-all oracle oracle-proxy mine dilute label dev web worker migrate docker
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -63,4 +65,8 @@ migrate:
 	$(PY) -m secondlook.cli migrate
 
 docker:
-	docker build -t secondlook .
+	docker build -t secondlook --build-arg GIT_SHA=$$(git rev-parse --short HEAD) .
+
+release: ## cut a release: make release VERSION=0.4.0 (bumps version, dates CHANGELOG, commits, tags)
+	@test -n "$(VERSION)" || (echo "usage: make release VERSION=x.y.z" && exit 1)
+	$(PY) scripts/release.py $(VERSION)

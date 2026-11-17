@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 2708,
+  "output_tokens": 12312,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 128211
+ },
+ "output": {
+  "testable": true,
+  "reason": "The bug is deterministic and fast to demonstrate: calling milliseconds() with no arguments binds the destructured parameter to undefined before the function body runs, so requiredArgs is bypassed and a different destructuring TypeError is thrown. A test can assert the documented requiredArgs TypeError (message about argument count) is produced instead.",
+  "test_path": "test/milliseconds/index.js",
+  "test_code": "const assert = require('assert')\nconst mod = require('../../src/milliseconds/index')\nconst milliseconds = mod.default || mod\n\ndescribe('milliseconds', function () {\n  it('throws a requiredArgs TypeError when called with no arguments', function () {\n    assert.throws(\n      function () {\n        milliseconds()\n      },\n      { name: 'TypeError', message: /argument/i },\n      'expected milliseconds() to throw the documented requiredArgs TypeError about a missing argument, not a destructuring error'\n    )\n  })\n})",
+  "command": "./node_modules/.bin/mocha test/milliseconds/index.js --exit",
+  "bug_manifestation": "On the PR code, milliseconds() throws \"Cannot destructure property ... of undefined\" before requiredArgs runs, whose message does not match /argument/i, so assert.throws fails. On fixed code requiredArgs throws a TypeError whose message mentions the argument count, so the test passes."
+ }
+}

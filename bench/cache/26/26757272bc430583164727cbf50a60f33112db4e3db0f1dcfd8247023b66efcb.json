@@ -1,0 +1,19 @@
+{
+ "stage": "write_test",
+ "model": "nvidia/nemotron-3.5-super-vl:free",
+ "usage": {
+  "input_tokens": 11484,
+  "output_tokens": 2063,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 15819
+ },
+ "output": {
+  "testable": true,
+  "reason": "A deterministic unit test can reproduce the bug by calling Unmarshaller.deserialize with non-dict data and expecting ValidationError. The PR's code will raise AttributeError instead.",
+  "test_path": "tests/test_secondlook_deserialize_non_dict.py",
+  "test_code": "# -*- coding: utf-8 -*-\nimport pytest\n\nfrom marshmallow import fields\nfrom marshmallow.exceptions import ValidationError\nfrom marshmallow.fields import Unmarshaller\n\n\nclass TestDeserializeNonDictData:\n\n    def test_deserialize_with_non_dict_raises_validation_error(self):\n        unmarshaller = Unmarshaller()\n        fields_dict = {'name': fields.String()}\n        with pytest.raises(ValidationError):\n            unmarshaller.deserialize([], fields_dict)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_deserialize_non_dict.py",
+  "bug_manifestation": "AttributeError propagates instead of ValidationError"
+ }
+}
