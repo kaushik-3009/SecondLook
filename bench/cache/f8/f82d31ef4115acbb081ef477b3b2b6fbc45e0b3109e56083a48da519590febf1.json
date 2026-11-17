@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2669,
+  "output_tokens": 1141,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 9644,
+  "cost_override": 0.00078641838,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "assert/isnil_secondlook_test.go",
+  "test_code": "package assert\n\nimport \"testing\"\n\n// TestSecondLookIsNilSwitchEquivalence exercises isNil (via the public Nil/NotNil\n// assertions) across nilable and non-nilable kinds, pinning down the behaviour\n// of the switch-based rewrite: nilable kinds report IsNil(), non-nilable kinds\n// report false, and non-nil nilable values report false.\nfunc TestSecondLookIsNilSwitchEquivalence(t *testing.T) {\n\tmockT := new(testing.T)\n\n\t// Nil nilable values must be considered nil.\n\tnilablesNil := []interface{}{\n\t\t(map[string]int)(nil),\n\t\t([]int)(nil),\n\t\t(chan int)(nil),\n\t\t(func())(nil),\n\t\t(*int)(nil),\n\t\t(nil),\n\t}\n\tfor _, v := range nilablesNil {\n\t\tif !Nil(mockT, v) {\n\t\t\tt.Errorf(\"Nil(%#v) should return true\", v)\n\t\t}\n\t\tif NotNil(mockT, v) {\n\t\t\tt.Errorf(\"NotNil(%#v) should return false\", v)\n\t\t}\n\t}\n\n\t// Non-nil nilable values and non-nilable values must not be considered nil.\n\tm := map[string]int{}\n\ts := []int{}\n\tch := make(chan int, 1)\n\tfn := func() {}\n\tp := &m\n\tnonNil := []interface{}{m, s, ch, fn, p, 0, \"\", struct{}{}}\n\tfor _, v := range nonNil {\n\t\tif !NotNil(mockT, v) {\n\t\t\tt.Errorf(\"NotNil(%#v) should return true\", v)\n\t\t}\n\t\tif Nil(mockT, v) {\n\t\t\tt.Errorf(\"Nil(%#v) should return false\", v)\n\t\t}\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLookIsNilSwitchEquivalence$' ./assert/",
+  "bug_manifestation": ""
+ }
+}

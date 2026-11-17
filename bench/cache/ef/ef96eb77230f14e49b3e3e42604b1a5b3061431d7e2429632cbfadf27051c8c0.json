@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3941,
+  "output_tokens": 466,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3500,
+  "cost_override": 0.00024875334,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "middleware/recoverer_secondlook_test.go",
+  "test_code": "package middleware\n\nimport \"testing\"\n\n// The PR removed the `idx > 0` guard in decorateFuncCallLine's else branch,\n// so a func-call line whose last path-segment contains no '.' makes\n// strings.Index(method, \".\") return -1 and the subsequent slicing panics.\n// decorateFuncCallLine must never panic: it is called while formatting a\n// panic stack trace inside Recoverer.\nfunc TestSecondLookDecorateFuncCallLineNoDot(t *testing.T) {\n\ts := prettyStack{}\n\n\t// \"somepkg/(\" -> after last '/': method = \"(\", no '.', would panic on method[0:-1]\n\tgot, err := s.decorateFuncCallLine(\"somepkg/(\", false, 1)\n\tif err != nil {\n\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t}\n\tif got == \"\" {\n\t\tt.Fatal(\"expected non-empty decorated line\")\n\t}\n\n\t// Another shape: method segment without any dot at all.\n\tif _, err := s.decorateFuncCallLine(\"somepkg/main(\", false, 0); err != nil {\n\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./middleware/ -v",
+  "bug_manifestation": "decorateFuncCallLine(\"somepkg/(\") panics with slice bounds out of range because strings.Index(method, \".\") == -1 and the code computes method[0:-1]"
+ }
+}

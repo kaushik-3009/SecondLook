@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13457,
+  "output_tokens": 1183,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8972,
+  "cost_override": 0.00077503734,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "gin_secondlook_timeout_test.go",
+  "test_code": "// Copyright 2014 Manu Martinez-Almeida. All rights reserved.\n// Use of this source code is governed by a MIT style\n// license that can be found in the LICENSE file.\n\npackage gin\n\nimport (\n\t\"net\"\n\t\"testing\"\n\t\"time\"\n)\n\n// TestSecondLookRunListenerReadHeaderTimeout verifies that a server started via\n// RunListener enforces a header read timeout: a client that opens a connection\n// and trickles partial request headers without ever finishing must have its\n// connection closed by the server, instead of being able to hold it open\n// indefinitely (slowloris-style resource exhaustion).\nfunc TestSecondLookRunListenerReadHeaderTimeout(t *testing.T) {\n\tln, err := net.Listen(\"tcp\", \"127.0.0.1:0\")\n\tif err != nil {\n\t\tt.Fatalf(\"listen: %v\", err)\n\t}\n\tdefer ln.Close()\n\n\tgo func() {\n\t\tr := New()\n\t\tr.SetMode(TestMode)\n\t\tr.GET(\"/\", func(c *Context) {})\n\t\t_ = r.RunListener(ln)\n\t}()\n\n\t// Give the server a moment to start serving.\n\tdeadline := time.Now().Add(5 * time.Second)\n\tvar conn net.Conn\n\tfor {\n\t\tc, derr := net.DialTimeout(\"tcp\", ln.Addr().String(), time.Second)\n\t\tif derr == nil {\n\t\t\tconn = c\n\t\t\tbreak\n\t\t}\n\t\tif time.Now().After(deadline) {\n\t\t\tt.Fatalf(\"could not connect to server: %v\", derr)\n\t\t}\n\t}\n\tdefer conn.Close()\n\n\t// Send a deliberately partial request: no terminating empty line, so the\n\t// request headers are never complete.\n\t_, werr := conn.Write([]byte(\"GET / HTTP/1.1\\r\\nHost: attacker.example\\r\\n\"))\n\tif werr != nil {\n\t\tt.Fatalf(\"write: %v\", werr)\n\t}\n\n\t// The documented default ReadHeaderTimeout is 10 seconds. Wait long enough\n\t// that a compliant server must have closed the connection.\n\treadDeadline := time.Now().Add(13 * time.Second).Add(time.Second) // ~14s\n\t_ = conn.SetReadDeadline(readDeadline)\n\n\tbuf := make([]byte, 1)\n\t_, rerr := conn.Read(buf)\n\tif rerr != nil {\n\t\tif ne, ok := rerr.(net.Error); ok && ne.Timeout() {\n\t\t\tt.Fatal(\"server kept the slowloris connection open beyond the default ReadHeaderTimeout; header read timeout is not enforced\")\n\t\t}\n\t\t// Connection closed (or reset) by the server: timeout is enforced. Good.\n\t\treturn\n\t}\n\tt.Fatal(\"server accepted header bytes without ever closing the connection; no ReadHeaderTimeout is enforced\")\n}",
+  "command": "go test -count=1 -run '^TestSecondLookRunListenerReadHeaderTimeout$' .",
+  "bug_manifestation": "With the PR applied, the http.Server built by Run/RunTLS/RunListener has ReadHeaderTimeout == 0, so a client that sends a partial request (headers never terminated) can hold the connection open forever; the test's read times out instead of observing a server-initiated close within the 10s default timeout."
+ }
+}

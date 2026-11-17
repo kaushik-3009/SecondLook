@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3413,
+  "output_tokens": 184,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7776,
+  "cost_override": 0.00017542998,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed with an infrastructure error (invalid go test flag `-p no:cacheprovider`), so the test never actually executed against either version. This isn't a test failure, a pass, or a failure \u2014 the pipeline never ran the code. Additionally, the test's expectation is debatable: the code gives no documented contract that '/*' is a catch-all; the PR only relaxed the panic for other wildcards, so asserting that '/*' compresses everything is not clearly correct behavior per the docs. Either way, no bug manifestation can be judged from these runs."
+ }
+}

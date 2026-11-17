@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2495,
+  "output_tokens": 309,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 2651,
+  "cost_override": 0.0002535489,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-default-alias.js",
+  "test_code": "var assert = require('assert');\n\nvar argv = require('../')([])\n    .option('i', { alias: 'index', default: 5 })\n    .argv;\n\nassert.strictEqual(argv.i, 5, 'default should be visible through the primary key');\nassert.strictEqual(argv.index, 5, 'default should be mirrored through the alias');\nassert.strictEqual(argv.index, argv.i, 'key and alias should be equal');\n\nconsole.log('ok');\n",
+  "command": "node test/secondlook-default-alias.js",
+  "bug_manifestation": "Before the PR, minimist propagated defaults to alias keys (defaults[alias] = defaults[key]) inside lib/minimist.js, so a default set on 'i' also appeared on 'index' (and camel-case aliases of hyphenated default keys were populated). With that block removed, the default is only set on the declared key; argv.index ends up undefined while argv.i is 5, so the assertion on the alias fails."
+ }
+}

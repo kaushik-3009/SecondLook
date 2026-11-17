@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2668,
+  "output_tokens": 606,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7534,
+  "cost_override": 0.0002213244,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "On HEAD, the helper process created a Context (installing signal.Notify on SIGINT/SIGTERM in NewContext), then blocked forever; after receiving SIGINT it was still alive 3 seconds later, and the test failed with 'helper was still running 3s after SIGINT'. This exactly demonstrates the claimed defect: the signal is consumed by the channel and only cancels the context \u2014 the process is never terminated and default handling is never restored, so Ctrl-C no longer kills a CLI whose action ignores the context. The expected behaviour (process dies on SIGINT) is correct for any CLI library. Note: on BASE the helper also failed the test, but with 'exit status 2' \u2014 the Go runtime's default SIGINT handling exits with code 2 rather than dying by signal, so the test's `status.Signaled()` branch doesn't match. That BASE mismatch is a minor flaw in the test's success-path recognition, not in the failure-path assertion that matters; it does not undermine the HEAD manifestation, which unambiguously shows the signal being swallowed. The BASE-vs-HEAD difference (process died on SIGINT before the PR, survives indefinitely after) indicates the defect was introduced by this PR."
+ }
+}

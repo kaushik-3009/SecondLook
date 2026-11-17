@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2537,
+  "output_tokens": 907,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 5557,
+  "cost_override": 0.0004577463,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The prior run failed because the sandbox's old Go testing package doesn't recognize the `-test.paniconexit0` flag that the runner injects; the test never executed. The fixed version registers that flag defensively (only if absent) so the test binary can parse it, and keeps the original assertions: out-of-range integers into narrow uint fields must produce a decode error, not panic or wrap.",
+  "test_path": "decode_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"flag\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// The sandbox's test runner injects `-test.paniconexit0`, which older Go\n// testing packages do not know about. Register it only if it is missing so\n// the test binary can parse its arguments.\nfunc init() {\n\tif flag.Lookup(\"test.paniconexit0\") == nil {\n\t\tflag.Bool(\"test.paniconexit0\", false, \"\")\n\t}\n}\n\n// Decoding an integer that overflows a narrow uint field must return a\n// decode error, not panic (reflect: SetUint of out of range value).\nfunc TestSecondLookUint8Overflow(t *testing.T) {\n\ttype conf struct {\n\t\tBig uint8\n\t}\n\n\tdefer func() {\n\t\tif r := recover(); r != nil {\n\t\t\tt.Fatalf(\"panic during decode: %v\", r)\n\t\t}\n\t}()\n\n\tvar c conf\n\t_, err := Decode(\"big = 300\", &c)\n\tif err == nil {\n\t\tt.Fatalf(\"expected an error decoding 300 into uint8, got nil (value: %d)\", c.Big)\n\t}\n\tif !strings.Contains(err.Error(), \"Big\") {\n\t\tt.Logf(\"error was: %v\", err)\n\t}\n}\n\n// A negative integer must not wrap around when decoded into an unsigned field.\nfunc TestSecondLookNegativeUint(t *testing.T) {\n\ttype conf struct {\n\t\tAge uint\n\t}\n\n\tdefer func() {\n\t\tif r := recover(); r != nil {\n\t\t\tt.Fatalf(\"panic during decode: %v\", r)\n\t\t}\n\t}()\n\n\tvar c conf\n\t_, err := Decode(\"age = -1\", &c)\n\tif err == nil {\n\t\tt.Fatalf(\"expected an error decoding -1 into uint, got nil (value: %d)\", c.Age)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Decode(\"big = 300\", &struct{Big uint8}{}) panics with 'reflect: SetUint of out of range value' instead of returning an error, because unifyInt calls rv.SetUint(uint64(num)) without range checking; similarly `age = -1` into a uint field silently wraps instead of erroring."
+ }
+}

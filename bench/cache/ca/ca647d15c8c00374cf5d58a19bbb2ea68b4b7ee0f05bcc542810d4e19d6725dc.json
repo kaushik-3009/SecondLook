@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1369,
+  "output_tokens": 772,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 4273,
+  "cost_override": 0.00047810862,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "walk_error_secondlook_test.go",
+  "test_code": "package mux\n\nimport (\n\t\"errors\"\n\t\"testing\"\n)\n\n// TestSecondLookWalkPropagatesError verifies that Walk returns a non-SkipRouter\n// error returned by the walkFn and stops the walk. The walk() implementation\n// stores the walkFn result in err but only handles SkipRouter, silently\n// swallowing any other error and continuing to the next route.\nfunc TestSecondLookWalkPropagatesError(t *testing.T) {\n\tr := NewRouter()\n\tr.Path(\"/a\")\n\tr.Path(\"/b\")\n\n\tboom := errors.New(\"boom\")\n\tcalls := 0\n\n\terr := r.Walk(func(route *Route, router *Router, ancestors []*Route) error {\n\t\tcalls++\n\t\treturn boom\n\t})\n\n\tif err != boom {\n\t\tt.Errorf(\"expected Walk to return the walkFn error %v; got %v\", boom, err)\n\t}\n\tif calls != 1 {\n\t\tt.Errorf(\"expected walk to stop after first route (1 call); got %d calls\", calls)\n\t}\n}\n",
+  "command": "mkdir -p .slstub/context && printf 'module github.com/gorilla/context\\n\\ngo 1.16\\n' > .slstub/context/go.mod && cat > .slstub/context/context.go <<'EOF'\n// Minimal offline stub of github.com/gorilla/context exposing the subset of\n// the API used by mux and mux_test.go: Set, Get, GetOk and Clear.\npackage context\n\nimport (\n\t\"net/http\"\n\t\"sync\"\n)\n\nvar (\n\tmutex   sync.RWMutex\n\tdatamap = make(map[*http.Request]map[interface{}]interface{})\n)\n\nfunc Set(r *http.Request, key, val interface{}) {\n\tmutex.Lock()\n\tif datamap[r] == nil {\n\t\tdatamap[r] = make(map[interface{}]interface{})\n\t}\n\tdatamap[r][key] = val\n\tmutex.Unlock()\n}\n\nfunc Get(r *http.Request, key interface{}) interface{} {\n\tmutex.RLock()\n\tdefer mutex.RUnlock()\n\tif datamap[r] == nil {\n\t\treturn nil\n\t}\n\treturn datamap[r][key]\n}\n\nfunc GetOk(r *http.Request, key interface{}) (interface{}, bool) {\n\tmutex.RLock()\n\tdefer mutex.RUnlock()\n\tm, ok := datamap[r]\n\tif !ok {\n\t\treturn nil, false\n\t}\n\tv, ok := m[key]\n\treturn v, ok\n}\n\nfunc Clear(r *http.Request) {\n\tmutex.Lock()\n\tdelete(datamap, r)\n\tmutex.Unlock()\n}\nEOF\ngo mod edit -replace=github.com/gorilla/context=./.slstub/context\ngo test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Walk returns nil and keeps visiting all remaining routes even when the walkFn returns a non-SkipRouter error. The test asserts Walk propagates that error (err == boom) and stops after the first route (1 call), which fails against the PR's code (err is nil, calls == 2)."
+ }
+}

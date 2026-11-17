@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 767,
+  "output_tokens": 779,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5511,
+  "cost_override": 0.0001737945,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "lib/response.js",
+    "line": 580,
+    "end_line": 580,
+    "severity": "high",
+    "category": "logic",
+    "title": "Cookie maxAge no longer converted from ms to seconds",
+    "explanation": "The PR removes `options.maxAge /= 1000;`, but `cookie.serialize` (the `cookie` module) expects `maxAge` in **seconds**. res.cookie documents `maxAge` in milliseconds. After this change, `res.cookie('n', 'v', { maxAge: 86400000 })` sets `Max-Age=86400000` (~1000 days) instead of `Max-Age=86400`. Any cookie with a maxAge option now lives 1000x too long.",
+    "failing_scenario": "Test: `res.cookie('n','v',{maxAge:60000})` then inspect `res.get('Set-Cookie')`. Before: contains `Max-Age=60`. After: contains `Max-Age=60000`. Expected: seconds value.",
+    "confidence": 0.97,
+    "suggested_fix": {
+     "start_line": 580,
+     "end_line": 580,
+     "replacement": "  if (null == options.path) options.path = '/';\n  if ('maxAge' in options) options.maxAge /= 1000;"
+    },
+    "rule_id": "cookie-maxage-units"
+   },
+   {
+    "path": "lib/request.js",
+    "line": 113,
+    "end_line": 114,
+    "severity": "low",
+    "category": "api-misuse",
+    "title": "req.acceptsEncoding returns a number, not a Boolean as documented",
+    "explanation": "The JSDoc (lines 108) declares `@return {Boolean}`, but `~indexOf` returns `-1` when not accepted and non-zero integers (e.g. `-2`, `-3`) when accepted, never `true`/`false`. Code doing `req.acceptsEncoding('gzip') === true` fails, and serialised output like `String(req.acceptsEncoding(...))` yields '2' instead of 'true'. Also unlike express's other accepts methods it doesn't fall back to 'identity', so `req.acceptsEncoding('identity')` returns false for a request with no Accept-Encoding header even though identity encoding is always acceptable.",
+    "failing_scenario": "Test: `req = { acceptedEncodings: ['gzip'] }; req.acceptsEncoding('gzip')` \u2192 returns `-2`, not `true`. And `req.acceptsEncoding('identity')` on a request without Accept-Encoding returns false.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 113,
+     "end_line": 114,
+     "replacement": "req.acceptsEncoding = function(encoding){\n  return !!~this.acceptedEncodings.indexOf(encoding);\n};"
+    },
+    "rule_id": "returns-documented-type"
+   }
+  ]
+ }
+}

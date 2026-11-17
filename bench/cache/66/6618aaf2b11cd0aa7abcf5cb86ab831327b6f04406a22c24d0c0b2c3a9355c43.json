@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1543,
+  "output_tokens": 800,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 5648,
+  "cost_override": 0.00049044402,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "middleware/compress_secondlook_test.go",
+  "test_code": "package middleware\n\nimport (\n\t\"compress/gzip\"\n\t\"io\"\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\n\t\"github.com/go-chi/chi/v5\"\n)\n\n// The PR removed the panic for the catch-all wildcard \"/*\", so\n// NewCompressor now accepts it as a valid wildcard pattern (the only one it\n// claims to support is 'X/*'... and the panic message says only '/*' is\n// supported). Registering \"/*\" as allowedWildcards[\"\"] silently makes the\n// wildcard match nothing, so responses are never compressed. If \"/*\" is\n// accepted, the expected behaviour is that every Content-Type is\n// compressible \u2014 this test asserts that a handler returning\n// application/json IS gzipped when NewCompressor(5, \"/*\") is used.\nfunc TestSecondLookCatchAllWildcard(t *testing.T) {\n\tc := NewCompressor(5, \"/*\")\n\n\tr := chi.NewRouter()\n\tr.Use(c.Handler)\n\tr.Get(\"/\", func(w http.ResponseWriter, r *http.Request) {\n\t\tw.Header().Set(\"Content-Type\", \"application/json\")\n\t\tw.Write([]byte(`{\"ok\":true}`))\n\t})\n\n\tts := httptest.NewServer(r)\n\tdefer ts.Close()\n\n\treq, err := http.NewRequest(\"GET\", ts.URL+\"/\", nil)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\treq.Header.Set(\"Accept-Encoding\", \"gzip\")\n\n\tresp, err := http.DefaultClient.Do(req)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tdefer resp.Body.Close()\n\n\tif got := resp.Header.Get(\"Content-Encoding\"); got != \"gzip\" {\n\t\tt.Errorf(\"expected Content-Encoding %q with catch-all wildcard /*, got %q (body would be %d raw bytes)\", \"gzip\", got, resp.ContentLength)\n\t}\n\n\t// Verify the body is actually gzip-decodable, not just the header.\n\tzr, err := gzip.NewReader(resp.Body)\n\tif err != nil {\n\t\tt.Fatalf(\"body is not valid gzip: %v\", err)\n\t}\n\tdefer zr.Close()\n\tbody, err := io.ReadAll(zr)\n\tif err != nil {\n\t\tt.Fatalf(\"failed to read gzip body: %v\", err)\n\t}\n\tif string(body) != `{\"ok\":true}` {\n\t\tt.Errorf(\"unexpected body: %q\", body)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./middleware/",
+  "bug_manifestation": "NewCompressor(5, \"/*\") no longer panics but registers allowedWildcards[\"\"], which isCompressible() can never match (it looks up the prefix before the '/' in a Content-Type like \"application/json\"). So a user who per the relaxed validation passes the catch-all \"/*\" gets zero compression on any response with no error \u2014 the handler set up in the test returns plain application/json with no Content-Encoding header and a non-gzip body, where correct behaviour (\"/*\" means compress everything) requires gzip."
+ }
+}

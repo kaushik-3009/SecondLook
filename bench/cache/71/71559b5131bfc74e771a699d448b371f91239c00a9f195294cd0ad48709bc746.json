@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2307,
+  "output_tokens": 2157,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 16333,
+  "cost_override": 0.0006758829,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The per-provider mastercard regex `/^5[1-5][0-9]{2}|(222...)[0-9]{12}$/` (line 9) loses its end anchor on the `5[1-5]` branch due to alternation precedence, so any string whose first 4 chars are 5[1-5]xx is accepted. A Luhn-valid 4-digit number like '5306' is therefore wrongly accepted with `provider: 'Mastercard'`. Correct behaviour: reject it.",
+  "test_path": "test/validators_secondlook.js",
+  "test_code": "import { expect } from 'chai';\nimport isCreditCard from '../src/lib/isCreditCard';\n\ndescribe('SecondLook: isCreditCard mastercard provider regex', () => {\n  it('rejects a 4-digit Luhn-valid number as a Mastercard', () => {\n    // '5306' is Luhn-valid but is not a 16-digit mastercard number;\n    // the mastercard branch /^5[1-5][0-9]{2} (no $ anchor due to alternation\n    // precedence) wrongly accepts it.\n    expect(isCreditCard('5306', { provider: 'Mastercard' })).to.equal(false);\n  });\n\n  it('still accepts a real mastercard number', () => {\n    expect(isCreditCard('5398228707871527', { provider: 'Mastercard' })).to.equal(true);\n  });\n});\n",
+  "command": "./node_modules/.bin/mocha --require @babel/register test/validators_secondlook.js",
+  "bug_manifestation": "Calling the public API `isCreditCard('5306', { provider: 'Mastercard' })` returns `true` on the PR's code, because the provider regex `mastercard` splits into two top-level alternatives by alternation precedence and the first alternative `^5[1-5][0-9]{2}` has no `$` anchor, matching any string that merely starts with 5[1-5]xx. Since '5306' passes Luhn, the function incorrectly returns true instead of false."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1882,
+  "output_tokens": 1266,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 19506,
+  "cost_override": 0.00049590684,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous failure was a pre-existing compile error in `app_test.go` in the root package, not related to my test. Moving the test into a separate package (`./tests/`) avoids compiling the broken root test files while still exercising the exported `NewContext`.",
+  "test_path": "tests/context_secondlook_test.go",
+  "test_code": "package tests\n\nimport (\n\t\"flag\"\n\t\"syscall\"\n\t\"testing\"\n\t\"time\"\n\n\tcli \"gopkg.in/urfave/fli.v2\"\n)\n\n// Every Context created by the app must observe a process-level shutdown\n// signal (SIGINT/SIGTERM), including contexts created after the signal was\n// delivered (e.g. a retry context or a lazily-invoked subcommand context).\n// Otherwise parts of the app keep running after the user asked to stop.\nfunc TestSecondLookNewContextObservesProcessSignal(t *testing.T) {\n\tfirst := cli.NewContext(nil, flag.NewFlagSet(\"first\", 0), nil)\n\n\tif err := syscall.Kill(syscall.Getpid(), syscall.SIGINT); err != nil {\n\t\tt.Fatalf(\"failed to send SIGINT to test process: %v\", err)\n\t}\n\n\tselect {\n\tcase <-first.Done():\n\tcase <-time.After(5 * time.Second):\n\t\tt.Fatal(\"first context was not cancelled after SIGINT\")\n\t}\n\n\t// The process has already received the shutdown signal. A context\n\t// created afterwards (retry / late subcommand) must still observe it,\n\t// since the user's intent was to stop the whole process.\n\tsecond := cli.NewContext(nil, flag.NewFlagSet(\"second\", 0), nil)\n\n\tselect {\n\tcase <-second.Done():\n\t\t// correct: every context in the process honours the received signal\n\tcase <-time.After(500 * time.Millisecond):\n\t\tt.Fatalf(\"second context is not cancelled after the process received SIGINT (Err=%v)\", second.Err())\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./tests/",
+  "bug_manifestation": "The second context's Done() never closes after SIGINT because its signal-notification goroutine registered after the signal was delivered; the correct behaviour is that all contexts observe the shutdown signal."
+ }
+}

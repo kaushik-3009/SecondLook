@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11352,
+  "output_tokens": 361,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 21429,
+  "cost_override": 0.00053777592,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "mock/unset_secondlook_test.go",
+  "test_code": "package mock\n\nimport (\n\t\"testing\"\n)\n\n// TestSecondLookUnsetRemovesAllMatchingCalls: Unset must remove all\n// expectations matching the method and arguments, including identical\n// duplicates (behaviour of the previous in-place filter implementation).\nfunc TestSecondLookUnsetRemovesAllMatchingCalls(t *testing.T) {\n\tm := new(Mock)\n\tc1 := m.On(\"TheExampleMethod\", 1, 2, 3).Return(0, nil)\n\tc2 := m.On(\"TheExampleMethod\", 1, 2, 3).Return(0, nil)\n\t_ = c2\n\n\tc1.Unset()\n\n\tif len(m.ExpectedCalls) != 0 {\n\t\tt.Errorf(\"expected 0 remaining ExpectedCalls after Unset, got %d\", len(m.ExpectedCalls))\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./mock/",
+  "bug_manifestation": "With two identical expectations, calling Unset on one leaves the other in ExpectedCalls because the range loop skips the shifted element after removal, so expected removal of all matches fails."
+ }
+}

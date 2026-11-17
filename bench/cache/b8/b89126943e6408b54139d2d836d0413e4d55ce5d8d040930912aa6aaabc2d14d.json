@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13649,
+  "output_tokens": 770,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 36460,
+  "cost_override": 0.00070778862,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The isNil switch rewrite is behaviorally equivalent, but the mock.Unset rewrite is a real bug: removing an element from c.Parent.ExpectedCalls by index inside a range loop shifts subsequent elements left, so a consecutive matching call is skipped and not removed.",
+  "test_path": "mock/unset_secondlook_test.go",
+  "test_code": "package mock\n\nimport (\n\t\"testing\"\n)\n\n// TestSecondLookUnsetRemovesAllMatchingCalls verifies that Unset removes *every*\n// expected call matching the unset call's method and arguments, not just some of\n// them. The in-loop slice removal (append of ExpectedCalls[:i], ExpectedCalls[i+1:])\n// shifts later elements left while the range keeps advancing its index, so a\n// matching call immediately following a removed one gets skipped.\nfunc TestSecondLookUnsetRemovesAllMatchingCalls(t *testing.T) {\n\t// Two consecutive calls with identical method/arguments.\n\tc := &Mock{}\n\tfirst := &Call{Parent: c, Method: \"Foo\", Arguments: []interface{}{\"a\"}}\n\tsecond := &Call{Parent: c, Method: \"Foo\", Arguments: []interface{}{\"a\"}}\n\tc.ExpectedCalls = []*Call{first, second}\n\n\t// Also a non-matching call that sits after the removal point to be sure\n\t// shifting doesn't disturb unrelated entries.\n\tother := &Call{Parent: c, Method: \"Bar\", Arguments: []interface{}{}}\n\n\tsecond.Unset()\n\n\tremaining := c.ExpectedCalls\n\tfor _, call := range remaining {\n\t\tif call.Method == \"Foo\" {\n\t\t\t_, diffCount := call.Arguments.Diff([]interface{}{\"a\"})\n\t\t\tif diffCount == 0 {\n\t\t\t\tt.Fatalf(\"Unset left an unset (Foo, a) call in ExpectedCalls; got %d remaining calls\", len(remaining))\n\t\t\t}\n\t\t}\n\t}\n\t_ = other\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./mock/",
+  "bug_manifestation": "Two consecutive identical expected calls; Unset removes the first, shifts the second left, and the range loop skips it, leaving a removed call registered."
+ }
+}

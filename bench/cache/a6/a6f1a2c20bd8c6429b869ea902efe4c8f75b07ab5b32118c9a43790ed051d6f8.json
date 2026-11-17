@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11199,
+  "output_tokens": 680,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 21408,
+  "cost_override": 0.00058952322,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "constraintLessThan lost its dirty-aware handling, so wildcard upper bounds like `<1.x` / `<1.1.x` compare against the coerced 1.0.0 / 1.1.0 and reject versions that should be inside the range.",
+  "test_path": "constraints_secondlook_test.go",
+  "test_code": "package semver\n\nimport \"testing\"\n\n// Regression: constraintLessThan must honor dirty (wildcard) constraints.\n// <1.x coerces to 1.0.0; any 1.x version satisfies it, but nothing above 1.x does.\n// <1.1.x coerces to 1.1.0; 1.1.500 satisfies it but 1.2.x does not.\nfunc TestSecondLookLessThanDirty(t *testing.T) {\n\ttests := []struct {\n\t\tconstraint string\n\t\tversion    string\n\t\tcheck      bool\n\t}{\n\t\t{\"<1.x\", \"1.1.1\", true},\n\t\t{\"<1.x\", \"2.0.0\", false},\n\t\t{\"<1.1.x\", \"1.1.500\", true},\n\t\t{\"<1.1.x\", \"1.2.1\", false},\n\t\t{\"<1.x\", \"0.9.0\", true},\n\t}\n\n\tfor _, tc := range tests {\n\t\tc, err := NewConstraint(tc.constraint)\n\t\tif err != nil {\n\t\t\tt.Fatalf(\"error parsing %q: %s\", tc.constraint, err)\n\t\t}\n\t\tv, err := CoerceNewVersion(tc.version)\n\t\tif err != nil {\n\t\t\tt.Fatalf(\"error parsing version %q: %s\", tc.version, err)\n\t\t}\n\t\tif got := c.Check(v); got != tc.check {\n\t\t\tt.Errorf(\"Constraint %q with version %q: got %v, want %v\", tc.constraint, tc.version, got, tc.check)\n\t\t}\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' -v . 2>&1 | tail -30; exit 1",
+  "bug_manifestation": "NewConstraint(\"<1.x\").Check(version \"1.1.1\") returns false; it must return true because 1.1.1 is within 1.x. Likewise `<1.1.x` rejects 1.1.500."
+ }
+}

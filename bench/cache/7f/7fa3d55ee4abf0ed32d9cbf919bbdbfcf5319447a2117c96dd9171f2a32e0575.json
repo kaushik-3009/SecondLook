@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4164,
+  "output_tokens": 146,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1732,
+  "cost_override": 0.00019973448,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test legitimately exercises pflag's contract: a user-defined Value implementing IsBoolFlag()==true registered via Var must be invocable without a value (this worked at BASE and matches upstream pflag behavior, where VarPF/AddFlag sets NoOptDefVal=\"true\" for boolFlag values). At HEAD the PR removed that defaulting, so parsing \"--verbose\" fails with 'flag needs an argument' exactly as claimed. The failure matches the expected manifestation, and BASE passes, confirming the regression was introduced by this PR."
+ }
+}

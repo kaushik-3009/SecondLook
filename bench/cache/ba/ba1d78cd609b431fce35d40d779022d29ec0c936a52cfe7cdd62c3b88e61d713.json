@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8524,
+  "output_tokens": 478,
+  "cache_read_tokens": 384,
+  "cache_write_tokens": 0,
+  "latency_ms": 3332,
+  "cost_override": 0.00045708696,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "constraints_secondlook_test.go",
+  "test_code": "package semver\n\nimport \"testing\"\n\n// The pre-release guard removed from constraint.check (issue #21) must prevent\n// pre-release versions from satisfying constraints without a pre-release.\nfunc TestSecondLookPrereleaseExcluded(t *testing.T) {\n\ttests := []struct {\n\t\tconstraint string\n\t\tversion    string\n\t\tcheck      bool\n\t}{\n\t\t{\">1.1\", \"1.1.1-alpha\", false},\n\t\t{\"~1.2.3\", \"1.2.5-beta\", false},\n\t\t{\">=1.1, <2\", \"1.5.0-rc1\", false},\n\t\t{\"*\", \"1.2.3-rc.1\", false},\n\t\t{\">1.1\", \"2.0.0-rc1\", false},\n\t\t{\"~1.1\", \"1.1.5-pre\", false},\n\t}\n\n\tfor _, tc := range tests {\n\t\tc, err := NewConstraint(tc.constraint)\n\t\tif err != nil {\n\t\t\tt.Fatalf(\"err: %s\", err)\n\t\t}\n\t\tv, err := NewVersion(tc.version)\n\t\tif err != nil {\n\t\t\tt.Fatalf(\"err: %s\", err)\n\t\t}\n\t\tif got := c.Check(v); got != tc.check {\n\t\t\tt.Errorf(\"Constraint '%s' with version '%s': expected %v, got %v\", tc.constraint, tc.version, tc.check, got)\n\t\t}\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Constraints like `>1.1`, `~1.2.3`, or `>=1.1, <2` now match pre-release versions such as `1.1.1-alpha` or `1.5.0-rc1`, whereas previously the check returned false because the constraint's own version carries no pre-release segment."
+ }
+}

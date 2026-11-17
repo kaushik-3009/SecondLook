@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2401,
+  "output_tokens": 528,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7835,
+  "cost_override": 0.00019601406,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_merge_param.js",
+  "test_code": "'use strict'\n\n// Second-look test: mergeParam must not throw for keys with no word chars.\n\nvar test = require('node:test')\nvar assert = require('assert')\n\nvar helpers = require('./lib/express/helpers')\n\ntest('mergeParam handles simple bracketed keys', function () {\n  var params = {}\n  helpers.mergeParam('user[name]', 'tj', params)\n  assert.strictEqual(params.user.name, 'tj')\n})\n\ntest('mergeParam does not throw on keys without word characters', function () {\n  var params = {}\n  assert.doesNotThrow(function () {\n    helpers.mergeParam('-', 'x', params)\n  })\n})\n",
+  "command": "node --test test_secondlook_merge_param.js",
+  "bug_manifestation": "mergeParam('-', 'x', {}) throws TypeError: Cannot read property 'length' of null, because the new anchored regex no longer matches any word characters and String.prototype.match returns null, which is then dereferenced in the for loop."
+ }
+}

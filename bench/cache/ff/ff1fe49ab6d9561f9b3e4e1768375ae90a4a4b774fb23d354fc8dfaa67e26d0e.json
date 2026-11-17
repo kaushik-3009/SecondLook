@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11296,
+  "output_tokens": 450,
+  "cache_read_tokens": 384,
+  "cache_write_tokens": 0,
+  "latency_ms": 3422,
+  "cost_override": 0.00056724624,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "lex_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"testing\"\n\t\"time\"\n)\n\n// An unterminated raw string (no closing ') must produce a lexer error,\n// not hang the lexer in an infinite loop.\nfunc TestSecondLookRawStringUnterminated(t *testing.T) {\n\tdone := make(chan error, 1)\n\tgo func() {\n\t\tvar v struct{}\n\t\t_, err := Decode(\"a = 'unterminated\", &v)\n\t\tdone <- err\n\t}()\n\n\tselect {\n\tcase err := <-done:\n\t\tif err == nil {\n\t\t\tt.Fatal(\"expected an error for unterminated raw string, got nil\")\n\t\t}\n\tcase <-time.After(2 * time.Second):\n\t\tt.Fatal(\"lexer did not terminate on unterminated raw string (infinite loop); expected an error\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' -timeout 30s .",
+  "bug_manifestation": "test timeout / hang"
+ }
+}

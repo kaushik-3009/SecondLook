@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2313,
+  "output_tokens": 2075,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 18278,
+  "cost_override": 0.00075471462,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous failure was likely caused by relying on `res.text` (which old supertest versions may not populate) and by asserting from inside the handler after the response had already ended (double-send crashing the request). Rewritten to assert purely from the client side with a deterministic error handler so that both throw-paths (inline catch or express error middleware) produce the same response, while the buggy behaviour (silently sending the invalid status/body) yields a clear assertion failure.",
+  "test_path": "test/sendStatus-invalid-secondlook.js",
+  "test_code": "var express = require('../');\nvar request = require('supertest');\nvar assert = require('assert');\n\ndescribe('res.sendStatus', function () {\n  it('should reject a non-numeric statusCode like res.status() would', function (done) {\n    var app = express();\n\n    app.get('/', function (req, res) {\n      try {\n        res.sendStatus('abc');\n        // correct behaviour: throws before anything is sent;\n        // buggy behaviour: response already ended with a corrupted status\n      } catch (err) {\n        return res.status(500).send('threw:' + err.name);\n      }\n    });\n\n    // deterministic error handler for the case where the invalid status\n    // code throws deeper inside res.send()/end()\n    app.use(function (err, req, res, next) {\n      res.status(500).send('threw:' + err.name);\n    });\n\n    request(app)\n      .get('/')\n      .end(function (err, res) {\n        if (err) return done(err);\n        assert.equal(res.status, 500,\n          'expected status 500 after res.sendStatus(\"abc\"), got ' + res.status);\n        assert.ok(/^threw:/.test(res.text || ''),\n          'expected body to indicate a thrown error, got: ' + (res.text || ''));\n        done();\n      });\n  });\n})",
+  "command": "node_modules/.bin/mocha --reporter spec test/sendStatus-invalid-secondlook.js",
+  "bug_manifestation": "With the suspected bug, res.sendStatus('abc') silently sets statusCode='abc' and ends the response with body 'abc' \u2014 the client observes a non-500 response with a corrupted status/body, so both assertions fail. With correct behaviour (validation throwing, or Node's writeHead rejecting the invalid code which express converts via the error handler), the client gets status 500 with body 'threw:<ErrorName>'."
+ }
+}

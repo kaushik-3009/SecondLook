@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3756,
+  "output_tokens": 147,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1547,
+  "cost_override": 0.000182952,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed with exit=2 due to an infrastructure error ('invalid value \"no:cacheprovider\" for flag -p: parse error' plus a shell syntax error), so the test never actually executed. No test result demonstrates the bug; this is a setup/tooling failure, not a test outcome. (Note: the test's expectation and the claimed skip-during-mutation logic are plausible, but it cannot be confirmed without a real run.)"
+ }
+}

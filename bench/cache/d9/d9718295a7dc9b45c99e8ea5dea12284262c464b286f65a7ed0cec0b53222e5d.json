@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1724,
+  "output_tokens": 295,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2892,
+  "cost_override": 0.00012542112,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_isULID.js",
+  "test_code": "import assert from 'assert';\nimport validator from '../src/index';\n\ndescribe('isULID', () => {\n  it('should reject lowercase ULIDs (ULID spec requires canonical uppercase Crockford Base32)', () => {\n    assert.strictEqual(validator.isULID('01arz3ndektsv4rrffq69g5fav'), false);\n  });\n});",
+  "command": "node_modules/.bin/mocha --require @babel/register --reporter dot --recursive test/secondlook_isULID.js",
+  "bug_manifestation": "The failure was infrastructure: `npx mocha` attempted to download mocha from the npm registry and hit EAI_AGAIN (offline sandbox), so the test never ran. Mocha is already installed locally in node_modules, so the command must invoke the local binary directly. The test itself imports `../src/index` (Babel-register handles ESM\u2192CJS), which exercises the real `isULID` implementation and asserts that a lowercase ULID is rejected per the spec."
+ }
+}

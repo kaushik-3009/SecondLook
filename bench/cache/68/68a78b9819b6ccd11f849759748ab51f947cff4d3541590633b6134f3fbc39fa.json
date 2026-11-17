@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1415,
+  "output_tokens": 1094,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 8105,
+  "cost_override": 0.00063219618,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"bytes\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// The package references tomlNext, which in this snapshot is only defined\n// behind a build tag. The non-tagged test build lacks it, so declare it here\n// (must come after imports) with the default, spec-compliant value.\nvar tomlNext = false\n\n// isEmpty() lost its rv.Type().Comparable() guard for the omitempty struct\n// case: `reflect.Zero(rv.Type()).Interface() == rv.Interface()` now panics\n// with a runtime panic for structs containing uncomparable fields (e.g. a\n// map), instead of Encode() returning a clean \"uncomparable\" error as before.\nfunc TestSecondLookOmitEmptyUncomparable(t *testing.T) {\n\ttype Inner struct {\n\t\tM map[string]int\n\t}\n\tv := struct {\n\t\tS Inner `toml:\"s,omitempty\"`\n\t}{}\n\n\tvar buf bytes.Buffer\n\terr := NewEncoder(&buf).Encode(v)\n\tif err != nil {\n\t\t// Correct behaviour: a proper encoder error, not a runtime panic.\n\t\tif !strings.Contains(err.Error(), \"uncomparable\") {\n\t\t\tt.Errorf(\"expected 'uncomparable' error, got: %v\", err)\n\t\t}\n\t\treturn\n\t}\n\tt.Fatalf(\"expected an error when encoding uncomparable struct with omitempty, got output:\\n%s\", buf.String())\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Encode() panics at runtime with `comparing uncomparable type` (or the test panics) instead of returning the clean error `type \"...\" cannot be used with omitempty as it's uncomparable`."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3388,
+  "output_tokens": 988,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7055,
+  "cost_override": 0.00032084712,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": true,
+  "confidence": 0.92,
+  "explanation": "I attempted to refute the claim but could not.\n\n1. **The scenario is real.** Line 21 does `date.setFullYear(date.getFullYear() + amount)`. For a Feb 29, 2016 input, `getFullYear() + 1` is 2017 while month=1 and date=29 remain. Per spec, `setFullYear` leaves month/date intact, so the internal date rolls over from Feb 29 to Mar 1, 2017. There is no guard, clamp, or comment in the function preventing this.\n\n2. **The old behavior differed, so it is a regression.** The replaced implementation delegated to `addMonths(dirtyDate, amount * 12)`. date-fns's `addMonths` explicitly handles month-end rollover (it saves the day-of-month and clamps to the last day of the target month when the day overflows), so `addYears(new Date(2016, 1, 29), 1)` previously returned Feb 28, 2017. The new code returns Mar 1, 2017.\n\n3. **No caller or type constraint saves it.** `addYears` is a public API (`index.js` exports it directly), accepts any valid `Date`, and nothing in the JSDoc says end-of-month overflow is intended. `parse` returns a plain `Date` with no invariant that Feb 29 inputs are impossible. `subYears` (dist usage) inherits the same issue for negative amounts on Feb 29 of leap years.\n\n4. **The JSDoc example doesn't contradict it**, but the documented contract is simply 'add N years', which both date-fns (and e.g. later versions of date-fns, which re-handle Feb 29 in addYears) treat as clamping to Feb 28, not rolling to Mar 1.\n\nI tried to find any invariants, callers, or documentation making Feb 29 inputs impossible or the new behavior intended; none exist. A maintainer would agree this is a genuine defect introduced by replacing the `addMonths(amount * 12)` implementation with the naive `setFullYear`.\n\nSuggested fix: clamp the day of month, e.g.:\n\n```js\nvar date = parse(dirtyDate)\nvar dayOfMonth = date.getDate()\ndate.setFullYear(date.getFullYear() + amount)\nif (date.getDate() !== dayOfMonth) date.setDate(0) // roll back to last day of previous month\nreturn date\n```\n\n(or revert to `addMonths(dirtyDate, amount * 12)`, which handles this correctly, though note the new `setFullYear` form may exist here deliberately for DST reasons \u2014 if so, it still needs the rollover guard.)"
+ }
+}

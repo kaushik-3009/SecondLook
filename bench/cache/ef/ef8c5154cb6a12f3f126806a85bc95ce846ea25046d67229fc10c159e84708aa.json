@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2733,
+  "output_tokens": 498,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 16373,
+  "cost_override": 0.00029419335,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": true,
+  "confidence": 0.9,
+  "explanation": "I tried to refute it and failed. Walking through `isMailtoURI('mailto:foo@bar.com?=evil@evil.com')`: `to='foo@bar.com'`, `queryString='=evil@evil.com'`; in the loop, `q.split('=')` destructures to `key=''`, `value='evil'` (only the first two elements are taken). Line 20's guard `key && ...` is falsy for `''`, so no parse failure is recorded; line 29 also skips the duplicate tracking. The function returns `query` (truthy), and the final email check only inspects `to`, `cc`, `bcc` \u2014 all of which are `'foo@bar.com'`, `''`, `''` \u2014 so it returns `true`. No caller or invariant saves this: the allowed-params whitelist is explicitly meant to reject non-`subject/body/cc/bcc` fields, and an anonymous `=value` field is not a valid RFC 6068 query field (`hname = *urlc` requires a non-empty field name). Note the sibling guard line 25 also uses `key === 'cc'`, so an empty key never reaches assignment, but it also is never rejected. The behavior looks accidental (a falsy-check meant to handle stray tokens) rather than documented/intended \u2014 a maintainer would likely want to return `false` for an empty key. The bug is real, low severity, and the suggested failing scenario reproduces."
+ }
+}

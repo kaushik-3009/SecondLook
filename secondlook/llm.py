@@ -246,6 +246,37 @@ class RequestLimiter:
 _OPENROUTER_LIMITER: RequestLimiter | None = None
 
 
+class SpendGuard:
+    """Hard dollar cap for one process (OPENROUTER_BUDGET_USD), from OpenRouter's billed
+    cost per call. Checked before every request; once reached, calls fail fast instead of
+    spending more. In-flight requests may finish, so keep the cap below the real limit."""
+
+    def __init__(self, budget: float | None):
+        self.budget, self.spent = budget, 0.0
+        self._lock = threading.Lock()
+
+    def check(self) -> None:
+        with self._lock:
+            if self.budget is not None and self.spent >= self.budget:
+                raise LLMError(f"spend cap reached (${self.spent:.4f} of ${self.budget:.2f}); raise OPENROUTER_BUDGET_USD to continue")
+
+    def add(self, cost: float | None) -> None:
+        if cost:
+            with self._lock:
+                self.spent += float(cost)
+
+
+_SPEND_GUARD: SpendGuard | None = None
+
+
+def spend_guard() -> SpendGuard:
+    global _SPEND_GUARD
+    if _SPEND_GUARD is None:
+        b = os.environ.get("OPENROUTER_BUDGET_USD")
+        _SPEND_GUARD = SpendGuard(float(b) if b else None)
+    return _SPEND_GUARD
+
+
 def openrouter_limiter() -> RequestLimiter:
     global _OPENROUTER_LIMITER
     if _OPENROUTER_LIMITER is None:
@@ -341,6 +372,7 @@ class OpenRouterLLM(LLM):
         body["messages"] = [{"role": "system", "content": sys_msg}, {"role": "user", "content": content}]
         body["provider"] = ({"order": [prov], "allow_fallbacks": False, "require_parameters": mode == "schema"}
                             if prov else {"require_parameters": True})
+        spend_guard().check()
         self.limiter.acquire()  # every attempt, fallbacks included, counts against the limit
         try:
             r = http.post(self.URL, json=body, headers={"Authorization": f"Bearer {self.api_key}",
@@ -354,6 +386,7 @@ class OpenRouterLLM(LLM):
                 time.sleep(3)
             return None, f"HTTP {r.status_code} {r.text[:160]}", False
         data = r.json()
+        spend_guard().add((data.get("usage") or {}).get("cost"))  # billed even if the reply is unusable
         if data.get("error"):
             return None, f"error {str(data['error'])[:160]}", False
         choice = (data.get("choices") or [{}])[0]

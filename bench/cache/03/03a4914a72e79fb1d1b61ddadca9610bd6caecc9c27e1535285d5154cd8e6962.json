@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6503,
+  "output_tokens": 1773,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 16362,
+  "cost_override": 0.00059336442,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "suite/secondlook_require_before_run_test.go",
+  "test_code": "package suite\n\nimport (\n\t\"testing\"\n\t\"time\"\n)\n\n// Calling Require() before Run/SetT must panic (the documented contract),\n// not create assertions bound to a nil *testing.T (which would silently\n// swallow failures or nil-panic) nor deadlock.\nfunc TestSecondLookRequireBeforeSetTPanics(t *testing.T) {\n\ts := new(Suite)\n\n\ttype result struct {\n\t\tpanicVal interface{}\n\t}\n\tdone := make(chan result, 1)\n\n\tgo func() {\n\t\tdefer func() {\n\t\t\tdone <- result{recover()}\n\t\t}()\n\t\t_ = s.Require()\n\t}()\n\n\tselect {\n\tcase r := <-done:\n\t\tif r.panicVal == nil {\n\t\t\tt.Fatalf(\"expected Require() before SetT/Run to panic, but it returned silently\")\n\t\t}\n\t\tmsg, ok := r.panicVal.(string)\n\t\tif !ok {\n\t\t\tt.Fatalf(\"expected Require() to panic with a string message, got %v\", r.panicVal)\n\t\t}\n\t\tif msg != \"'Require' must not be called before 'Run' or 'SetT'\" {\n\t\t\tt.Fatalf(\"unexpected panic message: %q\", msg)\n\t\t}\n\tcase <-time.After(5 * time.Second):\n\t\tt.Fatal(\"Require() before SetT/Run did not return within 5s (deadlock suspected)\")\n\t}\n}\n\n// Same contract for Assert().\nfunc TestSecondLookAssertBeforeSetTPanics(t *testing.T) {\n\ts := new(Suite)\n\n\tdone := make(chan interface{}, 1)\n\tgo func() {\n\t\tdefer func() {\n\t\t\tdone <- recover()\n\t\t}()\n\t\t_ = s.Assert()\n\t}()\n\n\tselect {\n\tcase r := <-done:\n\t\tif r == nil {\n\t\t\tt.Fatalf(\"expected Assert() before SetT/Run to panic, but it returned silently\")\n\t\t}\n\t\tmsg, ok := r.(string)\n\t\tif !ok {\n\t\t\tt.Fatalf(\"expected Assert() to panic with a string message, got %v\", r)\n\t\t}\n\t\tif msg != \"'Assert' must not be called before 'Run' or 'SetT'\" {\n\t\t\tt.Fatalf(\"unexpected panic message: %q\", msg)\n\t\t}\n\tcase <-time.After(5 * time.Second):\n\t\tt.Fatal(\"Assert() before SetT/Run did not return within 5s (deadlock suspected)\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' -timeout 60s ./suite/",
+  "bug_manifestation": "With the PR's code, suite.Require() called before Run/SetT does not panic with the documented message. Instead it calls suite.T() while holding the write lock (T takes a read lock on the same RWMutex -> deadlock on the same goroutine), so the test goroutine hangs and the 5s timeout fires, failing the test. If the lock re-entrancy did not deadlock, the fallback failure mode is Require() silently returning assertions bound to a nil *testing.T, which the test also catches."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11464,
+  "output_tokens": 158,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 23254,
+  "cost_override": 0.0005054544,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": true,
+  "confidence": 0.9,
+  "explanation": "I tried to refute this but failed."
+ }
+}

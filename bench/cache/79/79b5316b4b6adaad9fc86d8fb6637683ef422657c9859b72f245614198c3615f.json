@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5663,
+  "output_tokens": 2248,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 13907,
+  "cost_override": 0.00064496322,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "secondlook_suffix_test.js",
+  "test_code": "// Verifies that the comparison sign convention used by the en locale's\n// buildDistanceInWordsLocalizeFn matches distanceInWords / distanceInWordsToNow:\n//   comparison === -1  => past event   => \"... ago\"\n//   comparison ===  1  => future event => \"in ...\"\n// (compareDesc(from, to) returns -1 when `to` is before `from`, which is the\n// 'ago' case exercised by distanceInWords's addSuffix tests.)\n//\n// This reproduces the suspected bug: if the comparison semantics were\n// inverted (comparison: -1 yielding 'in ...' instead of '... ago'), these\n// assertions would fail.\n\nvar assert = require('assert')\n\nvar buildDistanceInWordsLocalizeFn = require('./src/locale/en/build_distance_in_words_localize_fn/index.js')\nvar distanceInWords = require('./src/distance_in_words/index.js')\n\n// --- localize fn semantics ---\n\n// past: comparison = -1 must produce the 'ago' suffix\nassert.strictEqual(\n  buildDistanceInWordsLocalizeFn()('aboutXYears', 1, {\n    addSuffix: true,\n    comparison: -1\n  }),\n  'about 1 year ago'\n)\n\n// future: comparison = 1 must produce the 'in ' prefix\nassert.strictEqual(\n  buildDistanceInWordsLocalizeFn()('halfAMinute', null, {\n    addSuffix: true,\n    comparison: 1\n  }),\n  'in half a minute'\n)\n\n// --- end-to-end through distanceInWords ---\n\n// dateFrom is later than dateTo => past event => 'half a minute ago'\nassert.strictEqual(\n  distanceInWords(\n    new Date(1986, 3, 4, 10, 32, 25),\n    new Date(1986, 3, 4, 10, 32, 0),\n    { includeSeconds: true, addSuffix: true }\n  ),\n  'half a minute ago'\n)\n\n// dateFrom is earlier than dateTo => future event => 'in about 1 hour'\nassert.strictEqual(\n  distanceInWords(\n    new Date(1986, 3, 4, 10, 32, 0),\n    new Date(1986, 3, 4, 11, 32, 0),\n    { addSuffix: true }\n  ),\n  'in about 1 hour'\n)\n\nconsole.log('All suffix-semantics assertions passed')\n",
+  "command": "node secondlook_suffix_test.js",
+  "bug_manifestation": ""
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12305,
+  "output_tokens": 1404,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 15162,
+  "cost_override": 0.00076739454,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "index.js",
+    "line": 421,
+    "end_line": 428,
+    "severity": "medium",
+    "category": "logic",
+    "title": "--no-help / --no-version triggers help/version exit",
+    "explanation": "The check only tests that the key exists in argv, not its value. minimist parses `--no-help` as `argv.help === false`, so a user passing `--no-help` (e.g. overriding a script default) gets the help screen and a 0 exit instead of normal parsing. Same for `--no-version`.",
+    "failing_scenario": "yargs(['--no-help']).help('help').argv with args ['--no-help']: parseArgs sees key 'help' in argv (value false), prints the help text and calls process.exit(0). Expected: --no-help is treated as a normal parsed argument and the program continues.",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 420,
+     "end_line": 429,
+     "replacement": "        Object.keys(argv).forEach(function(key) {\n            if (key === helpOpt && argv[key]) {\n                self.showHelp(console.log);\n                process.exit(0);\n            }\n            else if (key === versionOpt && argv[key]) {\n                console.log(version);\n                process.exit(0);\n            }\n        });\n"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "index.js",
+    "line": 263,
+    "end_line": 268,
+    "severity": "medium",
+    "category": "api-misuse",
+    "title": ".version(ver) without option name silently never handles --version",
+    "explanation": "If called with only a version string (the natural `.version(pkg.version)` usage), versionOpt stays null, the option is never registered or described, and describe() is called with undefined (setting descriptions[undefined]). Passing `--version` then yields argv.version = true as an unrecognized key (or triggers strict-mode 'Unknown argument: version'), and the version is never printed.",
+    "failing_scenario": "yargs(['--version']).version('1.0.1').argv: versionOpt is null so key === versionOpt is never true; no version is printed, no exit, and under .strict() it fails with 'Unknown argument: version'. Expected: --version prints '1.0.1' and exits, or the API rejects this call shape.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

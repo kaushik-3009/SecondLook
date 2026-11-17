@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2035,
+  "output_tokens": 706,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 5003,
+  "cost_override": 0.00068081706,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous run actually worked: the plain `go test -count=1 -run '^TestSecondLook' ./assert/` invocation compiled, ran the test, and it FAILED with output showing `\"100%!\"(MISSING)` \u2014 exactly the suspected bug. The overall exit 2 came only from the unnecessary fallback commands (`go test -mod=vendor`, `GO111MODULE=off`, GOPATH-mode paths) failing for environmental reasons after the first command had already failed. The fix: keep the test as-is (it correctly exercises real `assert.Equal` through a TestingT mock that applies `fmt.Sprintf` like real `testing.T` does, and asserts the failure output contains the values verbatim with no `%!(` mangling) and use only the single plain `go test` command.",
+  "test_path": "assert/secondlook_fail_format_test.go",
+  "test_code": "package assert\n\nimport (\n\t\"bytes\"\n\t\"fmt\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// sprintfT mimics what the real testing.T does with Errorf: it applies fmt\n// verb processing to the (format, args) pair it receives.\ntype sprintfT struct {\n\tbuf bytes.Buffer\n}\n\nfunc (t *sprintfT) Errorf(format string, args ...interface{}) {\n\tt.buf.WriteString(fmt.Sprintf(format, args...))\n}\n\n// Fail must pass the composed failure message as an *argument* to Errorf\n// (t.Errorf(\"%s\", ...)), not as the *format* string. Otherwise any message\n// containing % verbs (e.g. a compared string like \"100%\") is mangled by\n// fmt's verb processing and the reported values become garbage.\nfunc TestSecondLookFailPreservesPercentVerbs(t *testing.T) {\n\tmockT := &sprintfT{}\n\n\tEqual(mockT, \"100%\", \"50%\")\n\n\tout := mockT.buf.String()\n\tif !strings.Contains(out, `\"100%\"`) {\n\t\tt.Errorf(\"failure output should contain expected value verbatim, got: %q\", out)\n\t}\n\tif !strings.Contains(out, `\"50%\"`) {\n\t\tt.Errorf(\"failure output should contain actual value verbatim, got: %q\", out)\n\t}\n\tif strings.Contains(out, \"%!(\") {\n\t\tt.Errorf(\"failure output contains fmt verb garbage (%%!...), meaning the message was treated as a format string: %q\", out)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./assert/",
+  "bug_manifestation": "Failure messages containing % verbs are passed as the format string to t.Errorf, so assert.Equal(mockT, \"100%\", \"50%\") reports mangled output like `expected: \"100%!\"(MISSING)` instead of the actual values, because fmt interprets the % characters as verbs with no arguments to consume."
+ }
+}

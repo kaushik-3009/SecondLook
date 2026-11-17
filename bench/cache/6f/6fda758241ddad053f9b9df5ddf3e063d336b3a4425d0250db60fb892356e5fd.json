@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6604,
+  "output_tokens": 322,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 3272,
+  "cost_override": 0.0004267692,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "binding/form_mapping_secondlook_test.go",
+  "test_code": "package binding\n\nimport (\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/assert\"\n\t\"github.com/stretchr/testify/require\"\n)\n\n// An explicitly empty form value (e.g. query \"?F=\") must still fall back\n// to the `default=` tag value. Regression test for removal of the\n// `if val == \"\" { val = opt.defaultValue }` substitution.\nfunc TestSecondLookEmptyValueUsesDefault(t *testing.T) {\n\tvar s struct {\n\t\tF int    `form:\"F,default=9\"`\n\t\tS string `form:\"S,default=hello\"`\n\t}\n\terr := mapForm(&s, map[string][]string{\"F\": {\"\"}, \"S\": {\"\"}})\n\trequire.NoError(t, err)\n\tassert.Equal(t, 9, s.F, \"empty form value for int field should use default\")\n\tassert.Equal(t, \"hello\", s.S, \"empty form value for string field should use default\")\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./binding/ -v",
+  "bug_manifestation": "The field is bound to its zero value (0 for int, \"\" for string) instead of the tag-specified default value (9, \"hello\")."
+ }
+}

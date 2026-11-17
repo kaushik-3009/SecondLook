@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1352,
+  "output_tokens": 1220,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 9192,
+  "cost_override": 0.00037197072,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/eachDayOfInterval/test_secondlook_step.js",
+  "test_code": "/* eslint-env mocha */\nimport assert from 'assert'\nimport eachDayOfInterval from './index.js'\n\n// Suspected bug: when the `step` key is present but its value is `undefined`,\n// the function computes Number(undefined) === NaN and throws a RangeError,\n// instead of falling back to the default step of 1 like other date-fns\n// options do (e.g. `additionalDigits` treats null/undefined as absent).\ndescribe('eachDayOfInterval (secondlook: step option)', function () {\n  it('treats an explicitly undefined `step` as the default of 1', function () {\n    var result = eachDayOfInterval(\n      {\n        start: new Date(2014, 9, 6),\n        end: new Date(2014, 9, 10)\n      },\n      { step: undefined }\n    )\n    assert.deepStrictEqual(result, [\n      new Date(2014, 9, 6),\n      new Date(2014, 9, 7),\n      new Date(2014, 9, 8),\n      new Date(2014, 9, 9),\n      new Date(2014, 9, 10)\n    ])\n  })\n\n  it('treats an explicit `null` `step` as the default of 1', function () {\n    var result = eachDayOfInterval(\n      {\n        start: new Date(2014, 9, 6),\n        end: new Date(2014, 9, 10)\n      },\n      { step: null }\n    )\n    assert.deepStrictEqual(result, [\n      new Date(2014, 9, 6),\n      new Date(2014, 9, 7),\n      new Date(2014, 9, 8),\n      new Date(2014, 9, 9),\n      new Date(2014, 9, 10)\n    ])\n  })\n})\n",
+  "command": "node_modules/.bin/mocha --require @babel/register --reporter dot --timeout 10000 src/eachDayOfInterval/test_secondlook_step.js",
+  "bug_manifestation": "If the bug is real, both tests throw `RangeError: `options.step` must be a number greater than 1` because `{ step: undefined }` yields Number(undefined) === NaN and `{ step: null }` yields Number(null) === 0. The tests assert the correct behaviour: null/undefined step falls back to the default of 1 and returns all five days of the interval."
+ }
+}

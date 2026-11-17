@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12642,
+  "output_tokens": 351,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3673,
+  "cost_override": 0.00058959252,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Deterministic unit test: PrintErrln/PrintErrf must write to the error stream (SetErr buffer), but the PR changed them to write to the output stream.",
+  "test_path": "command_secondlook_test.go",
+  "test_code": "package cobra\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\nfunc TestSecondLookPrintErrWritesToErr(t *testing.T) {\n\tvar out, errOut bytes.Buffer\n\tc := &Command{Use: \"c\", Run: emptyRun}\n\tc.SetOut(&out)\n\tc.SetErr(&errOut)\n\n\tc.PrintErrln(\"boom\")\n\tc.PrintErrf(\"%s\\n\", \"bam\")\n\n\tif got := errOut.String(); got != \"boom\\nbam\\n\" {\n\t\tt.Errorf(\"expected error output %q, got %q\", \"boom\\nbam\\n\", got)\n\t}\n\tif out.String() != \"\" {\n\t\tt.Errorf(\"expected nothing on stdout, got %q\", out.String())\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "Command.PrintErrln and Command.PrintErrf were changed from c.PrintErr(...)/c.PrintErr(fmt.Sprintf(...)) to c.Print(...)/c.Print(fmt.Sprintf(...)), so they now write to the output (stdout) writer instead of the error writer, breaking their documented behavior and the error stream contract for external callers."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1699,
+  "output_tokens": 1944,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 21627,
+  "cost_override": 0.0007988409,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The prior failure was environmental: the run apparently compiled more of the module than needed (the `doc` package pulls in go-md2man, which isn't in the offline module cache). The fix is to scope the build to the root `cobra` package only, which the test file belongs to, so the untouched doc/ subtree and its missing dependency are never loaded.",
+  "test_path": "command_secondlook_localflags_shadow_test.go",
+  "test_code": "package cobra\n\nimport (\n\t\"testing\"\n)\n\n// TestSecondLookLocalFlagsIncludesShadowingFlag verifies that a local flag\n// which shadows (overrides) a parent persistent flag by name is still\n// reported as a local flag of the child command.\nfunc TestSecondLookLocalFlagsIncludesShadowingFlag(t *testing.T) {\n\troot := &Command{Use: \"root\", Run: emptyRun}\n\troot.PersistentFlags().Bool(\"verbose\", false, \"root persistent verbose\")\n\n\tchild := &Command{Use: \"child\", Run: emptyRun}\n\tchild.Flags().Bool(\"verbose\", true, \"child local verbose\")\n\troot.AddCommand(child)\n\n\tlf := child.LocalFlags()\n\tf := lf.Lookup(\"verbose\")\n\tif f == nil {\n\t\tt.Fatalf(\"child.LocalFlags() must contain the shadowing local flag %q; it was excluded\", \"verbose\")\n\t}\n\tif f != child.Flags().Lookup(\"verbose\") {\n\t\tt.Errorf(\"LocalFlags().Lookup(\\\"verbose\\\") should be the child's own flag, not the inherited persistent flag\")\n\t}\n\tif f.DefValue != \"true\" {\n\t\tt.Errorf(\"expected child's shadowing flag default value %q, got %q\", \"true\", f.DefValue)\n\t}\n\n\tif !child.HasAvailableLocalFlags() {\n\t\tt.Errorf(\"child should have available local flags (shadowing flag present)\")\n\t}\n\tif child.InheritedFlags().Lookup(\"verbose\") != nil {\n\t\tt.Errorf(\"%q is shadowed by a local flag, so it must not be listed as inherited\", \"verbose\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLookLocalFlagsIncludesShadowingFlag$' . > /dev/null 2>&1 || go test -count=1 -run '^TestSecondLookLocalFlagsIncludesShadowingFlag$' . 2>&1 | head -100 || exit 1\n",
+  "bug_manifestation": "On the PR's code, child.LocalFlags() omits the child's own \"verbose\" flag because the new condition `c.parentsPflags.Lookup(f.Name) == nil` drops any local flag whose name matches a parent persistent flag, whereas the original pointer-comparison (`f != c.parentsPflags.Lookup(f.Name)`) kept flags that shadow a parent flag. The test asserts the correct (pre-PR) shadowing semantics and therefore fails against the changed condition."
+ }
+}

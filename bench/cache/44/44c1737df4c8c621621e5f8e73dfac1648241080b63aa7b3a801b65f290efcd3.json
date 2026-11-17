@@ -1,0 +1,102 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 17344,
+  "output_tokens": 18633,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 130811,
+  "cost_override": 0.0041153508,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "constraints.go",
+    "line": 297,
+    "end_line": 297,
+    "severity": "high",
+    "category": "logic",
+    "title": "constraintLessThan ignores dirty constraints, breaking <1.x / <1.1.x wildcards",
+    "explanation": "The old dirty-handling block was deleted and replaced with an unconditional `v.Compare(c.con) < 0`. For a constraint like `<1.x`, parseConstraint sets minorDirty and coerces the constraint version to 1.0.0, so a plain Compare returns false for 1.1.1 even though 1.1.1 is inside 1.x and must satisfy `<1.x`. Same for `<1.1.x` vs `1.1.500` (coerced to 1.1.0). Existing tests `{'<1.x','1.1.1',true}` and `{'<1.1.x','1.1.500',true}` now fail.",
+    "failing_scenario": "NewConstraint(\"<1.x\").Check(\"1.1.1\") returns false; it should return true (the old dirty-aware path returned true, and TestConstraintsCheck asserts it).",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 280,
+     "end_line": 280,
+     "replacement": "\tif !c.dirty || c.patchDirty {\n\t\treturn v.Compare(c.con) < 0\n\t}\n\n\t// minorDirty (e.g. <1.x): only a smaller major version is less\n\treturn v.Major() < c.con.Major()"
+    },
+    "rule_id": "pr-3"
+   },
+   {
+    "path": "constraints.go",
+    "line": 264,
+    "end_line": 264,
+    "severity": "high",
+    "category": "logic",
+    "title": "patchDirty constraintGreaterThan rejects same-minor versions: >1.1 no longer matches 1.1.1",
+    "explanation": "Because parseConstraint now treats `1.1` as patchDirty (the new `m[5] == \"\"` branch), `>1.1` reaches the new patchDirty branch, which returns `v.Minor() > c.con.Minor()`. For 1.1.1 that is `1 > 1` = false, but the existing test `{' >1.1, <2', '1.1.1', true}` (TestConstraintsCheck and TestConstraintsValidate) requires 1.1.1 to satisfy `>1.1`. The old code (plain Compare) returned true.",
+    "failing_scenario": "NewConstraint(\">1.1, <2\").Check(\"1.1.1\") returns false; should be true.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 261,
+     "end_line": 264,
+     "replacement": "\t} else if c.patchDirty {\n\t\t// This is for ranges such as >11.1. A version of 11.1.1 is greater,\n\t\t// one of 11.1.0 is not, and one of 11.2.x is greater.\n\t\treturn v.Minor() > c.con.Minor() ||\n\t\t\t(v.Minor() == c.con.Minor() && v.Patch() > c.con.Patch())"
+    },
+    "rule_id": "pr-3"
+   },
+   {
+    "path": "constraints.go",
+    "line": 243,
+    "end_line": 243,
+    "severity": "medium",
+    "category": "logic",
+    "title": "constraintNotEqual patch comparison wrongly excludes versions with major 0 and patch != 0",
+    "explanation": "For a major-wildcard constraint like `!=4.x`, parseConstraint coerces the constraint version to 0.0.0 (dirty, no minorDirty/patchDirty). For a version whose major is 0 (equal to the coerced constraint major), the new branch `c.con.Patch() != v.Patch() && !c.patchDirty` fires whenever v.Patch() != 0 and returns true, excluding the version. The old code returned false in this situation (version satisfied the constraint).",
+    "failing_scenario": "NewConstraint(\"!=4.x\").Check(\"0.0.5\") returns false; 0.0.5 is not 4.x, so it should return true. The old code returned true.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "pr-3"
+   },
+   {
+    "path": "constraints.go",
+    "line": 192,
+    "end_line": 192,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "Optional major group lets version-less constraints like \">=\" parse as 0.0.0",
+    "explanation": "Making the major group optional (`(...)?`) combined with the new `m[3] == \"\"` branch means a constraint consisting of only an operator (e.g. `\">=\"`, `\"< \"`, `\"~ \"`) now matches constraintRegex and is coerced to a dirty 0.0.0 constraint instead of returning the \"improper constraint\" error. Previously parseConstraint returned an error for these inputs.",
+    "failing_scenario": "parseConstraint(\">=\") returns a constraint (0.0.0, dirty) instead of an error; previously it returned `improper constraint: >=`.",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "pr-3"
+   },
+   {
+    "path": "version.go",
+    "line": 553,
+    "end_line": 553,
+    "severity": "medium",
+    "category": "logic",
+    "title": "comparePrePart now parses prerelease identifiers as signed ints, misordering leading-hyphen identifiers",
+    "explanation": "The switch from ParseUint to ParseInt means identifiers with a leading '-' (valid alphanumeric prerelease identifiers, e.g. \"1.0.0--99\") are parsed as negative numbers and compared numerically instead of as alphanumeric strings. Per the removed comment (and the semver spec), identifiers like \"-99\" must be treated as alphanumerics, which always have higher precedence than numeric identifiers.",
+    "failing_scenario": "CoerceNewVersion(\"1.0.0--99\").Compare(CoerceNewVersion(\"1.0.0-0\")) now returns -1; with ParseUint (and per spec, since \"-99\" is alphanumeric > numeric \"0\") it returned 1.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 552,
+     "end_line": 553,
+     "replacement": "\toi, n1 := strconv.ParseUint(o, 10, 64)\n\tsi, n2 := strconv.ParseUint(s, 10, 64)"
+    },
+    "rule_id": "pr-3"
+   }
+  ]
+ }
+}

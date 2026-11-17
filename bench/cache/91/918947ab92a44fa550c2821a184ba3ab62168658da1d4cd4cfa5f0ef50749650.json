@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1247,
+  "output_tokens": 529,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 4492,
+  "cost_override": 0.00052229034,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Fixed: the prior version had a shell/JS syntax problem and a mis-scoped assertion. This version passes `{async: true}` in the first case and asserts the hint is suppressed there, and asserts the hint is present without the option in the second case.",
+  "test_path": "test/secondlook_async-hint.test.js",
+  "test_code": "var ejs = require('../lib/ejs');\nvar assert = require('assert');\n\n// With async: true, the 'pass async: true' hint must be suppressed\nvar err1;\ntry {\n  ejs.compile('<% if %>', {async: true});\n} catch (e) {\n  err1 = e;\n}\nassert(err1 instanceof SyntaxError, 'expected a SyntaxError, got: ' + err1);\nassert(!err1.message.includes('pass async: true as an option'),\n  'hint should be suppressed when async: true was passed, but message was:\\n' + err1.message);\n\n// Without async, the hint should still be present\nvar err2;\ntry {\n  ejs.compile('<% if %>');\n} catch (e) {\n  err2 = e;\n}\nassert(err2 instanceof SyntaxError, 'expected a SyntaxError, got: ' + err2);\nassert(err2.message.includes('pass async: true as an option'),\n  'hint should be present when the async option is not set, but message was:\\n' + err2.message);\n\nconsole.log('ok');\n",
+  "command": "node test/secondlook_async-hint.test.js",
+  "bug_manifestation": "When compiling a template with a genuine syntax error and `async: true`, the error message still includes the 'pass async: true as an option' hint, because `e.async` is always undefined on the thrown SyntaxError. Correct behaviour suppresses the hint when the caller already passed `async: true`. The corrected test asserts the hint is absent with `{async: true}` and present without it; on the buggy code the first assertion fails."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10552,
+  "output_tokens": 319,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 5667,
+  "cost_override": 0.00059038056,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Deterministic unit test: BoolFunc flags with empty DefValue must not show a '(default )' suffix in usage output.",
+  "test_path": "flag_boolfunc_default_secondlook_test.go",
+  "test_code": "package pflag\n\nimport (\n\t\"strings\"\n\t\"testing\"\n)\n\nfunc TestSecondLookBoolFuncNoDefaultInUsage(t *testing.T) {\n\tfset := NewFlagSet(\"test\", ContinueOnError)\n\tfset.BoolFunc(\"myfunc\", \"Callback function\", func(string) error { return nil })\n\n\tusages := fset.FlagUsages()\n\tif strings.Contains(usages, \"(default\") {\n\t\tt.Fatalf(\"BoolFunc flag usage should not contain a default value, got:\\n%s\", usages)\n\t}\n\tif !strings.Contains(usages, \"--myfunc\") {\n\t\tt.Fatalf(\"expected usage to contain --myfunc, got:\\n%s\", usages)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' -v ./ -p no:cacheprovider",
+  "bug_manifestation": "FlagUsages() output for a BoolFunc flag now ends with ' (default )' because defaultIsZeroValue no longer treats DefValue == \"\" as zero for boolFlag types."
+ }
+}

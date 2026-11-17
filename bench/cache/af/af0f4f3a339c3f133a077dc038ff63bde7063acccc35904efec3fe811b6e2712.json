@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10788,
+  "output_tokens": 2118,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 18501,
+  "cost_override": 0.00083437992,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "flag_mutex.go",
+    "line": 32,
+    "end_line": 39,
+    "severity": "high",
+    "category": "logic",
+    "title": "Two flags set within the same group are no longer rejected",
+    "explanation": "The old implementation scanned every flag in every group sequentially and returned an error as soon as a second set flag was seen, including when both set flags belonged to the same group (e.g. `--i` and `--s` inside group 0). The new code breaks out of the first loop on the first set flag and never re-scans that group, and the second loop starts at `i+1` (line 44), so any second set flag inside the *same* group is silently accepted. Mutual exclusivity is now only enforced across group boundaries, a regression from the previous behaviour.",
+    "failing_scenario": "Build a MutuallyExclusiveFlags with one group containing two flags (e.g. Int64Flag `i` and StringFlag `s`) and run the command with `--i 10 --s x`. Old code returned `*mutuallyExclusiveGroup` ('option i cannot be set along with option s'); new code returns nil and the command runs.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "S41"
+   },
+   {
+    "path": "flag_impl.go",
+    "line": 76,
+    "end_line": 76,
+    "severity": "medium",
+    "category": "logic",
+    "title": "GetValue switches from ValueCreator.ToString to fmt.Sprintf, changing output format",
+    "explanation": "`GetValue` previously used the type-specific `v.ToString(f.Value)` (the `ValueCreator`), which produces the canonical string form used elsewhere in the library. The new code replaces this with `fmt.Sprintf(\"%v\", f.Value)`. For slice-valued flags (e.g. StringSliceFlag/IntSliceFlag) `%v` renders Go-slice syntax (`[a b c]`) instead of the comma/formatted representation produced by `ToString`, and for other custom value creators the rendering can differ entirely. This changes help/usage output and any caller relying on `GetValue`. Additionally, for flags that do not take a value (bool flags, where `TakesValue()` is false), `GetValue` now always returns \"\" whereas the old implementation returned e.g. `true`/`false`.",
+    "failing_scenario": "Create a `&StringSliceFlag{Name: \"s\", Value: []string{\"a\", \"b\"}}` and call `GetValue()`. Old result: the `ValueCreator`-formatted string (e.g. `a, b` or whatever `ToString` produces for slices). New result: `[a b]`. The table-driven test at flag_int_test.go:384 (`assert.Equal(t, tt.expectedValue, f.GetValue())`) is a ready harness: add a slice case and assert the `ToString` rendering \u2014 the new `%v` output mismatches.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 72,
+     "end_line": 77,
+     "replacement": "func (f *FlagBase[T, C, V]) GetValue() string {\n\tif !f.TakesValue() {\n\t\treturn \"\"\n\t}\n\tvar v V\n\treturn v.ToString(f.Value)\n}"
+    },
+    "rule_id": "S41"
+   }
+  ]
+ }
+}

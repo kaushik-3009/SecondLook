@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10035,
+  "output_tokens": 499,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6461,
+  "cost_override": 0.00050815314,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "constraints_secondlook_test.go",
+  "test_code": "package semver\n\nimport (\n\t\"strings\"\n\t\"testing\"\n)\n\n// TestSecondLookValidatePrereleaseMessage checks that when a prerelease version\n// fails a constraint that is not looking for prereleases, Validate returns a\n// single, clear prerelease error message (the pre-refactor behavior).\nfunc TestSecondLookValidatePrereleaseMessage(t *testing.T) {\n\tc, err := NewConstraint(\">=1.1, <2\")\n\tif err != nil {\n\t\tt.Fatalf(\"unexpected error: %s\", err)\n\t}\n\n\tv, err := CoerceNewVersion(\"1.1.1-beta\")\n\tif err != nil {\n\t\tt.Fatalf(\"unexpected error: %s\", err)\n\t}\n\n\tok, errs := c.Validate(*v)\n\tif ok {\n\t\tt.Fatalf(\"expected validation failure for prerelease version\")\n\t}\n\n\tif len(errs) != 1 {\n\t\tfor i, e := range errs {\n\t\t\tt.Logf(\"error %d: %s\", i, e)\n\t\t}\n\t\tt.Fatalf(\"expected exactly 1 error for prerelease rejection, got %d\", len(errs))\n\t}\n\n\tif !strings.Contains(errs[0].Error(), \"prerelease version\") {\n\t\tt.Fatalf(\"expected prerelease-specific error message, got: %s\", errs[0].Error())\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Constraints.Validate no longer emits the single deduplicated prerelease error; for a prerelease version failing a multi-clause constraint it now returns one generic constraint message per failing AND clause (e.g. two errors for \">=1.1, <2\" with 1.1.1-beta) instead of one \"1.1.1-beta is a prerelease version and the constraint is only looking for release versions\"."
+ }
+}

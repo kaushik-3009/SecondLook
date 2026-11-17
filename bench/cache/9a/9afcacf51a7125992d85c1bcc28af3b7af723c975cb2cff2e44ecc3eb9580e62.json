@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2847,
+  "output_tokens": 520,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4243,
+  "cost_override": 0.00021310146,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "middleware_cors_secondlook_test.go",
+  "test_code": "package mux_test\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\n\t\"github.com/gorilla/mux\"\n)\n\n// A route restricted to a specific host must not have its methods advertised in\n// the Access-Control-Allow-Methods header for requests to a different host.\nfunc TestSecondLookCORSMismatchedHost(t *testing.T) {\n\tr := mux.NewRouter()\n\tr.Use(mux.CORSMethodMiddleware(r))\n\n\thandler := func(w http.ResponseWriter, r *http.Request) {}\n\tr.Host(\"example.com\").Path(\"/foo\").HandlerFunc(handler).Methods(\"GET\", \"OPTIONS\")\n\n\treq := httptest.NewRequest(\"OPTIONS\", \"http://other.com/foo\", nil)\n\treq.Host = \"other.com\"\n\tw := httptest.NewRecorder()\n\tr.ServeHTTP(w, req)\n\n\tif got := w.Header().Get(\"Access-Control-Allow-Methods\"); got != \"\" {\n\t\tt.Fatalf(\"expected no Access-Control-Allow-Methods for non-matching host, got %q\", got)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .\n",
+  "bug_manifestation": "The rewritten getAllMethodsForRoute only evaluates the first *routeRegexp matcher per route and breaks, ignoring subsequent matchers like the host regexp. The OPTIONS request to other.com therefore matches the path regexp of the example.com-only route, and the middleware incorrectly sets Access-Control-Allow-Methods: GET,OPTIONS; the correct behaviour (route.Match fails on host) is an empty header, so the test fails on the PR code and passes on the fixed/pre-PR code."
+ }
+}

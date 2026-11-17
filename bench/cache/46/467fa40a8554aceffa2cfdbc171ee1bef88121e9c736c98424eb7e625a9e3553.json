@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1408,
+  "output_tokens": 341,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 25583,
+  "cost_override": 0.0001206612,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test fails on HEAD with UnquoteUsage returning \"func\" as placeholder for a BoolFunc flag, and passes on BASE. BoolFunc flags are boolean-style (IsBoolFlag=true, NoOptDefVal=\"true\") and take no command-line value, so rendering them with a value placeholder and a [=true] suffix in help output is wrong \u2014 the expectation matches the documented intent (BoolFunc callback is invoked on '--flag' alone, like stdlib's flag.BoolFunc which shows no value placeholder). The failure is directly caused by the claimed defect: Type() now returns \"func\" which no longer matches the suppression cases in UnquoteUsage/FlagUsagesWrapped. The BASE run passing confirms the regression was introduced by this PR."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5783,
+  "output_tokens": 350,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 17547,
+  "cost_override": 0.00030421314,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "powershell_completions_secondlook_test.go",
+  "test_code": "package cobra\n\nimport (\n\t\"bytes\"\n\t\"strings\"\n\t\"testing\"\n\n\t\"github.com/spf13/pflag\"\n)\n\n// TestPowerShellCompletionEscapesNewline checks that a flag usage containing a\n// newline does not produce a raw newline inside a single-quoted PowerShell\n// string literal (which would break the generated script).\nfunc TestPowerShellCompletionEscapesNewline(t *testing.T) {\n\troot := &Command{Use: \"root\", Run: emptyRun}\n\troot.Flags().BoolP(\"flag\", \"f\", false, \"do it\\nnow\")\n\n\tvar buf bytes.Buffer\n\tif err := root.GenPowerShellCompletion(&buf); err != nil {\n\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t}\n\n\tgot := buf.String()\n\tif strings.Contains(got, \"do it\\nnow\") {\n\t\tt.Errorf(\"generated completion contains a raw newline inside a string literal; got:\\n%s\", got)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestPowerShellCompletionEscapesNewline$' .",
+  "bug_manifestation": ">"
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3916,
+  "output_tokens": 277,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2490,
+  "cost_override": 0.0002132856,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "`parseShortArg` previously used `shorthands[i+1:]` verbatim, so `-s=` set the value to `\"=\"` and `-s==x` set it to `\"==x\"` (matching upstream pflag semantics). The new `strings.TrimPrefix(shorthands[i+1:], \"=\")` unconditionally strips one leading '=', silently mangling values that legitimately start with '='. The test fails on HEAD exactly as predicted (`-s=` yields `\"\"` instead of `\"=\"`) and passes on BASE, confirming the regression was introduced by this PR. The expectation is correct per the library's documented/established behavior; this is a real defect rather than a bad assertion."
+ }
+}

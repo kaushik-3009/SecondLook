@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4624,
+  "output_tokens": 901,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9433,
+  "cost_override": 0.00035639208,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "constraints.go",
+    "line": 159,
+    "end_line": 162,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Zero-value Constraints do not round-trip through JSON",
+    "explanation": "A zero-value Constraints (e.g. Constraints{} obtained from json.Unmarshal of an empty value, or declared as a field) marshals via cs.String() to the empty string, producing JSON `\"\"`. But UnmarshalJSON feeds that string to NewConstraint(\"\") , which fails (\"improper constraint: \"). So json.Marshal(Constraints{}) output cannot be fed back into UnmarshalJSON: marshal/unmarshal are asymmetric and unmarshaling `\"\"` returns an error even though it is the valid marshal of a legal (empty) Constraints value.",
+    "failing_scenario": "cs := Constraints{}; b, _ := json.Marshal(cs) yields `\"\"`; then var c2 Constraints; json.Unmarshal(b, &c2) returns the NewConstraint error instead of succeeding with an empty Constraints.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 159,
+     "end_line": 162,
+     "replacement": "\tif len(cs.constraints) == 0 {\n\t\treturn []byte(\"\\\"\\\"\"), nil\n\t}\n\tif err := enc.Encode(cs.String()); err != nil {\n\t\treturn nil, err\n\t}\n\treturn bytes.TrimRight(buf.Bytes(), \"\\n\"), nil"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

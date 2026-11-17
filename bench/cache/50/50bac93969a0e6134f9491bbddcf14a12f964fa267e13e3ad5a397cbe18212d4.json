@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2645,
+  "output_tokens": 1643,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 15955,
+  "cost_override": 0.0005963067,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous failures were package build errors in lex.go (undefined errLexInlineTableNL), not related to the test file itself. The aliasing bug in Key.add is best exercised with a minimal in-package test that directly calls the unexported method; no external packages are imported so the test cannot fail for dependency reasons.",
+  "test_path": "meta_secondlook_test.go",
+  "test_code": "package toml\n\nimport \"testing\"\n\n// Key.add must never write into a backing array shared with other Keys.\n// If k has spare capacity and add() uses append, a sibling key built from\n// the same backing array silently mutates a previously-built Key.\nfunc TestSecondLookKeyAddAliasing(t *testing.T) {\n\t// Key with spare capacity so the buggy fast path (append) kicks in.\n\tk := make(Key, 2, 3)\n\tk[0], k[1] = \"a\", \"b\"\n\n\tk1 := k.add(\"c\")\n\n\t// Building a sibling key from the same base Key reuses the same backing\n\t// array; with the buggy add this overwrites the piece stored by k1.\n\tk2 := k.add(\"d\")\n\n\tif k2[2] != \"d\" {\n\t\tt.Fatalf(\"k2 = %v, want last piece %q\", k2, \"d\")\n\t}\n\tif k1[2] != \"c\" {\n\t\tt.Fatalf(\"aliased mutation: k1 = %v, want %v\", k1, Key{\"a\", \"b\", \"c\"})\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLookKeyAddAliasing$' .",
+  "bug_manifestation": "If the suspected bug is real, k1[2] will be \"d\" instead of \"c\": the second add() overwrites the backing array element written by the first add(), since both share the same array when cap(k) > len(k) and add uses append instead of allocating a fresh slice."
+ }
+}

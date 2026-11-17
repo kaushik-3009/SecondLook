@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 17438,
+  "output_tokens": 818,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 10606,
+  "cost_override": 0.00087407892,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.75,
+  "explanation": "The behavior change is the deliberate point of the PR, not a regression. The diff consistently reroutes ALL error reporting to stdout: ExecuteC's \"Error:\" messages and \"Run '...' --help\" hint are switched from PrintErrln/PrintErrf to Println/Printf, and PrintErrln/PrintErrf themselves are rewritten to delegate to c.Print. The UsageFunc/HelpFunc changes are simply the last two call sites made consistent with that unification. Treat lines 370/398 in isolation and you see a 'bug'; read the whole diff and the intent is clear \u2014 cobra now writes diagnostics to the same writer as normal output (this matches the upstream direction where errors/usage go to stdout so output can be captured uniformly, cf. the issue-1002 comment in HelpFunc already printing help to stdout).\n\nThe failing scenario also fails on severity, not just intent: (1) in UsageFunc the error is still *returned* (line 372 `return err`), so every programmatic caller \u2014 UsageString via Usage(), callers of Usage() \u2014 still observes the failure by return value; nothing is silently swallowed. (2) In UsageString specifically, outWriter and errWriter are both pointed at the same bytes.Buffer (lines 417-419), so the 'missed because it went to buffer A' concern cannot occur for the most common capture path. (3) The scenario requires the user to supply a broken template in the first place (unknown function / nil AddTemplateFunc), which is a developer error caught the moment it's configured, and the existing TestAddTemplateFunctions exercises custom templates end-to-end without divergence.\n\n(4) For HelpFunc the error is best-effort only by design \u2014 Help() discards it (`return nil`, line 408) and always has; printing it to stdout next to the help output is arguably more correct there, since the help content itself goes to stdout by documented decision (issue #1002) and splitting the diagnostic to stderr would produce confusingly separated output.\n\nA maintainer reviewing the whole PR would see this as intended, consistent behavior, not an api-misuse defect. If anything it deserves a doc note ('errors print to the out writer'), not a revert of these lines."
+ }
+}

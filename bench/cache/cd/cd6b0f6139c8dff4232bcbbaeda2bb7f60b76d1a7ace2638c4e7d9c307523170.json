@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1437,
+  "output_tokens": 471,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 6262,
+  "cost_override": 0.00023906718,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Previous failure was a syntax error from unescaped double quotes inside a Go string literal. Fixed the quoting; the assertions are unchanged and still assert correct behavior (UnquoteUsage returns \"value\" for BoolFunc flags and FlagUsages contains no \"[=true]\" suffix). If the suspected bug is real (Type()==\"func\" no longer handled), UnquoteUsage returns \"func\" and FlagUsages appends \"[=true]\", so the test fails on the PR code.",
+  "test_path": "bool_func_usage_secondlook_test.go",
+  "test_code": "package pflag\n\nimport \"testing\"\n\nfunc TestSecondLookBoolFuncUsage(t *testing.T) {\n\tfset := NewFlagSet(\"test\", ContinueOnError)\n\tfset.BoolFunc(\"myfunc\", \"Callback function\", func(string) error { return nil })\n\n\tflag := fset.Lookup(\"myfunc\")\n\tif flag == nil {\n\t\tt.Fatal(\"flag not found\")\n\t}\n\n\tname, _ := UnquoteUsage(flag)\n\tif name != \"value\" {\n\t\tt.Fatalf(`expected UnquoteUsage placeholder \"value\" for BoolFunc flag, got %q`, name)\n\t}\n\n\tusage := fset.FlagUsages()\n\tif containsSubstr(usage, \"[=true]\") {\n\t\tt.Fatalf(\"expected no [=true] suffix in usage for BoolFunc flag, got:\\n%s\", usage)\n\t}\n}\n\nfunc containsSubstr(s, sub string) bool {\n\tfor i := 0; i+len(sub) <= len(s); i++ {\n\t\tif s[i:i+len(sub)] == sub {\n\t\t\treturn true\n\t\t}\n\t}\n\treturn false\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLookBoolFuncUsage$' .",
+  "bug_manifestation": "UnquoteUsage returns \"func\" instead of \"value\" for BoolFunc flags, and FlagUsages appends a spurious \"[=true]\" suffix to the usage line."
+ }
+}

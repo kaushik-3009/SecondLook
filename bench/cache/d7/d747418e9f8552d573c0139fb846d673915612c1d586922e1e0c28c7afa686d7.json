@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11498,
+  "output_tokens": 817,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 12316,
+  "cost_override": 0.00062691156,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": true,
+  "confidence": 0.6,
+  "explanation": "I tried to refute this. First, can an empty values slice be constructed in practice? via the public API mapForm/mapUri, yes: these accept any caller-supplied map[string][]string, and map[string][]string{\"foo\": {}} is trivially constructible. Through normal request handling (Bind \u2192 form parsing) values always have \u22651 entry, so it cannot be triggered by HTTP input alone, which is why severity is low.\n\nSecond, is the behaviour intended or guarded? setFormMap has no len check on line 388, and the map path in mapFormByTag bypasses mappingByPtr entirely, so setByForm's defensive len(vs) > 0 check (line 181) never runs on this path.\n\nThird, is it a regression? Yes: before this PR a map target went through mappingByPtr/setByForm, which for an empty-but-present slice would set the zero value/empty string rather than crash. The new fast path introduces the panic for inputs the old path handled gracefully.\n\nRefutation attempts failed: no guard, no caller-side invariant that all slices are non-empty, no documentation stating maps must come from url.Values only. A maintainer would reasonably accept a one-line `if len(v) == 0 { continue }` guard. Upheld as a low-severity robustness defect reachable only through direct use of the exported mapForm/mapUri with hand-crafted maps."
+ }
+}

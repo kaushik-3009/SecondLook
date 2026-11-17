@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 15021,
+  "output_tokens": 1636,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 12838,
+  "cost_override": 0.00092258694,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "flag.go",
+    "line": 76,
+    "end_line": 76,
+    "severity": "high",
+    "category": "logic",
+    "title": "GenericFlag.String() drops short/alias names and prefix handling",
+    "explanation": "The old implementation used `prefixedNames(f.Name)`, which expands comma-separated names (e.g. \"foo, f\") into \"--foo, -f\". The new code uses `prefixFor(f.Name)` concatenated with the raw `f.Name`, which prints the entire multi-name string with a single prefix and omits aliases entirely. It also no longer omits the value when Value is nil (it now prints `\"<nil>\"`).",
+    "failing_scenario": "Construct `GenericFlag{Name: \"foo, f\", Value: &Parser{...}}` and call `.String()`. Before: `--foo, -f \"abc,def\"\\tusage`. After this PR: `--foo, f ...` \u2014 wait, actually it prints `--foo, f` as a single flag name and never shows `-f`, so generated help for any GenericFlag with an alias is wrong.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 75,
+     "end_line": 77,
+     "replacement": "func (f GenericFlag) String() string {\n\treturn withEnvHint(f.EnvVar, fmt.Sprintf(\"%s \\\"%v\\\"\\t%v\", prefixedNames(f.Name), f.Value, f.Usage))\n}"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "flag.go",
+    "line": 524,
+    "end_line": 524,
+    "severity": "medium",
+    "category": "logic",
+    "title": "withEnvHint no longer produces Windows-style env hints",
+    "explanation": "The runtime.GOOS branch was removed along with the `runtime` import. On Windows, help output previously showed `[ %ENV%, %VAR2% ]`; now every platform shows `[$VAR, $VAR2]`. On Windows the `%VAR%` form is the correct/recognized environment-variable syntax, so this is a behavioral regression for Windows users of the library.",
+    "failing_scenario": "On Windows (GOOS=windows), a `StringFlag{Name: \"lang\", EnvVar: \"APP_LANG\"}` previously rendered help as `--lang \"\"\\t... [%APP_LANG%]`; after this PR it renders `[$APP_LANG]`, which is not the correct env var syntax on that platform.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 521,
+     "end_line": 527,
+     "replacement": "func withEnvHint(envVar, str string) string {\n\tenvText := \"\"\n\tif envVar != \"\" {\n\t\tprefix := \"$\"\n\t\tsuffix := \"\"\n\t\tsep := \", $\"\n\t\tif runtime.GOOS == \"windows\" {\n\t\t\tprefix = \"%\"\n\t\t\tsuffix = \"%\"\n\t\t\tsep = \"%, %\"\n\t\t}\n\t\tenvText = fmt.Sprintf(\" [%s%s%s]\", prefix, strings.Join(strings.Split(envVar, \",\"), sep), suffix)\n\t}\n\treturn str + envText\n}"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "app.go",
+    "line": 140,
+    "end_line": 141,
+    "severity": "low",
+    "category": "logic",
+    "title": "OnUsageError result for App.Run cannot be nil-checked against flag.ErrHelp semantics",
+    "explanation": "Minor: in `App.Run` the error returned by `a.OnUsageError` is returned directly; if the user's handler swallows the error, parsing errors are silently dropped, which is intended API, not a bug. Not proposing a failing test here.\n\nInstead note a real inconsistency: `Command.Run` (command.go:116-126) does not fall back to `ctx.App.OnUsageError` when `c.OnUsageError` is nil, so a user who sets only `App.OnUsageError` gets the default \"Incorrect Usage.\" output for command-level flag errors while getting the custom handler for app-level ones. This is at minimum surprising and likely unintended given the app-level hook exists.",
+    "failing_scenario": "Set `app.OnUsageError` to a custom handler but leave `Command.OnUsageError` nil. Run the app with a command that receives an undefined flag (`app.Run([]string{\"\", \"cmd\", \"-unknown\"})`). The command path prints \"Incorrect Usage.\" and ignores the app's handler, while an invalid flag at the app level invokes it \u2014 inconsistent behavior with no way to get uniform handling without setting the hook on every command.",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 116,
+     "end_line": 126,
+     "replacement": "\tif err != nil {\n\t\tif c.OnUsageError != nil {\n\t\t\terr := c.OnUsageError(ctx, err)\n\t\t\treturn err\n\t\t} else if ctx.App.OnUsageError != nil {\n\t\t\terr := ctx.App.OnUsageError(ctx, err, false)\n\t\t\treturn err\n\t\t} else {\n\t\t\tfmt.Fprintln(ctx.App.Writer, \"Incorrect Usage.\")\n\t\t\tfmt.Fprintln(ctx.App.Writer)\n\t\t\tShowCommandHelp(ctx, c.Name)\n\t\t\treturn err\n\t\t}\n\t}"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

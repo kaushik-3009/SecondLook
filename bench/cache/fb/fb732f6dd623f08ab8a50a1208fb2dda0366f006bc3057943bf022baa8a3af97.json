@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7010,
+  "output_tokens": 1378,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 12068,
+  "cost_override": 0.00054249228,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Deterministic test with httptest demonstrates that routing now uses the decoded r.URL.Path instead of RawPath, so %2F in the URL collapses into an extra path segment and a literal route matches where it previously should not.",
+  "test_path": "mux_secondlook_test.go",
+  "test_code": "package chi\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// Regression: routeHTTP must route on r.URL.RawPath (when set) so that\n// percent-encoded characters like %2F are not decoded into path separators.\nfunc TestSecondLookRawPathRouting(t *testing.T) {\n\tserved := \"\"\n\tr := NewRouter()\n\tr.Get(\"/files/x/y\", func(w http.ResponseWriter, r *http.Request) {\n\t\tserved = \"literal\"\n\t})\n\tr.Get(\"/files/*\", func(w http.ResponseWriter, r *http.Request) {\n\t\tserved = \"wildcard:\" + URLParam(r, \"*\")\n\t})\n\n\t// %2F is an encoded slash: it must NOT be treated as a path separator.\n\treq := httptest.NewRequest(\"GET\", \"/files/x%2Fy\", nil)\n\tif req.URL.RawPath != \"/files/x%2Fy\" {\n\t\tt.Fatalf(\"test setup: expected RawPath to be preserved, got %q\", req.URL.RawPath)\n\t}\n\tw := httptest.NewRecorder()\n\tr.ServeHTTP(w, req)\n\n\tif w.Code != http.StatusOK {\n\t\tt.Fatalf(\"expected 200, got %d\", w.Code)\n\t}\n\tif served != \"wildcard:x%2Fy\" {\n\t\tt.Fatalf(\"expected wildcard route to serve with param \\\"x%%2Fy\\\"; got %q\", served)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./.\u7801\u5934\u88c5\u4e8e\u6bdb\u8fdc\u65b0\u6bdb\u8fdc\u65b0",
+  "bug_manifestation": "With the PR, routeHTTP uses the decoded r.URL.Path (\"/files/x/y\"), so the literal route /files/x/y matches and serves \"literal\"; with RawPath routing it should serve the wildcard with param \"x%2Fy\"."
+ }
+}

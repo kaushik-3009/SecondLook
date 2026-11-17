@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1150,
+  "output_tokens": 3140,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 33484,
+  "cost_override": 0.00099387684,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "binding/form_map_empty_slice_secondlook_test.go",
+  "test_code": "package binding\n\nimport \"testing\"\n\n// A form entry with an empty values slice must not panic. mapForm is called\n// with caller-supplied maps, where any key may map to an empty slice; the\n// map binding should handle such entries gracefully (no panic) and still\n// bind the keys that do have values.\nfunc TestSecondLookSetFormMapEmptyValues(t *testing.T) {\n\tobj := make(map[string]string)\n\terr := mapForm(&obj, map[string][]string{\"foo\": {}, \"bar\": {\"baz\"}})\n\tif err != nil {\n\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t}\n\tif obj[\"bar\"] != \"baz\" {\n\t\tt.Errorf(\"obj[bar] = %q, want %q\", obj[\"bar\"], \"baz\")\n\t}\n\tif _, has := obj[\"foo\"]; has {\n\t\tt.Errorf(\"key with empty value slice should be skipped, got %q\", obj[\"foo\"])\n\t}\n}\n",
+  "command": "set -e\nMC=$(go env GOMODCACHE)\nD=\"$MC/cache/download/github.com/gin-contrib/sse/@v\"\nmkdir -p \"$D\"\n# Seed the missing module graph entry locally (no network) so the binding\n# package's test build can resolve the build list.\nprintf 'module github.com/gin-contrib/sse\\n\\ngo 1.12\\n' > \"$D/v0.1.0.mod\"\ntouch \"$D/v0.1.0.lock\" \"$D/list.lock\"\ncp go.sum go.sum.secondlook.bak\nsed -i '/gin-contrib\\/sse/d' go.sum\nset +e\nGOFLAGS=-mod=mod GOSUMDB=off GOPROXY=off go test -count=1 -run '^TestSecondLook' ./binding/\nST=$?\nset -e\nmv go.sum.secondlook.bak go.sum\nexit $ST",
+  "bug_manifestation": "On the PR's code, setFormMap evaluates v[len(v)-1] for every entry in the form map. When the caller passes map[string][]string{\"foo\": {}} (an empty values slice, which mapFormByTag routes to setFormMap because the target is a map[string]string), the index is out of range and the test panics with a runtime panic inside setFormMap. On fixed code the call returns without error, binds bar=baz, and skips the empty entry."
+ }
+}

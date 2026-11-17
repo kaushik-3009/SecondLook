@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10452,
+  "output_tokens": 1230,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 10252,
+  "cost_override": 0.00065865096,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "help.go",
+    "line": 276,
+    "end_line": 276,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Persistent flags that are also local flags are no longer deduplicated, producing duplicate completion suggestions",
+    "explanation": "The old code appended VisiblePersistentFlags() to cmd.allFlags() only if !hasFlag(flags, fl), i.e. it deduplicated flags that exist both as persistent flags and as local flags. The new code does `flags = append(flags, cmd.VisibleFlags()...)` on top of `cmd.VisiblePersistentFlags()` with no dedup. A command that explicitly declares a flag that is also a persistent (global) flag \u2014 e.g. a subcommand declaring `--foo` when the root also has persistent `--foo` \u2014 will now get the same flag twice in the slice passed to printFlagSuggestions, so shell completion for `-` will print `--foo` twice.",
+    "failing_scenario": "Define a root command with a persistent BoolFlag{Name:\"lang\"} and a subcommand that also declares BoolFlag{Name:\"lang\"} in its Flags. Run the subcommand in shell-complete mode with os.Args ending in \"--\". Expected: `--lang` appears once in the completion output. Actual: `--lang` appears twice.",
+    "confidence": 0.62,
+    "suggested_fix": {
+     "start_line": 275,
+     "end_line": 276,
+     "replacement": " flags := cmd.VisiblePersistentFlags()\n flags = append(flags, cmd.VisibleFlags()...)\n flags = deduplicateFlags(flags)"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "help.go",
+    "line": 275,
+    "end_line": 275,
+    "severity": "low",
+    "category": "logic",
+    "title": "Persistent flags are now suggested even when SkipFlagParsing is set",
+    "explanation": "The old code deliberately skipped adding VisiblePersistentFlags() to the suggestion list when cmd.SkipFlagParsing was true (the command never parses flags, so persistent flags are not applicable). The new code unconditionally includes persistent flags, so a command with SkipFlagParsing that defers arg parsing (e.g. `mycmd -- exec something`) will offer persistent flag completions that the command would not actually accept.",
+    "failing_scenario": "Command with SkipFlagParsing=true and a root persistent flag `--verbose`. Trigger DefaultCompleteWithFlags for that command with lastArg `--v`. Old: no suggestion for --verbose. New: --verbose is suggested even though the command never parses it as a flag.",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 275,
+     "end_line": 276,
+     "replacement": " flags := cmd.VisiblePersistentFlags()\n flags = append(flags, cmd.VisibleFlags()...)"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

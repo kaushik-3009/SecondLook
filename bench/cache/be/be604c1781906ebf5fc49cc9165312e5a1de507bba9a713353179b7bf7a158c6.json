@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3558,
+  "output_tokens": 214,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9382,
+  "cost_override": 0.00018692388,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never actually ran: both HEAD and BASE fail with `flag provided but not defined: -test.paniconexit0` \u2014 the sandbox's Go toolchain is too old to run this test binary, so the run is an infrastructure failure, not a demonstrated hang or a passing/failing test. Although the claimed infinite loop in lexRawString looks plausible from the code (eof is neither isNL nor rawStringEnd, so lexRawString returns itself forever; contrast lexString which also lacks eof handling, so a real fix would need care), the pipeline cannot confirm it with these results. The run should be retried with a compatible toolchain (or -test.paniconexit0 suppressed) before judging the bug."
+ }
+}

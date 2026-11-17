@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3001,
+  "output_tokens": 143,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1961,
+  "cost_override": 0.00015083046,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never reaches the claimed bug: it fails at `require` time with `Plugin.extend is not a function` because the test's loader shim failed to provide a working `Plugin` (requiring `lib/express` and the fallback both failed silently). The failure is identical on HEAD and BASE, so it reflects environment/shim setup, not the suspected `new (this.store)(options)` defect at line 118."
+ }
+}

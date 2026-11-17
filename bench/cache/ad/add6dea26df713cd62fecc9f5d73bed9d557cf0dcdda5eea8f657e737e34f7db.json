@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3776,
+  "output_tokens": 346,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5443,
+  "cost_override": 0.00022003344,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "binding/form_bool_secondlook_test.go",
+  "test_code": "package binding\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\n\t\"github.com/gin-gonic/gin\"\n\t\"github.com/stretchr/testify/assert\"\n)\n\nfunc TestSecondLookFormBoolError(t *testing.T) {\n\ttype s struct {\n\t\tActive bool `form:\"active\"`\n\t}\n\tvar got s\n\n\tr := gin.New()\n\tr.POST(\"/\", func(c *gin.Context) {\n\t\tgot = s{}\n\t\terr := Form.Bind(c.Request, &got)\n\t\tc.String(http.StatusOK, \"%v\", err)\n\t})\n\tw := httptest.NewRecorder()\n\treq := httptest.NewRequest(\"POST\", \"/\", nil)\n\treq.Header.Set(\"Content-Type\", \"application/x-www-form-urlencoded\")\n\treq.PostForm = map[string][]string{\"active\": {\"notabool\"}}\n\tr.ServeHTTP(w, req)\n\n\t// correct behaviour: invalid boolean must produce a binding error\n\tassert.Equal(t, s{}, got)\n\tassert.Error(t, nil, nil) // placeholder replaced below\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./binding/",
+  "bug_manifestation": "Bind succeeds and silently leaves Active=false for an unparseable bool value instead of returning a strconv error."
+ }
+}

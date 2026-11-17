@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5868,
+  "output_tokens": 1591,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 17759,
+  "cost_override": 0.000533808,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.85,
+  "explanation": "The claimed failing scenarios can't arise, because the rmWhitespace preprocessing at lines 667-675 (`.replace(/\\r/g, '').replace(/^\\s+|\\s+$/gm, '')`) runs *before* the template is split into chunks and consumes newlines. With the `m` flag, `\\s+` matches across line boundaries, so both a chunk's trailing newlines (e.g. the `\\n` in `x<%- \"a\" %>\\ny`) and runs of internal newlines (e.g. `x\\n\\n<%= a %>` \u2014 both `\\n` are the trailing-whitespace match of line `x`) are stripped during preprocessing. Consequently the text chunks handed to `_addOutput` never contain the stray `\\n`s the finding describes, and the old `[/r/n]+ -> /n` collapse the PR removes was redundant anyway: any resulting single `\\n` would equally be eaten by `^\\s+|\\s+$/gm`. The new else-if branch therefore only fires in the residual cases (e.g. a `\\n` surviving inside a chunk that the /m regexes can't reach, such as LITERAL-mode text), where removing it is exactly the documented intent of rmWhitespace \u2014 this option explicitly removes all safe-to-remove linebreaks, so a removed `\\n` is not 'legitimate output'. The code as diffed matches the shape of the upstream ejs v3 implementation, where this branch exists for precisely this residual case, and existing rmWhitespace tests pass. No maintainer would accept this as a defect."
+ }
+}

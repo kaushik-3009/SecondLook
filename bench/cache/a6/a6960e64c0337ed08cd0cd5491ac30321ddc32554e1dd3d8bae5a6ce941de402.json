@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2316,
+  "output_tokens": 828,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 12796,
+  "cost_override": 0.00024712776,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "no",
+  "explanation": "Test 2 genuinely demonstrates the clobber-on-error defect: `-v=x` makes ParseInt fail, but v is 0 and the else branch executes `*i = 0` before `err` is returned, so the count is reset from 2 to 0 (HEAD output: 'failed parse must preserve count; expected 2, got 0'). On error the previous value should be preserved, so the expectation is correct and the failure is caused by the claimed defect. Test 1's failure ('got 1') also matches the claimed sentinel behavior. Caveats: (1) the -1 sentinel is an intentional design (NoOptDefVal=\"-1\", usage string 'count[=-1]' on HEAD), so whether explicit --verbose=-1 must be settable is a design judgement \u2014 upstream pflag behaves the same way; the more clear-cut defect is the error-path clobber. (2) BASE also fails the clobber test (same 'expected 2, got 0'), so this defect predates the PR \u2014 the PR only introduced the -1 sentinel/usage-string change, not the error-path reset."
+ }
+}

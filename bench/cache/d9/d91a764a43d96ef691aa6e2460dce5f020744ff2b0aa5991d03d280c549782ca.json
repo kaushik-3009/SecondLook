@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3697,
+  "output_tokens": 198,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2003,
+  "cost_override": 0.00018978894,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed with a module-cache infrastructure error (`reading ...go-spew@v1.1.1.mod: no such file or directory`), so the test never actually executed against either version. There is no executed evidence that the assertion fails on HEAD or passes on BASE. The test itself is a reasonable attempt (it exercises the real `Unset` on a real `Mock` and asserts that duplicate adjacent matching calls are all removed), and the code inspection is consistent with the claimed skip bug \u2014 but per the stated criteria, a failure caused by setup/infrastructure cannot confirm the bug. Re-run the test with a working module cache to obtain a verdict."
+ }
+}

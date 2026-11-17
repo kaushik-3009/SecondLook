@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1461,
+  "output_tokens": 507,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 2559,
+  "cost_override": 0.0006207003,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_secondlook_floatexp_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"bytes\"\n\t\"math\"\n\t\"testing\"\n)\n\n// Encoding a float64 that used to be written as a plain decimal (\"1000000.0\")\n// must still produce output that this library can decode back to the same\n// value. With the 'g' verb the encoder emits \"1e+06\", a zero-padded exponent\n// that the TOML lexer may reject, so the round-trip would fail.\nfunc TestSecondLookFloatEncodeDecodeRoundTrip(t *testing.T) {\n\ttype doc struct {\n\t\tF float64\n\t}\n\n\tvar out bytes.Buffer\n\terr := NewEncoder(&out).Encode(doc{F: 1000000})\n\tif err != nil {\n\t\tt.Fatalf(\"encode failed: %v\", err)\n\t}\n\n\tt.Logf(\"encoded: %q\", out.String())\n\n\tvar got doc\n\tif err := Decode(out.String(), &got); err != nil {\n\t\tt.Fatalf(\"decoding encoded value failed: %v\\nencoded: %s\", err, out.String())\n\t}\n\tif math.IsNaN(got.F) || got.F != 1000000 {\n\t\tt.Fatalf(\"round-trip mismatch: got %v, want 1000000\", got.F)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .\n",
+  "bug_manifestation": "Decode of the encoder's own output fails (or yields a wrong value) because with the new 'g' verb float64(1000000) is written as \"1e+06\" (zero-padded exponent) instead of the previous plain decimal \"1000000.0\", which the TOML lexer rejects."
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10054,
+  "output_tokens": 1120,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 10247,
+  "cost_override": 0.00062206452,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "flag_map_impl.go",
+    "line": 61,
+    "end_line": 61,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "Panic instead of error when map value Get() does not yield type T",
+    "explanation": "The old code did a comma-ok type assertion and returned `fmt.Errorf(\"unable to cast %v\", ...)` when `i.value.Get()` did not return a value assignable to T. The new code uses an unchecked assertion `i.value.Get().(T)`, which panics on mismatch instead of returning an error. A custom ValueCreator whose Get() returns `any(nil)` or a differently-typed value (e.g. Get returns int64 while T is int) now crashes the whole process during flag parsing, taking down the CLI app on a user-supplied flag value.",
+    "failing_scenario": "Register a MapBase-based flag (e.g. via a custom flag type) whose underlying value creator's Get() returns a nil or non-T value (such custom creators are permitted by the ValueCreator interface). Run `app --mapflag key=value`. Old code: Set returns an 'unable to cast' error, app prints a usage error and exits gracefully. New code: unrecovered panic 'interface conversion: interface {} is nil, not T', app crashes with a stack trace.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 61,
+     "end_line": 61,
+     "replacement": "\t\ttmp, ok := i.value.Get().(T)\n\t\tif !ok {\n\t\t\treturn fmt.Errorf(\"unable to cast %v\", i.value)\n\t\t}\n\t\t(*i.dict)[key] = tmp"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "flag_impl.go",
+    "line": 112,
+    "end_line": 112,
+    "severity": "low",
+    "category": "api-misuse",
+    "title": "Silent removal of duplicate-flag protection breaks NonDuplicated semantics",
+    "explanation": "The valueWrapper enforced that a flag marked NonDuplicated could only be set once on the command line, returning 'cant duplicate this flag'. Removing the wrapper entirely deletes this behaviour with no replacement: repeatable flags now silently take the last value. If the intent is only to remove the wrapper, callers relying on NonDuplicated semantics now get no error and confusing results.",
+    "failing_scenario": "A flag with NonDuplicated true is parsed from args `--flag a --flag b`. Old code: error 'cant duplicate this flag'. New code: silently sets value to 'b'.",
+    "confidence": 0.3,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

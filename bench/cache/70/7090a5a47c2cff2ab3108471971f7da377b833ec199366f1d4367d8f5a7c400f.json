@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 431,
+  "output_tokens": 459,
+  "cache_read_tokens": 11648,
+  "cache_write_tokens": 0,
+  "latency_ms": 7019,
+  "cost_override": 0.00057432474,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous run failed because the test command passed flags unsupported by this repo's older Go toolchain. The fix is to run plain `go test` without extra flags; the test itself correctly exercises the unterminated raw string through Decode and detects a hang via a timeout.",
+  "test_path": "lex_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"testing\"\n\t\"time\"\n)\n\n// An unterminated raw string (no closing ') must produce a lexer error,\n// not hang the lexer in an infinite loop.\nfunc TestSecondLookRawStringUnterminated(t *testing.T) {\n\tdone := make(chan error, 1)\n\tgo func() {\n\t\tvar v struct{ A string }\n\t\t_, err := Decode(\"a = 'unterminated\", &v)\n\t\tdone <- err\n\t}()\n\n\tselect {\n\tcase err := <-done:\n\t\tif err == nil {\n\t\t\tt.Fatal(\"expected an error for unterminated raw string, got nil\")\n\t\t}\n\tcase <-time.After(2 * time.Second):\n\t\tt.Fatal(\"lexer did not terminate on unterminated raw string (infinite loop); expected an error\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "`go test` without extra flags (the old Go toolchain in the sandbox rejects -test.paniconexit0). On the PR's code, lexRawString loops forever when the raw string is never closed, so Decode never returns and the test times out; on a fixed version it returns an error and the test passes."
+ }
+}

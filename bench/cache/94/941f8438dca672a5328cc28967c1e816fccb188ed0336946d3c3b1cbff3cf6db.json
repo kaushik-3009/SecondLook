@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4195,
+  "output_tokens": 313,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8072,
+  "cost_override": 0.00023144418,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises the real constraint code and asserts correct semantics: `<1.x` must match any 1.x version (1.1.1), and `<1.1.x` must match 1.1.500 \u2014 these are the documented/standard wildcard behaviors and were asserted in existing tests too. On HEAD, `constraintLessThan` unconditionally does `v.Compare(c.con) < 0`; since `<1.x` coerces to 1.0.0 and `<1.1.x` to 1.1.0, 1.1.1 and 1.1.500 compare as not-less-than, returning false. The dirty-aware handling (like the one still present in `constraintGreaterThanEqual`/`constraintGreaterThan`) was removed. The test passes on BASE and fails on HEAD exactly at the claimed cases (the two negative cases pass, confirming the failures are specifically the wildcard positive cases), so the failure is caused by the claimed defect, not setup or an unrelated error."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 231,
+  "output_tokens": 416,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 3394,
+  "cost_override": 0.0001789029,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/isMailtoURI.secondlook.js",
+  "test_code": "The previous run failed with exit 127 because `mocha` was invoked as a bare command not on PATH (repo-local devDependency). Invoke it via `node_modules/.bin/mocha` instead. The test itself is unchanged:\n\n```js\nconst validator = require('../src/index');\nconst assert = require('assert');\n\ndescribe('SecondLook: isMailtoURI', () => {\n  it('should accept percent-encoded cc address in mailto URI', () => {\n    assert.strictEqual(\n      validator.isMailtoURI('mailto:foo@bar.com?cc=bar%40baz.com'),\n      true\n    );\n  });\n});\n```",
+  "command": "./node_modules/.bin/mocha --require @babel/register --reporter dot test/isMailtoURI.secondlook.js",
+  "bug_manifestation": "The new isMailtoURI does not URL-decode cc/bcc values before running isEmail, so a valid RFC-3986 mailto URI with a percent-encoded cc address ('bar%40baz.com') fails validation and returns false instead of true."
+ }
+}

@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10887,
+  "output_tokens": 510,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4486,
+  "cost_override": 0.00054558306,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "constraints.go",
+    "line": 158,
+    "end_line": 158,
+    "severity": "high",
+    "category": "logic",
+    "title": "Pre-release exclusion rule silently removed from constraint checking",
+    "explanation": "The deleted guard in `check` was the library's implementation of the standard semver constraint rule: a version with a pre-release segment must not satisfy a constraint that does not itself specify a pre-release. Without it, the constraint delegates straight to the comparison function which only compares version numbers, so pre-release versions match ranges they shouldn't.",
+    "failing_scenario": "Test: c, _ := NewConstraint(\">1.1\"); v, _ := NewVersion(\"1.1.1-alpha\"); c.Check(v) now returns true (the constraint's version 1.1.0 has no prerelease, so the guard previously returned false). It must return false, per issue #21 and standard semver behavior. Similarly `~1.2.3` incorrectly matches `1.2.5-beta`, and `>=1.1, <2` incorrectly matches `1.5.0-rc1`.",
+    "confidence": 0.97,
+    "suggested_fix": {
+     "start_line": 157,
+     "end_line": 159,
+     "replacement": "func (c *constraint) check(v *Version) bool {\n\n\t// If there is a pre-release on the version but the constraint isn't looking\n\t// for them assume that pre-releases are not compatible. See issue 21 for\n\t// more details.\n\tif v.Prerelease() != \"\" && c.con.Prerelease() == \"\" {\n\t\treturn false\n\t}\n\n\treturn c.function(v, c)\n}"
+    },
+    "rule_id": "correctness"
+   }
+  ]
+ }
+}

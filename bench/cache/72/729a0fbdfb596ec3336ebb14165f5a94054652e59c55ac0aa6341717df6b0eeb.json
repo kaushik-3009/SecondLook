@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2437,
+  "output_tokens": 305,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2918,
+  "cost_override": 0.00015688926,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "middleware/content_charset_secondlook_test.go",
+  "test_code": "package middleware\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\nfunc TestSecondLookContentCharsetNotFirstParam(t *testing.T) {\n\thandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tw.WriteHeader(http.StatusOK)\n\t})\n\n\tmw := ContentCharset(\"utf-8\")(handler)\n\n\treq := httptest.NewRequest(\"POST\", \"/\", nil)\n\treq.Header.Set(\"Content-Type\", \"multipart/form-data; boundary=xyz; charset=utf-8\")\n\n\trec := httptest.NewRecorder()\n\tmw.ServeHTTP(rec, req)\n\n\tif rec.Code != http.StatusOK {\n\t\tt.Fatalf(\"expected 200 for charset=utf-8 after another parameter, got %d\", rec.Code)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./middleware/",
+  "bug_manifestation": "Request with Content-Type 'multipart/form-data; boundary=xyz; charset=utf-8' and allowed charset utf-8 gets a 415 because contentEncoding only parses parameters before the first ';', missing charset when it is not the first parameter."
+ }
+}

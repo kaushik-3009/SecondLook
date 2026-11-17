@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7127,
+  "output_tokens": 1701,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 15002,
+  "cost_override": 0.00060619482,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "mux.go",
+    "line": 293,
+    "end_line": 296,
+    "severity": "high",
+    "category": "logic",
+    "title": "OmitRouterFromContext only sets the field; nothing reads omitRouterFromContext, so the documented behavior never happens",
+    "explanation": "The PR adds `OmitRouterFromContext`, which sets `r.omitRouterFromContext`, and documents that `RouterFromRequest` will then yield nil. However, no other code in the diff (or existing code) checks `omitRouterFromContext` in `ServeHTTP`/`Vars`/context injection \u2014 the analogous `omitRouteFromContext` flag is consulted where the route is put into the context, but the new router flag is never consulted anywhere. So calling `OmitRouterFromContext(true)` has no effect.",
+    "failing_scenario": "Build a router: `r := NewRouter(); r.OmitRouterFromContext(true); r.HandleFunc(\"/x\", h)`. Issue a request through `r.ServeHTTP`. Expected per the doc comment: `RouterFromRequest(req)` returns nil. Actual: the router is still stored in the request context, so `RouterFromRequest(req)` returns `r` \u2014 the new option is a no-op.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "mux-omit-router-noop"
+   },
+   {
+    "path": "mux.go",
+    "line": 294,
+    "end_line": 294,
+    "severity": "low",
+    "category": "api-misuse",
+    "title": "Setter for a router field has no corresponding check in the context-building path (incomplete feature)",
+    "explanation": "`OmitRouteFromContext` (existing) is honored where the route is added to the request context. The new `omitRouterFromContext` field is written but no read site is added anywhere in this PR (mux.go or route.go). Unless the field was already read by pre-existing code (there is no such code, since the option is new), this is dead state and the feature is broken by construction.",
+    "failing_scenario": "Unit test: `r := NewRouter(); r.OmitRouterFromContext(true); rec := httptest.NewRecorder(); req, _ := http.NewRequest(\"GET\", \"/\", nil); r.ServeHTTP(rec, req); if RouterFromRequest(req) != nil { t.Fatal(\"expected nil router\") }` \u2014 fails because nothing implements the omission.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "mux-omit-router-noop2"
+   },
+   {
+    "path": "route.go",
+    "line": 90,
+    "end_line": 90,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Narrowing the MatchErr-clear check to ErrMethodMismatch changes behavior for custom matcher errors",
+    "explanation": "Previously, any non-nil `match.MatchErr` was cleared when a route with a handler matched. Now only `ErrMethodMismatch` is cleared. If a custom matcher implementation sets `match.MatchErr` (e.g., a domain-not-found sentinel) before returning true from `Match` on a later/successful route, that error now leaks into the successful match. `Router.ServeHTTP` consults `MatchErr` after matching; with a stale non-nil `MatchErr` on a successful match, middleware/context error handling can incorrectly treat the request as failed (e.g., the error is exposed via `CurrentRoute`/context consumers), where previously it was cleared.",
+    "failing_scenario": "Register a custom matcher `m` whose `Match` sets `match.MatchErr = errors.New(\"x\")` and returns false for request A, and a normal path route that matches request A after it. First route fails (MatchErr set), second route matches and has a handler. Expected: the request is served normally. Actual: `match.MatchErr` remains non-nil because the route.go condition no longer clears it, and code checking `match.MatchErr` after a successful match now sees an error for a successfully-served request.",
+    "confidence": 0.3,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "mux-matcherr-clear"
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1808,
+  "output_tokens": 476,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 2628,
+  "cost_override": 0.00053596224,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "flag_secondlook_test.go",
+  "test_code": "// Copyright 2009 The Go Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage pflag\n\nimport (\n\t\"bytes\"\n\t\"io/ioutil\"\n\t\"testing\"\n)\n\n// TestSecondLookShortArgClusterArgs verifies that when a cluster of shorthand\n// flags contains two value-taking flags, each flag consumes a distinct\n// argument from the argument list.\nfunc TestSecondLookShortArgClusterArgs(t *testing.T) {\n\tf := NewFlagSet(\"secondlook\", ContinueOnError)\n\tf.SetOutput(ioutil.Discard)\n\tvFlag := f.StringP(\"vflag\", \"v\", \"\", \"string value\")\n\twFlag := f.StringP(\"wflag\", \"w\", \"\", \"string value\")\n\n\tif err := f.Parse([]string{\"-vw\", \"x\", \"y\", \"z\"}); err != nil {\n\t\tt.Fatalf(\"unexpected parse error: %v\", err)\n\t}\n\n\tif *vFlag != \"x\" {\n\t\tt.Errorf(\"-v should consume first argument: got %q, want %q\", *vFlag, \"x\")\n\t}\n\tif *wFlag != \"y\" {\n\t\tt.Errorf(\"-w should consume next argument: got %q, want %q\", *wFlag, \"y\")\n\t}\n\tif got := f.Args(); len(got) != 1 || got[0] != \"z\" {\n\t\tt.Errorf(\"remaining args = %v, want [z]\", got)\n\t}\n\t_ = bytes.MinRead\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "wFlag becomes \"x\" instead of \"y\" and remaining args drop \"x\", because parseShortArg re-passes the original args on every loop iteration."
+ }
+}

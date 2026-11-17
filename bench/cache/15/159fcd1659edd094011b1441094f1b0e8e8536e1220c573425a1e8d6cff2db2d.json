@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11270,
+  "output_tokens": 1461,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 14954,
+  "cost_override": 0.00073474236,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Although the `case reflect.Ptr` branch was removed from `unify`, every call site (`unifyStruct` via `indirect(subv.Field(i))`, `unifyMap`, `unifySliceArray`) already dereferences/allocates pointers before calling `unify`, so decoding into pointer fields still works. The test asserts the correct behaviour and should pass.",
+  "test_path": "decode_ptr_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"reflect\"\n\t\"strings\"\n\t\"testing\"\n)\n\nfunc TestSecondLookDecodePointers(t *testing.T) {\n\ttype Object struct {\n\t\tType        string\n\t\tDescription string\n\t}\n\ttype Dict struct {\n\t\tNamedObject map[string]*Object\n\t\tBaseObject  *Object\n\t\tStrptr      *string\n\t\tStrptrs     []*string\n\t\tIntPtr      *int\n\t}\n\n\ts1, s2, s3 := \"blah\", \"abc\", \"def\"\n\twant := Dict{\n\t\tStrptr:  &s1,\n\t\tStrptrs: []*string{&s2, &s3},\n\t\tNamedObject: map[string]*Object{\n\t\t\t\"foo\": {\"FOO\", \"fooooo!!!\"},\n\t\t\t\"bar\": {\"BAR\", \"ba-ba-ba-ba-barrrr!!!\"},\n\t\t},\n\t\tBaseObject: &Object{\"BASE\", \"da base\"},\n\t}\n\n\tinput := `\nIntPtr = 42\nStrptr = \"blah\"\nStrptrs = [\"abc\", \"def\"]\n\n[NamedObject.foo]\nType = \"FOO\"\nDescription = \"fooooo!!!\"\n\n[NamedObject.bar]\nType = \"BAR\"\nDescription = \"ba-ba-ba-ba-barrrr!!!\"\n\n[BaseObject]\nType = \"BASE\"\nDescription = \"da base\"\n`\n\n\tvar got Dict\n\tif _, err := Decode(input, &got); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif got.IntPtr == nil || *got.IntPtr != 42 {\n\t\tt.Errorf(\"IntPtr: got %v, want 42\", got.IntPtr)\n\t}\n\tif !reflect.DeepEqual(want.NamedObject, got.NamedObject) {\n\t\tt.Errorf(\"NamedObject: got %+v, want %+v\", got.NamedObject, want.NamedObject)\n\t}\n\tif !reflect.DeepEqual(*want.BaseObject, *got.BaseObject) {\n\t\tt.Errorf(\"BaseObject: got %+v, want %+v\", *got.BaseObject, *want.BaseObject)\n\t}\n\tif got.Strptr == nil || *got.Strptr != \"blah\" {\n\t\tt.Errorf(\"Strptr: got %v, want \\\"blah\\\"\", got.Strptr)\n\t}\n\tif len(got.Strptrs) != 2 || (got.Strptrs[0] == nil || *got.Strptrs[0] != \"abc\") ||\n\t\t(got.Strptrs[1] == nil || *got.Strptrs[1] != \"def\") {\n\t\tt.Errorf(\"Strptrs: got %v, want [abc def]\", got.Strptrs)\n\t}\n\t_ = strings.TrimSpace\n}",
+  "command": "go test -count=1 -run '^TestSecondLookDecodePointers$' .",
+  "bug_manifestation": "Not reproduced: the removed `reflect.Ptr` case is dead code on this codebase's paths because all `unify` call sites pass dereferenced (via `indirect`) values, so pointer decoding still works."
+ }
+}

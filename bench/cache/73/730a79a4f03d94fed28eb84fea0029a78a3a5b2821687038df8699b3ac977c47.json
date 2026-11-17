@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2360,
+  "output_tokens": 533,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 3590,
+  "cost_override": 0.0003822588,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/isCreditCard.secondlook.js",
+  "test_code": "const assert = require('assert');\nconst isCreditCardModule = require('../src/lib/isCreditCard');\nconst isCreditCard = isCreditCardModule.default || isCreditCardModule;\n\ndescribe('isCreditCard (second look)', () => {\n  it('should not treat inherited Object.prototype properties as valid providers', () => {\n    const providers = ['toString', 'constructor', 'valueOf', 'hasOwnProperty'];\n    for (const provider of providers) {\n      assert.throws(\n        () => isCreditCard('375556917985515', { provider }),\n        (err) => err instanceof Error\n          && !(err instanceof TypeError)\n          && err.message === `${provider} is not a valid credit card provider.`,\n        `provider=${provider} should be rejected as an invalid provider`,\n      );\n    }\n  });\n});",
+  "command": "npm test -- test/isCreditCard.secondlook.js",
+  "bug_manifestation": "With provider 'toString'/'constructor'/'valueOf'/'hasOwnProperty', `provider.toLowerCase() in cards` is true via Object.prototype inheritance, so `cards[provider].test(...)` is called on a non-RegExp value and throws an unexpected TypeError instead of the intended `Error: <provider> is not a valid credit card provider.`"
+ }
+}

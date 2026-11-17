@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 17506,
+  "output_tokens": 1280,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 15909,
+  "cost_override": 0.00096106428,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "suite/suite.go",
+    "line": 61,
+    "end_line": 61,
+    "severity": "high",
+    "category": "logic",
+    "title": "Require()/Assert() now silently create assertions bound to a nil testing.T",
+    "explanation": "Previously Require()/Assert() panicked with a clear message when called before Run/SetT. The new code calls suite.T(), which returns nil when t has not been set, and stores require.Assertions/assertions whose t is nil. Assertions built this way never report failures (Fail calls t.Errorf on a nil *testing.T, which panics, or otherwise the failure is swallowed), and SetT does not replace a non-nil suite.require. Scenario: suite := new(SuiteRequireTwice); suite.Require() (e.g. in a constructor or helper) before Run(t, suite). The stale assertions bound to nil T are returned for every later test, so r.Equal(1, 2) either panics with a nil deref inside Fail instead of failing the test, or worse, if the assertions object was created with a nil t that gets replaced later in SetT only for suite.Assertions (not suite.require), failures are never reported \u2014 a broken test suite that always passes.",
+    "failing_scenario": "Test: create a suite value, call s.Require() before Run/SetT is invoked, then inside a run suite test do s.Require().Equal(1, 2). Expected: clean failure of the test (or the documented panic). Actual: nil-pointer panic in Fail (nil t.Errorf) masking the real assertion failure / silent pass.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 60,
+     "end_line": 62,
+     "replacement": "if suite.require == nil {\n\tif suite.T() == nil {\n\t\tpanic(\"'Require' must not be called before 'Run' or 'SetT'\")\n\t}\n\tsuite.require = require.New(suite.T())\n}"
+    },
+    "rule_id": "auto-review"
+   }
+  ]
+ }
+}

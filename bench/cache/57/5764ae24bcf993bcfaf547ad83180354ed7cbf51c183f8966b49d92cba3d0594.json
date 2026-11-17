@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1370,
+  "output_tokens": 1521,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 22015,
+  "cost_override": 0.00033402996,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "lib/ejs.js",
+    "line": 311,
+    "end_line": 0,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "When the include file is not found and the includer returns falsy, the error message is broken",
+    "explanation": "With an `includer` function configured, `getIncludePath` no longer throws for a missing relative include (line 182 skips the throw), and `opts.filename` ends up `undefined`. If the includer then returns a falsy value, execution reaches `handleCache(opts)` (line 319) which tries to load a file at `undefined`, producing a cryptic `TypeError: path must be a string` / ENOENT(undefined) instead of the previous, informative `Could not find the include file \"...\"` error.",
+    "failing_scenario": "Set `includer: function() { return null; }` (or an includer that returns falsy for missing files) and render a template containing `<% include does-not-exist.ejs %>`. Expected: an error naming the missing include file. Actual: a TypeError about an invalid path, masking the real problem.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 318,
+     "end_line": 319,
+     "replacement": "   }\n   if (!opts.filename) {\n     throw new Error('Could not find the include file \"' +\n         options.escapeFunction(path) + '\"');\n   }\n   return handleCache(opts);"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "lib/ejs.js",
+    "line": 316,
+    "end_line": 0,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Includer-supplied template with caching collides on undefined cache key",
+    "explanation": "`handleCache(opts, includerResult.template)` compiles the supplied template, but when the includer returns only `{ template }` without a `filename`, `opts.filename` is `undefined`. With the `cache` option enabled, handleCache uses `options.filename` as the cache key: it either throws 'cache option requires a filename' or (depending on the cache implementation) caches all such templates under the same key, so two different includer templates overwrite each other.",
+    "failing_scenario": "Enable `cache: true`; use an includer that returns `{ template: 'A' }` for one include and `{ template: 'B' }` for another, both without a filename. The second render returns the wrong (first) template, or a spurious 'cache option requires a filename' error is thrown.",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

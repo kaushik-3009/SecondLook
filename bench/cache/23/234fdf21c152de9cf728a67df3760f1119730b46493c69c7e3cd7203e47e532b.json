@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3639,
+  "output_tokens": 258,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 34549,
+  "cost_override": 0.0001983069,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Neither the HEAD nor BASE run actually executed the test: both failed with the same module resolution error (`github.com/cpuguy83/go-md2man/v2@v2.0.0: ... no such file or directory`) while building the module graph, before any compilation or test run. This is an infrastructure/harness failure, not a test failure demonstrating the bug. Note the explanation itself admits the earlier run 'failed before any test compiled'. While the claimed regression (Println/Printf vs PrintErrln/PrintErrf at lines 941-942) is plausible from the code shown, the provided execution gives zero evidence of the test failing on HEAD versus passing on BASE, so it cannot be confirmed with these results. Re-running with the root package only (`go test .`) would be needed to demonstrate the bug."
+ }
+}

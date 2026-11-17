@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2352,
+  "output_tokens": 1016,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 6679,
+  "cost_override": 0.00046990944,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/formatDistanceStrict/secondlook.test.js",
+  "test_code": "// Regression test for the refactor that replaced the raw millisecond math with\n// differenceInSeconds: the user-supplied roundingMethod must be honored for\n// the 'second' unit (and minutes computed from unrounded seconds).\n\nimport formatDistanceStrict from './index'\n\ndescribe('formatDistanceStrict roundingMethod for seconds', function() {\n  it(\"honors roundingMethod: 'floor' for the second unit\", function() {\n    // 30.9 seconds apart -> floor gives 30 seconds, not the pre-rounded 31\n    var result = formatDistanceStrict(\n      new Date(2020, 0, 1, 0, 0, 30, 900),\n      new Date(2020, 0, 1, 0, 0, 0, 0),\n      { unit: 'second', roundingMethod: 'floor' }\n    )\n    expect(result).toBe('30 seconds')\n  })\n\n  it(\"honors roundingMethod: 'ceil' for the second unit\", function() {\n    // 30.1 seconds apart -> ceil gives 31 seconds, not the pre-rounded 30\n    var result = formatDistanceStrict(\n      new Date(2020, 0, 1, 0, 0, 30, 100),\n      new Date(2020, 0, 1, 0, 0, 0, 0),\n      { unit: 'second', roundingMethod: 'ceil' }\n    )\n    expect(result).toBe('31 seconds')\n  })\n})\n",
+  "command": "node_modules/.bin/jest --ci src/formatDistanceStrict/secondlook.test.js --rootDir=. --testEnvironment=node 2>&1 || yarn jest src/formatDistanceStrict/secondlook.test.js --ci --testEnvironment=node",
+  "bug_manifestation": "with unit: 'second' and roundingMethod: 'floor', formatDistanceStrict(new Date(2020,0,1,0,0,30,900), new Date(2020,0,1)) returns '31 seconds' because differenceInSeconds pre-rounds with Math.round and the code passes that value straight to the locale without applying roundingMethodFn; correct behaviour is '30 seconds'."
+ }
+}

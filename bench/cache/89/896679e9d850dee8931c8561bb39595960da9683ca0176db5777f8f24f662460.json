@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3788,
+  "output_tokens": 550,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5067,
+  "cost_override": 0.00025769304,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.9,
+  "explanation": "The claim is refuted: strict inequality (<) is the intended, self-consistent semantics \u2014 the end of a range is treated as exclusive (a half-open interval [start, end)), which is the standard and correct convention for date-time ranges in this library. The reviewer's evidence does not hold up: (1) The two new functions do NOT disagree with each other. In getOverlappingDaysInRanges, the Math.ceil 'started day' logic only runs after the isOverlapping check; for touching ranges the overlap duration is genuinely zero milliseconds, so 0 days is the mathematically correct answer regardless of inclusivity convention \u2014 the ceil is applied to the actual overlap span, not used to redefine what counts as overlapping. (2) The claim that the docs 'suggest the authors care about inclusive boundaries' is speculation; the only concrete example in the docs (line 26-28) uses clearly separated ranges and there is no statement anywhere that boundaries are inclusive. (3) The 'throws' contract merely guards against inverted ranges and says nothing about boundary inclusivity. (4) The booking/checkout example actually supports the exclusive-end convention: a stay ending at checkout time and one starting at check-in sharing the instant of handover is exactly why half-open ranges are the standard modeling for adjacent bookings \u2014 otherwise adjacent bookings would falsely appear to conflict. Finally, no callers or other repo invariants depend on inclusive-boundary behavior (the functions have no internal call sites), so adopting strict < breaks nothing. If a maintainer wanted inclusive semantics, that would be a design/API decision to document and test explicitly, not a defect in this implementation; as written, the code is internally consistent and matches prevailing date-range library conventions (e.g., exclusive end boundaries)."
+ }
+}

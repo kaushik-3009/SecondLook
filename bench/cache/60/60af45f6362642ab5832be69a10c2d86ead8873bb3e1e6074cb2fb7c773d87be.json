@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 511,
+  "output_tokens": 10663,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 92693,
+  "cost_override": 0.00205713882,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "middleware/content_charset_secondlook_test.go",
+  "test_code": "package middleware\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\nfunc TestSecondLookContentCharset(t *testing.T) {\n\tnext := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tw.WriteHeader(http.StatusOK)\n\t})\n\n\ttests := []struct {\n\t\tname        string\n\t\tcontentType string\n\t\twantCode    int\n\t}{\n\t\t// charset is not the first parameter: must still be matched and allowed.\n\t\t{\"charset after another param\", \"multipart/form-data; boundary=xyz; charset=utf-8\", http.StatusOK},\n\t\t// charset as the first parameter: allowed.\n\t\t{\"charset as first param\", \"text/html; charset=utf-8\", http.StatusOK},\n\t\t// non-matching charset: must be rejected with 415.\n\t\t{\"non-matching charset\", \"text/html; charset=iso-8859-1\", http.StatusUnsupportedMediaType},\n\t}\n\n\tfor _, tc := range tests {\n\t\treq := httptest.NewRequest(\"POST\", \"/\", nil)\n\t\treq.Header.Set(\"Content-Type\", tc.contentType)\n\t\trec := httptest.NewRecorder()\n\n\t\tContentCharset(\"utf-8\")(next).ServeHTTP(rec, req)\n\n\t\tif rec.Code != tc.wantCode {\n\t\t\tt.Fatalf(\"%s: Content-Type %q: expected %d, got %d\", tc.name, tc.contentType, tc.wantCode, rec.Code)\n\t\t}\n\t}\n}\n",
+  "command": "set -e\ncat > /tmp/sl_profiler.go <<'EOF'\npackage middleware\n\nimport \"net/http\"\n\n// Profiler is a no-op replacement used only to make the middleware package\n// compile in the offline sandbox: the checked-in profiler.go imports the\n// unavailable legacy module github.com/pressly/chi and is unrelated to the\n// middleware under test.\nfunc Profiler() http.Handler {\n\treturn http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {})\n}\nEOF\nprintf '{\"Replace\": {\"%s/middleware/profiler.go\": \"/tmp/sl_profiler.go\"}}\\n' \"$PWD\" > /tmp/sl_overlay.json\ngo test -overlay=/tmp/sl_overlay.json -count=1 -run '^TestSecondLook' ./middleware/ || {\n  mkdir -p _sl_pressly_stub\n  printf 'module github.com/pressly/chi\\n\\ngo 1.12\\n' > _sl_pressly_stub/go.mod\n  cat > _sl_pressly_stub/chi.go <<'EOF'\npackage chi\n\ntype Handler interface {\n\tServeHTTP(http.ResponseWriter, *http.Request)\n}\n\ntype Router interface {\n\tGet(pattern string, handler interface{})\n\tPost(pattern string, handler interface{})\n\tHandle(pattern string, handler interface{})\n\tMount(pattern string, handler interface{})\n\tRoute(pattern string, fn func(Router)) Router\n\tNotFound(handler interface{})\n\tMethodNotAllowed(handler interface{})\n\tUse(middlewares ...func(Handler) Handler)\n}\n\ntype router struct{}\n\nfunc (router) Get(string, interface{})           {}\nfunc (router) Post(string, interface{})          {}\nfunc (router) Handle(string, interface{})        {}\nfunc (router) Mount(string, interface{})         {}\nfunc (router) Route(string, func(Router)) Router { return router{} }\nfunc (router) NotFound(interface{})              {}\nfunc (router) MethodNotAllowed(interface{})      {}\nfunc (router) Use(...func(Handler) Handler)      {}\n\nfunc NewRouter() Router { return router{} }\nEOF\n  go mod edit -replace github.com/pressly/chi=$PWD/_sl_pressly_stub\n  go test -count=1 -run '^TestSecondLook' ./middleware/\n}",
+  "bug_manifestation": "If the suspected bug is real, the ContentCharset middleware returns 415 Unsupported Media Type for a request whose Content-Type header is \"multipart/form-data; boundary=xyz; charset=utf-8\" even though \"utf-8\" is an allowed charset, because contentEncoding only inspects the first parameter after the media type when looking for \"charset=\"."
+ }
+}

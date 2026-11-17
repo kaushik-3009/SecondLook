@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2516,
+  "output_tokens": 585,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 6725,
+  "cost_override": 0.00049173696,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_includer_cache.test.js",
+  "test_code": "var assert = require('assert');\nvar ejs = require('../lib/ejs');\n\ndescribe('includer-supplied template with cache enabled', function () {\n  it('should not throw when the includer returns a template without a filename', function () {\n    var template = \"<% include('anything') %>\";\n    var rendered = ejs.render(template, {}, {\n      cache: true,\n      includer: function (path, filename) {\n        return { template: 'A-OK' };\n      }\n    });\n    assert.strictEqual(rendered, 'A-OK');\n  });\n\n  it('should not return a cached template from another include that lacks a filename', function () {\n    ejs.clearCache();\n    var calls = [];\n    var template = [\n      \"<% include('first') %>\",\n      \"<% include('second') %>\"\n    ].join('');\n    var rendered = ejs.render(template, {}, {\n      cache: true,\n      includer: function (path, filename) {\n        calls.push(path);\n        if (path === 'first') {\n          return { template: 'FIRST-CONTENT' };\n        }\n        return { template: 'SECOND-CONTENT' };\n      }\n    });\n    assert.deepStrictEqual(calls, ['first', 'second']);\n    assert.strictEqual(rendered, 'FIRST-CONTENTSECOND-CONTENT');\n  });\n}\n",
+  "command": "./node_modules/.bin/mocha test/secondlook_includer_cache.test.js\n",
+  "bug_manifestation": "With `cache: true`, an includer that returns `{ template }` without a `filename` makes `handleCache` receive `opts.filename === undefined` and throw 'cache option requires a filename' (or, if a resolved path happened to exist, cache all such templates under the same key so subsequent includes render the wrong template)."
+ }
+}

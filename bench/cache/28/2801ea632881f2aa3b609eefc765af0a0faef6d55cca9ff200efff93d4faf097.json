@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1031,
+  "output_tokens": 652,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 9064,
+  "cost_override": 0.00044219538,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/mux_secondlook_test.go",
+  "test_code": "package tests\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\n\t\"github.com/go-chi/chi\"\n)\n\n// Regression: routeHTTP must route on r.URL.RawPath (when set) so that\n// percent-encoded characters like %2F are not decoded into path separators.\nfunc TestSecondLookRawPathRouting(t *testing.T) {\n\tserved := \"\"\n\tr := chi.NewRouter()\n\tr.Get(\"/files/x/y\", func(w http.ResponseWriter, r *http.Request) {\n\t\tserved = \"literal\"\n\t})\n\tr.Get(\"/files/*\", func(w http.ResponseWriter, r *http.Request) {\n\t\tserved = \"wildcard:\" + chi.URLParam(r, \"*\")\n\t})\n\n\t// %2F is an encoded slash: it must NOT be treated as a path separator.\n\treq := httptest.NewRequest(\"GET\", \"/files/x%2Fy\", nil)\n\tif req.URL.RawPath != \"/files/x%2Fy\" {\n\t\tt.Fatalf(\"test setup: expected RawPath to be preserved, got %q\", req.URL.RawPath)\n\t}\n\tw := httptest.NewRecorder()\n\tr.ServeHTTP(w, req)\n\n\tif w.Code != http.StatusOK {\n\t\tt.Fatalf(\"expected 200, got %d\", w.Code)\n\t}\n\tif served != \"wildcard:x%2Fy\" {\n\t\tt.Fatalf(\"expected wildcard route to serve with param \\\"x%%2Fy\\\"; got %q\", served)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./tests/",
+  "bug_manifestation": "With RawPath dropped, routeHTTP routes on the decoded Path \"/files/x/y\" and the literal route wins (or the wildcard param is decoded), so the wildcard handler with encoded param \"x%2Fy\" is never served."
+ }
+}

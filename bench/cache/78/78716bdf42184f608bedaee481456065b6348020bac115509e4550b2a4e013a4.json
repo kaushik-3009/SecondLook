@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2904,
+  "output_tokens": 205,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2015,
+  "cost_override": 0.00015809112,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises the real mux: registering both a literal route /files/x/y and wildcard /files/*, then requesting /files/x%2Fy (RawPath preserved, checked in setup). Percent-encoded %2F must not be treated as a path separator, so the wildcard should serve with param \"x%2Fy\" \u2014 a valid expectation consistent with chi's documented handling of encoded paths. On BASE the test passes (old code routed on RawPath); on HEAD it fails because routeHTTP now routes on the decoded r.URL.Path \"/files/x/y\", so the literal handler serves instead. This directly matches the claimed defect: dropping the RawPath branch makes encoded slashes act as separators and routes the wrong handler."
+ }
+}

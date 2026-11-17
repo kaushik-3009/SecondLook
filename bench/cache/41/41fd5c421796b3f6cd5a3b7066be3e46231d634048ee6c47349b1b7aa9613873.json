@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4920,
+  "output_tokens": 281,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2111,
+  "cost_override": 0.00025576056,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "no",
+  "explanation": "The test fails identically on BASE and HEAD, and the failure is unrelated to the claimed encoding issue: it's a decoder-side float32 overflow when parsing `3.4028235e+38` (the encoder on BASE emits `340282350000000000000000000000000000000.0`, yet decoding still reports 'out of range for float32'). This is a decoder limitation present both before and after the PR. The test also encodes beyond round-trippable float32 precision, so its round-trip expectation for MaxFloat32 is itself unreasonable. Nothing in the failure stems from the `floatAddDecimal`/`'g'` change."
+ }
+}

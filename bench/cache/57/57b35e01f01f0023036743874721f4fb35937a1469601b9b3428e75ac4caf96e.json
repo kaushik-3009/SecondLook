@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7502,
+  "output_tokens": 1413,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 39489,
+  "cost_override": 0.00056932524,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "middleware/compress.go",
+    "line": 79,
+    "end_line": 79,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Catch-all wildcard \"/*\" is now accepted but never matches anything",
+    "explanation": "The removed `before == \"\"` panic check means NewCompressor(5, \"/*\") now silently registers an empty-string wildcard (allowedWildcards[\"\"]) instead of panicking. The wildcard matcher looks up allowedWildcards[contentType[:idx]] where idx is the position of \"/\" in a type like \"text/html\", so the \"\" key can never match any Content-Type. A user who (per the newly relaxed validation) passes \"/*\" expecting compression of everything gets no compression at all, with no error \u2014 previously this was a clear panic. If \"/*\" is intended to be a valid catch-all, the matcher must handle it; otherwise the panic should have been kept.",
+    "failing_scenario": "Test: c := NewCompressor(5, \"/*\"); r.Use(c.Handler); handler returns Content-Type \"application/json\" with Accept-Encoding \"gzip\". Expected (per intent that \"/*\" is now supported): response is gzipped. Actual: response is uncompressed and no Content-Encoding header is set, because allowedWildcards[\"\"] never matches any content type.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 78,
+     "end_line": 79,
+     "replacement": "\t\t\tif before, ok := strings.CutSuffix(t, \"/*\"); ok {\n\t\t\t\tif before == \"\" {\n\t\t\t\t\tpanic(fmt.Sprintf(\"middleware/compress: Unsupported content-type wildcard pattern '%s'. Only '<type>/*' supported\", t))\n\t\t\t\t}\n\t\t\t\tallowedWildcards[before] = struct{}{}"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

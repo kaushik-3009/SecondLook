@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4959,
+  "output_tokens": 1312,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 12107,
+  "cost_override": 0.00044518914,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "A falsy-but-present `roundingMethod` (e.g. `null`) now reaches `String(options.roundingMethod)` and throws a RangeError, instead of using the documented default. A deterministic unit test can call `formatDistanceStrict` with `{ roundingMethod: null }` and assert it returns a string using the default rounding rather than throwing.",
+  "test_path": "src/formatDistanceStrict/secondlook.test.js",
+  "test_code": "import { strictEqual } from 'assert'\nimport formatDistanceStrict from './index.js'\n\ndescribe('formatDistanceStrict (second look: null roundingMethod)', function() {\n  it('falls back to the default rounding instead of throwing for `roundingMethod: null`', function() {\n    // 15 seconds distance; with the default rounding method this renders directly\n    var result = formatDistanceStrict(\n      new Date(2015, 0, 1, 0, 0, 15),\n      new Date(2015, 0, 1, 0, 0, 0),\n      { roundingMethod: null }\n    )\n    strictEqual(typeof result, 'string')\n    strictEqual(result, '15 seconds')\n  })\n})",
+  "command": "npx mocha -r @babel/register src/formatDistanceStrict/secondlook.test.js --reporter dot",
+  "bug_manifestation": "`formatDistanceStrict(a, b, { roundingMethod: null })` throws `RangeError: roundingMethod must be 'floor', 'ceil' or 'round'` after the change, because `null !== undefined` so it reaches the validation chain, whereas before it was treated as the (implicit) default."
+ }
+}

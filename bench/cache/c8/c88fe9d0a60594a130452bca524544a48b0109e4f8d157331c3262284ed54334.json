@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2352,
+  "output_tokens": 157,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1592,
+  "cost_override": 0.00012639528,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/isDate_secondlook_dot_separator.js",
+  "test_code": "const { expect } = require('chai');\nconst isDate = require('../src/lib/isDate.js').default;\n\ndescribe('isDate - dot separator regression', () => {\n  it('accepts dot-separated date format', () => {\n    expect(isDate('2020.12.31', { format: 'YYYY.MM.DD', delimiters: ['.'] })).to.equal(true);\n  });\n});\n",
+  "command": "npx mocha --require @babel/register test/isDate_secondlook_dot_separator.js",
+  "bug_manifestation": ""
+ }
+}

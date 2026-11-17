@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8867,
+  "output_tokens": 2760,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 25358,
+  "cost_override": 0.00087145146,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/sendStatus-invalid-secondlook.js",
+  "test_code": "var express = require('../');\nvar request = require('supertest');\nvar assert = require('assert');\n\ndescribe('res.sendStatus', function () {\n  it('should throw a RangeError/TypeError for a non-numeric statusCode', function (done) {\n    var app = express();\n\n    app.get('/', function (req, res) {\n      try {\n        res.sendStatus('abc');\n      } catch (err) {\n        // Correct behaviour: invalid status is rejected with a\n        // RangeError (like res.status() in Node) before anything is sent.\n        return res.status(500).send('threw:' + err.name);\n      }\n      // Bug: sendStatus silently accepted the invalid status and already\n      // sent a corrupted response, so nothing to do here.\n    });\n\n    request(app)\n      .get('/')\n      .end(function (err, res) {\n        if (err) return done(err);\n        assert.ok(\n          /^threw:/.test(res.text),\n          'expected res.sendStatus(\"abc\") to throw a validation error, '\n            + 'but it silently sent a response with status ' + res.status\n        );\n        done();\n      });\n  });\n});\n",
+  "command": "node_modules/.bin/mocha --reporter spec test/sendStatus-invalid-secondlook.js",
+  "bug_manifestation": "res.sendStatus('abc') sets statusCode to a non-number and sends the raw string without any validation, producing a corrupted response instead of throwing like res.status() does on modern Node."
+ }
+}

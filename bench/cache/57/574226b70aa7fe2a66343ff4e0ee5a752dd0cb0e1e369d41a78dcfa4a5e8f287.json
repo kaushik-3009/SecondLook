@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1480,
+  "output_tokens": 1883,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 13220,
+  "cost_override": 0.00049806504,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/eachMinuteOfInterval/secondlook.test.js",
+  "test_code": "import eachMinuteOfInterval from '.'\n\n// Expected correct behaviour: `options.step` must be a finite number >= 1.\n// The implementation validates with `step < 1 || isNaN(step)`, which lets\n// non-finite values (e.g. `Infinity`, or strings like 'Infinity') through.\n// With such a step the loop then produces/pushes Invalid Dates (or returns a\n// truncated array) instead of throwing the documented RangeError.\n\ndescribe('eachMinuteOfInterval (secondlook)', () => {\n  const interval = {\n    start: new Date(2020, 0, 1, 0, 0),\n    end: new Date(2020, 0, 1, 0, 1)\n  }\n\n  it('rejects a non-finite step (Infinity) with a RangeError', () => {\n    expect(() =>\n      eachMinuteOfInterval(interval, { step: Infinity })\n    ).toThrow(RangeError)\n  })\n\n  it('rejects a step that coerces to a non-finite number from a string', () => {\n    expect(() =>\n      eachMinuteOfInterval(interval, { step: 'Infinity' })\n    ).toThrow(RangeError)\n  })\n\n  it('rejects a huge step that overflows the date range with a RangeError', () => {\n    // With a huge finite step, addMinutes overflows to an Invalid Date and\n    // the current code silently returns [startDate] instead of the full\n    // interval. Correct behaviour: such a step must be rejected.\n    expect(() =>\n      eachMinuteOfInterval(interval, { step: 2 ** 52 })\n    ).toThrow(RangeError)\n  })\n\n  it('returns every minute of the interval for a valid step', () => {\n    const result = eachMinuteOfInterval(interval, { step: 1 })\n    expect(result).toHaveLength(2)\n    expect(result.map((d) => d.getTime())).toEqual([\n      interval.start.getTime(),\n      interval.end.getTime()\n    ])\n  })\n})",
+  "command": "node_modules/.bin/jest src/eachMinuteOfInterval/secondlook.test.js -t 'secondlook' --silent=false",
+  "bug_manifestation": "With `step: Infinity` (or 'Infinity'/'2**52' overflow cases), the guard `step < 1 || isNaN(step)` passes and the function returns a truncated array containing Invalid Dates instead of throwing the documented RangeError, so the toThrow(RangeError) assertions fail on the current code."
+ }
+}

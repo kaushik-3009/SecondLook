@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 776,
+  "output_tokens": 496,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 3903,
+  "cost_override": 0.00049669488,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_async-hint.test.js",
+  "test_code": "var ejs = require('../lib/ejs');\nvar assert = require('assert');\n\n// With async: true, the 'pass async: true' hint must be suppressed\ndo {\n  var err1;\n  try {\n    ejs.compile('<% if %>', {async: true});\n  } catch (e) {\n    err1 = e;\n  }\n  assert(err1 instanceof SyntaxError, 'expected a SyntaxError, got: ' + err1);\n  assert(!err1.message.includes('pass async: true as an option'),\n    'hint should be suppressed when async: true was passed, but message was:\\n' + err1.message);\n}\n\n// Without async, the hint should still be present\ndo {\n  var err2;\n  try {\n    ejs.compile('<% if %>');\n  } catch (e) {\n    err2 = e;\n  }\n  assert(err2 instanceof SyntaxError, 'expected a SyntaxError, got: ' + err2);\n  assert(err2.message.includes('pass async: true as an option'),\n    'hint should be present when the async option is not set, but message was:\\n' + err2.message);\n}\n\nconsole.log('ok');\n",
+  "command": "node test/secondlook_async-hint.test.js",
+  "bug_manifestation": "Test exercises the real ejs.compile path and asserts the correct behaviour: the async hint must be suppressed when `async: true` is passed, and shown when it is not. The previous run failed at the very first assertion because the test never actually passed `{async: true}` (and used the wrong hint text), so the buggy code correctly printed the hint. The corrected test passes the option; on the buggy PR head `e.async` is undefined, so the hint is printed anyway and the test fails \u2014 demonstrating the regression."
+ }
+}

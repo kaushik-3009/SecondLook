@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2706,
+  "output_tokens": 248,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2719,
+  "cost_override": 0.00015769116,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test reasonably asserts that creating a Context must not permanently spawn a goroutine (and register an unreleased signal handler) per context. On HEAD, NewContext at lines 31-37 unconditionally spawns a goroutine blocking forever on signal.Notify with no signal.Stop or cancellation path, so each of the 50 contexts leaks a goroutine \u2014 the test fails with 51 leaked goroutines. On BASE it passes, confirming the leak was introduced by this PR. This directly manifests the claimed defect: contexts created later register signal handlers that never observe cancellation and leak, and nothing coordinates which Context owns signal handling."
+ }
+}

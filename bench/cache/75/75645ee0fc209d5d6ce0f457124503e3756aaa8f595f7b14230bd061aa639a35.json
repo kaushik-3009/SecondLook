@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3834,
+  "output_tokens": 222,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2406,
+  "cost_override": 0.00019985724,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test asserts the standard semver rule (referencing issue #21): pre-release versions must not satisfy constraints whose versions lack a pre-release. HEAD fails all six cases because the guard that returned false was removed from constraint.check, delegating solely to comparison functions that ignore pre-release exclusion. BASE passes, so the regression was introduced by this PR. The expectations match the library's documented/established behavior; note the '*' case may vary across implementations, but the other cases alone confirm the defect."
+ }
+}

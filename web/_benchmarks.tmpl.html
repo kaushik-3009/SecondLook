@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Benchmarks — Second Look</title>
+<meta name="description" content="How often Second Look finds real bugs, how often it's right, and how much it costs, measured on real pull requests from 27 open-source projects.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap top">
+    <a class="brand" href="/" aria-label="Second Look home">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><circle cx="14" cy="14.5" r="6.2" fill="none" stroke="var(--accent-ink)" stroke-width="2.4"/><path d="M18.8 19.3l5.4 5.4" stroke="var(--accent-ink)" stroke-width="2.8" stroke-linecap="round"/></svg>
+      Second Look
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/#how">How it works</a>
+      <a href="/benchmarks" aria-current="page">Benchmarks</a>
+      <a href="/docs">Docs</a>
+      <a href="/changelog">Changelog</a>
+      <a class="btn primary" href="/docs#install">Get started</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="wrap" style="padding-block:48px 64px">
+    <div class="head">
+      <p class="eyebrow">Benchmarks</p>
+      <h1 style="font-size:clamp(2.2rem,1.6rem + 2.4vw,3.2rem)">Real bugs. Real pull requests. Every number reproducible.</h1>
+      <p class="lede">We measure Second Look on bugs that real projects shipped and later fixed, plus clean pull requests to count false alarms. Here is how {{MAIN_LABEL}} does on {{MAIN_N}} pull requests.</p>
+    </div>
+    <div class="facts four">
+      <div class="fact"><b>{{MAIN_PREC}}</b><span>of comments point at the real bug</span></div>
+      <div class="fact"><b>{{MAIN_FP}}</b><span>comments per clean pull request</span></div>
+      <div class="fact"><b>{{MAIN_RECALL}}</b><span>of bugs found and reported</span></div>
+      <div class="fact"><b>{{MAIN_COST}}</b><span>model cost per pull request</span></div>
+    </div>
+  </section>
+
+  <section class="band alt">
+    <div class="wrap">
+      <div class="head"><p class="eyebrow">Results</p><h2>Every configuration we measured</h2></div>
+      <div class="scroll" style="margin-top:28px">
+        <table>
+          <thead><tr><th>Reviewer</th><th class="num">Pull requests</th><th class="num">Bugs found (95% CI)</th><th class="num">Precision</th><th class="num">False / clean PR</th><th class="num">Median time</th><th class="num">Cost / PR</th></tr></thead>
+          <tbody>
+{{TABLE}}
+          </tbody>
+        </table>
+      </div>
+      <p class="note" style="margin-top:12px">Precision counts a comment as correct only when it lands within three lines of the known fix, so it is a lower bound: a comment flagging a different real problem counts against us. ERNIE and Nemotron were measured on a 30-pull-request sample, so their intervals are wide.</p>
+
+      <div class="split" style="margin-top:48px;align-items:start">
+        <div class="chart">
+          <div class="metric"><h3>Precision <span>· comments that point at the real bug</span></h3>
+{{BARS_PREC}}
+          </div>
+          <div class="metric"><h3>False alarms <span>· comments per clean pull request</span></h3>
+{{BARS_FP}}
+          </div>
+          <div class="metric"><h3>Bugs found <span>· pull requests where the real bug got a comment</span></h3>
+{{BARS_RECALL}}
+          </div>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <p class="eyebrow">Proof changes the odds</p>
+            <div class="vs">
+              <div><span class="big ok">{{CONF_P}}</span><span>precise when confirmed by a failing test ({{CONF_N}})</span></div>
+              <div><span class="big meh">{{PLAUS_P}}</span><span>precise when it could only be reasoned about ({{PLAUS_N}})</span></div>
+            </div>
+            <p class="note">{{MAIN_LABEL}}, same run. Suspicions whose test passed were never posted.</p>
+          </div>
+{{VERIFY_CARD}}
+{{CONTEXT_CARD}}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap split" style="align-items:start">
+      <div class="stack">
+        <p class="eyebrow">By language</p>
+        <h2>{{MAIN_LABEL}}</h2>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Language</th><th class="num">Pull requests</th><th class="num">Bugs found</th><th class="num">Precision</th><th class="num">False / clean PR</th></tr></thead>
+            <tbody>{{LANG_ROWS}}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="stack">
+        <p class="eyebrow">The ceiling</p>
+        <h2>How many bugs can a test prove?</h2>
+        <p class="muted">We ran each project's own regression test, the one shipped with the real fix, on the buggy and the fixed code. {{ORACLE_ALL}} of bugs fail before the fix and pass after it, offline. The rest need code that no longer builds on current toolchains, or a test that only compiles against the fix.</p>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Language</th><th class="num">Bugs</th><th class="num">Provable by execution</th></tr></thead>
+            <tbody>{{ORACLE_ROWS}}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band alt">
+    <div class="wrap narrow prose">
+      <p class="eyebrow">Methodology</p>
+      <h2 style="margin-top:0">How the benchmark is built</h2>
+      <p>We scanned the history of 27 widely used open-source projects (9 Python, 9 JavaScript/TypeScript, 9 Go) for small commits that fix a bug. For each fix, we recreated the pull request that would have introduced the bug by reverting the fix, and kept the real fix as the answer key. The fix's own regression test is held back and never shown to the reviewer.</p>
+      <p>A reverted fix on its own gives the location away: a reviewer that comments on the largest change finds 99.5% of those bugs. So every bug pull request also carries an unrelated real change from the same project, made shortly after the fix. On these mixed pull requests the same naive reviewer finds 29%.</p>
+      <p>We added 108 real feature and refactoring commits as clean pull requests. Any comment on them counts as a false alarm.</p>
+      <p>All pull request titles are replaced with a neutral template so the title never hints at the answer. Every model response is cached, so each result can be recomputed exactly from the stored data.</p>
+      <h3>Known limits</h3>
+      <ul>
+        <li>The pull requests are reconstructed from history, so they are realistic in content but not in narrative.</li>
+        <li>A "clean" pull request may contain a real bug nobody fixed; such comments count against us.</li>
+        <li>These projects are public, so models may have seen the fixes during training. Precision and false alarms are less affected by this than bug-finding.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 Second Look · v<span data-metric="version">1.0.0</span></span>
+    <nav aria-label="Footer"><a href="/docs">Docs</a><a href="/benchmarks">Benchmarks</a><a href="/changelog">Changelog</a><a href="/docs#security">Security</a></nav>
+  </div>
+</footer>
+<script src="/site.js" defer></script>
+</body>
+</html>

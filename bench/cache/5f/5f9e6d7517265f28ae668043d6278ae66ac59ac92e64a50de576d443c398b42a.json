@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 930,
+  "output_tokens": 764,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 5280,
+  "cost_override": 0.000271359,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "redirectslashes_secondlook_test.go",
+  "test_code": "package chi_test\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\n\t\"github.com/go-chi/chi\"\n\t\"github.com/go-chi/chi/middleware\"\n)\n\n// TestSecondLookRedirectSlashesOpenRedirect ensures RedirectSlashes never emits\n// a protocol-relative Location that would redirect the client to a different\n// host (open redirect). A request path of \"//evil.com/\" must not be redirected\n// to \"//evil.com\"; it must be redirected to the same-host path \"/evil.com\".\nfunc TestSecondLookRedirectSlashesOpenRedirect(t *testing.T) {\n\thandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tw.WriteHeader(http.StatusOK)\n\t})\n\n\trouter := chi.NewRouter()\n\trouter.Use(middleware.RedirectSlashes)\n\trouter.Handle(\"/*\", handler)\n\n\treq := httptest.NewRequest(\"GET\", \"http://localhost//evil.com/\", nil)\n\trec := httptest.NewRecorder()\n\trouter.ServeHTTP(rec, req)\n\n\tif rec.Code == 301 || rec.Code == 302 || rec.Code == 307 || rec.Code == 308 {\n\t\tloc := rec.Header().Get(\"Location\")\n\t\tif len(loc) >= 2 && loc[0] == '/' && loc[1] == '/' {\n\t\t\tt.Fatalf(\"open redirect: Location %q redirects to a different host\", loc)\n\t\t}\n\t\tif loc != \"/evil.com\" {\n\t\t\tt.Fatalf(\"expected Location %q, got %q\", \"/evil.com\", loc)\n\t\t}\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLookRedirectSlashesOpenRedirect' .",
+  "bug_manifestation": "With the host check removed, RedirectSlashes issues a 301 with Location \"//evil.com\" for a request path \"//evil.com/\", a protocol-relative redirect to an attacker-controlled host (open redirect). The correct behaviour is Location \"/evil.com\" (same-host redirect). The test asserts the same-host Location and rejects any \"//host\" location, so it fails on the vulnerable PR code."
+ }
+}

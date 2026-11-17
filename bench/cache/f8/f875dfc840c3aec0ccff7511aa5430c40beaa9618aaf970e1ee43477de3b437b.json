@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6067,
+  "output_tokens": 3801,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 33057,
+  "cost_override": 0.00094465602,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The refactor unconditionally applies the timezone offset for all units, including hours, where the old code deliberately used the plain (non-DST-normalized) difference. Across a spring-forward transition, a 24-wall-hour span is 23 real hours, but the new code adds the skipped hour back and reports '1 day' instead of '23 hours'. The test scans the local timezone for a spring-forward transition and asserts the old, correct behavior.",
+  "test_path": "src/formatDistanceStrict/secondlook.test.js",
+  "test_code": "import formatDistanceStrict from './index'\nimport getTimezoneOffsetInMilliseconds from '../_lib/getTimezoneOffsetInMilliseconds/index'\n\n/**\n * Find the first spring-forward DST transition in the runtime timezone\n * during the given year. Returns null if the timezone has no such\n * transition (e.g. UTC).\n */\nfunction findSpringForwardTransition(year) {\n  let prevOff = getTimezoneOffsetInMilliseconds(new Date(Date.UTC(year - 1, 11, 31, 12)))\n  for (let t = Date.UTC(year, 0, 1); t < Date.UTC(year + 1, 0, 1); t += 3600e3) {\n    const off = getTimezoneOffsetInMilliseconds(new Date(t))\n    if (off !== prevOff) {\n      if (off < prevOff) {\n        // offset decreased => clocks jumped forward\n        return t\n      }\n      prevOff = off\n    }\n  }\n  return null\n}\n\nconst hasDST = findSpringForwardTransition(2020) != null\n\nconst itIfDst = hasDST ? it : it.skip\n\ndescribe('formatDistanceStrict (secondlook)', () => {\n  itIfDst(\n    'does not apply the DST offset to the hour unit: 24 wall hours spanning a spring-forward transition are 23 real hours',\n    () => {\n      const transitionStart = findSpringForwardTransition(2020)\n      const right = new Date(transitionStart)\n      // Same wall-clock time one local day earlier; because one hour was\n      // skipped, the real elapsed time is only 23 hours.\n      const left = new Date(\n        right.getFullYear(),\n        right.getMonth(),\n        right.getDate() - 1,\n        right.getHours(),\n        right.getMinutes(),\n        right.getSeconds()\n      )\n\n      const result = formatDistanceStrict(right, left)\n\n      expect(result).toBe('23 hours')\n    }\n  )\n})\n",
+  "command": "npx jest src/formatDistanceStrict/secondlook.test.js",
+  "bug_manifestation": "With `unit` unspecified, buggy code computes minutes = round((82800s + 3600s)/60) = 1440, so `minutes < MINUTES_IN_DAY` is false and it returns '1 day' instead of the correct '23 hours'."
+ }
+}

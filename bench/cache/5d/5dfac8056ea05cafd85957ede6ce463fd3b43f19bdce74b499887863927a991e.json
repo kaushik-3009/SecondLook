@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6644,
+  "output_tokens": 267,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2289,
+  "cost_override": 0.00032489424,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/isCreditCard.secondlook.js",
+  "test_code": "const isCreditCard = require('../src/lib/isCreditCard').default;\n\nconst assert = require('assert');\n\ndescribe('SecondLook: isCreditCard Luhn on sanitized input', () => {\n  it('should accept hyphen/space-formatted valid cards', () => {\n    assert.strictEqual(isCreditCard('4716-2210-5188-5662', { provider: 'Visa' }), true);\n    assert.strictEqual(isCreditCard('4929 7226 5379 7141', { provider: 'Visa' }), true);\n    assert.strictEqual(isCreditCard('4716-2210-5188-5662'), true);\n  });\n});\n",
+  "command": "npx mocha --require @babel/register --reporter dot test/isCreditCard.secondlook.js",
+  "bug_manifestation": "isCreditCard('4716-2210-5188-5662', { provider: 'Visa' }) returns false instead of true because the Luhn check runs on the raw string including hyphens."
+ }
+}

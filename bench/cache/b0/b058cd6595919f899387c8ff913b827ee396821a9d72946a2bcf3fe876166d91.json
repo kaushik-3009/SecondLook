@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2326,
+  "output_tokens": 357,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3418,
+  "cost_override": 0.0001617462,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The cc/bcc query values are passed raw to isEmail, so a valid percent-encoded mailto URI fails validation.",
+  "test_path": "test/isMailtoURI.secondlook.js",
+  "test_code": "const validator = require('../src/index');\nconst assert = require('assert');\n\ndescribe('SecondLook: isMailtoURI', () => {\n  it('should accept percent-encoded cc address in mailto URI', () => {\n    assert.strictEqual(\n      validator.isMailtoURI('mailto:foo@bar.com?cc=bar%40baz.com'),\n      true\n    );\n  });\n});",
+  "command": "mocha --require @babel/register --reporter dot test/isMailtoURI.secondlook.js",
+  "bug_manifestation": "isMailtoURI('mailto:foo@bar.com?cc=bar%40baz.com') returns false because the raw encoded value 'bar%40baz.com' fails isEmail."
+ }
+}

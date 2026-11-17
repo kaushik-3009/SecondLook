@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11926,
+  "output_tokens": 625,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7176,
+  "cost_override": 0.00060973308,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "context_secondlook_test.go",
+  "test_code": "package gin\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// A direct (non-proxied) client must not be able to influence the scheme\n// reported by Context.Scheme(). A plain HTTP request carrying a spoofed\n// X-Forwarded-Proto header should still report \"http\", because the server\n// has not been configured to trust the client's forwarding headers.\nfunc TestSecondLookSchemeUntrustedForwardedProto(t *testing.T) {\n\treq := httptest.NewRequest(http.MethodGet, \"http://example.com/path\", nil) // plain HTTP: req.TLS == nil, URL.Scheme empty\n\treq.Header.Set(\"X-Forwarded-Proto\", \"https\")                              // spoofed by direct client\n\n\tc, _ := CreateTestContext(httptest.NewRecorder())\n\tc.Request = req\n\n\tif got := c.Scheme(); got != \"http\" {\n\t\tt.Fatalf(\"Scheme() = %q, want %q for a plain HTTP request with untrusted spoofed X-Forwarded-Proto header\", got, \"http\")\n\t}\n}\n\n// Same idea for the other spoofable headers.\nfunc TestSecondLookSchemeUntrustedOtherHeaders(t *testing.T) {\n\tcases := map[string]string{\n\t\t\"X-Forwarded-Protocol\": \"https\",\n\t\t\"X-Forwarded-Ssl\":      \"on\",\n\t\t\"X-Url-Scheme\":         \"https\",\n\t}\n\tfor header, val := range cases {\n\t\treq := httptest.NewRequest(http.MethodGet, \"http://example.com/path\", nil)\n\t\treq.Header.Set(header, val)\n\n\t\tc, _ := CreateTestContext(httptest.NewRecorder())\n\t\tc.Request = req\n\n\t\tif got := c.Scheme(); got != \"http\" {\n\t\t\tt.Fatalf(\"Scheme() = %q, want %q with spoofed %s: %s on plain HTTP\", got, \"http\", header, val)\n\t\t}\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "Scheme() unconditionally returns \"https\" when a client sets X-Forwarded-Proto (or the other forwarding headers), even on a plain-HTTP connection with no trusted-proxy configuration, so the assertion expecting \"http\" fails on the PR code."
+ }
+}

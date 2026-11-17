@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4372,
+  "output_tokens": 326,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2921,
+  "cost_override": 0.00024117192,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The new gmail-only checks (byte-length min 6 and gmailUserPart) run before the quoted-local-part branch, so quoted local parts like \"foobar\"@gmail.com that were previously valid are now rejected because the quote characters fail gmailUserPart and short quoted names fail the min-length check.",
+  "test_path": "test/secondlook_gmail_quoted.js",
+  "test_code": "var assert = require('assert');\nvar validator = require('../validator');\n\ndescribe('Second look: gmail quoted local part regression', function () {\n  it('should accept a quoted local part on gmail.com', function () {\n    assert.strictEqual(validator.isEmail('\"foobar\"@gmail.com'), true);\n  });\n\n  it('should accept a short quoted local part on gmail.com', function () {\n    assert.strictEqual(validator.isEmail('\"abc\"@gmail.com'), true);\n  });\n\n  it('should accept a quoted local part on googlemail.com', function () {\n    assert.strictEqual(validator.isEmail('\"foobar\"@googlemail.com'), true);\n  });\n});",
+  "command": "mocha --reporter spec test/secondlook_gmail_quoted.js",
+  "bug_manifestation": "isEmail('\"foobar\"@gmail.com') returns false (expected true) because the gmail checks run before the quoted-local-part branch, so the quotes fail gmailUserPart/length checks."
+ }
+}

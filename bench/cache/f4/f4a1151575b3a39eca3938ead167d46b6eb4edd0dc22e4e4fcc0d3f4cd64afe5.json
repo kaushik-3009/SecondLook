@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8615,
+  "output_tokens": 650,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5102,
+  "cost_override": 0.0004766157,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "mux_secondlook_test.go",
+  "test_code": "package mux\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"testing\"\n)\n\n// Regression test: Route.Match must reset a pre-existing non-nil MatchErr\n// when the route itself matches. The removed \"match.MatchErr = nil\" line\n// existed to prevent stale MatchErr values (set by earlier failed match\n// attempts, e.g. a method mismatch in a prior subrouter) from leaking into\n// a successful match, which would cause middleware and the Router to treat\n// the request as unmatched or as a method mismatch.\nfunc TestSecondLookMatchErrResetOnSuccessfulMatch(t *testing.T) {\n\treq, err := http.NewRequest(\"GET\", \"http://localhost/111/222/333\", nil)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\n\troute := new(Route).Path(\"/111/222/333\")\n\n\t// Simulate a stale MatchErr left over from a previous (failed) match\n\t// attempt, as the Router's match loop would do.\n\tstaleErr := errors.New(\"stale match error\")\n\tmatch := &RouteMatch{MatchErr: staleErr}\n\n\tif !route.Match(req, match) {\n\t\tt.Fatal(\"expected route to match\")\n\t}\n\tif match.MatchErr != nil {\n\t\tt.Fatalf(\"expected MatchErr to be reset to nil after a successful match, got %v\", match.MatchErr)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "A stale non-nil MatchErr (e.g. ErrMethodMismatch from an earlier failed subrouter attempt) survives a successful Route.Match because the reset was deleted; mux.go:65 only clears it when it equals ErrMethodMismatch, so any other stale error leaks through. For ErrMethodMismatch specifically, the subrouter scenario still resolves it, but a stale non-ErrMethodMismatch error (or MatchErr set by custom matchers) is no longer cleared on success, causing middleware/mux to misclassify matched requests as failed."
+ }
+}

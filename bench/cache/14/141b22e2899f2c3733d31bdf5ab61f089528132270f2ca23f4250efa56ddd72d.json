@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1448,
+  "output_tokens": 504,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 3964,
+  "cost_override": 0.00024553584,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/mailto_uri_secondlook.js",
+  "test_code": "const assert = require('assert');\nconst validator = require('../src/index');\n\n// Correct behaviour: the cc/bcc values must be validated in full. The buggy code\n// destructures `q.split('=')` into only [key, value], so a value containing an\n// '=' is truncated: 'cc=x@y.z=extra' yields value 'x@y.z' and the '=extra'\n// remainder is silently dropped. Since 'x@y.z' is a valid email, the validator\n// wrongly returns true even though the full value 'x@y.z=extra' is not a valid\n// email address.\ndescribe('SecondLook: isMailtoURI', () => {\n  it('should reject cc values containing an extra \"=\" segment', () => {\n    assert.strictEqual(validator.isMailtoURI('mailto:a@mail.com?cc=x@y.z=extra'), false);\n  });\n});\n",
+  "command": "npx mocha --require @babel/register --reporter dot test/mailto_uri_secondlook.js",
+  "bug_manifestation": "isMailtoURI('mailto:a@mail.com?cc=x@y.z=extra') returns true because the query value is truncated at the first '=' (only the first two elements of split('=') are kept), so the invalid remainder '=extra' is discarded and the truncated value 'x@y.z' passes isEmail."
+ }
+}

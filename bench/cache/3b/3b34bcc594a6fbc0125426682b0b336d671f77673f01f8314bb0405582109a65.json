@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2017,
+  "output_tokens": 964,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 8404,
+  "cost_override": 0.00044650782,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-strict-known-opts.js",
+  "test_code": "// The repo's mocha binary isn't on PATH, so run as a plain Node script:\n//   node test/secondlook-strict-known-opts.js\nvar path = require('path');\nvar assert = require('assert');\n\nvar yargs = require(path.join(__dirname, '..'));\n\nvar failures = [];\n\nfunction run(name, fn) {\n  try {\n    fn();\n    console.log('ok - ' + name);\n  } catch (err) {\n    failures.push(name + ': ' + err.message);\n    console.log('FAIL - ' + name + ': ' + err.message);\n  }\n}\n\nrun('strict mode accepts a boolean option defined via .boolean()', function () {\n  var unexpected = [];\n  var y = yargs(['--b']).strict().boolean('b');\n  y.fail(function (msg) { unexpected.push(msg); });\n  var argv = y.argv;\n  assert.deepStrictEqual(unexpected, [], 'strict mode should not fail: ' + unexpected.join('; '));\n  assert.strictEqual(argv.b, true);\n});\n\nrun('strict mode accepts an option defined via .default()', function () {\n  var unexpected = [];\n  var y = yargs([]).strict().default('x', 1);\n  y.fail(function (msg) { unexpected.push(msg); });\n  var argv = y.argv;\n  assert.deepStrictEqual(unexpected, [], 'strict mode should not fail: ' + unexpected.join('; '));\n  assert.strictEqual(argv.x, 1);\n});\n\nrun('strict mode accepts a string option defined via .string()', function () {\n  var unexpected = [];\n  var y = yargs(['--s', 'val']).strict().string('s');\n  y.fail(function (msg) { unexpected.push(msg); });\n  var argv = y.argv;\n  assert.deepStrictEqual(unexpected, [], 'strict mode should not fail: ' + unexpected.join('; '));\n  assert.strictEqual(argv.s, 'val');\n});\n\nrun('strict mode still rejects genuinely unknown arguments', function () {\n  var failMsgs = [];\n  var y = yargs(['--nope']).strict().boolean('b');\n  y.fail(function (msg) { failMsgs.push(msg); });\n  y.argv;\n  assert.ok(failMsgs.length > 0, 'expected strict mode to report the unknown argument');\n  assert.ok(/nope/.test(failMsgs.join(' ')), 'failure message should mention the unknown argument');\n});\n\nif (failures.length) {\n  console.error(failures.length + ' test(s) failed');\n  process.exit(1);\n}\nconsole.log('all tests passed');\n",
+  "command": "node test/secondlook-strict-known-opts.js",
+  "bug_manifestation": "The strict-mode allowlist only consults descriptions, demanded, and aliases. A boolean option registered via .boolean('b') parses fine (argv.b === true) but 'b' isn't in any of those registries, so the strict check calls fail('Unknown argument: b'), which invokes the registered fail handler with that message (the test asserts the handler is never called). Same for .default('x', 1) and .string('s')."
+ }
+}

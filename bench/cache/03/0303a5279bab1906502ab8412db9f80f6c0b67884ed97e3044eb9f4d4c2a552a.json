@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5092,
+  "output_tokens": 2280,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 23773,
+  "cost_override": 0.00062705016,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/lib/isRFC3339.js",
+    "line": 22,
+    "end_line": 22,
+    "severity": "high",
+    "category": "logic",
+    "title": "Removed ^ and $ anchors: isRFC3339 now accepts strings containing an RFC3339 timestamp as a substring",
+    "explanation": "The regex was changed from `^...$` to an unanchored pattern. `RegExp.test` searches for a match anywhere in the string, so strings with leading/trailing garbage \u2014 or even a trailing newline \u2014 now pass. E.g. isRFC3339('not-a-date 2021-06-01T00:00:00Z junk') returns true; it must return false.",
+    "failing_scenario": "Input: isRFC3339('garbage2021-06-01T00:00:00Zgarbage') \u2192 returns true because the regex matches the inner timestamp substring. Expected: false, as before the change.",
+    "confidence": 0.97,
+    "suggested_fix": {
+     "start_line": 22,
+     "end_line": 22,
+     "replacement": "  const rfc3339 = new RegExp(`^${fullDate.source}[ tT]${fullTime.source}$`);"
+    },
+    "rule_id": "unanchored-regex"
+   },
+   {
+    "path": "src/lib/isBase64.js",
+    "line": 11,
+    "end_line": 11,
+    "severity": "medium",
+    "category": "api-misuse",
+    "title": "Calling isBase64(str, {urlSafe: true}) silently drops padding validation that JWT tests rely on / changes documented urlSafe semantics",
+    "explanation": "With urlSafe: true, padding now defaults to false, so isJWT's parts are no longer length-checked (any-length `[A-Za-z0-9_-]+` passes). More importantly, a caller who explicitly passes `{urlSafe: true}` gets different default behavior than the pre-PR... actually the pre-PR urlSafe also accepted any length, so this is a minor semantic narrowing only when padding is explicitly requested.",
+    "failing_scenario": "Cannot construct a clear regression: old urlSafeBase64 `/^[A-Z0-9_\\-]*$/i` also accepted non-multiple-of-4 lengths, so behavior for `{urlSafe: true}` is compatible, and isJWT still passes. Withdrawing this candidate after analysis.",
+    "confidence": 0.1,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "none"
+   },
+   {
+    "path": "src/lib/isBase64.js",
+    "line": 22,
+    "end_line": 22,
+    "severity": "medium",
+    "category": "logic",
+    "title": "With padding allowed, '=' padding in the middle of a 4-block is rejected, but zero-padding edge case handled inconsistently for length % 4 != 0 unpadded standard base64",
+    "explanation": "Analysis: with default options, `str.length % 4 === 0` is required, and all matches of base64WithPadding have length \u2261 0 (mod 4), so the length check is redundant but not wrong. For `padding: false`, non-urlSafe base64 of length 1\u20133 mod 4 (e.g. 'abcd') is accepted \u2014 this is intended unpadded base64. However, a string like 'aGVv' followed by '=' of length 4 is fine; the real inconsistency: with padding enabled, a valid base64 string whose unpadded form has length \u2261 1 (mod 4), e.g. 'abcde', can never be valid anyway. No concrete failing input found.",
+    "failing_scenario": "Could not construct a concrete failing input; withdrawing.",
+    "confidence": 0.05,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "none"
+   }
+  ]
+ }
+}

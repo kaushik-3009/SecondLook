@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1979,
+  "output_tokens": 330,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3313,
+  "cost_override": 0.00014239962,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.85,
+  "explanation": "The documented contract is that the option supplies a constructor (or constructor name), not an instance. The old line explicitly used `this.dataStore` with docs reading 'constructor name of session data store, defaults to MemoryStore' (line 108 of the old file, removed in the diff). The PR simply renames this option to `store`, so the expected value is unchanged in kind: a class/constructor such as `MemoryStore`. Supplying a pre-built instance was never a supported configuration, so there is no regression \u2014 `new (this.store || exports.MemoryStore)(options)` behaves identically to the old code for all previously supported inputs (constructor names/classes and the default). The claimed scenario (`new Session({store: someStore})`) is not an equivalent of the old `dataStore` usage; the equivalent is `new Session({store: MemoryStore})`, which works. The findings note also misstates the old behavior: previously an instance passed as `dataStore` would equally have crashed, so 'previously they would have passed dataStore which worked' conflates two different value types."
+ }
+}

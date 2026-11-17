@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4065,
+  "output_tokens": 429,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3373,
+  "cost_override": 0.00024716934,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises real code: `attr.fields(C)` returns the generated tuple subclass whose instance-property `count` (added by `_tuple_property_pat` for every attribute name) shadows the inherited `tuple.count` method. The failure on HEAD (`callable(Attribute(...)) == False`) is exactly the claimed defect. The expectation is reasonable: a tuple subclass promises the full tuple API, and `attr.fields` results are documented as tuples of attributes; also `attrs`' own generated code and users may rely on tuple methods. The second assertion is correct too \u2014 `attrs.count(attrs[0])` counts the one `Attribute` instance in the tuple, yielding 1. BASE passes, so the shadowing regression was introduced by this PR."
+ }
+}

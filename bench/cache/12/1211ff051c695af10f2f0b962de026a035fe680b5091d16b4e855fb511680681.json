@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8933,
+  "output_tokens": 2196,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 24161,
+  "cost_override": 0.0007714575,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "binding/form_mapping.go",
+    "line": 44,
+    "end_line": 44,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Top-level map[string]interface{} form/uri binding regresses to an error",
+    "explanation": "Before this change, a top-level map was handled by mappingByPtr, whose reflect.Map case type-asserts to map[string]interface{} and JSON-decodes values into it, so mapForm(ptr, form) with *map[string]interface{} worked (mirroring TestMappingMapField, which still works because it's a nested field). The new map fast-path in mapFormByTag intercepts all string-keyed maps before reaching mappingByPtr. For map[string]interface{}, setFormMap's el.Kind() is reflect.Interface (not Slice), so it falls to the map[string]string type assertion at line 383, which fails, returning \"cannot convert to map of strings\". Failing scenario: obj := map[string]interface{}{}; mapForm(&obj, map[string][]string{\"foo\": {\"bar\"}}) \u2014 previously succeeded, now returns an error.",
+    "failing_scenario": "Call mapForm(&m, form) with m of type map[string]interface{} and form = {\"foo\": {\"bar\"}}. Expected: no error and m populated. Actual: error \"cannot convert to map of strings\".",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 39,
+     "end_line": 45,
+     "replacement": "\tif ptrVal.Kind() == reflect.Map &&\n\t\tptrVal.Type().Key().Kind() == reflect.String &&\n\t\tptrVal.Type().Elem().Kind() != reflect.Interface {\n\t\tif pointed != nil {\n\t\t\tptr = pointed\n\t\t}\n\t\treturn setFormMap(ptr, form)\n\t}"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "binding/form_mapping.go",
+    "line": 388,
+    "end_line": 388,
+    "severity": "low",
+    "category": "logic",
+    "title": "Panics on a form entry with an empty values slice",
+    "explanation": "setFormMap assumes every entry in form has at least one value (v[len(v)-1]). mapFormByTag is called from mapForm and mapUri with caller-supplied maps, not only url.Values. If any entry has an empty slice \u2014 e.g. mapForm(&m, map[string][]string{\"foo\": {}}) with m being map[string]string \u2014 v[len(v)-1] panics with index out of range. Failing scenario: pass such a map where one key maps to an empty slice; expected a graceful skip or error, actual panic.",
+    "failing_scenario": "obj := map[string]string{}; mapForm(&obj, map[string][]string{\"foo\": {}}) panics; should return an error or skip the key.",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 387,
+     "end_line": 389,
+     "replacement": "\tfor k, v := range form {\n\t\tif len(v) > 0 {\n\t\t\tptrMap[k] = v[len(v)-1] // pick last\n\t\t}\n\t}"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

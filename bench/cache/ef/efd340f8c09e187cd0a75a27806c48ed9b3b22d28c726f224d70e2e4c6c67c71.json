@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1730,
+  "output_tokens": 271,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2881,
+  "cost_override": 0.00012129876,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/strip-color_nonstring_secondlook.js",
+  "test_code": "var assert = require('assert');\nvar chalk = require('../index');\n\ndescribe('chalk.stripColor with non-string input', function () {\n\tit('should return non-string values unchanged', function () {\n\t\tassert.strictEqual(chalk.stripColor(undefined), undefined);\n\t\tassert.strictEqual(chalk.stripColor(null), null);\n\t\tassert.strictEqual(chalk.stripColor(42), 42);\n\t});\n\n\tit('should strip ANSI codes from strings', function () {\n\t\tassert.strictEqual(chalk.stripColor('\\u001b[31mfoo\\u001b[39m'), 'foo');\n\t});\n});\n",
+  "command": "node_modules/.bin/mocha test/strip-color_nonstring_secondlook.js",
+  "bug_manifestation": "`chalk.stripColor(undefined)` throws `TypeError: Expected a string` because `chalk.stripColor` is now directly `strip-ansi`, which validates its input, whereas the old implementation returned non-string values unchanged."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 23605,
+  "output_tokens": 1081,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 12211,
+  "cost_override": 0.00117841086,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": true,
+  "confidence": 92,
+  "explanation": "I tried to refute the claim but the mutation-during-iteration bug is real. Tracing the two-identical-call scenario with the new code: EC=[c1,c2]. At i=0, c1 matches and is removed: append(EC[:0], EC[1:]...) yields EC=[c2] (c2 copied into slot 0). The range loop, however, was compiled against the *original* slice header (len 2), so at i=1 it reads index 1 of the backing array, which still contains c2. c2 matches again, but the removal computes append(EC[:1], EC[2:]...) \u2014 with EC now of length 1, this appends zero elements and is a no-op, so c2 survives. Final state: len(ExpectedCalls)==1, while the old in-place filter removed every match and the documentation ('Unset removes a mock handler from being called') plus the test comments around mock_test.go:518 ('the last time you call Unset it will only unset the last call', implying repeated identical calls each get unset) treat removal of all matching calls as the intended behavior. There is no guard, invariant, or caller that prevents registering two identical expectations and unsetting them \u2014 mock.On deliberately allows duplicate expectations \u2014 so a maintainer would agree this is a genuine defect introduced by replacing the write-index filter with an index-based delete while iterating."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6467,
+  "output_tokens": 511,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4013,
+  "cost_override": 0.00036198162,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "meta_secondlook_test.go",
+  "test_code": "package toml\n\nimport \"testing\"\n\n// Regression test: Key.add must not write into a backing array shared with\n// other Keys, as that can silently mutate previously-built Keys.\nfunc TestSecondLookKeyAddAliasing(t *testing.T) {\n\t// Key with spare capacity so the buggy fast path (append) kicks in.\n\tk := make(Key, 2, 3)\n\tk[0], k[1] = \"a\", \"b\"\n\n\tk1 := k.add(\"c\")\n\n\t// Building a sibling key from the same base Key reuses the same backing\n\t// array; with the buggy add this overwrites the piece stored by k1.\n\tk2 := k.add(\"d\")\n\n\tif k2[2] != \"d\" {\n\t\tt.Fatalf(\"k2 = %v, want last piece %q\", k2, \"d\")\n\t}\n\tif k1[2] != \"c\" {\n\t\tt.Fatalf(\"aliased mutation: k1 = %v, want %v\", k1, Key{\"a\", \"b\", \"c\"})\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLookKeyAddAliasing$' .",
+  "bug_manifestation": "k1 becomes [a b d] after k2 := k.add(\"d\") because append reuses the shared backing array."
+ }
+}

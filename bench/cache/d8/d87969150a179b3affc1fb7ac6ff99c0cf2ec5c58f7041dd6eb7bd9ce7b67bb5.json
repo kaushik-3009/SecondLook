@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11537,
+  "output_tokens": 452,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 17067,
+  "cost_override": 0.00056204478,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "assert/secondlook_fail_format_test.go",
+  "test_code": "package assert\n\nimport (\n\t\"bytes\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// capturingT records the format string passed to Errorf and, importantly,\n// formats it the way testing.T would (with args) so we can detect whether the\n// failure message is being treated as a format string.\ntype capturingT struct {\n\tbuf bytes.Buffer\n}\n\nfunc (t *capturingT) Errorf(format string, args ...interface{}) {\n\tt.buf.WriteString(format)\n\t// No args are supplied by Fail; if the message is passed as a format\n\t// string, verb processing happens inside testing.T, which we simulate\n\t// by checking the raw format string below.\n}\n\nfunc TestSecondLookFailPreservesPercentVerbs(t *testing.T) {\n\tmockT := &capturingT{}\n\n\tEqual(mockT, \"100%\", \"50%\")\n\n\tout := mockT.buf.String()\n\tif !strings.Contains(out, `\"100%\"`) {\n\t\tt.Errorf(\"failure output should contain expected value \\\"100%%\\\" verbatim, got: %q\", out)\n\t}\n\tif !strings.Contains(out, `\"50%\"`) {\n\t\tt.Errorf(\"failure output should contain actual value \\\"50%%\\\" verbatim, got: %q\", out)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./assert/",
+  "bug_manifestation": "Fail passes the composed failure message (containing user data like \"100%\") as the format string to t.Errorf with no args, so % characters are interpreted as format verbs; the reported error output contains fmt garbage like \"%!(MISSING)\" or drops the values, e.g. expected value \"100%\" never appears verbatim in the failure output."
+ }
+}

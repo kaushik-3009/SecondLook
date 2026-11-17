@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9227,
+  "output_tokens": 1158,
+  "cache_read_tokens": 320,
+  "cache_write_tokens": 0,
+  "latency_ms": 8781,
+  "cost_override": 0.00060758874,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "decode.go",
+    "line": 245,
+    "end_line": 249,
+    "severity": "high",
+    "category": "logic",
+    "title": "Decoding into pointer fields/types breaks after removing the reflect.Ptr case",
+    "explanation": "The deleted `case reflect.Ptr` in `unify` was what made decoding into pointer-typed fields work (e.g. `*string`, `*Object`, `map[string]*Object`, embedded `*Dog`). With it removed, the switch on kind no longer handles Ptr, so unify falls through without consuming the data and returns an error (\"mismatched type\"/badtype) instead of allocating and filling the pointer.",
+    "failing_scenario": "Run the existing TestPointers: decode `Strptr = \"blah\"` into `struct{ Strptr *string }` (or `map[string]*Object`, or embedded `*Dog` in TestDecodeEmbedded). Before the PR it decodes successfully; after the PR `Decode` returns an error and the test fails.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 244,
+     "end_line": 244,
+     "replacement": "\tcase reflect.Ptr:\n\t\telem := reflect.New(rv.Type().Elem())\n\t\tif err := md.unify(data, reflect.Indirect(elem)); err != nil {\n\t\t\treturn err\n\t\t}\n\t\trv.Set(elem)\n\t\treturn nil"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "encode.go",
+    "line": 498,
+    "end_line": 504,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Empty table names are now accepted, producing invalid TOML",
+    "explanation": "Removing the `len(s) == 0` check from `isValidTableName` means an empty string is now considered a valid table name. `panicIfInvalidKey(key, true)` will no longer panic for an empty key part, and the encoder emits an invalid table header `[[]]` instead of returning an error.",
+    "failing_scenario": "Encode `map[string]interface{}{\"\": map[string]interface{}{\"a\": 1}}`. Previously Encode returned the panic error \"Key '' is not a valid table name\"; now it writes output containing `[]` (an empty table header), which cannot be parsed back as TOML.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 498,
+     "end_line": 505,
+     "replacement": "func isValidTableName(s string) bool {\n\tif len(s) == 0 {\n\t\treturn false\n\t}\n\tfor _, r := range s {\n\t\tif r == '[' || r == ']' || r == '.' {\n\t\t\treturn false\n\t\t}\n\t}\n\treturn true\n}"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "encode.go",
+    "line": 507,
+    "end_line": 513,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Empty key names are now accepted, producing invalid TOML",
+    "explanation": "Removing the `len(s) == 0` check from `isValidKeyName` lets an empty final key part through `panicIfInvalidKey(key, false)`, so the encoder emits a bare `= value` line with no key, which is invalid TOML.",
+    "failing_scenario": "Encode `map[string]interface{}{\"\": 1}`. Previously this panicked with \"Key '' is not a name\"; now it writes `= 1`, which fails to decode.",
+    "confidence": 0.65,
+    "suggested_fix": {
+     "start_line": 507,
+     "end_line": 514,
+     "replacement": "func isValidKeyName(s string) bool {\n\tif len(s) == 0 {\n\t\treturn false\n\t}\n\tfor _, r := range s {\n\t\tif unicode.IsSpace(r) {\n\t\t\treturn false\n\t\t}\n\t}\n\treturn true\n}"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11318,
+  "output_tokens": 361,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3288,
+  "cost_override": 0.0005363622,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-camelCase-acronym.js",
+  "test_code": "var _ = require('../lodash.js');\nvar assert = require('assert');\n\n// Prior to this PR, acronym prefixes like 'ABC' in 'ABCdef' were treated as a\n// single word: _.words('ABCdef') -> ['ABC', 'def'], _.camelCase -> 'abcDef'.\n// The new reWord backtracks: the greedy rsUpperMisc+ alternative matches 'AB'\n// (whose lookahead 'Cd' satisfies rsUpper + rsLowerMisc), yielding\n// ['AB', 'Cdef'] and 'abCdef'.\nassert.deepStrictEqual(_.words('ABCdef'), ['ABC', 'def']);\nassert.strictEqual(_.camelCase('ABCdef'), 'abcDef');\n\nconsole.log('ok');\n",
+  "command": "node test/secondlook-camelCase-acronym.js",
+  "bug_manifestation": "_.words('ABCdef') returns ['AB','Cdef'] and _.camelCase('ABCdef') returns 'abCdef' instead of ['ABC','def'] / 'abcDef'"
+ }
+}

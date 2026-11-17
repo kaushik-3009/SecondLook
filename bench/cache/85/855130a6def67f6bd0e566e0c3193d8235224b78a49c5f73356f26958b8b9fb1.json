@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2875,
+  "output_tokens": 2486,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 15783,
+  "cost_override": 0.00057239226,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/toDate/index.js",
+    "line": 191,
+    "end_line": 193,
+    "severity": "high",
+    "category": "logic",
+    "title": "DST adjustment handling removed from toDate, reintroducing wrong parse results in DST-transitioning timezones",
+    "explanation": "The old code explicitly compensated for offsets that differ between the target instant and the next day ('Adjust time when it's coming from DST' via offsetDiff). The replacement just evaluates getTimezoneOffsetInMilliseconds twice and returns the second value, dropping that compensation. In timezones where the offset at `timestamp + time + offset` differs from the one needed (e.g. southern-hemisphere zones around transitions, or zones with non-hour DST shifts like Australia/Lord_Howe with its 30-minute DST), parsing a date string without explicit timezone yields a Date shifted by the offset delta. Test: with TZ=Australia/Lord_Howe, toDate('2019-04-03T10:00') should return the same UTC instant as new Date('2019-04-03T10:00') local; with the new code the double-probe can pick an offset from an instant that has already crossed the transition, producing a result off by 30 minutes versus the previous behaviour.",
+    "failing_scenario": "Set TZ to a half-hour-DST zone (Australia/Lord_Howe) and assert toDate('2019-04-03T10:00').toISOString() round-trips to the same wall time; the new two-pass offset can differ from the correct one by 30 minutes because the first probe instant lands on the other side of the transition than the final instant.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "no placeholder text here"
+   },
+   {
+    "path": "src/eachDayOfInterval/index.js",
+    "line": 92,
+    "end_line": 93,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "step validation accepts fractional steps, which are silently truncated by setDate",
+    "explanation": "`step < 1 || isNaN(step)` accepts values like 1.5 or 2.7. `currentDate.setDate(currentDate.getDate() + step)` (line 97) truncates the day argument to an integer, so a step of 1.5 advances only 1 day per iteration. The documented contract ('should be more than 1', integers implied) is silently violated instead of throwing the promised RangeError.",
+    "failing_scenario": "eachDayOfInterval({start: new Date(2019,0,1), end: new Date(2019,0,10)}, {step: 1.5}) returns 10 daily dates instead of throwing RangeError; per the docs it should reject the non-integer step.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 92,
+     "end_line": 93,
+     "replacement": "  if (step < 1 || isNaN(step) || Math.floor(step) !== step)\n    throw new RangeError('`options.step` must be a number greater than 1')"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/eachDayOfInterval/index.js",
+    "line": 91,
+    "end_line": 91,
+    "severity": "low",
+    "category": "error-handling",
+    "title": "step key present with undefined/null value converts to NaN or 0 and throws",
+    "explanation": "`'step' in dirtyOptions` is true when the property exists but is undefined, so Number(undefined) = NaN and the function throws instead of falling back to the default of 1. Similarly an explicit `step: null` becomes 0 and throws. Other date-fns options (e.g. additionalDigits via `== null` at toDate line 125) treat null/undefined as absent.",
+    "failing_scenario": "eachDayOfInterval({start: d1, end: d2}, {step: undefined}) throws RangeError, while eachDayOfInterval({start: d1, end: d2}, {additionalDigits: undefined}) behaves as default; inconsistent and surprising for callers spreading option objects where step may be undefined.",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 90,
+     "end_line": 91,
+     "replacement": "  var step =\n    dirtyOptions && dirtyOptions.step != null ? Number(dirtyOptions.step) : 1"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 809,
+  "output_tokens": 1408,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 20910,
+  "cost_override": 0.00066419694,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "binding/form_map_empty_slice_secondlook_test.go",
+  "test_code": "package binding\n\nimport \"testing\"\n\n// A form entry with an empty values slice must not panic. mapForm is called\n// with caller-supplied maps, where any key may map to an empty slice; the\n// map binding should skip such entries gracefully (no panic, no corruption)\n// and still bind the keys that do have values.\nfunc TestSecondLookSetFormMapEmptyValues(t *testing.T) {\n\tobj := make(map[string]string)\n\terr := mapForm(&obj, map[string][]string{\"foo\": {}, \"bar\": {\"baz\"}})\n\tif err != nil {\n\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t}\n\tif obj[\"bar\"] != \"baz\" {\n\t\tt.Errorf(\"obj[bar] = %q, want %q\", obj[\"bar\"], \"baz\")\n\t}\n\tif _, has := obj[\"foo\"]; has {\n\t\tt.Errorf(\"key with empty value slice should be skipped, got %q\", obj[\"foo\"])\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./binding/",
+  "bug_manifestation": "panic"
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2687,
+  "output_tokens": 197,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1992,
+  "cost_override": 0.00014761098,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed with an infrastructure error (`invalid value \"no:cacheprovider\" for flag -p`), so the test never actually executed on either codebase. Although the claimed behavior (Any() registering QUERY causing a duplicate-route panic after router.QUERY(...)) is plausible given the code under test, the failure here is purely environmental and cannot demonstrate the bug. The test's expectation itself is arguably correct (Any should remain compatible with explicit QUERY registration), but no valid execution evidence exists on either side."
+ }
+}

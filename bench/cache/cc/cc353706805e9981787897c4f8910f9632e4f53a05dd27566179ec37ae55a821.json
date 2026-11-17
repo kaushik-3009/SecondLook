@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1074,
+  "output_tokens": 429,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 2744,
+  "cost_override": 0.00030984228,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "docs_secondlook_test.go",
+  "test_code": "package cli\n\nimport \"testing\"\n\n// A flag name consisting of a single non-ASCII letter (e.g. \"\u00e9\", which is\n// 2 bytes in UTF-8) must still get the single-dash prefix, since prefixFor\n// should count runes, not bytes.\nfunc TestSecondLookPrefixForUnicodeLetter(t *testing.T) {\n\tif got := prefixFor(\"\u00e9\"); got != \"-\" {\n\t\tt.Errorf(\"prefixFor(%q) = %q, want %q\", \"\u00e9\", got, \"-\")\n\t}\n\tif got := prefixFor(\"a\"); got != \"-\" {\n\t\tt.Errorf(\"prefixFor(%q) = %q, want %q\", \"a\", got, \"-\")\n\t}\n\tif got := prefixFor(\"ab\"); got != \"--\" {\n\t\tt.Errorf(\"prefixFor(%q) = %q, want %q\", \"ab\", got, \"--\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "prefixFor(\"\u00e9\") returns \"--\" instead of \"-\", so the flag named \"\u00e9\" is documented as --\u00e9 while it can only be invoked as -\u00e9 (matching the single-letter flag parsing)."
+ }
+}

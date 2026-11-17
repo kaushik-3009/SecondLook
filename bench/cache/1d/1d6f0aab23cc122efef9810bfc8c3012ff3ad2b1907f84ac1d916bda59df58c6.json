@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8872,
+  "output_tokens": 348,
+  "cache_read_tokens": 384,
+  "cache_write_tokens": 0,
+  "latency_ms": 3283,
+  "cost_override": 0.000447876,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "A deterministic unit test can demonstrate the swallowed parse error via the public Parse API.",
+  "test_path": "flag_error_swallow_secondlook_test.go",
+  "test_code": "package pflag_test\n\nimport (\n\t\"testing\"\n\n\t. \"github.com/ogier/pflag\"\n)\n\n// An unknown shorthand flag must cause Parse to return an error immediately,\n// and parsing must not continue to mutate flag values after the error.\nfunc TestSecondLookParseErrorSwallowed(t *testing.T) {\n\tf := NewFlagSet(\"test\", ContinueOnError)\n\tvar b bool\n\tf.BoolVarP(&b, \"bool\", \"b\", false, \"a bool flag\")\n\n\terr := f.Parse([]string{\"-z\", \"--bool\"})\n\tif err == nil {\n\t\tt.Fatalf(\"expected an error for unknown shorthand flag -z, but Parse returned nil; bool flag value is now %v\", b)\n\t}\n\tif b {\n\t\tt.Fatalf(\"flag 'bool' was mutated to true even though parsing failed with error %v\", err)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Parse([]string{\"-z\", \"--bool\"}) returns nil instead of an 'unknown shorthand flag' error: the removed `if err != nil { return }` in parseArgs lets the loop continue, and the subsequent successful parse of --bool overwrites the named return value err with nil, silently swallowing the error and mutating flag state on a failed parse."
+ }
+}

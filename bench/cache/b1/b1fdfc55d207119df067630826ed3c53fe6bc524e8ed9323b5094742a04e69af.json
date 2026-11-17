@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2370,
+  "output_tokens": 1010,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 12215,
+  "cost_override": 0.00046956492,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/formatDistanceStrict/secondlook.test.js",
+  "test_code": "import { expect } from 'chai'\nimport formatDistanceStrict from './index'\n\ndescribe('formatDistanceStrict (secondlook)', function() {\n  it('applies the rounding method once, to the raw elapsed time, not to pre-rounded minutes', function() {\n    // 1h 29m 40s = 5380 s = 89.67 min = 1.494 h.\n    // Correct behaviour: a single rounding of the raw elapsed time with 'round'\n    // yields round(1.494) = 1 hour.\n    // The buggy code first rounds to minutes: round(89.67) = 90, then re-rounds\n    // minutes/60 = 1.5 with 'round' -> 2 hours (double rounding).\n    var earlier = new Date(2020, 0, 1, 0, 0, 0)\n    var later = new Date(2020, 0, 1, 1, 29, 40)\n\n    var result = formatDistanceStrict(later, earlier, {\n      unit: 'hour',\n      roundingMethod: 'round'\n    })\n\n    expect(result).to.equal('1 hour')\n  })\n})\n",
+  "command": "./node_modules/.bin/karma start config/karma.js --single-run 2>&1 | tail -n 40; exit ${PIPESTATUS[0]}",
+  "bug_manifestation": "assert.strictEqual(result, '1 hour')"
+ }
+}

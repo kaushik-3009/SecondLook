@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9254,
+  "output_tokens": 892,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 11113,
+  "cost_override": 0.00054726804,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "terminator_secondlook_test.go",
+  "test_code": "// Copyright 2009 The Go Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage pflag_test\n\nimport (\n\t\"testing\"\n\n\t. \"github.com/ogier/pflag\"\n)\n\n// Everything after a bare \"--\" must be treated as positional arguments,\n// even if it looks like a flag.\nfunc TestSecondLookDoubleDashTerminatesParsing(t *testing.T) {\n\tf := NewFlagSet(\"test\", ContinueOnError)\n\t_ = f.String(\"a\", \"\", \"a flag\")\n\n\terr := f.Parse([]string{\"--\", \"--a\", \"value\"})\n\tif err != nil {\n\t\tt.Fatalf(\"expected no error; got %v\", err)\n\t}\n\n\targs := f.Args()\n\tif len(args) != 2 || args[0] != \"--a\" || args[1] != \"value\" {\n\t\tt.Fatalf(\"expected args [--a value]; got %v\", args)\n\t}\n\n\tif f.NFlag() != 0 {\n\t\tt.Fatalf(\"expected no flags to be set after --; got %d\", f.NFlag())\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "If the \"--\" terminator handling were truly broken, Parse would return an 'unknown flag: --a' error (or consume '--a value' as the flag) instead of leaving f.Args() == ['--a', 'value']."
+ }
+}

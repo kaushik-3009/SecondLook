@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4329,
+  "output_tokens": 1022,
+  "cache_read_tokens": 384,
+  "cache_write_tokens": 0,
+  "latency_ms": 18721,
+  "cost_override": 0.0003817539,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "recovery_secondlook_test.go",
+  "test_code": "// Copyright 2014 Manu Martinez-Almeida.  All rights reserved.\n// Use of this source code is governed by a MIT style\n// license that can be found in the LICENSE file.\n\npackage gin\n\nimport (\n\t\"bytes\"\n\t\"net\"\n\t\"net/http\"\n\t\"os\"\n\t\"syscall\"\n\t\"testing\"\n)\n\n// TestSecondLookBrokenPipeRecovery asserts the correct behaviour of the\n// recovery middleware for a broken connection: a panic carrying a\n// *net.OpError wrapping ECONNRESET (peer disconnected mid-response) must NOT\n// be answered by attempting to write a 500 status to the dead connection.\n// Instead the middleware must abort without writing a status and record the\n// error on the context so downstream error reporters can observe it.\nfunc TestSecondLookBrokenPipeRecovery(t *testing.T) {\n\tbuffer := new(bytes.Buffer)\n\trouter := New()\n\trouter.Use(RecoveryWithWriter(buffer))\n\n\tvar captured *Context\n\trouter.GET(\"/broken\", func(c *Context) {\n\t\tcaptured = c\n\t\tpanic(&net.OpError{\n\t\t\tOp:  \"write\",\n\t\t\tNet: \"tcp\",\n\t\t\tErr: &os.SyscallError{Syscall: \"write\", Err: syscall.ECONNRESET},\n\t\t})\n\t})\n\n\tw := performRequest(router, \"GET\", \"/broken\")\n\n\t// A broken pipe is not a condition that warrants a 500: no status may be\n\t// written to the (dead) connection.\n\tif w.Code == http.StatusInternalServerError {\n\t\tt.Fatalf(\"recovery middleware must not write a 500 on a broken connection, got %d\", w.Code)\n\t}\n\tif captured == nil {\n\t\tt.Fatal(\"handler should have run\")\n\t}\n\tif len(captured.Errors()) == 0 {\n\t\tt.Fatal(\"expected the broken-pipe error to be recorded on the context via c.Error\")\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "On HEAD, recovery middleware calls c.AbortWithStatus(500) for broken-pipe panics, so w.Code == 500 and captured.Errors() is empty; the test fails on both counts. On correct code (brokenPipe detection), no status is written (200 default from httptest recorder) and the error is recorded."
+ }
+}

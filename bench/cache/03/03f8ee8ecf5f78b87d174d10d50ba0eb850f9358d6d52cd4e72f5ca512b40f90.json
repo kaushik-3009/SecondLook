@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3642,
+  "output_tokens": 292,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2425,
+  "cost_override": 0.00020462508,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "context_secondlook_test.go",
+  "test_code": "package chi\n\nimport \"testing\"\n\n// TestRoutePatternPreservesTrailingSlash checks that RoutePattern does not\n// strip a trailing slash from patterns that legitimately end in \"/\".\nfunc TestSecondLookRoutePatternPreservesTrailingSlash(t *testing.T) {\n\tx := &Context{RoutePatterns: []string{\"/ping/\"}}\n\tif got, want := x.RoutePattern(), \"/ping/\"; got != want {\n\t\tt.Fatalf(\"unexpected route pattern: got %q, want %q\", got, want)\n\t}\n\n\tx.RoutePatterns = []string{\"/\"}\n\tif got, want := x.RoutePattern(), \"/\"; got != want {\n\t\tt.Fatalf(\"unexpected route pattern: got %q, want %q\", got, want)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLookRoutePatternPreservesTrailingSlash' ./",
+  "bug_manifestation": "RoutePattern returns \"/ping\" instead of \"/ping/\" (and \"\" instead of \"/\") because the unconditional TrimSuffix(\"/\") strips legitimate trailing slashes."
+ }
+}

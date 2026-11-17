@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3655,
+  "output_tokens": 179,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1540,
+  "cost_override": 0.00018458154,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test asserts genuine SQL.Scanner behaviour: Scan should handle []byte values, which is the standard convention for SQL scanners (database/sql commonly passes string columns as []byte). On HEAD, Scan fails with 'Version string empty' for []byte(\"1.2.3\") exactly as claimed \u2014 the `s, _ = value.(string)` at line 477 discards the assertion failure. The string-input sanity check passes, isolating the failure to the []byte handling. At BASE, Scan didn't exist at all (build failure), so the Scanner interface and its []byte defect were both introduced by this PR."
+ }
+}

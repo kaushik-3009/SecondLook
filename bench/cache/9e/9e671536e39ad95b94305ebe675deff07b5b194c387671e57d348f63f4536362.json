@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5315,
+  "output_tokens": 638,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4379,
+  "cost_override": 0.00033721578,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_query_amp.go",
+  "test_code": "// Copyright 2012 The Gorilla Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage mux\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// TestSecondLookQueryStringVarWithAmpersand checks that a query variable whose\n// value is percent-encoded in the URL but decodes to a string containing '&'\n// still matches and is captured, since query matching happens against the\n// parsed query values, not the raw query string.\nfunc TestSecondLookQueryStringVarWithAmpersand(t *testing.T) {\n\trouter := NewRouter()\n\trouter.HandleFunc(\"/path\", func(w http.ResponseWriter, r *http.Request) {\n\t\tif got := Vars(r)[\"v\"]; got != \"a&b\" {\n\t\t\tt.Errorf(\"vars[v] = %q, want %q\", got, \"a&b\")\n\t\t}\n\t}).Queries(\"v\", \"{v}\")\n\n\treq, err := http.NewRequest(\"GET\", \"/path?v=a%26b\", nil)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif parsed := req.URL.Query()[\"v\"]; len(parsed) != 1 || parsed[0] != \"a&b\" {\n\t\tt.Fatalf(\"parsed query = %v, want [a&b]\", parsed)\n\t}\n\trecorder := httptest.NewRecorder()\n\trouter.ServeHTTP(recorder, req)\n\tif recorder.Code != http.StatusOK {\n\t\tt.Fatalf(\"request to /path?v=a%%26b did not match the route: got status %d\", recorder.Code)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "Route with Queries(\"v\", \"{v}\") fails to match request /path?v=a%26b because the parsed query value \"a&b\" does not match the new default pattern [^?&]*, so the handler is never invoked."
+ }
+}

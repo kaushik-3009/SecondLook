@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2961,
+  "output_tokens": 559,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5043,
+  "cost_override": 0.00022494582,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test fails on HEAD (404 instead of 405) and passes on BASE. The failure is directly attributable to the removed `r.handler != nil` guard: a nil-handler route matches on path, clears the previously set ErrMethodMismatch, and sets match.Handler = nil, so ServeHTTP no longer sees ErrMethodMismatch and returns 404 (in other configurations, serving nil handler could panic). The expectation of 405 matches the documented/baseline contract \u2014 a method mismatch that no real route resolves should yield 405, and the prior code preserved that. The scenario is realistic (subrouter anchors / routes without Handle). The test is genuine (no mocks, exercises the real router). The exact manifestation differs from the claim's panic description (404 vs nil-handler panic), but the root cause is the same defect: a nil-handler route swallowing ErrMethodMismatch."
+ }
+}

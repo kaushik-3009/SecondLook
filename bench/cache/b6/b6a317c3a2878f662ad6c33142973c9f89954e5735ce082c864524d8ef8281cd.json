@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1081,
+  "output_tokens": 585,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 18594,
+  "cost_override": 0.00043206966,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "parse_inline_table_secondlook_test.go",
+  "test_code": "package toml\n\nimport \"testing\"\n\n// A legal TOML document with a multi-key inline table must parse correctly.\n// The inline-table parser is suspected of not consuming the comma separators\n// between key/value pairs, which makes it hit the \"Expected key start\" bug\n// path (log.Fatalf) for `{b = 1, c = 2}`.\nfunc TestSecondLookInlineTableCommas(t *testing.T) {\n\tp, err := parse(\"a = {b = 1, c = 2}\")\n\tif err != nil {\n\t\tt.Fatalf(\"expected valid multi-key inline table to parse, got error: %v\", err)\n\t}\n\tgot, ok := p.mapping[\"a\"].(map[string]interface{})\n\tif !ok {\n\t\tt.Fatalf(\"expected 'a' to be a hash, got %T\", p.mapping[\"a\"])\n\t}\n\tif v, ok := got[\"b\"].(int64); !ok || v != 1 {\n\t\tt.Errorf(\"a.b = %v, want int64 1\", got[\"b\"])\n\t}\n\tif v, ok := got[\"c\"].(int64); !ok || v != 2 {\n\t\tt.Errorf(\"a.c = %v, want int64 2\", got[\"c\"])\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./parse_inline_table_secondlook_test.go",
+  "bug_manifestation": "When parsing `a = {b = 1, c = 2}`, the parser fails to consume the comma token, reaches p.bug(\"Expected key start but instead found \\\"[,]\\\"\"), which calls log.Fatalf and terminates the process \u2014 the test dies mid-run instead of producing {b: 1, c: 2}."
+ }
+}

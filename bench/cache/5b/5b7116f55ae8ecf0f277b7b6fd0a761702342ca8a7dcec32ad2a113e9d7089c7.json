@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 578,
+  "output_tokens": 7282,
+  "cache_read_tokens": 12480,
+  "cache_write_tokens": 0,
+  "latency_ms": 93674,
+  "cost_override": 0.00185708556,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "mock/assertexpectations_secondlook_test.go",
+  "test_code": "package mock\n\nimport \"testing\"\n\n// Regression test for AssertExpectations semantics.\n//\n// Two identical expectations are registered for the same method/args. A call\n// matching those arguments is attributed to the first expectation object, so\n// the second expectation object keeps totalCalls == 0 even though the method\n// WAS called with matching arguments (and methodWasCalled would confirm it).\n// The historical condition\n//\n//\tif !m.methodWasCalled(expectedCall.Method, expectedCall.Arguments) && expectedCall.totalCalls == 0 {\n//\n// correctly treated this as an expectation met (the call is on record with\n// matching arguments). The narrowed condition\n//\n//\tif expectedCall.totalCalls == 0 {\n//\n// incorrectly reports it as a failed expectation.\nfunc TestSecondLookAssertExpectationsDuplicateExpectation(t *testing.T) {\n\tvar m Mock\n\tm.On(\"Foo\", 1).Once().Return(nil)\n\tm.On(\"Foo\", 1).Once().Return(nil)\n\n\tm.Called(\"Foo\", 1)\n\n\tif !m.AssertExpectations(t) {\n\t\tt.Errorf(\"AssertExpectations should pass: Foo was called with the expected arguments (1)\")\n\t}\n\tif !m.AssertCalled(t, \"Foo\", 1) {\n\t\tt.Errorf(\"AssertCalled should pass: Foo was called with argument 1\")\n\t}\n}\n",
+  "command": "go test -mod=vendor -count=1 -run '^TestSecondLook' ./mock/ || GOFLAGS=-mod=mod GOPROXY=off go test -count=1 -run '^TestSecondLook' ./mock/",
+  "bug_manifestation": "AssertExpectations returns false (and logs a FAIL error) for the duplicate-but-satisfied expectation, because the second On(\"Foo\", 1) expectation object has totalCalls == 0 even though a recorded call matches its arguments; under the pre-PR condition methodWasCalled(\"Foo\", [1]) was true so the assertion passed."
+ }
+}

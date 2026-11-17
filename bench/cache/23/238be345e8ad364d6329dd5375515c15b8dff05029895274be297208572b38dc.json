@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2933,
+  "output_tokens": 172,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1858,
+  "cost_override": 0.00015328566,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test calls decorateFuncCallLine(\"testfunc(\", false, 0). On HEAD, strings.Index(pkg, \".\") returns -1, so pkg[-1:] panics with 'slice bounds out of range [-1:]' \u2014 exactly the claimed defect at line 130. The expectation (no panic, output contains the symbol) is correct and matches the pre-PR behavior, which returned pkg unchanged. The test passes on BASE and fails on HEAD, directly exercising the unguarded split in the recovered code, so the crash-recovery formatter itself can panic on stack lines without a dot."
+ }
+}

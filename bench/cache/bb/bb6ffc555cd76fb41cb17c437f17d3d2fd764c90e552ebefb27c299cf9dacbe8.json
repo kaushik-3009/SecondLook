@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6011,
+  "output_tokens": 1968,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 26934,
+  "cost_override": 0.00060842826,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "routergroup.go",
+    "line": 197,
+    "end_line": 198,
+    "severity": "high",
+    "category": "logic",
+    "title": "404 path re-runs global middleware and NoRoute handlers after response is written",
+    "explanation": "When the file doesn't exist, the handler writes a 404, then sets c.handlers = allNoRoute and c.index = -1 and returns. The engine's c.Next() loop then increments index and executes the allNoRoute chain \u2014 which includes the global middleware (engine.allNoRoute is built with engine.combineHandlers, so Logger/Recovery etc. are in it) plus the registered NoRoute handlers. Global middleware runs a second time for the same request (duplicate log lines, double panics handling), and any NoRoute handler that writes a body/status performs a second WriteHeader on an already-committed response, producing 'http: superfluous response.WriteHeader' and a mismatched body/status for the client.",
+    "failing_scenario": "router := New(); router.NoRoute(func(c *Context){ c.String(200, \"fallback\") }); router.StaticFS(\"/static\", Dir(\"./testdata\", true)). GET /static/missing.txt: response header is 404 but body is \"fallback\", and log output is emitted twice. Expected: a single 404 response (either from the static handler or NoRoute), middleware run once.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 193,
+     "end_line": 198,
+     "replacement": "\t\tif _, err := fs.Open(file); err != nil {\n\t\t\tc.Writer.WriteHeader(http.StatusNotFound)\n\t\t\treturn\n\t\t}"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "routergroup.go",
+    "line": 190,
+    "end_line": 193,
+    "severity": "medium",
+    "category": "security",
+    "title": "Directory listing prevention removed: StaticFS now serves directory listings again",
+    "explanation": "The PR deletes the nolisting/onlyfilesFS check that existed solely to prevent http.FileServer from serving directory listings. fs.Open(file) succeeds for directories (http.Dir.Open on a directory returns a File without error), so requests to /static/ or /static/subdir/ fall through to fileServer.ServeHTTP, which renders a full directory listing, exposing file names that the previous code returned 404 for.",
+    "failing_scenario": "With a directory ./testdata containing files a.txt, b.txt: router.StaticFS(\"/static\", Dir(\"./testdata\", true)), then GET /static/ (or /static/subdir/). Old code returned 404; with this PR the response is 200 with an HTML listing of the directory contents.",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "recovery.go",
+    "line": 49,
+    "end_line": 49,
+    "severity": "low",
+    "category": "error-handling",
+    "title": "Broken-pipe panics now attempt a 500 write on a dead connection and drop c.Error recording",
+    "explanation": "The PR removes the brokenPipe detection. When the client has disconnected (EPIPE/ECONNRESET), the panic propagates from the http stack; writing http.StatusInternalServerError to the dead connection is harmless in practice but the removal of c.Error(err.(error)) + c.Abort() also stops recording the error on the context for any post-recovery error reporters, changing observable behavior for broken pipes from 'abort with recorded error' to 'attempt 500'.",
+    "failing_scenario": "Client sends a request that panics with a *net.OpError wrapping ECONNRESET (e.g. killed mid-body): previously no 500 write was attempted and c.Errors contained the error; now AbortWithStatus(500) is called and no error is recorded on the context.",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

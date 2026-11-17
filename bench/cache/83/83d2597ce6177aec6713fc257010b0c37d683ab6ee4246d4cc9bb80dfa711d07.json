@@ -1,0 +1,85 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3934,
+  "output_tokens": 2374,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 74638,
+  "cost_override": 0.0008796645,
+  "provider": "Tenstorrent"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/formatDistanceStrict/index.js",
+    "line": 211,
+    "end_line": 211,
+    "severity": "high",
+    "category": "logic",
+    "title": "roundingMethod is ignored for the 'second' unit and for sub-second precision",
+    "explanation": "`differenceInSeconds` rounds the value to whole seconds (Math.round), independently of the user-supplied `roundingMethod`. Line 239 then passes those pre-rounded `seconds` straight to the locale, whereas the old code applied `roundingMethodFn(milliseconds / 1000)`. Also, because `minutes` at line 216 is computed from already-rounded seconds, a `floor` method can't see the sub-second remainder.",
+    "failing_scenario": "`formatDistanceStrict(new Date(2020,0,1,0,0,30,900), new Date(2020,0,1), {unit:'second', roundingMethod:'floor'})` \u2014 old code: floor(30.9) = 30 \u2192 '30 seconds'. New code: differenceInSeconds returns 31, so output is '31 seconds'. Similarly with roundingMethod 'ceil' and 30.1s you get '30 seconds' instead of '31'.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 238,
+     "end_line": 239,
+     "replacement": "  if (unit === 'second') {\n    return locale.formatDistance('xSeconds', roundingMethodFn(seconds), localizeOptions)"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/formatDistanceStrict/index.js",
+    "line": 216,
+    "end_line": 216,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Sub-second truncation makes floor-rounded minute output wrong near a minute boundary",
+    "explanation": "`seconds` is rounded to whole seconds before `minutes` is derived. With `roundingMethod: 'floor'`, a duration of 59.9 s becomes seconds=60, then minutes=floor(60/60)=1, reporting '1 minute' where the old code (floor(59900/60000 minutes)=0) reported 'less than a minute'.",
+    "failing_scenario": "`formatDistanceStrict(new Date(2020,0,1,0,0,59,900), new Date(2020,0,1), {roundingMethod:'floor'})` \u2192 new code returns '1 minute'; expected '0 minutes' / 'less than a minute'.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/formatDistanceStrict/index.js",
+    "line": 216,
+    "end_line": 216,
+    "severity": "medium",
+    "category": "logic",
+    "title": "DST offset is now applied to the 'hour' unit, changing results across DST transitions",
+    "explanation": "The old code deliberately used plain (non-DST-normalized) minutes for hours and only applied the timezone offset for days/months/years (see removed comment: 'use regular difference in minutes for hours, minutes and seconds'). The new code subtracts `offsetInSeconds` unconditionally, so a 23-hour real elapsed time spanning a spring-forward transition is reported as 24 hours / '1 day'.",
+    "failing_scenario": "In a Northern-Hemisphere TZ with DST, `formatDistanceStrict(new Date(2020,2,29,23,0), new Date(2020,2,29,0,0), {unit:'hour'})` \u2014 real elapsed time is 23 hours (one hour skipped by DST). Old code: '23 hours'. New code: offset = -3600 s, minutes = (82800+3600)/60 = 1440 \u2192 hours = 24; and without an explicit unit, unit becomes 'day' \u2192 '1 day'.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/formatDistanceStrict/index.js",
+    "line": 247,
+    "end_line": 247,
+    "severity": "low",
+    "category": "logic",
+    "title": "Double rounding for hour/month/year units",
+    "explanation": "`minutes` is already rounded at line 216; line 247 then rounds `minutes / 60` again. Double rounding can shift a boundary case: e.g. elapsed 119.7 min with roundingMethod 'round' \u2192 seconds=7182, minutes=round(119.7)=120, hours=round(2)=2 \u2014 same here, but for 'ceil' 60.1 min \u2192 minutes=61 (ceil) then hours=ceil(61/60)=2, whereas old code gave ceil(60.1/60)=2... the drift appears for 'floor': 59.9 min \u2192 seconds=3594, minutes=round(59.9)=60, hours=floor(1)=1; old: floor(59.9/60)=0 \u2192 '0 hours'.",
+    "failing_scenario": "`formatDistanceStrict(new Date(2020,0,1,0,59,50), new Date(2020,0,1), {unit:'hour', roundingMethod:'floor'})` \u2192 new code '1 hour', old/expected '0 hours'.",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

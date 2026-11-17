@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10125,
+  "output_tokens": 306,
+  "cache_read_tokens": 384,
+  "cache_write_tokens": 0,
+  "latency_ms": 2070,
+  "cost_override": 0.00049232502,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "assert/in_delta_nan_secondlook_test.go",
+  "test_code": "package assert\n\nimport (\n\t\"math\"\n\t\"testing\"\n)\n\n// InDelta must fail when either the expected or actual value is NaN.\n// NaN is not within any delta of anything (not even of itself), and a\n// NaN result is usually a sign of a computation gone wrong, so the\n// assertion must not silently pass.\nfunc TestSecondLookInDeltaNaN(t *testing.T) {\n\tmockT := new(testing.T)\n\n\tif InDelta(mockT, math.NaN(), 1.0, 0.01) {\n\t\tt.Error(\"InDelta should return false when actual is NaN\")\n\t}\n\n\tif InDelta(mockT, 1.0, math.NaN(), 0.01) {\n\t\tt.Error(\"InDelta should return false when expected is NaN\")\n\t}\n\n\tif InDelta(mockT, math.NaN(), math.NaN(), 0.01) {\n\t\tt.Error(\"InDelta should return false when both values are NaN\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLookInDeltaNaN$' ./assert/",
+  "bug_manifestation": "assert/assertions.go:659"
+ }
+}

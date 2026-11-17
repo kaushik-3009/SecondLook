@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 14438,
+  "output_tokens": 964,
+  "cache_read_tokens": 320,
+  "cache_write_tokens": 0,
+  "latency_ms": 12515,
+  "cost_override": 0.00078892308,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "assert/assertion_order.go",
+    "line": 10,
+    "end_line": 13,
+    "severity": "high",
+    "category": "null-handling",
+    "title": "isOrdered panics when object is nil",
+    "explanation": "reflect.TypeOf(nil) returns nil, so calling .Kind() on it panics with a nil-pointer dereference. Public API functions like IsIncreasing(t, nil) crash the test binary instead of returning a graceful failure.",
+    "failing_scenario": "assert.IsIncreasing(t, nil) \u2014 reflect.TypeOf(nil).Kind() panics: 'invalid memory address or nil pointer dereference'. Expected: return false (or Fail with a message) instead of panicking.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 10,
+     "end_line": 13,
+     "replacement": "\tobjKind := reflect.TypeOf(object).Kind()\n\tif object == nil || (objKind != reflect.Slice && objKind != reflect.Array) {\n\t\treturn false\n\t}"
+    },
+    "rule_id": ":panic-on-nil"
+   },
+   {
+    "path": "mock/mock.go",
+    "line": 366,
+    "end_line": 366,
+    "severity": "medium",
+    "category": "logic",
+    "title": "AssertExpectations flags expectations whose args never matched even if the method was called",
+    "explanation": "The old condition required both that the method was never called AND totalCalls == 0. The new condition marks any expectation with totalCalls == 0 as unmet. An expectation whose arguments never matched (e.g. .Once() expectation where the caller passed wrong args and a separate catch-all On matched) is now reported as missing, changing failure reporting semantics.",
+    "failing_scenario": "m.On(\"Foo\", 1).Once(); m.On(\"Foo\", mock.Anything); m.Mock.Called(2) \u2014 the first expectation's totalCalls stays 0; under the old code methodWasCalled(\"Foo\", [1]) being false gave the same result, so no behavioral difference is provable here; flag with low confidence.",
+    "confidence": 0.15,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ":mock-assert-expectations"
+   }
+  ]
+ }
+}

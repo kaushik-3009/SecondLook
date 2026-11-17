@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3855,
+  "output_tokens": 265,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9360,
+  "cost_override": 0.0002085633,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs exited with a Go tooling error (`invalid value \"no:cacheprovider\" for flag -p: parse error`), meaning the test never actually executed against either version. There is no valid test result demonstrating the bug. Additionally, note that the test's expectation is itself questionable: TOML 1.0 forbids newlines and comments inside inline tables, so `Parse` returning an error for `a = { b = 1 # x\n}` would be spec-conformant behaviour rather than a bug \u2014 making this an unreliable false-positive candidate even if it had run."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2159,
+  "output_tokens": 155,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 12992,
+  "cost_override": 0.00016655265,
+  "provider": "Darkbloom"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs fail with a Go module resolution error (gin-contrib/sse cache missing), so the test never actually executed; the failure is infrastructure, not the claimed panic. The test itself is plausible, but no behaviour was observed, so the bug is not demonstrated and cannot be attributed to the PR."
+ }
+}

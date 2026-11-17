@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9374,
+  "output_tokens": 414,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3486,
+  "cost_override": 0.00046518516,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Deterministic unit test: compiling a syntactically invalid template with {async: true} must not append the 'pass async: true' hint.",
+  "test_path": "test/secondlook_async-hint.test.js",
+  "test_code": "var ejs = require('../lib/ejs');\nvar assert = require('assert');\n\n// Compile with async:true \u2014 the 'pass async: true' hint must be suppressed\ntry {\n  ejs.compile('<% if %>');\n  assert.fail('should have thrown');\n} catch (err) {\n  assert(err instanceof SyntaxError, 'expected a SyntaxError, got: ' + err);\n  assert(!err.message.includes('pass async: true'),\n    'hint should be suppressed when async: true was passed, but message was:\\n' + err.message);\n}\n\n// Compile without async \u2014 the hint should still be present\ntry {\n  ejs.compile('<% if %>');\n  assert.fail('should have thrown');\n} catch (err) {\n  assert(err instanceof SyntaxError, 'expected a SyntaxError, got: ' + err);\n  assert(err.message.includes('pass `async: true` as an option'),\n    'hint should be present when async option is not set, but message was:\\n' + err.message);\n}\n",
+  "command": "node test/secondlook_async-hint.test.js",
+  "bug_manifestation": "Second-look output placeholder. Reason to write test: "
+ }
+}

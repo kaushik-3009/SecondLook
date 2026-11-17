@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3582,
+  "output_tokens": 1049,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 15612,
+  "cost_override": 0.00043354476,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "context_secondlook_test.go",
+  "test_code": "package cli\n\nimport (\n\t\"context\"\n\t\"flag\"\n\t\"os\"\n\t\"syscall\"\n\t\"testing\"\n\t\"time\"\n)\n\n// Regression test: a child Context created via NewContext must derive its\n// embedded context.Context from the parent Context, so cancellation of the\n// parent (e.g. via SIGINT) propagates to children.\nfunc TestSecondLookContextChildInheritsCancellation(t *testing.T) {\n\tset := flag.NewFlagSet(\"test\", 0)\n\tparent := NewContext(nil, set, nil)\n\n\t// Cancel the parent context the only way the PR's implementation allows:\n\t// by delivering SIGINT to our own process (signal.Notify catches it, so\n\t// the process survives).\n\tif err := syscall.Kill(syscall.Getpid(), syscall.SIGINT); err != nil {\n\t\tt.Fatalf(\"failed to send SIGINT: %v\", err)\n\t}\n\n\tdeadline := time.Now().Add(5 * time.Second)\n\tfor parent.Err() == nil {\n\t\tif time.Now().After(deadline) {\n\t\t\tt.Fatal(\"parent context was not canceled after SIGINT\")\n\t\t}\n\t\ttime.Sleep(5 * time.Millisecond)\n\t}\n\n\tchild := NewContext(nil, flag.NewFlagSet(\"child\", 0), parent)\n\n\tselect {\n\tcase <-child.Done():\n\t\t// good: cancellation propagated\n\tdefault:\n\t\tt.Fatalf(\"child context not canceled after parent cancellation: Err=%v, parent.Err=%v\",\n\t\t\tchild.Err(), parent.Err())\n\t}\n\n\t// Sanity check: the child's embedded context should also report the error.\n\tvar ce context.Context = child\n\t_ = ce // child embeds context.Context; Done/Err promoted through embedding\n\tif child.Err() == nil {\n\t\tt.Fatal(\"child.Err() is nil though parent was canceled\")\n\t}\n\n\t// Silence unused-import style checks for os in case of refactors.\n\t_ = os.Getpid\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' -v .",
+  "bug_manifestation": "The child Context created by NewContext is derived from context.Background() rather than the parent's context, so SIGINT-cancellation of the parent does not propagate to children; nested Command handlers never observe cancellation."
+ }
+}

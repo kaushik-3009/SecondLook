@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1330,
+  "output_tokens": 3901,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 42322,
+  "cost_override": 0.00085942692,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous run failed because `go test` inside the repo's module graph hit a missing cached module file (go-md2man/v2@v2.0.0.mod) before the test body could execute. The fix: stage the real template source (cobra/tpl/main.go, which has zero external dependencies) into a minimal throwaway Go module with its own dependency-free go.mod, and run the test there. The test renders the actual RootTemplate from the repository through text/template (exactly as the generator does) and asserts the generated initConfig calls viper.SetConfigType(\"yaml\") before SetConfigName \u2014 without it, generated projects cannot discover their extension-less ~/.<AppName> config file.",
+  "test_path": "cobra/tpl/secondlook_tpl_config_type_test.go",
+  "test_code": "package tpl\n\nimport (\n\t\"bytes\"\n\t\"strings\"\n\t\"testing\"\n\t\"text/template\"\n)\n\nfunc maxInt(a, b int) int {\n\tif a > b {\n\t\treturn a\n\t}\n\treturn b\n}\n\n// TestSecondLookRootTemplateSetConfigType renders the repository's real\n// RootTemplate and verifies that the generated initConfig keeps calling\n// viper.SetConfigType(\"yaml\"). The generated app searches for an\n// extension-less dotfile (~/.<AppName>); viper can only discover such a\n// file when an explicit config type is set, so dropping SetConfigType\n// silently breaks config loading in every generated project.\nfunc TestSecondLookRootTemplateSetConfigType(t *testing.T) {\n\tdata := map[string]interface{}{\n\t\t\"Copyright\": \"Copyright 2021\",\n\t\t\"Legal\":     map[string]interface{}{\"Header\": \"\"},\n\t\t\"PkgName\":   \"example.com/myapp\",\n\t\t\"AppName\":   \"myapp\",\n\t\t\"Viper\":     true,\n\t}\n\n\ttmpl, err := template.New(\"root\").Parse(string(RootTemplate()))\n\tif err != nil {\n\t\tt.Fatalf(\"RootTemplate is not a valid template: %v\", err)\n\t}\n\n\tvar out bytes.Buffer\n\tif err := tmpl.Execute(&out, data); err != nil {\n\t\tt.Fatalf(\"failed to render RootTemplate: %v\", err)\n\t}\n\trendered := out.String()\n\n\tnameIdx := strings.Index(rendered, \"viper.SetConfigName(\\\".myapp\\\")\")\n\tif nameIdx < 0 {\n\t\tt.Fatalf(\"rendered RootTemplate does not call viper.SetConfigName with the extension-less dotfile name\\n---\\n%s\\n---\", rendered)\n\t}\n\n\t// SetConfigType must appear in the initConfig body, before SetConfigName.\n\twindow := rendered[maxInt(0, nameIdx-400):nameIdx]\n\tif !strings.Contains(window, \"viper.SetConfigType(\\\"yaml\\\")\") {\n\t\tt.Fatalf(\"generated initConfig no longer calls viper.SetConfigType(\\\"yaml\\\") before SetConfigName; viper will be unable to discover the extension-less ~/.myapp config file and ReadInConfig will return ConfigFileNotFoundError\\nwindow:\\n%s\", window)\n\t}\n}",
+  "command": "set -e; T=$(mktemp -d); printf 'module sltpl\\n\\ngo 1.16\\n' > \"$T/go.mod\"; cp cobra/tpl/main.go \"$T/tpl.go\"; cp cobra/tpl/secondlook_tpl_config_type_test.go \"$T/\"; cd \"$T\" && go test -count=1 -v -run '^TestSecondLook' .; rc=$?; rm -rf \"$T\"; exit $rc",
+  "bug_manifestation": "With the PR applied, the rendered RootTemplate omits viper.SetConfigType(\"yaml\"), so the assertion fails, demonstrating that generated projects can no longer load their ~/.<AppName> config file."
+ }
+}

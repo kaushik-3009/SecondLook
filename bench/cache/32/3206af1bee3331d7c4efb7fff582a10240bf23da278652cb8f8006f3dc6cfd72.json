@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3565,
+  "output_tokens": 253,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7606,
+  "cost_override": 0.00019431918,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test itself is reasonable (cobra's contract is that error messages go to the error writer via PrintErr*), but the test run never executed: both HEAD and BASE fail with `invalid value \"no:cacheprovider\" for flag -p: parse error`, i.e. the go test invocation itself failed (infrastructure/setup error) before any test ran. Since the run produced no test results on either HEAD or BASE, it neither demonstrates nor refutes the claimed regression."
+ }
+}

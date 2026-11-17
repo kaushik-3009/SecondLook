@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1861,
+  "output_tokens": 2001,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 34501,
+  "cost_override": 0.00062892126,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/secondlook_test.go",
+  "test_code": "package secondlook\n\nimport (\n\t\"flag\"\n\t\"syscall\"\n\t\"testing\"\n\t\"time\"\n\n\tcli \"gopkg.in/urfave/fli.v2\"\n)\n\n// Regression test: a child Context created via NewContext must derive its\n// embedded context.Context from the parent Context, so cancellation of the\n// parent propagates to children. The PR's implementation creates a fresh\n// context.Background() for every Context, so a canceled parent leaves the\n// child alive.\nfunc TestSecondLookContextChildInheritsCancellation(t *testing.T) {\n\tparent := cli.NewContext(nil, flag.NewFlagSet(\"parent\", 0), nil)\n\n\t// The only way to cancel the parent's embedded context is delivering\n\t// SIGINT/SIGTERM; the library's own signal.Notify swallows it so the\n\t// process survives. There is a startup race on registration, so retry\n\t// the signal until the parent observes cancellation.\n\tdeadline := time.Now().Add(10 * time.Second)\n\tfor {\n\t\tif err := syscall.Kill(syscall.Getpid(), syscall.SIGINT); err != nil {\n\t\t\tt.Fatalf(\"failed to send SIGINT: %v\", err)\n\t\t}\n\t\tselect {\n\t\tcase <-parent.Done():\n\t\t\t// parent canceled; proceed\n\t\tcase <-time.After(250 * time.Millisecond):\n\t\t}\n\t\tif parent.Err() != nil {\n\t\t\tbreak\n\t\t}\n\t\tif time.Now().After(deadline) {\n\t\t\tt.Fatal(\"parent context was not canceled after repeated SIGINT\")\n\t\t}\n\t}\n\n\t// Now create a child from the canceled parent. Correct behaviour: the\n\t// child derives from the parent, so it is already canceled.\n\tchild := cli.NewContext(nil, flag.NewFlagSet(\"child\", 0), parent)\n\n\tselect {\n\tcase <-child.Done():\n\t\t// expected: cancellation propagated\n\tdefault:\n\t\tt.Fatalf(\"child context not canceled though parent was: child.Err=%v, parent.Err=%v\",\n\t\t\tchild.Err(), parent.Err())\n\t}\n\n\tif child.Err() == nil {\n\t\tt.Fatal(\"child.Err() is nil though parent was canceled\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' -v ./tests/",
+  "bug_manifestation": "Child context remains alive after parent cancellation"
+ }
+}

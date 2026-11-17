@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11581,
+  "output_tokens": 1336,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 14453,
+  "cost_override": 0.00072490374,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "tree.go",
+    "line": 653,
+    "end_line": 656,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Removing wildcard sanity check silently accepts wildcards with trailing path segments, causing wrong route matching",
+    "explanation": "The deleted check panicked when a '*' appeared anywhere except the end of the pattern (e.g. \"/admin/*/detail\" or \"/*x/y\"). After removal, patNextSegment returns ntCatchAll with segEnd = len(pattern) (line 710) for any pattern containing '*' with no '{' before it, so everything after the '*' \u2014 including the trailing '/detail' \u2014 is silently discarded. The route is registered as if it were \"/admin/*\", so requests like GET /admin/123/other (which should 404) now match the handler. Previously this was a startup-time panic, which is strictly safer than silently misrouting.",
+    "failing_scenario": "Register r.Get(\"/admin/*/detail\", handler) \u2014 previously a panic at registration; now the router matches GET /admin/anything/at/all to handler, and chi.URLParam(r, \"*\") returns \"anything/at/all\" while the user believes only paths ending in /detail are handled. Silent misroute instead of fail-fast.",
+    "confidence": 0.62,
+    "suggested_fix": {
+     "start_line": 653,
+     "end_line": 656,
+     "replacement": "\t// Sanity check\n\tif ps >= 0 && ws >= 0 && ws < ps {\n\t\tpanic(\"chi: wildcard '*' must be the last pattern in a route, otherwise use a '{param}'\")\n\t}\n\tif ws >= 0 && ps < 0 && ws != len(pattern)-1 && strings.Index(pattern[ws+1:], \"/\") >= 0 {\n\t\tpanic(\"chi: wildcard '*' must be the last value in a route. trim trailing text or use a '{param}' instead\")\n\t}"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

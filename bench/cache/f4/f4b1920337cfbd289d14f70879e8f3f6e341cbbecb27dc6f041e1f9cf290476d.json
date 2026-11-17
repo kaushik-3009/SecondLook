@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1148,
+  "output_tokens": 732,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 4727,
+  "cost_override": 0.00036811368,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "node --test works and the previous run already exercised the bug (OPTIONS /bar returned 200). Test 2 failed only because the Allow header is 'GET' (HEAD isn't a registered route here); fixing that assertion and keeping the strict 404 assertion for the bug case.",
+  "test_path": "test/router.options_secondlook.test.js",
+  "test_code": "// Second-look regression test: the implied OPTIONS handler must fall through\n// (call next()) when no methods are allowed for the requested path, instead of\n// sending an empty 200 with an empty `Allow` header.\n\nvar test = require('node:test');\nvar assert = require('assert');\nvar express = require('../');\nvar http = require('http');\n\nfunction request(app, method, path) {\n  return new Promise(function(resolve, reject) {\n    var server = http.createServer(app);\n    server.listen(0, '127.0.0.1', function() {\n      var req = http.request({\n        method: method,\n        host: '127.0.0.1',\n        port: server.address().port,\n        path: path\n      }, function(res) {\n        var body = '';\n        res.on('data', function(c){ body += c; });\n        res.on('end', function() {\n          server.close();\n          resolve({ status: res.statusCode, headers: res.headers, body: body });\n        });\n      });\n      req.on('error', function(err) {\n        server.close();\n        reject(err);\n      });\n      req.end();\n    });\n  });\n}\n\nvar app = express();\napp.get('/foo', function(req, res){ res.send('ok'); });\n\ntest('OPTIONS for path with no allowed methods should fall through (404), not 200', async function() {\n  var res = await request(app, 'OPTIONS', '/bar');\n  assert.equal(res.status, 404, 'expected 404 for OPTIONS /bar, got ' + res.status);\n});\n\ntest('OPTIONS for path with allowed methods should still send Allow (sanity)', async function() {\n  var res = await request(app, 'OPTIONS', '/foo');\n  assert.equal(res.status, 200);\n  assert.ok(res.headers.allow, 'expected a non-empty Allow header');\n});\n",
+  "command": "node --test test/router.options_secondlook.test.js",
+  "bug_manifestation": "With the PR applied, the first test fails: OPTIONS /bar (a path with no matching routes) returns 200 with an empty body and an empty Allow header, instead of falling through to the app's 404 handler. On unpatched code, both tests pass: _options calls next() when the Allow body is empty, so OPTIONS /bar yields 404, and OPTIONS /foo yields 200 with a non-empty Allow header."
+ }
+}

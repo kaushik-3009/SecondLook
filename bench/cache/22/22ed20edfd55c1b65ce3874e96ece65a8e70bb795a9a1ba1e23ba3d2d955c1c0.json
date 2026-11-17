@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5982,
+  "output_tokens": 1207,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9725,
+  "cost_override": 0.00046859868,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/lib/isCreditCard.js",
+    "line": 33,
+    "end_line": 33,
+    "severity": "high",
+    "category": "logic",
+    "title": "Luhn check runs on the unsanitized card, so hyphen/space-formatted valid cards fail",
+    "explanation": "The old code called isLuhnValid(str) but only after the regex test on sanitized \u2014 actually the old code correctly checked the sanitized string. The new code changes the call to `isLuhnValid(card)` (line 33), passing the raw input. Any card containing '-' or ' ' (e.g. '4716-2210-5188-5662') will pass the regex check but fail the Luhn computation, because isLuhnValid operates on the raw string with non-digit characters. The PR's own Visa test expects '4716-2210-5188-5662' to be valid with provider 'Visa', and this line makes that fail.",
+    "failing_scenario": "Call isCreditCard('4716-2210-5188-5662', { provider: 'Visa' }). The regex test passes (sanitized = '4716221051885662'), but isLuhnValid('4716-2210-5188-5662') sees the non-digit characters and returns false, so the function returns false. Expected: true. Same for '4929 7226 5379 7141' and any no-provider card with dashes/spaces.",
+    "confidence": 0.98,
+    "suggested_fix": {
+     "start_line": 33,
+     "end_line": 33,
+     "replacement": "  return isLuhnValid(sanitized);"
+    },
+    "rule_id": "logic/unsanitized-value"
+   },
+   {
+    "path": "src/lib/isCreditCard.js",
+    "line": 21,
+    "end_line": 26,
+    "severity": "medium",
+    "category": "api-misuse",
+    "title": "`in` operator checks inherited prototype properties, causing TypeError for providers like 'constructor' or 'toString'",
+    "explanation": "`provider.toLowerCase() in cards` is true for inherited properties of Object.prototype (e.g. 'constructor', 'toString', 'valueOf'). For such a provider, line 23 does `cards[provider.toLowerCase()].test(sanitized)` \u2014 since that value is not a RegExp (e.g. Object.prototype.constructor), calling .test throws a TypeError (or worse, calls an arbitrary inherited function).",
+    "failing_scenario": "isCreditCard('375556917985515', { provider: 'toString' }): `in` returns true, then `cards['toString'].test(...)` throws `TypeError: cards[...].test is not a function`. Expected: throw the 'not a valid credit card provider' Error (or return false).",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 21,
+     "end_line": 26,
+     "replacement": "  if (provider && Object.prototype.hasOwnProperty.call(cards, provider.toLowerCase())) {\n    // specific provider in the list\n    if (!(cards[provider.toLowerCase()].test(sanitized))) {\n      return false;\n    }\n  } else if (provider) {\n    /* specific provider not in the list */\n    throw new Error(`${provider} is not a valid credit card provider.`);\n  } else if (!(allCards.test(sanitized))) {"
+    },
+    "rule_id": "js/proto-pollution-in"
+   },
+   {
+    "path": "src/lib/isCreditCard.js",
+    "line": 14,
+    "end_line": 14,
+    "severity": "medium",
+    "category": "logic",
+    "title": "allCards regex is subtly broken by the rewritten anchor: '^' inside an alternation can still match after the group closes",
+    "explanation": "The new allCards regex (line 14) retains the `^(81[0-9]{14,17})` alternative with an inner `^`, copied from the previous regex where it was equally odd \u2014 but more importantly, this regex is a faithful copy of the old one, so behavior is preserved. The inner `^` after `|` makes the alternative `^81...` re-anchor mid-pattern, which combined with the outer `^(?:...)$` is harmless here. This is not a real behavior change. No failing scenario exists.",
+    "failing_scenario": "None \u2014 this is a restatement, not a bug. Withdraw.",
+    "confidence": 0.05,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "regex/anchors"
+   }
+  ]
+ }
+}

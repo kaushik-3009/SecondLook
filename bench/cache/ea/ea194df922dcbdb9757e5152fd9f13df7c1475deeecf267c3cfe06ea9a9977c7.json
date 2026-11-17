@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1973,
+  "output_tokens": 151,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1726,
+  "cost_override": 0.0001095435,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never actually executed on HEAD or BASE \u2014 both runs failed with a Go module resolution error (github.com/gin-contrib/sse@v0.1.0.mod not found in the local module cache). This is an infrastructure/setup failure, not a code manifestation. Note the test's expectation itself is reasonable (setFormMap's v[len(v)-1] would panic on an empty slice), but a panic cannot be confirmed from a run that never reached the code."
+ }
+}

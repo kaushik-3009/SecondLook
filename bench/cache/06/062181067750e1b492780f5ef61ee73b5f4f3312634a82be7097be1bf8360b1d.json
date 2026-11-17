@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3500,
+  "output_tokens": 271,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2151,
+  "cost_override": 0.00019489536,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The PR added MarshalJSON (value receiver on Constraints) which emits `\"\"` for a zero-value Constraints. UnmarshalJSON then feeds `\"\"` to NewConstraint, which fails with 'improper constraint: '. This breaks the marshal/unmarshal symmetry the types promise via their JSON interfaces: the exact bytes MarshalJSON produces cannot be parsed by UnmarshalJSON. The test asserts a reasonable contract (round-trip of a valid value's own marshaled form), exercises the real code, and fails on HEAD for exactly the claimed reason. On BASE (no custom MarshalJSON) it fails only on the test's own marshaling expectation (`{}` vs `\"\"`), so the round-trip bug is introduced by this PR."
+ }
+}

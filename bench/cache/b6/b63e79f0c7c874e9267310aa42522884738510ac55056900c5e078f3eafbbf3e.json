@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 269,
+  "output_tokens": 466,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 4363,
+  "cost_override": 0.00018959094,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "npx attempted to fetch packages from the network (EAI_AGAIN). The repo's test setup uses mocha with @babel/register and node_modules are already installed, so the test must be run with the installed mocha binary, not via npx.",
+  "test_path": "test/isDate_secondlook_dot_separator.js",
+  "test_code": "const { expect } = require('chai');\nconst isDate = require('../src/lib/isDate.js').default;\n\ndescribe('isDate - dot separator regression', () => {\n  it('accepts dot-separated date formats', () => {\n    expect(isDate('2020.12.31', { format: 'YYYY.MM.DD', delimiters: ['.'] })).to.equal(true);\n  });\n});\n",
+  "command": "node_modules/.bin/mocha --require @babel/register --reporter dot test/isDate_secondlook_dot_separator.js",
+  "bug_manifestation": "The PR removed '.' from isValidFormat's separator classes, so isValidFormat('YYYY.MM.DD') returns false and isDate rejects all dot-separated inputs unconditionally."
+ }
+}

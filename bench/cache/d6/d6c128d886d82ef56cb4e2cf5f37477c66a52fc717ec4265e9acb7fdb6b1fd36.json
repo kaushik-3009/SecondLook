@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9183,
+  "output_tokens": 613,
+  "cache_read_tokens": 384,
+  "cache_write_tokens": 0,
+  "latency_ms": 7042,
+  "cost_override": 0.00050907978,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "mux_secondlook_test.go",
+  "test_code": "package mux\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// A GET request to /users/abc?id=abc must yield 404: the only GET route for\n// /users/{id} restricts id to [0-9]+, so no route fully matches. A preceding\n// POST-only route for the same path must not turn this into a 405.\nfunc TestSecondLookMethodMismatchOnSharedPath(t *testing.T) {\n\tr := NewRouter()\n\tr.HandleFunc(\"/users/{id}\", func(w http.ResponseWriter, req *http.Request) {}).Methods(\"POST\")\n\tr.HandleFunc(\"/users/{id}\", func(w http.ResponseWriter, req *http.Request) {}).Queries(\"id\", \"[0-9]+\").Methods(\"GET\")\n\n\treq := httptest.NewRequest(\"GET\", \"http://example.com/users/abc?id=abc\", nil)\n\tw := httptest.NewRecorder()\n\tr.ServeHTTP(w, req)\n\n\tif w.Code != http.StatusNotFound {\n\t\tt.Fatalf(\"expected 404 for GET /users/abc?id=abc, got %d\", w.Code)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "The removed ErrNotFound special case for query regexps lets ErrMethodMismatch from a prior shared-path route leak through, causing ServeHTTP to return 405 instead of 404 when a GET route's query matcher fails."
+ }
+}

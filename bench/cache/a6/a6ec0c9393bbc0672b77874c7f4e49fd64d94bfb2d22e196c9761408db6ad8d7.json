@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1229,
+  "output_tokens": 2684,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 33106,
+  "cost_override": 0.00082057734,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "suite/secondlook_require_before_run_test.go",
+  "test_code": "package suite\n\nimport (\n\t\"testing\"\n)\n\n// Correct behaviour per the original (pre-PR) contract: calling Require()\n// or Assert() before Run()/SetT() must panic with the documented message.\n// After the PR, Require()/Assert() build assertions bound to a nil\n// *testing.T: s.Require() returns an object whose failing assertions either\n// nil-deref inside Fail (panic with the wrong message) or silently swallow\n// the failure. Either way, this test fails on the buggy code.\nfunc capturePanic(f func()) (panicked bool, msg string) {\n\tdefer func() {\n\t\tif r := recover(); r != nil {\n\t\t\tpanicked = true\n\t\t\tmsg = sprint(r)\n\t\t}\n\t}()\n\tf()\n\treturn false, \"\"\n}\n\nfunc sprint(v interface{}) string {\n\tif s, ok := v.(string); ok {\n\t\treturn s\n\t}\n\treturn \"non-string panic\"\n}\n\nfunc TestSecondLookRequireBeforeRunPanics(t *testing.T) {\n\ts := new(Suite)\n\n\tpanicked, msg := capturePanic(func() {\n\t\ts.Require().Equal(1, 2)\n\t})\n\n\tif !panicked {\n\t\tt.Fatalf(\"Require().Equal(1, 2) before Run/SetT returned silently; the failure was swallowed and the failing assertion never reported\")\n\t}\n\tconst want = \"'Require' must not be called before 'Run' or 'SetT'\"\n\tif msg != want {\n\t\tt.Fatalf(\"expected documented panic %q, got: %q\", want, msg)\n\t}\n}\n\nfunc TestSecondLookAssertBeforeRunPanics(t *testing.T) {\n\ts := new(Suite)\n\n\tpanicked, msg := capturePanic(func() {\n\t\ts.Assert().Equal(1, 2)\n\t})\n\n\tif !panicked {\n\t\tt.Fatalf(\"Assert().Equal(1, 2) before Run/SetT returned silently; the failure was swallowed and the failing assertion never reported\")\n\t}\n\tconst want = \"'Assert' must not be called before 'Run' or 'SetT'\"\n\tif msg != want {\n\t\tt.Fatalf(\"expected documented panic %q, got: %q\", want, msg)\n\t}\n}\n",
+  "command": "env -u GOMODCACHE -u GOPATH -u GOFLAGS go test -count=1 -run '^TestSecondLook' -timeout 60s ./suite/ \u2026 fix attempt; fallback: go test -count=1 -run '^TestSecondLook' -timeout 60s ./suite/",
+  "bug_manifestation": "On the PR's code, s.Require() before Run/SetT returns require.Assertions built from a nil *testing.T; the failing Equal(1,2) then either panics with a nil-dereference inside Fail (wrong message) instead of the documented panic, or the failure is not reported, so the test's assertion on the exact documented panic message fails."
+ }
+}

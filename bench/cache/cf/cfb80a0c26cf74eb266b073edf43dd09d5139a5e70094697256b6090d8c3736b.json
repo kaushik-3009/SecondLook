@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2494,
+  "output_tokens": 137,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2462,
+  "cost_override": 0.00012865644,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed with the same infrastructure error (missing module cache for github.com/campoy/embedmd), so the test never executed. The failure is a build/setup failure, not a behavioural one; the PR's effect on broken-pipe handling is untested by this evidence. (Note also the shown recovery.go already lacks any brokenPipe branch, suggesting the diff context may not match, but the test result itself is inconclusive regardless.)"
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1111,
+  "output_tokens": 1541,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 13015,
+  "cost_override": 0.00060746202,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/secondlook_nonascii_flag_test.go",
+  "test_code": "// Package tests is a separate Go test package so that it does not depend on\n// the root package's test-only imports (e.g. testify), which are not\n// available offline. It exercises the package's public API.\npackage tests\n\nimport (\n\t\"context\"\n\t\"testing\"\n\n\t\"github.com/urfave/cli/v3\"\n)\n\n// A short flag whose name begins with a non-ASCII letter (multi-byte UTF-8)\n// must still be classified as a flag: classification must use the first rune\n// after '-', not the first byte. With a byte-based check, \"-\u00e9\" is wrongly\n// treated as a positional argument instead of being parsed as a flag.\nfunc TestSecondLookNonASCIIShortFlag(t *testing.T) {\n\tvar got bool\n\tcmd := &cli.Command{\n\t\tName: \"prog\",\n\t\tFlags: []cli.Flag{\n\t\t\t&cli.BoolFlag{Name: \"\u00e9\", Destination: &got},\n\t\t},\n\t}\n\n\terr := cmd.Run(context.Background(), []string{\"prog\", \"-\u00e9\"})\n\tif err != nil {\n\t\tt.Fatalf(\"expected no error parsing non-ASCII short flag, got: %v\", err)\n\t}\n\tif !got {\n\t\tt.Fatalf(\"expected flag \\\"\u00e9\\\" to be set true, got false\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./tests",
+  "bug_manifestation": "Test runs the command with the short flag \"-\u00e9\". Correct behaviour: the parser decodes the first rune after '-' as '\u00e9' (a letter), looks up the registered BoolFlag \"\u00e9\", sets it to true, and Run returns nil. With the byte-based check, firstArg[1] is the lead byte 0xC3 of the multi-byte rune, which is not a letter, so the parser takes the \"this is not a flag\" branch, appends \"-\u00e9\" to the positional args, the flag is never set, and the test fails on the got==false assertion (or on a non-nil Run error from the unexpected positional argument)."
+ }
+}

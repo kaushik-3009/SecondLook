@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7485,
+  "output_tokens": 1602,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 19697,
+  "cost_override": 0.00060304662,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "route.go",
+    "line": 76,
+    "end_line": 78,
+    "severity": "high",
+    "category": "logic",
+    "title": "Removed ErrNotFound special case for query regexps: shared-path routes now yield 405 instead of 404",
+    "explanation": "The deleted block ensured that when a query-regexp matcher failed (e.g. GET /users/abc where route 2 is GET /users/{id} with id=[0-9]+), match.MatchErr was set to ErrNotFound, producing a 404. Without it, the earlier route (POST /users/{id}, whose methodMatcher fails) leaves match.MatchErr = ErrMethodMismatch on the shared RouteMatch; route 2's Match() returns false at line 68 without clearing it (only ErrNotFound is cleared at 63-65), so Router.ServeHTTP ends the loop with ErrMethodMismatch set and returns 405 for what should be a plain 404. Failing scenario: routes r1=POST /users/{id}, r2=GET /users/{id} with id=[0-9]+; GET /users/abc should give 404, now gives 405. This is exactly the regression the removed comment warned about.",
+    "failing_scenario": "Router with r.HandleFunc(\"/users/{id}\", h).Methods(\"POST\") and r.HandleFunc(\"/users/{id}\", h).Queries(\"id\", \"[0-9]+\").Methods(\"GET\") \u2014 wait, use path var: r2 = Path(\"/users/{id}\").MatcherFunc on id regexp. Request: GET /users/abc. Expected: 404. Actual with this PR: 405 (method mismatch) because ErrMethodMismatch from the first route is never reset.",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 69,
+     "end_line": 79,
+     "replacement": "        } else if _, ok := m.(methodMatcher); ok {\n            // A method matcher matched; a stale ErrMethodMismatch from a\n            // previous route must not leak into this match.\n            if match.MatchErr == ErrMethodMismatch {\n                match.MatchErr = nil\n            }\n        }"
+    },
+    "rule_id": "correctness"
+   },
+   {
+    "path": "mux.go",
+    "line": 293,
+    "end_line": 296,
+    "severity": "high",
+    "category": "other",
+    "title": "OmitRouterFromContext references a field never declared in this PR",
+    "explanation": "The diff only adds the OmitRouterFromContext method to mux.go; no struct-field declaration for omitRouterFromContext appears anywhere in the diff (OmitRouteFromContext's field omitRouteFromContext is separate and already existed). If the PR truly changes only mux.go and route.go, r.omitRouterFromContext is undefined and the package does not compile. Concrete failure: `go test ./...` fails with \"r.omitRouterFromContext undefined (type *Router has no field or method omitRouterFromContext)\".",
+    "failing_scenario": "Run go build/go test on the PR; compile error on mux.go:294.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "correctness"
+   }
+  ]
+ }
+}

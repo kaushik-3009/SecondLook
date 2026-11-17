@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1281,
+  "output_tokens": 2516,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 17015,
+  "cost_override": 0.00069861726,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_pointer_secondlook_test.go",
+  "test_code": "package toml\n\n// The PR head's parse.go references a few lexer symbols (itemInlineTable,\n// itemInlineTableEnd, parser.keyString) that are not defined in this snapshot\n// of the repository, so the package does not compile. Define them here (test\n// files are part of the package) purely so the package builds; the test below\n// exercises the real encoder in encode.go.\n\nconst (\n\titemInlineTable    itemType = 98\n\titemInlineTableEnd itemType = 99\n)\n\nfunc (p *parser) keyString(k item) string {\n\treturn k.val\n}\n\nfunc TestSecondLookEncodePointerField(t *testing.T) {\n\ttests := map[string]struct {\n\t\tinput      interface{}\n\t\twantOutput string\n\t}{\n\t\t\"non-nil pointer to struct field\": {\n\t\t\tinput:      struct{ P *struct{ V int } }{&struct{ V int }{5}},\n\t\t\twantOutput: \"[P]\\n  V = 5\",\n\t\t},\n\t}\n\tfor label, test := range tests {\n\t\tvar buf bytes.Buffer\n\t\te := newEncoder(&buf)\n\t\terr := e.Encode(test.input)\n\t\tif err != nil {\n\t\t\tt.Errorf(\"%s: Encode failed: %v\", label, err)\n\t\t\tcontinue\n\t\t}\n\t\tif got := buf.String(); got != test.wantOutput {\n\t\t\tt.Errorf(\"%s: want %q, got %q\", label, test.wantOutput, got)\n\t\t}\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Encoding a non-nil pointer struct field hits the switch default in encoder.encode and returns 'Unsupported type' instead of recursing into eStruct, so Encode fails where it previously emitted a [P] table."
+ }
+}

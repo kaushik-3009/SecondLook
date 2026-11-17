@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5639,
+  "output_tokens": 1847,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 21288,
+  "cost_override": 0.00057091914,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "middleware.go",
+    "line": 63,
+    "end_line": 73,
+    "severity": "high",
+    "category": "logic",
+    "title": "CORS methods are returned for routes whose later matchers (host/query) do not match the request",
+    "explanation": "The old implementation used route.Match(req, &match), which evaluates every matcher on the route and falls through to the method-mismatch check only when the non-method matchers all passed. The new code finds the first *routeRegexp in route.matchers, tests only that one against the request, then breaks \u2014 ignoring any subsequent matchers (host regexp, query regexp, headers, etc.). Concrete failing scenario: router with r.HandleFunc(\"/foo\", h).Host(\"example.com\").Methods(\"GET\"). A GET request to /foo with Host \"other.com\" previously got no Access-Control-Allow-Methods header (the route did not match). Now the path regexp matches, the host regexp is never consulted, and the middleware wrongly advertises \"GET\" for a route that would never serve that host. The same applies to a route with a query-regexp matcher when the request omits the query.",
+    "failing_scenario": "Router: r.Host(\"example.com\").Path(\"/foo\").Handler(h).Methods(\"GET\") with mux.CORSMethodMiddleware(r) installed, plus an OPTIONS handler for /foo. Send GET /foo with Host: other.com and CORS preflight headers. Expected (pre-PR): Access-Control-Allow-Methods is empty because the host does not match. Actual (post-PR): header is \"GET,OPTIONS\" even though the request will never be routed to that handler.",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "middleware.go",
+    "line": 61,
+    "end_line": 61,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Walk traverses into subrouter routes that the old per-router loop excluded",
+    "explanation": "The old code iterated only r.routes of the router the middleware was attached to. r.Walk recursively descends into subrouters, so routes registered on subrouters now contribute their methods to the CORS header for requests handled by the parent router, even when the parent's own matching logic (which is what selected the handler) never involved those subrouter routes. Concrete failing scenario: router with a top-level OPTIONS handler for /foo (so the CORS middleware runs) and a subrouter with PathPrefix(\"/sub\") registering /sub/x with GET; a preflight request to /foo now gets \"...GET\" appended for the /sub/x route, changing the value clients previously received.",
+    "failing_scenario": "r := NewRouter(); r.HandleFunc(\"/foo\", h).Methods(\"POST\"); r.HandleFunc(\"/foo\", opts).Methods(\"OPTIONS\"); sr := r.PathPrefix(\"/sub\").Subrouter(); sr.HandleFunc(\"/x\", h).Methods(\"GET\"). OPTIONS preflight to /foo: pre-PR Access-Control-Allow-Methods = \"POST,OPTIONS\"; post-PR = \"POST,OPTIONS,GET\" because Walk visits the subrouter's routes.",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

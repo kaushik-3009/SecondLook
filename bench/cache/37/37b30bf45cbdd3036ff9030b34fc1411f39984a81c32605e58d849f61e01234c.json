@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1985,
+  "output_tokens": 185,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1967,
+  "cost_override": 0.0001162359,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE fail with a Go module resolution error (`go-md2man/v2` not in the module cache), i.e. the test never ran against the code under test \u2014 this is an infrastructure/setup failure, not a manifestation of the claimed defect. The test itself looks well-formed (it invokes the real `initConfig()` and asserts genuine viper discovery behavior for an extensionless `.cobra` file), so it may be a valid test once the module environment is fixed, but no evidence of the bug can be drawn from these results."
+ }
+}

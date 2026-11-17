@@ -3,10 +3,8 @@
 The project's central claim is that executing a targeted test before commenting makes an LLM reviewer
 **precise enough to leave on**. This document defines how that claim is measured.
 
-> **Status (2026-11-16).** The benchmark, the scorer, the labelling tool, the oracle, and the run
-> configurations for every ablation are built and committed. The LLM-backed runs need an
-> `ANTHROPIC_API_KEY`, which this environment does not have, so the results table currently holds only
-> the non-LLM baselines. See *Producing the numbers* below; it is a single command per run.
+Current results: [`bench/results/REPORT.md`](../bench/results/REPORT.md) (generated) and the
+[benchmarks page](https://second-look-gamma.vercel.app/benchmarks).
 
 ## 1. Benchmark
 

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12995,
+  "output_tokens": 406,
+  "cache_read_tokens": 384,
+  "cache_write_tokens": 0,
+  "latency_ms": 3143,
+  "cost_override": 0.00062987562,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "flag_secondlook_unknown_empty_test.go",
+  "test_code": "package pflag\n\nimport \"testing\"\n\n// TestSecondLookStripUnknownEmptyArg checks that parsing an unknown flag whose\n// following argument is an empty string does not panic and correctly skips\n// the empty value.\nfunc TestSecondLookStripUnknownEmptyArg(t *testing.T) {\n\tf := NewFlagSet(\"secondlook\", ContinueOnError)\n\tf.String(\"known\", \"\", \"known flag\")\n\tf.ParseErrorsWhitelist.UnknownFlags = true\n\n\t// An empty-string argument follows the unknown flag; the old code\n\t// treated it as the unknown flag's value and skipped it.\n\targs := []string{\"--unknown\", \"\", \"--known=x\"}\n\terr := f.Parse(args)\n\tif err != nil {\n\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t}\n\tif v, err := f.GetString(\"known\"); err != nil || v != \"x\" {\n\t\tt.Fatalf(\"known flag not parsed correctly: v=%q err=%v\", v, err)\n\t}\n\tif got := f.Args(); len(got) != 0 {\n\t\tt.Fatalf(\"unexpected leftover args: %q\", got)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./ -v -run TestSecondLookStripUnknownEmptyArg",
+  "bug_manifestation": "Parse([]string{\"--unknown\", \"\", \"--known=x\"}) panics with index out of range at flag.go:928 because first[0] is evaluated on an empty string; the removed len(first)>0 guard previously let the empty string be treated as the unknown flag's value and skipped."
+ }
+}

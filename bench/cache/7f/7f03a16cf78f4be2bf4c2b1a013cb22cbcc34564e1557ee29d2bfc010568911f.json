@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1746,
+  "output_tokens": 198,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1274,
+  "cost_override": 0.00010866636,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_hascolor.js",
+  "test_code": "var assert = require('assert');\nvar chalk = require('..');\n\ndescribe('chalk.hasColor', function () {\n\tit('is a public API that detects ANSI escapes', function () {\n\t\tassert.strictEqual(typeof chalk.hasColor, 'function');\n\t\tassert.strictEqual(chalk.hasColor('\\u001B[31mfoo\\u001B[39m'), true);\n\t\tassert.strictEqual(chalk.hasColor('foo'), false);\n\t});\n});",
+  "command": "node_modules/.bin/mocha test/secondlook_hascolor.js --timeout 10000 --reporter spec",
+  "bug_manifestation": "chalk.hasColor was removed; the test asserting it is a function fails with AssertionError because chalk.hasColor is undefined."
+ }
+}

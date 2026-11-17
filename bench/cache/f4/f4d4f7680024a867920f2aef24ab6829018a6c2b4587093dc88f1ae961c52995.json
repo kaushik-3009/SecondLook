@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10940,
+  "output_tokens": 3210,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 22068,
+  "cost_override": 0.0010396188,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "A deterministic test can trigger DefaultCompleteWithFlags on a SkipFlagParsing subcommand with a persistent root flag and assert no persistent-flag suggestion is printed.",
+  "test_path": "help_skipflagparsing_completion_secondlook_test.go",
+  "test_code": "package cli\n\nimport (\n\t\"bytes\"\n\t\"context\"\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/require\"\n)\n\n// Regression test: a subcommand with SkipFlagParsing=true never parses flags,\n// so persistent (inherited) flags must not be offered as flag completions for\n// it. The previous behaviour deliberately excluded VisiblePersistentFlags()\n// from the suggestion list when SkipFlagParsing was set.\nfunc TestSecondLook_Completion_SkipsPersistentFlags_WhenSkipFlagParsing(t *testing.T) {\n\tout := &bytes.Buffer{}\n\n\troot := &Command{\n\t\tName:                  \"app\",\n\t\tWriter:                out,\n\t\tEnableShellCompletion: true,\n\t\tFlags: []Flag{\n\t\t\t&BoolFlag{Name: \"verbose\", Usage: \"verbose output\", Persistent: true},\n\t\t},\n\t\tCommands: []*Command{\n\t\t\t{\n\t\t\t\tName:            \"sub\",\n\t\t\t\tSkipFlagParsing: true,\n\t\t\t},\n\t\t},\n\t}\n\n\targs := []string{\"app\", \"sub\", \"--v\", completionFlag}\n\t_ = root.Run(context.Background(), args)\n\n\trequire.NotContains(t, out.String(), \"--verbose\",\n\t\t\"persistent flag must not be suggested for a SkipFlagParsing command\")\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "DefaultCompleteWithFlags unconditionally includes cmd.VisiblePersistentFlags() in the suggestion list, so a SkipFlagParsing command (which never parses flags) still offers persistent flags like --verbose as completions for e.g. `app sub --v`, whereas the old code skipped persistent flags when SkipFlagParsing was set."
+ }
+}

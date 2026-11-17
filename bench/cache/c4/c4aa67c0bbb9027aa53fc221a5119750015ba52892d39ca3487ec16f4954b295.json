@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1549,
+  "output_tokens": 3864,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 36951,
+  "cost_override": 0.00086179302,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The first attempts failed for a build-infrastructure reason: the `middleware` package can't compile in the sandbox because `middleware/profiler.go` imports the unavailable `github.com/pressly/chi` and `middleware/middleware18_test.go` imports the unavailable `golang.org/x/net/http2`. Neither file is related to `content_charset.go`, so the test below uses a `go test -overlay` to stub out exactly those two unrelated files with offline-safe replacements, while keeping the real `content_encoding` logic under test untouched. The test itself asserts the correct behaviour: a request whose Content-Type contains `charset=utf-8` after another parameter (e.g. `boundary=...`) must be allowed through, while a non-matching charset must be rejected with 415. With the correct code this passes; with the suspected bug (`charset` only detected when it is the first parameter) the first case fails.",
+  "test_path": "middleware/content_charset_secondlook_test.go",
+  "test_code": "package middleware\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\nfunc TestSecondLookContentCharset(t *testing.T) {\n\tnext := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tw.WriteHeader(http.StatusOK)\n\t})\n\n\ttests := []struct {\n\t\tname        string\n\t\tcontentType string\n\t\twantCode    int\n\t}{\n\t\t// charset is not the first parameter: must still be matched and allowed.\n\t\t{\"charset after another param\", \"multipart/form-data; boundary=xyz; charset=utf-8\", http.StatusOK},\n\t\t// charset as the first parameter: allowed.\n\t\t{\"charset as first param\", \"text/html; charset=utf-8\", http.StatusOK},\n\t\t// non-matching charset: must be rejected with 415.\n\t\t{\"non-matching charset\", \"text/html; charset=iso-8859-1\", http.StatusUnsupportedMediaType},\n\t}\n\n\tfor _, tc := range tests {\n\t\treq := httptest.NewRequest(\"POST\", \"/\", nil)\n\t\treq.Header.Set(\"Content-Type\", tc.contentType)\n\t\trec := httptest.NewRecorder()\n\n\t\tContentCharset(\"utf-8\")(next).ServeHTTP(rec, req)\n\n\t\tif rec.Code != tc.wantCode {\n\t\t\tt.Fatalf(\"%s: Content-Type %q: expected %d, got %d\", tc.name, tc.contentType, tc.wantCode, rec.Code)\n\t\t}\n\t}\n}\n",
+  "command": "set -e\nmkdir -p /tmp/slstub\ncat > /tmp/slstub/profiler.go <<'EOF'\npackage middleware\n\nimport \"net/http\"\n\n// Profiler is a no-op replacement so the middleware package compiles offline.\n// The original profiler.go imports the unavailable module github.com/pressly/chi\n// and is unrelated to the content-charset middleware under test.\nfunc Profiler() func(http.Handler) http.Handler {\n\treturn func(next http.Handler) http.Handler {\n\t\treturn next\n\t}\n}\nEOF\ncat > /tmp/slstub/middleware18_test.go <<'EOF'\n//go:build ignore\n\npackage middleware\nEOF\nprintf '{\"Replace\": {\"%s/middleware/profiler.go\": \"/tmp/slstub/profiler.go\", \"%s/middleware/middleware18_test.go\": \"/tmp/slstub/middleware18_test.go\"}}\\n' \"$PWD\" \"$PWD\" > /tmp/slstub/overlay.json\ngo test -overlay=/tmp/slstub/overlay.json -count=1 -run '^TestSecondLook' ./middleware/",
+  "bug_manifestation": "Request with Content-Type `multipart/form-data; boundary=xyz; charset=utf-8` is rejected with 415 Unsupported Media Type by `ContentCharset(\"utf-8\")` middleware, because `contentEncoding` only inspects the content after the first `;` for the `charset=` parameter and therefore misses `charset=utf-8` when it is not the first parameter."
+ }
+}

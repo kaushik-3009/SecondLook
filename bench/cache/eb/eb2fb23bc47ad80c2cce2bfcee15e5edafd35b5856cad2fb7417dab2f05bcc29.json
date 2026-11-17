@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5055,
+  "output_tokens": 488,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4284,
+  "cost_override": 0.00029908098,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "constraints_secondlook_test.go",
+  "test_code": "package semver\n\nimport \"testing\"\n\n// A wildcard major version in a \"!=\" constraint excludes every version,\n// so Check should always return false.\nfunc TestSecondLookNotEqualWildcardMajor(t *testing.T) {\n\tcases := []struct {\n\t\tconstraint string\n\t\tversion    string\n\t\texpect     bool\n\t}{\n\t\t{\"!=x\", \"5.1.0\", false},\n\t\t{\"!=*\", \"5.1.0\", false},\n\t\t{\"!=x\", \"0.1.0\", false},\n\t}\n\n\tfor _, tc := range cases {\n\t\tc, err := NewConstraint(tc.constraint)\n\t\tif err != nil {\n\t\t\tt.Fatalf(\"NewConstraint(%q) error: %s\", tc.constraint, err)\n\t\t}\n\t\tv, err := NewVersion(tc.version)\n\t\tif err != nil {\n\t\t\tt.Fatalf(\"NewVersion(%q) error: %s\", tc.version, err)\n\t\t}\n\t\tif got := c.Check(v); got != tc.expect {\n\t\t\tt.Errorf(\"Check(%q, %q) = %v, want %v\", tc.constraint, tc.version, got, tc.expect)\n\t\t}\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "For `!=x` or `!=*` the parser substitutes version 0.0.0, so constraintNotEqual compares v.Major() against 0 and returns true (version 'satisfies' the not-equal constraint) for any version with a non-zero major, e.g. Check(\"!=x\", \"5.1.0\") == true instead of false."
+ }
+}

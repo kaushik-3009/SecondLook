@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12884,
+  "output_tokens": 12706,
+  "cache_read_tokens": 384,
+  "cache_write_tokens": 0,
+  "latency_ms": 112130,
+  "cost_override": 0.00286582824,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "encode.go",
+    "line": 300,
+    "end_line": 300,
+    "severity": "medium",
+    "category": "logic",
+    "title": "'g' format emits zero-padded exponents and bare exponent forms that this library's own lexer and the TOML spec may reject / that change previously-valid output",
+    "explanation": "Switching from 'f' to 'g' with shortest formatting makes strconv use exponent notation for anything with decimal exponent >= 6 or < -4 (e.g. float64(1000000) -> \"1e+06\", 1234567 -> \"1.234567e+06\", 1e-5 -> \"1e-05\"). Previously these encoded as plain decimal strings. Besides silently changing the wire format for all downstream consumers (many third-party TOML parsers reject zero-padded exponents like \"e+06\"), if BurntSushi's own lexer treats exponent leading zeros as invalid the output can no longer be decoded by this same library, breaking round-tripping.",
+    "failing_scenario": "Encode struct{ F float64 }{1000000}: old code wrote \"F = 1000000.0\" (actually 1000000), new code writes \"F = 1e+06\". Decoding that output with toml.Decode must succeed and yield 1e6; if the lexer rejects the zero-padded exponent (or downstream parsers do), round-trip fails. Test: Encode(float64(1000000)) then Decode the result into a float64 and compare.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "encode.go",
+    "line": 300,
+    "end_line": 315,
+    "severity": "low",
+    "category": "logic",
+    "title": "floatAddDecimal no longer guarantees a fractional part for exponent-form output containing neither '.' nor valid exponent layout",
+    "explanation": "floatAddDecimal now returns any string containing 'e' untouched. That is correct for \"1e+06\"-style output, but it means the function's contract (every emitted float has a '.' or exponent) now depends entirely on strconv's 'g' behavior; combined with the 'f'->'g' switch, values like 1000000.0 that previously got a guaranteed \".0\" suffix are emitted only as \"1e+06\". If any 'g' edge case produces output without '.' or a well-formed exponent (e.g. a platform-specific shortest-representation quirk), the encoder emits an invalid TOML float with no safety net.",
+    "failing_scenario": "Hard to trigger today, but the guard that used to guarantee a decimal point now silently trusts the 'e' heuristic; a regression test encoding all float32/float64 extremal values (math.MaxFloat32, SmallestNonzeroFloat64, etc.) through Encode->Decode should be run to confirm every emitted token parses as a TOML float.",
+    "confidence": 0.2,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9641,
+  "output_tokens": 310,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2445,
+  "cost_override": 0.00045734238,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "flag_error_swallow_secondlook_test.go",
+  "test_code": "package pflag_test\n\nimport (\n\t\"testing\"\n\n\t. \"github.com/spf13/pflag\"\n)\n\n// An unknown shorthand flag must cause Parse to return an error immediately,\n// and parsing must not continue to mutate flag values after the error.\nfunc TestSecondLookParseErrorSwallowed(t *testing.T) {\n\tf := NewFlagSet(\"test\", ContinueOnError)\n\tvar b bool\n\tf.BoolVarP(&b, \"bool\", \"b\", false, \"a bool flag\")\n\n\terr := f.Parse([]string{\"-z\", \"--bool\"})\n\tif err == nil {\n\t\tt.Fatalf(\"expected an error for unknown shorthand flag -z, but Parse returned nil; bool flag value is now %v\", b)\n\t}\n\tif b {\n\t\tt.Fatalf(\"flag 'bool' was mutated to true even though parsing failed with error %v\", err)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Parse returns nil for a flag set containing an unknown shorthand (-z) while still parsing later args (--bool) and mutating them; the parse error from an earlier argument is silently discarded."
+ }
+}

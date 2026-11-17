@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2275,
+  "output_tokens": 2426,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 18687,
+  "cost_override": 0.00072355338,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous failure was caused by the build of package `toml` itself (lex.go references `errLexInlineTableNL`), not by my test logic. I've rewritten the test to exercise the aliasing bug purely through the public API (`toml.Decode` + `MetaData.Keys()`), which is where the corrupted keys actually surface: when the decoder builds sibling keys (`a.b`, `a.c`) from a shared parent context, the buggy `Key.add` fast path writes into the backing array of the already-stored sibling key, so `md.Keys()` reports the wrong key.",
+  "test_path": "meta_secondlook_test.go",
+  "test_code": "package toml_test\n\nimport (\n\t\"strings\"\n\t\"testing\"\n\n\t\"github.com/BurntSushi/toml\"\n)\n\n// Regression test: Key.add must not write into a backing array shared with\n// other Keys. When decoding sibling keys under a common parent, the decoder\n// calls Key.add on the parent context; with the buggy fast path\n// (cap(k) > len(k) -> append), this overwrites the last piece of a\n// previously-built sibling Key that shares the same backing array, so\n// MetaData.Keys() reports the wrong key.\nfunc TestSecondLookKeyAddAliasing(t *testing.T) {\n\tvar x map[string]any\n\tmd, err := toml.Decode(`\n[a]\nb = 1\nc = 2\n`, &x)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\n\twant := \"[a] [a b] [a c]\"\n\tvar got []string\n\tfor _, k := range md.Keys() {\n\t\tgot = append(got, k.String())\n\t}\n\tif have := strings.Join(got, \" \"); have != want {\n\t\tt.Fatalf(\"md.Keys() = %s, want %s\", have, want)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLookKeyAddAliasing$' .",
+  "bug_manifestation": "With the buggy Key.add, md.Keys() returns [a] [a c] [a c] instead of [a] [a b] [a c], because building the key a.c via append on the parent context a overwrites the last piece of the already-stored key a.b that shares its backing array."
+ }
+}

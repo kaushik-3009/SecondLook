@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1573,
+  "output_tokens": 3485,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 29495,
+  "cost_override": 0.0007937523,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/session.secondlook.test.js",
+  "test_code": "// Verifies that Session.init({ store: <instance> }) adopts the given\n// pre-built store instance as-is instead of attempting to `new` it.\n//\n// This very old codebase expects globals (Class / Plugin) and the removed\n// Node API process.mixin to exist before the plugin module can be loaded,\n// so we provide the minimal environment it needs at require-time. All code\n// under test is the real plugin module.\n\n// --- process.mixin (removed from Node; polyfill with the old semantics)\nif (typeof process.mixin !== 'function') {\n  process.mixin = function (dst, src) {\n    for (var k in src) dst[k] = src[k]\n    return dst\n  }\n}\n\n// --- Class({ init, ... }): constructor calling init with prototype methods\nif (typeof global.Class !== 'function') {\n  global.Class = function (methods) {\n    function C() {\n      if (typeof methods.init === 'function') methods.init.apply(this, arguments)\n    }\n    C.prototype = methods\n    return C\n  }\n}\n\n// --- Plugin.extend({ extend: {statics}, ... }): static block members become\n// --- properties of the returned constructor (that is how Session.init is\n// --- exposed as a static).\nif (typeof global.Plugin !== 'object' || typeof global.Plugin.extend !== 'function') {\n  global.Plugin = {\n    extend: function (spec) {\n      function P() {\n        if (typeof spec.init === 'function') spec.init.apply(this, arguments)\n      }\n      P.prototype = spec\n      var ext = spec.extend || {}\n      for (var k in ext) P[k] = ext[k]\n      P.extend = global.Plugin.extend\n      return P\n    }\n  }\n}\n\nvar assert = require('assert')\n\n// --- Real code under test\nvar session = require(__dirname + '/../lib/express/plugins/session')\n\nvar store = new session.MemoryStore()\nstore.store['shared'] = 'marker' // mark the instance so we can detect re-creation\n\n// Correct behaviour: a pre-built store instance is adopted directly.\n// With the suspected bug, `new (this.store || MemoryStore)(options)` receives\n// the plain-object store instance and throws `TypeError: not a constructor`.\nassert.doesNotThrow(function () {\n  session.Session.init({ store: store, reapInterval: 3600000 })\n}, 'Session.init should accept a pre-built store instance')\n\nassert.strictEqual(session.Session.store, store,\n  'Session should use the provided store instance directly')\nassert.strictEqual(session.Session.store.store['shared'], 'marker',\n  'the supplied store instance should be adopted, not re-created')\nassert.strictEqual(typeof session.Session.store.fetch, 'function',\n  'adopted store should still expose fetch()')\n\nconsole.log('ok: Session.init({ store: <instance> }) uses the given store')\nprocess.exit(0)\n",
+  "command": "node test/session.secondlook.test.js",
+  "bug_manifestation": "On HEAD, `session.Session.init({ store: new session.MemoryStore() })` throws `TypeError: not a constructor` because `new (this.store || exports.MemoryStore)(options)` invokes `new` on the pre-built store object (after `process.mixin` copied it onto `this`). The `assert.doesNotThrow` therefore fails and the test exits non-zero. On fixed code (`this.store = this.store || new exports.MemoryStore(options)`), the instance is adopted, the subsequent strictEqual assertions pass."
+ }
+}

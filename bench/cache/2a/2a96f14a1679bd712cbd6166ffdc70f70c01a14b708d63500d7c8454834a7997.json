@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1387,
+  "output_tokens": 717,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 10274,
+  "cost_override": 0.00018828018,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "no",
+  "explanation": "The test asserts UnquoteUsage returns \"value\" for BoolFunc flags, but the claim's own 'before' picture is contradicted by the BASE run: on BASE the placeholder was \"\" (empty), not \"value\". So the asserted behavior was never the code's actual behavior, and the test fails on BASE too (exit=1). This is a wrong expectation that fails regardless of the PR \u2014 a false-positive trap. The HEAD failure (placeholder \"func\", and consequently the [=true] suffix from FlagUsagesWrapped's default case) is real behavior, but it isn't a regression introduced by this PR relative to a promised \"value\" contract."
+ }
+}

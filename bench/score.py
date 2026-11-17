@@ -198,6 +198,8 @@ ABLATIONS = [
     ("repo context", "full", "no-context"),
     ("model (Opus 5.5 vs Sonnet 5.5)", "full", "sonnet"),
     ("model (ERNIE 5.5 Flash vs Nemotron 3.5 Super, free)", "ernie", "nemotron"),
+    ("verification (GLM-5.3-Flash)", "glm", "glm-no-verify"),
+    ("repo context (GLM-5.3-Flash)", "glm", "glm-no-context"),
 ]
 
 

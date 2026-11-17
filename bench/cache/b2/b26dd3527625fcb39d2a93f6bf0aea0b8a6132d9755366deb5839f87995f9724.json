@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2711,
+  "output_tokens": 662,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7134,
+  "cost_override": 0.0002333133,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "middleware/strip_secondlook_test.go",
+  "test_code": "package middleware\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\n\t\"github.com/go-chi/chi\"\n)\n\n// TestSecondLookRedirectSlashesOpenRedirect ensures RedirectSlashes never emits\n// a protocol-relative Location that would redirect the client to a different\n// host (open redirect). A request path of \"//evil.com/\" must not be redirected\n// to \"//evil.com\"; it must be redirected to the same-host path \"/evil.com\".\nfunc TestSecondLookRedirectSlashesOpenRedirect(t *testing.T) {\n\thandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tw.WriteHeader(http.StatusOK)\n\t})\n\n\trouter := chi.NewRouter()\n\trouter.Use(RedirectSlashes)\n\trouter.Handle(\"/*\", handler)\n\n\treq := httptest.NewRequest(\"GET\", \"http://localhost//evil.com/\", nil)\n\trec := httptest.NewRecorder()\n\trouter.ServeHTTP(rec, req)\n\n\tif rec.Code == 301 || rec.Code == 302 || rec.Code == 307 || rec.Code == 308 {\n\t\tloc := rec.Header().Get(\"Location\")\n\t\tif len(loc) >= 2 && loc[0] == '/' && loc[1] == '/' {\n\t\t\tt.Fatalf(\"open redirect: Location %q redirects to a different host\", loc)\n\t\t}\n\t\tif loc != \"/evil.com\" {\n\t\t\tt.Fatalf(\"expected Location %q, got %q\", \"/evil.com\", loc)\n\t\t}\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLookRedirectSlashesOpenRedirect' ./middleware/",
+  "bug_manifestation": "With the PR's code, RedirectSlashes receives r.URL.Path \"//evil.com/\", strips the trailing slash to \"//evil.com\", and passes it to http.Redirect. Since the path begins with two slashes, net/http treats it as a protocol-relative URL and emits `Location: //evil.com`, sending the client to an attacker-controlled host. Before the fix commit, the deleted host-check code rewrote such paths to \"//localhost/evil.com\". The test asserts the Location header is a same-host relative path (\"/evil.com\"), so it fails with the vulnerable code and passes with the security fix restored."
+ }
+}

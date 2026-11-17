@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3145,
+  "output_tokens": 698,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5830,
+  "cost_override": 0.00025791678,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/secondlook_are_ranges_overlapping.test.js",
+  "test_code": "var assert = require('assert')\nvar areRangesOverlapping = require('../src/are_ranges_overlapping')\nvar getOverlappingDaysInRanges = require('../src/get_overlapping_days_in_ranges')\n\n// Touching ranges (one ends exactly when the other starts) share an instant\n// and must be treated as overlapping with inclusive boundaries.\nassert.strictEqual(\n  areRangesOverlapping(\n    new Date(2014, 0, 10), new Date(2014, 0, 20),\n    new Date(2014, 0, 20), new Date(2014, 0, 22)\n  ),\n  true,\n  'ranges that touch at a shared boundary instant overlap'\n)\n\nassert.strictEqual(\n  getOverlappingDaysInRanges(\n    new Date(2014, 0, 10), new Date(2014, 0, 20),\n    new Date(2014, 0, 20), new Date(2014, 0, 22)\n  ) > 0,\n  true,\n  'the shared boundary day counts as an overlapping day'\n)\n\nconsole.log('ok')\n",
+  "command": "node tests/secondlook_are_ranges_overlapping.test.js",
+  "bug_manifestation": "`areRangesOverlapping(new Date(2014,0,10), new Date(2014,0,20), new Date(2014,0,20), new Date(2014,0,22))` returns `false` and `getOverlappingDaysInRanges` returns `0` for the same touching ranges, because the boundary comparison uses strict `<` instead of `<=` on one side, excluding ranges that share a boundary instant from being considered overlapping."
+ }
+}

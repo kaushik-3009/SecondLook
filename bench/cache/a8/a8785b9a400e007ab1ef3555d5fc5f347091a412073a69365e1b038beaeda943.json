@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1924,
+  "output_tokens": 1066,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5990,
+  "cost_override": 0.00027418248,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/add_months.js",
+    "line": 9,
+    "end_line": 9,
+    "severity": "high",
+    "category": "logic",
+    "title": "addMonths loses day-overflow clamping: e.g. 2014-08-31 + 1 month gives Oct 1 instead of Sep 30",
+    "explanation": "The removed code clamped the day to the number of days in the target month before calling setMonth. The new one-liner `date.setMonth(date.getMonth() + amount)` lets the day overflow: a date with day 31 (or 29/30) advanced into a shorter month rolls over into the following month. Concretely, addMonths(new Date(2014, 7, 31), 1) now yields 2014-10-01 instead of 2014-09-30; the existing test only covers day-1 dates so it passes, but this is a real behavioral regression for end-of-month inputs. Note subDays uses addMonths(dirtyDate, -amount), so it is affected too.",
+    "failing_scenario": "addMonths(new Date(2014, 7 /* Aug */, 31), 1) \u2192 Date(2014, 9, 1) (Oct 1); should be Date(2014, 8, 30) (Sep 30).",
+    "confidence": 0.92,
+    "suggested_fix": {
+     "start_line": 9,
+     "end_line": 9,
+     "replacement": "  var desiredMonth = date.getMonth() + amount;\n  var daysInDesiredMonth = new Date(Date.UTC(date.getFullYear(), desiredMonth + 1, 0)).getUTCDate();\n  date.setDate(Math.min(daysInDesiredMonth, date.getDate()));\n  date.setMonth(desiredMonth);"
+    },
+    "rule_id": "null"
+   },
+   {
+    "path": "src/last_day_of_month.js",
+    "line": 10,
+    "end_line": 10,
+    "severity": "medium",
+    "category": "logic",
+    "title": "lastDayOfMonth rolls over when invoked on a date whose day exceeds the target month's length \u2014 wait, it does not; but it fails for string inputs with timezone offsets",
+    "explanation": "This one I flag with low confidence. The internal call setFullYear(year, month+1, 0) is safe because day is set to 0 explicitly. The only concrete failure: `date.setHours(0, 0, 0, 0)` on an input parsed from an ISO string with a timezone offset that pushes the date into the previous local day is handled before capturing... month is captured before setHours (line 8 before line 9). If the ISO string '2014-10-01T00:00:00Z' is parsed as Sep 30 local, getMonth() (line 8) returns Sep and setHours (line 9) does not change the day, so the result is Sep 30 \u2014 the last day of the month of the local date, which matches the docs. I cannot construct a failing scenario, so treat this candidate as noise/withdrawn.",
+    "failing_scenario": "None constructible.",
+    "confidence": 0.05,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "null"
+   }
+  ]
+ }
+}

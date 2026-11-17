@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12603,
+  "output_tokens": 1231,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 11710,
+  "cost_override": 0.0007482717,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "command_parse.go",
+    "line": 136,
+    "end_line": 136,
+    "severity": "high",
+    "category": "logic",
+    "title": "Multi-byte unicode flag prefixes no longer recognized as flags",
+    "explanation": "`rune(firstArg[1])` looks at a single byte, while the previous `utf8.DecodeRuneInString(firstArg[1:])` decoded a full rune. For a short flag whose first character is a non-ASCII letter (e.g. \"-\u00e9\"), the first byte is 0xC3, which is not a letter, so the code takes the \"this is not a flag\" branch and passes the argument through as positional instead of attempting flag lookup.",
+    "failing_scenario": "A command with shortOptionHandling or a registered non-ASCII short flag: `cmd.Run(ctx, []string{\"cmd\", \"-\u00e9\"})`. Previously `firstRune` decoded as '\u00e9' (IsLetter \u2192 treated as a flag, e.g. error \"flag provided but not defined: \u00e9\" or matched a \"\u00e9\" short flag). Now `-\u00e9` is appended to posArgs as a positional argument, silently changing parsing behavior and breaking flags named with non-ASCII letters.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 136,
+     "end_line": 136,
+     "replacement": "\t\t} else if firstRune, _ := utf8.DecodeRuneInString(firstArg[1:]); !unicode.IsLetter(firstRune) {"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "docs.go",
+    "line": 11,
+    "end_line": 11,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Single non-ASCII-letter flag name gets wrong doc prefix",
+    "explanation": "`len(name) == 1` counts bytes, not runes. A flag named with a single non-ASCII letter such as \"\u00e9\" (2 UTF-8 bytes) previously got the single-dash prefix `-\u00e9`; now it is documented as `--\u00e9`, which does not match how the flag can actually be invoked.",
+    "failing_scenario": "Register `&StringFlag{Name: \"\u00e9\"}` and render help/docs: `prefixFor(\"\u00e9\")` returns \"--\" instead of \"-\", producing a doc line `--\u00e9 ...` that is inconsistent with the accepted flag name.",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 11,
+     "end_line": 11,
+     "replacement": "\tif utf8.RuneCountInString(name) == 1 {"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "flag_map_impl.go",
+    "line": 31,
+    "end_line": 33,
+    "severity": "medium",
+    "category": "logic",
+    "title": "TrimSpace key handling only applied when the whole value config implements StringConfig via the map config type",
+    "explanation": "The change derives trimKeySpace from the map flag's own config `c`, asserting it to `StringConfig`. If the map flag's config type embeds/forwards the string value config differently (e.g. a separate MapConfig type holding its own TrimSpace that is not the value's StringConfig), the key trimming silently stays disabled while the value side still trims, giving asymmetric `key=value` handling (`foo = bar` stores value \"bar\" trimmed but key \"foo \" untrimmed).",
+    "failing_scenario": "Define a map flag whose config type does not implement StringConfig even though its element value does (or whose MapConfig.TrimSpace is intended to control keys): `--map \"foo = bar\"` yields key \"foo \" (trailing space) while the value is \"bar\", so lookups by \"foo\" miss.",
+    "confidence": 0.25,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

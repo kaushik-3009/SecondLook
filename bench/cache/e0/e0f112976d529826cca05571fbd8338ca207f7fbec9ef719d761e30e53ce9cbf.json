@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 690,
+  "output_tokens": 2655,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 19083,
+  "cost_override": 0.00060584436,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/milliseconds/secondlook_milliseconds.test.js",
+  "test_code": "const fs = require('fs');\nconst path = require('path');\nconst assert = require('assert');\nconst Module = require('module');\n\nlet ts;\ntry {\n  ts = require('typescript');\n} catch (e) {\n  console.error('typescript not available in node_modules');\n  process.exit(1);\n}\n\n// Teach Node's CJS loader how to resolve and transpile .ts files so we can\n// exercise the real source at src/milliseconds/index.ts without karma.\nconst origResolve = Module._resolveFilename;\nModule._resolveFilename = function (request, parent) {\n  try {\n    return origResolve.apply(this, arguments);\n  } catch (e) {\n    if (parent && request.startsWith('.')) {\n      const base = path.resolve(path.dirname(parent.filename), request);\n      if (fs.existsSync(base + '.ts')) return base + '.ts';\n      if (fs.existsSync(path.join(base, 'index.ts'))) return path.join(base, 'index.ts');\n    }\n    throw e;\n  }\n};\n\nModule._extensions['.ts'] = function (mod, filename) {\n  const src = fs.readFileSync(filename, 'utf8');\n  const out = ts.transpileModule(src, {\n    compilerOptions: {\n      module: ts.ModuleKind.CommonJS,\n      target: ts.ScriptTarget.ES2019,\n      esModuleInterop: true\n    }\n  }).outputText;\n  mod._compile(out, filename);\n};\n\nconst milliseconds = require('./src/milliseconds/index.ts').default;\n\n// The docblock in src/milliseconds/index.ts documents these exact calls:\n//   milliseconds({ year: 1 })  //=> 31556952000\n//   milliseconds({ month: 3 }) //=> 7889238000\n// The Duration type's documented surface must match the docs; a caller\n// passing the documented singular keys must get the documented result,\n// not a silent 0.\n\n// 1 mean year = 365.2425 days\nassert.strictEqual(\n  milliseconds({ year: 1 }),\n  31556952000,\n  'milliseconds({ year: 1 }) should return 31556952000 as documented'\n);\n\n// 3 months = 3 * (365.2425 / 12) days = 91.310625 days = 7889238000 ms\nassert.strictEqual(\n  milliseconds({ month: 3 }),\n  7889238000,\n  'milliseconds({ month: 3 }) should return 7889238000 as documented'\n);\n\n// Sanity: plural keys must keep working too.\nassert.strictEqual(milliseconds({ years: 1 }), 31556952000);\nassert.strictEqual(milliseconds({ months: 3 }), 7889238000);\n\nconsole.log('all assertions passed');\n",
+  "command": "node src/milliseconds/secondlook_milliseconds.test.js",
+  "bug_manifestation": "With the PR code, `milliseconds({ month: 3 })` destructures only the plural `months` key, so `months` is `undefined`, every guard is skipped, and the function returns `0` instead of the documented `7889238000` (same for `{ year: 1 }`). The assertions on the documented behaviour therefore fail."
+ }
+}

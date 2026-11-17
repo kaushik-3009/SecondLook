@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13165,
+  "output_tokens": 963,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9903,
+  "cost_override": 0.00072282078,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous run failed because the root package was compiled in module mode and tried to fetch missing modules; the repo's deps are vendored, so the test must be run with -mod=vendor. Also avoid CreateTestContext and construct the Context directly.",
+  "test_path": "test_secondlook_scheme_test.go",
+  "test_code": "package gin\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/assert\"\n)\n\n// TestSecondLookSchemeNormalized verifies that Scheme() returns a normalized\n// \"http\" or \"https\" value even when forwarded headers contain unusual casing\n// or multi-hop values (e.g. \"HTTPS\", \"https, http\"), as documented.\nfunc TestSecondLookSchemeNormalized(t *testing.T) {\n\tcases := []struct {\n\t\theader   string\n\t\tvalue    string\n\t\texpected string\n\t}{\n\t\t{\"X-Forwarded-Proto\", \"HTTPS\", \"https\"},\n\t\t{\"X-Forwarded-Proto\", \"https, http\", \"https\"},\n\t\t{\"X-Forwarded-Proto\", \"HTTP\", \"http\"},\n\t\t{\"X-Forwarded-Protocol\", \"HTTPS\", \"https\"},\n\t\t{\"X-Url-Scheme\", \"HTTPS\", \"https\"},\n\t}\n\n\tfor _, tc := range cases {\n\t\treq, _ := http.NewRequest(\"GET\", \"/\", nil)\n\t\treq.Header.Set(tc.header, tc.value)\n\t\tc := &Context{Request: req}\n\t\tassert.Equal(t, tc.expected, c.Scheme(),\n\t\t\t\"Scheme() should normalize %s: %q\", tc.header, tc.value)\n\t}\n\n\t// no headers at all -> plain http\n\treq, _ := http.NewRequest(\"GET\", \"/\", nil)\n\tc := &Context{Request: req}\n\tassert.Equal(t, \"http\", c.Scheme())\n\n\t// also sanity check with a recorder-backed writer context\n\tc2, _ := CreateTestContext(httptest.NewRecorder())\n\tc2.Request, _ = http.NewRequest(\"GET\", \"/\", nil)\n\tc2.Request.Header.Set(\"X-Forwarded-Proto\", \"HTTPS\")\n\tassert.Equal(t, \"https\", c2.Scheme())\n}\n",
+  "command": "go test -mod=vendor -count=1 -run '^TestSecondLookSchemeNormalized$' .",
+  "bug_manifestation": "Scheme() returns the raw X-Forwarded-Proto header value (e.g. \"HTTPS\", \"https, http\") instead of the documented normalized \"http\"/\"https\"."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 218,
+  "output_tokens": 616,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 4779,
+  "cost_override": 0.00030831372,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Mocha is not installed in the sandbox, so the test is rewritten as a plain Node script using `assert` \u2014 it still requires and exercises the real `validator` module and exits non-zero when an assertion fails, so the correct behavior is asserted unchanged.",
+  "test_path": "test/secondlook_gmail_quoted.js",
+  "test_code": "var assert = require('assert');\nvar validator = require('../validator');\n\nvar failures = [];\n\nfunction check(name, fn) {\n  try {\n    fn();\n  } catch (e) {\n    failures.push(name + ': ' + e.message);\n  }\n}\n\n// Quoted local parts on gmail were valid before the PR; the new unconditional\n// gmail username check runs on the quoted (with quotes) string and rejects them.\ncheck('\"foobar\"@gmail.com should be a valid email', function () {\n  assert.strictEqual(validator.isEmail('\"foobar\"@gmail.com'), true);\n});\n\ncheck('\"abc\"@gmail.com should be a valid email (min:6 must not apply to quoted local part)', function () {\n  assert.strictEqual(validator.isEmail('\"abc\"@gmail.com'), true);\n});\n\ncheck('\"foobar\"@googlemail.com should be a valid email', function () {\n  assert.strictEqual(validator.isEmail('\"foobar\"@googlemail.com'), true);\n});\n\nif (failures.length) {\n  console.error('FAILURES:\\n' + failures.join('\\n'));\n  process.exit(1);\n}\nconsole.log('all assertions passed');\n",
+  "command": "node test/secondlook_gmail_quoted.js",
+  "bug_manifestation": "validator.isEmail('\"foobar\"@gmail.com') returns false on the PR code (was true before), because the gmail username checks are applied to the raw quoted local part before the quoted-local-part branch runs."
+ }
+}

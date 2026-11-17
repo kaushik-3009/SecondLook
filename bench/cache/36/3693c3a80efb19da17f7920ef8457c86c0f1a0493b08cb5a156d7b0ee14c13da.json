@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1174,
+  "output_tokens": 1680,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 10556,
+  "cost_override": 0.00054188244,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/locale/en/build_distance_in_words_localize_fn/secondlook_suffix_test.js",
+  "test_code": "var assert = require('assert')\nvar buildDistanceInWordsLocalizeFn = require('./')\n\n// Correct semantics (established by distanceInWords):\n//   comparison = compareDesc(dateFrom, dateTo)\n//   comparison:  1  => dateTo is in the future of dateFrom => prefix 'in ...'\n//   comparison: -1  => dateTo is in the past of dateFrom   => suffix '... ago'\n\n// Future: comparison: 1 with addSuffix must yield the 'in' prefix\nvar result = buildDistanceInWordsLocalizeFn()('halfAMinute', null, {\n  addSuffix: true,\n  comparison: 1\n})\nassert.strictEqual(\n  result,\n  'in half a minute',\n  'expected \"in half a minute\" for comparison: 1, got: ' + result\n)\n\n// Past: comparison: -1 with addSuffix must yield the 'ago' suffix\nvar past = buildDistanceInWordsLocalizeFn()('aboutXYears', 1, {\n  addSuffix: true,\n  comparison: -1\n})\nassert.strictEqual(\n  past,\n  'about 1 year ago',\n  'expected \"about 1 year ago\" for comparison: -1, got: ' + past\n)\n\nconsole.log('secondlook_suffix_test: all assertions passed')\n",
+  "command": "node src/locale/en/build_distance_in_words_localize_fn/secondlook_suffix_test.js",
+  "bug_manifestation": "n/a"
+ }
+}

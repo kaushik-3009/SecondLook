@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 343,
+  "output_tokens": 436,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 3859,
+  "cost_override": 0.00018720306,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_mailto_empty_key.js",
+  "test_code": "import { expect } from 'chai';\nimport isMailtoURI from '../src/lib/isMailtoURI';\n\ndescribe('SecondLook: isMailtoURI anonymous query key', () => {\n  it('should reject a mailto URI with an anonymous query parameter like \"=value\"', () => {\n    expect(isMailtoURI('mailto:foo@bar.com?=evil@evil.com')).to.equal(false);\n  });\n\n  it('should still accept valid mailto URIs', () => {\n    expect(isMailtoURI('mailto:foo@bar.com?subject=hi')).to.equal(true);\n  });\n});\n",
+  "command": "node_modules/.bin/mocha --require @babel/register --reporter dot tests/test_secondlook_mailto_empty_key.js",
+  "bug_manifestation": "The previous run failed because `npx mocha` tried to fetch mocha from the npm registry (offline sandbox, EAI_AGAIN). Fix: invoke the repo-local mocha binary (`node_modules/.bin/mocha`) directly so no network access is attempted. The test logic itself is unchanged and still asserts the correct behaviour: `isMailtoURI('mailto:foo@bar.com?=evil@evil.com')` should be `false` because the query segment `=evil@evil.com` has an empty (anonymous) key that is not in the allowed params set, but the `key && !allowedParams.has(key)` check skips rejection for falsy keys. With the bug present the first assertion fails (returns `true`); with the bug fixed it passes."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 75,
+  "output_tokens": 963,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 9980,
+  "cost_override": 0.00064613538,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests_secondlook_help_test.go",
+  "test_code": "package cli\n\nimport (\n\t\"bytes\"\n\t\"context\"\n\t\"os\"\n\t\"strings\"\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/require\"\n)\n\n// Regression test: a flag declared both as a persistent (root) flag and as a\n// local flag on a subcommand must be suggested exactly once during shell\n// completion. The old implementation deduplicated via hasFlag before appending\n// visible persistent flags; dropping that dedup makes the same flag appear in\n// both VisiblePersistentFlags() and VisibleFlags(), producing a duplicate\n// suggestion.\nfunc TestSecondLook_NoDuplicateFlagSuggestions(t *testing.T) {\n\tout := &bytes.Buffer{}\n\n\troot := &Command{\n\t\tName:                  \"prog\",\n\t\tEnableShellCompletion: true,\n\t\tWriter:                out,\n\t\tAction: func(_ context.Context, _ *Command) error { return nil },\n\t\tFlags: []Flag{\n\t\t\t&BoolFlag{Name: \"lang\", Persistent: true},\n\t\t},\n\t\tCommands: []*Command{\n\t\t\t{\n\t\t\t\tName:            \"sub\",\n\t\t\t\tSkipFlagParsing: true,\n\t\t\t\tAction:          func(_ context.Context, _ *Command) error { return nil },\n\t\t\t\tFlags: []Flag{\n\t\t\t\t\t&BoolFlag{Name: \"lang\"},\n\t\t\t\t},\n\t\t\t},\n\t\t},\n\t}\n\n\toldArgs := os.Args\n\tdefer func() { os.Args = oldArgs }()\n\tos.Args = []string{\"prog\", \"sub\", \"--la\", \"--generate-bash-completion\"}\n\n\trequire.NoError(t, root.Run(buildTestContext(t), os.Args))\n\n\trequire.Equal(t, 1, strings.Count(out.String(), \"--lang\"),\n\t\t\"expected --lang to be suggested exactly once in completion output, got:\\n%s\", out.String())\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "On the PR's code, DefaultCompleteWithFlags builds the flag list as VisiblePersistentFlags() followed by VisibleFlags() with no dedup, so a subcommand flag that also exists as a persistent root flag is suggested twice in shell completion output. The test fails with `--lang` counted twice; it passes on the pre-PR code where persistent flags were deduplicated against local flags."
+ }
+}

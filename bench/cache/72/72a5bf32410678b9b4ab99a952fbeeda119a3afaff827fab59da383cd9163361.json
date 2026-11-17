@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2169,
+  "output_tokens": 459,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 2976,
+  "cost_override": 0.00036083718,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/isCreditCard.secondlook.js",
+  "test_code": "const { expect } = require('chai');\nconst isCreditCard = require('../src/lib/isCreditCard').default;\n\ndescribe('isCreditCard second look', () => {\n  it('should not treat inherited Object.prototype properties as valid providers', () => {\n    const providers = ['toString', 'constructor', 'valueOf', 'hasOwnProperty'];\n    for (const provider of providers) {\n      expect(() => isCreditCard('375556917985515', { provider }), `provider=${provider}`).to.throw(\n        Error,\n        `${provider} is not a valid credit card provider.`,\n      );\n    }\n  });\n});\n",
+  "command": "./node_modules/.bin/mocha --require @babel/register test/isCreditCard.secondlook.js",
+  "bug_manifestation": "On the PR code, `'toString' in cards` is true (inherited from Object.prototype), so `cards['toString'].test(...)` throws a TypeError instead of the expected 'not a valid credit card provider.' Error."
+ }
+}

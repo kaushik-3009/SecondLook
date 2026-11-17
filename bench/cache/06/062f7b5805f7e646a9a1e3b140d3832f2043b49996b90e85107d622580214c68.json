@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13084,
+  "output_tokens": 556,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5117,
+  "cost_override": 0.00064531368,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "binding/json.go",
+    "line": 27,
+    "end_line": 27,
+    "severity": "high",
+    "category": "api-misuse",
+    "title": "Nil request / nil body no longer handled; panic instead of error",
+    "explanation": "The guard removed from jsonBinding.Bind was the only protection against a nil *http.Request or nil req.Body. decodeJSON calls json.NewDecoder(req.Body).Decode(obj); with a nil request this panics with a nil pointer dereference, and with a non-nil request whose Body is nil it panics inside Decode. Previously Bind returned an \"invalid request\" error, which callers and middleware handle gracefully.",
+    "failing_scenario": "Call binding.JSON.Bind(nil, &FooStruct{}) (or JSON.Bind(&http.Request{}, &obj)). Now: panic (nil pointer dereference). Expected: an error returned.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 26,
+     "end_line": 28,
+     "replacement": "func (jsonBinding) Bind(req *http.Request, obj interface{}) error {\n\tif req == nil || req.Body == nil {\n\t\treturn fmt.Errorf(\"invalid request\")\n\t}\n\treturn decodeJSON(req.Body, obj)\n}"
+    },
+    "rule_id": "api-misuse"
+   },
+   {
+    "path": "binding/json.go",
+    "line": 8,
+    "end_line": 8,
+    "severity": "medium",
+    "category": "api-misuse",
+    "title": "\"fmt\" import removed but needed if the nil check is restored",
+    "explanation": "The PR deletes the \"fmt\" import (line 8) while deleting the only use of fmt.Errorf. If the nil-request guard must be restored (see the Bind panic finding), the removal of the import is also part of the bug; the fix belongs at these lines.",
+    "failing_scenario": "Restore the nil check in Bind without the fmt import: the package no longer compiles (undefined: fmt).",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 7,
+     "end_line": 8,
+     "replacement": "import (\n\t\"bytes\"\n\t\"fmt\"\n\t\"io\""
+    },
+    "rule_id": "api-misuse"
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8378,
+  "output_tokens": 892,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 9320,
+  "cost_override": 0.00060436332,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The `omitRouterFromContext` field is set by `OmitRouterFromContext` but is never read: it is absent from `routeConf`/`copyRouteConf`, and `ServeHTTP` unconditionally stores the router/route in the request context without consulting the flag. A handler can still retrieve a non-nil Router from the context, contradicting the documented behaviour.",
+  "test_path": "mux_omitrouter_secondlook_test.go",
+  "test_code": "// Copyright 2012 The Gorilla Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage mux\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// TestSecondLookOmitRouterFromContext verifies that when OmitRouterFromContext(true)\n// is set, RouterFromRequest yields nil for requests served by that router, as\n// documented on OmitRouterFromContext.\nfunc TestSecondLookOmitRouterFromContext(t *testing.T) {\n\tr := NewRouter()\n\tr.OmitRouterFromContext(true)\n\n\tvar got *Router\n\tr.HandleFunc(\"/\", func(w http.ResponseWriter, req *http.Request) {\n\t\tgot = RouterFromRequest(req)\n\t})\n\n\treq := httptest.NewRequest(\"GET\", \"http://example.com/\", nil)\n\trec := httptest.NewRecorder()\n\tr.ServeHTTP(rec, req)\n\n\tif got != nil {\n\t\tt.Fatalf(\"expected RouterFromRequest to yield nil with OmitRouterFromContext(true), got %v\", got)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLookOmitRouterFromContext' .",
+  "bug_manifestation": "The handler served by the router still observes a non-nil Router via the request context (the omitRouterFromContext flag is never consulted), so the assertion `got != nil` fires and the test fails."
+ }
+}

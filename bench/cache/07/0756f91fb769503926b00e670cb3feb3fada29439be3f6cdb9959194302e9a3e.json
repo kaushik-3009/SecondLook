@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 17762,
+  "output_tokens": 1176,
+  "cache_read_tokens": 320,
+  "cache_write_tokens": 0,
+  "latency_ms": 13376,
+  "cost_override": 0.00096575292,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "mock/mock.go",
+    "line": 227,
+    "end_line": 227,
+    "severity": "high",
+    "category": "logic",
+    "title": "Unset removes at most one matching call when multiple adjacent calls match",
+    "explanation": "The new in-loop `append(c.Parent.ExpectedCalls[:i], c.Parent.ExpectedCalls[i+1:]...)` mutates the slice while `range` iterates over the original slice (whose header/length was captured at loop start). After a removal, subsequent elements shift left by one, but the loop's index keeps advancing against the stale length, so it skips a call and the shift-out of range can silently drop or fail to remove later matches. Concretely: register two identical expectations, e.g. `m.On(\"Get\", 1).Return(1)` twice, then call `.Unset()` on one of them. Iteration 0 removes call 0 (slice becomes [call2]); iteration 1 processes call2 but computes `append(EC[:1], EC[2:]...)`, which leaves call2 in place \u2014 so call2 is never removed. The old in-place filter removed ALL matching calls; the new code only removes some (and can remove the wrong positions when calls at consecutive indices match).",
+    "failing_scenario": "mock := new(TestExampleImplementation); c1 := mock.On(\"TheExampleMethod\", 1, 2, 3).Return(0, nil); c2 := mock.On(\"TheExampleMethod\", 1, 2, 3).Return(0, nil); c1.Unset(); assert len(mock.ExpectedCalls) == 0 \u2014 with the new code it is 1 because c2 was skipped.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 221,
+     "end_line": 230,
+     "replacement": "\tfoundMatchingCall := false\n\tfilteredCalls := c.Parent.ExpectedCalls[:0]\n\tfor _, call := range c.Parent.ExpectedCalls {\n\t\tif call.Method == c.Method {\n\t\t\t_, diffCount := call.Arguments.Diff(c.Arguments)\n\t\t\tif diffCount == 0 {\n\t\t\t\tfoundMatchingCall = true\n\t\t\t\t// Remove from ExpectedCalls\n\t\t\t\tcontinue\n\t\t\t}\n\t\t}\n\t\tfilteredCalls = append(filteredCalls, call)\n\t}\n\tc.Parent.ExpectedCalls = filteredCalls\n"
+    },
+    "rule_id": "slice-mutation-during-range"
+   },
+   {
+    "path": "assert/assertions.go",
+    "line": 642,
+    "end_line": 648,
+    "severity": "low",
+    "category": "logic",
+    "title": "isNil switch rewrite is behaviorally equivalent (no bug)",
+    "explanation": "The switch over nilable kinds returning value.IsNil() is exactly equivalent to the previous containsKind check followed by value.IsNil(): same kind set, same result for both nil and non-nil nilable values, same `false` for non-nilable kinds. No failing scenario could be constructed; listed only to note the refactor was reviewed. If the pipeline requires only real findings, drop this entry.",
+    "failing_scenario": "None \u2014 isNil(nil map/slice/chan/ptr/func/interface) still returns true; isNil(non-nilable) still returns false.",
+    "confidence": 0.05,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "no-op-note"
+   }
+  ]
+ }
+}

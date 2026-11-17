@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2579,
+  "output_tokens": 1186,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 18022,
+  "cost_override": 0.0005103153,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "command_secondlook_test.go",
+  "test_code": "package cobra\n\nimport (\n\t\"strings\"\n\t\"testing\"\n\n\tflag \"github.com/spf13/pflag\"\n)\n\n// Suspected bug: mergePersistentFlags copies flags from flag.CommandLine into the\n// root command's PersistentFlags, checking only for collisions with the root's\n// *persistent* flags, not its *local* flags. A root command with a local flag of\n// the same name as a global flag.CommandLine flag therefore parses that flag into\n// the local variable when run directly, but a subcommand binds the global\n// variable instead. Expected correct behaviour: the same flag name must not bind\n// to different variables depending on which command is executed (either the root's\n// local flag consistently wins, or the conflict surfaces as an error).\nfunc TestSecondLookCommandLineFlagCollidesWithLocalFlag(t *testing.T) {\n\tvar localCfg, globalCfg string\n\n\t// Use a unique name to avoid clashing with other state on flag.CommandLine.\n\tflag.CommandLine.StringVar(&globalCfg, \"secondlook-config\", \"\", \"\")\n\n\troot := &Command{\n\t\tUse: \"rootsecondlook\",\n\t\tRun: func(cmd *Command, args []string) {},\n\t}\n\troot.Flags().StringVar(&localCfg, \"secondlook-config\", \"\", \"\")\n\n\tsub := &Command{\n\t\tUse: \"sub\",\n\t\tRun: func(cmd *Command, args []string) {},\n\t}\n\troot.AddCommand(sub)\n\n\t// Running the root command parses into the root's local variable.\n\tif err := root.ParseFlags([]string{\"--secondlook-config=a\"}); err != nil {\n\t\tt.Fatalf(\"root ParseFlags: unexpected error: %v\", err)\n\t}\n\tif localCfg != \"a\" {\n\t\tt.Fatalf(\"root ParseFlags: expected localCfg=\\\"a\\\", got %q\", localCfg)\n\t}\n\n\t// Running the subcommand must not silently bind a different variable.\n\terr := sub.ParseFlags([]string{\"--secondlook-config=b\"})\n\tif err != nil {\n\t\t// Surfacing the conflict as an error is acceptable correct behaviour.\n\t\tif !strings.Contains(err.Error(), \"secondlook-config\") {\n\t\t\tt.Fatalf(\"sub ParseFlags: unexpected error: %v\", err)\n\t\t}\n\t\treturn\n\t}\n\n\tif globalCfg != \"\" {\n\t\tt.Errorf(\"sub ParseFlags: global flag.CommandLine variable was written (got %q); the same flag should not write to different variables on parent vs child\", globalCfg)\n\t}\n\tif localCfg != \"b\" {\n\t\tt.Errorf(\"sub ParseFlags: expected consistent binding into localCfg=\\\"b\\\", got localCfg=%q\", localCfg)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' -v .",
+  "bug_manifestation": "Running the test with the fixed/correct behaviour in place should pass; with the PR's code it fails because `sub.ParseFlags([]string{\"--secondlook-config=b\"})` writes into globalCfg (the flag.CommandLine variable) while the root parses the same flag into localCfg, so the assertion `globalCfg == \"\"`/`localCfg == \"b\"` fails. The previous run failed only because the shell command `python -m pytest`/`-p no:cacheprovider` style invocation was misapplied to `go test`; running the plain `go test` invocation above avoids that infrastructure error and actually exercises the collision logic at lines 946-948."
+ }
+}

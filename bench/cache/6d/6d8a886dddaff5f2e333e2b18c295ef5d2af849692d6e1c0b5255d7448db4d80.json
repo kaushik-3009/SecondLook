@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5895,
+  "output_tokens": 407,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9148,
+  "cost_override": 0.00031925322,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "constraints_secondlook_test.go",
+  "test_code": "package semver\n\nimport (\n\t\"testing\"\n)\n\n// TestSecondLookCaretPipeConstraint checks that a constraint string containing\n// a pipe character, such as \"^1|2\", is rejected with an error instead of\n// panicking inside rewriteCarets. The caret regex character classes include\n// the literal '|', so v[1] can end up as \"1|2\", which fails strconv.ParseInt\n// and hits the panic(\"Error converting string to Int. Should not occur.\").\n// The correct behaviour is that NewConstraint returns a parse error.\nfunc TestSecondLookCaretPipeConstraint(t *testing.T) {\n\tdefer func() {\n\t\tif r := recover(); r != nil {\n\t\t\tt.Fatalf(\"NewConstraint panicked on invalid caret constraint: %v\", r)\n\t\t}\n\t}()\n\n\t_, err := NewConstraint(\"^1|2\")\n\tif err == nil {\n\t\tt.Fatal(\"expected NewConstraint(\"\\\"^1|2\\\"\" ) to return an error, got nil\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "NewConstraint(\"^1|2\") panics with \"Error converting string to Int. Should not occur.\" because the cvRegex character classes match the literal '|', letting v[1] = \"1|2\" reach strconv.ParseInt; the test asserts a clean parse error instead, so it fails while the bug is present."
+ }
+}

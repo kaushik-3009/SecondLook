@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3418,
+  "output_tokens": 539,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3445,
+  "cost_override": 0.00024030468,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "Neither the HEAD nor BASE runs actually executed the test \u2014 jest was not installed and yarn could not resolve it, so both exits are pure infrastructure failures with no assertion output. Statically, the claim is plausible and the test's expectations are reasonable: at line 211 `differenceInSeconds` returns an already-rounded integer (its internal implementation uses Math.round), and line 239 passes `seconds` directly to the locale without applying `roundingMethodFn`, so `unit: 'second'` would ignore the documented `roundingMethod` option and yield '31 seconds' instead of '30 seconds'. That is a genuine contract violation (the doc-block explicitly advertises `roundingMethod` for partial units). However, per the strict policy, a test that never ran due to setup/infrastructure failure cannot be confirmed, and the BASE result also fails for the same reason, so the PR-introduced nature of the bug cannot be verified by execution either. Re-run in an environment where jest is installed (or via the repo's offline cache) to obtain a valid verdict."
+ }
+}

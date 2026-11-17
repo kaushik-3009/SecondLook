@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2493,
+  "output_tokens": 168,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1764,
+  "cost_override": 0.00013426182,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE fail at module load with `ReferenceError: Class is not defined` (the codebase relies on a global `Class` helper, e.g. from mootools/base.js, which the test harness doesn't provide). The test never executed the code under test, so the failure is a setup/infrastructure issue, not the claimed null-vs-undefined defect. Note also the test's premise is shaky: line 113-115 already returns `null` on miss in the shown code, and no BASE behaviour of `undefined` could be observed."
+ }
+}

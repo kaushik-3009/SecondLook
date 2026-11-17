@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2559,
+  "output_tokens": 720,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 6519,
+  "cost_override": 0.00042459714,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/res.secondlook.cookie-maxage.js",
+  "test_code": "\nvar express = require('../');\nvar request = require('supertest');\nvar http = require('http');\n\nvar app = express();\n\napp.get('/', function(req, res){\n  res.cookie('n', 'v', { maxAge: 60000 });\n  res.end('ok');\n});\n\nvar server = http.createServer(app);\n\ndescribe('res.cookie maxAge', function(){\n  before(function(done){\n    server.listen(0, '127.0.0.1', done);\n  });\n\n  after(function(done){\n    server.close(done);\n  });\n\n  it('should convert maxAge from milliseconds to seconds', function(done){\n    request('http://127.0.0.1:' + server.address().port)\n    .get('/')\n    .expect(function(res){\n      var cookie = res.headers['set-cookie'][0];\n      var m = /Max-Age=(\\d+)/.exec(cookie);\n      if (!m) throw new Error('No Max-Age in Set-Cookie: ' + cookie);\n      if (Number(m[1]) !== 60) {\n        throw new Error('Expected Max-Age=60 (maxAge 60000 ms in seconds), got Max-Age=' + m[1]);\n      }\n    })\n    .end(done);\n  });\n});\n",
+  "command": "node_modules/.bin/mocha --exit --reporter dot test/res.secondlook.cookie-maxage.js",
+  "bug_manifestation": "The PR removed `options.maxAge /= 1000;` from `res.cookie`, so `cookie.serialize` (which expects maxAge in seconds) receives milliseconds, producing `Max-Age=60000` (~16 hours) instead of `Max-Age=60`."
+ }
+}

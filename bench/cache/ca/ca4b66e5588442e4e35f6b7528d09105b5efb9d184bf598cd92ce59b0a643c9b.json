@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11937,
+  "output_tokens": 451,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4971,
+  "cost_override": 0.00057849462,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_scheme_test.go",
+  "test_code": "package gin\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/assert\"\n)\n\n// TestSecondLookSchemeNormalized verifies that Scheme() returns a normalized\n// \"http\" or \"https\" value even when forwarded headers contain unusual casing\n// or multi-hop values (e.g. \"HTTPS\", \"https, http\"), as documented.\nfunc TestSecondLookSchemeNormalized(t *testing.T) {\n\tcases := []struct {\n\t\theader   string\n\t\tvalue    string\n\t\texpected string\n\t}{\n\t\t{\"X-Forwarded-Proto\", \"HTTPS\", \"https\"},\n\t\t{\"X-Forwarded-Proto\", \"https, http\", \"https\"},\n\t\t{\"X-Forwarded-Proto\", \"HTTP\", \"http\"},\n\t\t{\"X-Forwarded-Protocol\", \"HTTPS\", \"https\"},\n\t\t{\"X-Url-Scheme\", \"HTTPS\", \"https\"},\n\t}\n\n\tfor _, tc := range cases {\n\t\treq, _ := http.NewRequest(\"GET\", \"/\", nil)\n\t\treq.Header.Set(tc.header, tc.value)\n\t\tc, _ := CreateTestContext(httptest.NewRecorder())\n\t\tc.Request = req\n\t\tassert.Equal(t, tc.expected, c.Scheme(),\n\t\t\t\"Scheme() should normalize %s: %q\", tc.header, tc.value)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLookSchemeNormalized$' .",
+  "bug_manifestation": "Scheme() returns raw header value \"HTTPS\"/\"https, http\" instead of normalized \"https\""
+ }
+}

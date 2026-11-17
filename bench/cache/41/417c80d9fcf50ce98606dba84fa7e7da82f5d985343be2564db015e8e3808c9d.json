@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6778,
+  "output_tokens": 1246,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 16460,
+  "cost_override": 0.0005088006,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "route.go",
+    "line": 46,
+    "end_line": 46,
+    "severity": "high",
+    "category": "logic",
+    "title": "Removal of MatchErr reset breaks middleware for matched routes after method mismatch",
+    "explanation": "The deleted lines (old route.go: set `match.MatchErr = nil` before matching) existed specifically to prevent subrouters' middleware from seeing a stale non-nil MatchErr after a route matched. With them removed, a request that first fails a methodMatcher in one subrouter (setting match.MatchErr = ErrMethodMismatch) but then matches a route in a later subrouter will carry ErrMethodMismatch into the match. mux.go:65 then treats the matched request as a method mismatch (`match.MatchErr == ErrMethodMismatch`), and downstream middleware (e.g. middlewareMiddleware, which checks match.MatchErr) will skip or 405 the request even though a handler was found.",
+    "failing_scenario": "Router with two subrouters: subrouter A registers a PathPrefix route with Methods(\"POST\") only, and middleware on the parent router that checks `routeMatch.MatchErr != nil` to decide whether to run. A GET request to that path fails subrouter A's method matcher (MatchErr = ErrMethodMismatch), then matches subrouter B's GET route. Because MatchErr was never reset, the parent middleware observes non-nil MatchErr and returns 405 instead of invoking subrouter B's handler. Expected: handler runs, MatchErr nil.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 46,
+     "end_line": 46,
+     "replacement": "\tvar matchErr error\n\t// Reset MatchErr to prevent subsequent matching subrouters from\n\t// failing to run middleware when there was a matching route.\n\tmatch.MatchErr = nil"
+    },
+    "rule_id": "no-op"
+   },
+   {
+    "path": "route.go",
+    "line": 65,
+    "end_line": 70,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Stale ErrMethodMismatch can wrongly override the matched handler",
+    "explanation": "Without the pre-match reset of match.MatchErr, the check `if match.MatchErr == ErrMethodMismatch` at line 65 can fire due to residue from a *previous, non-matching* subrouter match rather than this route. It then replaces match.Handler with r.handler even in cases where the caller supplied a handler already (or where ErrMethodMismatch was set by an earlier failed subroute while this match is a normal subrouter match), producing the wrong handler / clearing legitimately-set error state.",
+    "failing_scenario": "Parent router has subrouter S1 with route `/a` restricted to POST, and S2 with a plain GET route `/a`. A GET /a fails S1 (MatchErr=ErrMethodMismatch set via match.MatchErr at line 61 in a failed S1.Match... wait, on failure S1 sets it). When S2.Match runs, MatchErr is still ErrMethodMismatch from S1; after S2 matches, line 65-67 clears it and line 69 overwrites match.Handler \u2014 but if the request instead is a POST, S2 still matches (no method matcher) and S1's stale ErrMethodMismatch causes the handler swap path to execute, masking middleware behaviour inconsistently. The observable bug: parent middleware that reads MatchErr sees ErrMethodMismatch for successfully matched requests.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "hygiene"
+   },
+   {
+    "path": "mux.go",
+    "line": 294,
+    "end_line": 294,
+    "severity": "medium",
+    "category": "api-misuse",
+    "title": "OmitRouterFromContext sets a field that is never read / not propagated",
+    "explanation": "OmitRouterFromContext assigns `r.omitRouterFromContext`, but this is not part of routeConf (copyRouteConf), and the diff does not show any change to the request-context-building code that would honour the flag. If the field isn't consulted where the Router is added to the request context (or isn't copied to routes/subrouters that do the serving), the option silently does nothing, contrary to its documented effect that RouterFromRequest yields nil.",
+    "failing_scenario": "`r := NewRouter(); r.OmitRouterFromContext(true); r.HandleFunc(\"/\", h)` \u2014 a request served by r still finds a non-nil Router via the context, so RouterFromRequest(req) does not return nil, violating the doc comment on lines 289-292. (Only report if the field is genuinely never read in this PR; the flag must also be checked in the contextVARS/ServeHTTP path.)",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "scope"
+   }
+  ]
+ }
+}

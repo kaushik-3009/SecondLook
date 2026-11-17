@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2716,
+  "output_tokens": 312,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3412,
+  "cost_override": 0.0001697652,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": true,
+  "confidence": 0.9,
+  "explanation": "I attempted to refute the claim but could not. There is no decodeURIComponent (or equivalent) anywhere in the code path: the raw query-string value is stored at line 25-27 and passed straight to isEmail at line 62. Per RFC 6068, a mailto URI's query parameters are percent-encoded, so a legitimate URI like mailto:foo@bar.com?cc=bar%40baz.com will store 'bar%40baz.com' and fail isEmail, returning false. No guard, caller, or documented behavior justifies this: nothing in the file strips encoding, and the to part (before the '?') is the only unencoded segment. Note the flip side also shows the bug is real rather than intentional strictness: an *unencoded* cc=bar@baz.com passes (since '@' is technically not required to be encoded in query values by every mail producer), so the validator accepts the non-canonical form while rejecting the canonical encoded form \u2014 the opposite of what a URI validator should do. A maintainer would agree this is a defect; the fix is to decodeURIComponent(value) before storing/validating cc and bcc."
+ }
+}

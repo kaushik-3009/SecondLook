@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11564,
+  "output_tokens": 1089,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 25416,
+  "cost_override": 0.00067920336,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "command.go",
+    "line": 941,
+    "end_line": 942,
+    "severity": "high",
+    "category": "api-misuse",
+    "title": "Error messages now printed to stdout instead of stderr",
+    "explanation": "This PR changes ExecuteC to print error messages (\"Error: ...\", \"Run '%v --help' for usage.\") via c.Println/c.Printf instead of c.PrintErrln/c.PrintErrf. These messages describe an execution failure and are printed when err != nil, but they now land on the command's output writer (stdout) rather than the error writer (stderr). Any caller capturing stdout/stderr separately (scripts, CI, log aggregation) no longer sees execution errors on stderr. The existing test TestRootExecuteUnknownCommand happens to pass only because executeCommandC points both SetOut and SetErr at the same buffer, so it masks the regression.",
+    "failing_scenario": "Create a root command that returns an error (or run it with an unknown subcommand), execute it while SetOut is set to one buffer and SetErr to a different buffer (e.g. errBuf), and run ExecuteC with args ['unknown']. Expected: the 'Error: unknown command ...' text appears in errBuf (stderr). Actual: the text is written to the stdout buffer; errBuf stays empty.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 941,
+     "end_line": 942,
+     "replacement": "\t\t\tc.PrintErrln(\"Error:\", err.Error())\n\t\t\tc.PrintErrf(\"Run '%v --help' for usage.\\n\", c.CommandPath())"
+    },
+    "rule_id": "correctness"
+   },
+   {
+    "path": "command.go",
+    "line": 1212,
+    "end_line": 1217,
+    "severity": "high",
+    "category": "api-misuse",
+    "title": "PrintErrln/PrintErrf silently changed to write to stdout",
+    "explanation": "PrintErrln and PrintErrf are documented convenience methods that write to the defined error output (falling back to Stderr). The PR replaces their bodies c.PrintErr(...) with c.Print(...), so they now write to the output (stdout) writer. This breaks the documented behavior for all external callers of these exported methods, not just the internal call sites, and would break any test that verifies error output lands on the ErrOrStderr stream.",
+    "failing_scenario": "Create a Command, call SetOut to buffer A and SetErr to buffer B, then call c.PrintErrln(\"boom\"). Expected: \"boom\\n\" appears in buffer B (and on os.Stderr if SetErr is not called). Actual: \"boom\\n\" appears in buffer A.",
+    "confidence": 0.97,
+    "suggested_fix": {
+     "start_line": 1212,
+     "end_line": 1212,
+     "replacement": "\tc.PrintErr(fmt.Sprintln(i...))"
+    },
+    "rule_id": "correctness"
+   },
+   {
+    "path": "command.go",
+    "line": 370,
+    "end_line": 370,
+    "severity": "medium",
+    "category": "api-misuse",
+    "title": "Usage/Help template errors no longer reported to stderr",
+    "explanation": "In UsageFunc and HelpFunc, when the template rendering fails the error is now logged via c.Println(err) instead of c.PrintErrln(err). A template execution error is a failure; reporting it on stdout (or, for HelpFunc, mixed in right after the help output sent to stdout) means programs that pipe stdout and separately observe stderr miss the failure entirely.",
+    "failing_scenario": "Set a usage template that fails at execution (e.g. references an unknown template function, or AddTemplateFunc of a nil func), SetOut to buffer A and SetErr to buffer B, then call c.UsageString()/c.Usage(). Expected: the template error appears in buffer B. Actual: it is written to buffer A.",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 370,
+     "end_line": 370,
+     "replacement": "\t\t\tc.PrintErrln(err)"
+    },
+    "rule_id": "correctness"
+   }
+  ]
+ }
+}

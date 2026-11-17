@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5392,
+  "output_tokens": 1481,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 11735,
+  "cost_override": 0.00049397832,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "index.js",
+    "line": 427,
+    "end_line": 434,
+    "severity": "high",
+    "category": "logic",
+    "title": "Strict mode flags options defined only via default/boolean/string/count as unknown",
+    "explanation": "The strict-mode allowlist checks only descriptions, demanded keys, and aliases. Options defined via self.default(), self.boolean(), self.string(), or self.count() (without a describe) are legitimate but will be rejected as unknown. Example: yargs.strict().boolean('b').parse('--b') produces argv.b === true, and since descriptions, demanded, and aliases don't contain 'b', fail('Unknown argument: b') fires on a fully valid call. Same for yargs.strict().default('x', 1).parse([]) \u2014 argv.x === 1 from the default is reported unknown.",
+    "failing_scenario": "const y = require('yargs'); const argv = y(['--b']).strict().boolean('b').argv; \u2014 currently the process fails with 'Unknown argument: b'; it should parse successfully.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 427,
+     "end_line": 434,
+     "replacement": "            var known = {};\n            options.boolean.concat(options.string, options.count, options.normalize,\n                options.config, Object.keys(options.default)).forEach(function (key) {\n                known[key] = true;\n            });\n\n            Object.keys(argv).forEach(function (key) {\n                if (key !== \"$0\" && key !== \"_\" &&\n                    !descriptions.hasOwnProperty(key) &&\n                    !demanded.hasOwnProperty(key) &&\n                    !known.hasOwnProperty(key) &&\n                    !aliases.hasOwnProperty(key)) {\n                    unknown.push(key);\n                }\n            });"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "lib/minimist.js",
+    "line": 50,
+    "end_line": 52,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Removed default propagation to aliases in minimist",
+    "explanation": "The deleted block propagated defaults to alias keys (defaults[alias] = defaults[key]) and added camel-case aliases for hyphenated default keys. With it removed, a default set on one key is no longer visible through its alias. Example: yargs.option('i', {alias: 'index', default: 5}).parse([]) \u2014 minimist applies the default only to 'i' (or only to 'index'), so one of argv.i / argv.index is undefined where it previously mirrored the default.",
+    "failing_scenario": "const argv = require('yargs')([]).option('i', { alias: 'index', default: 5 }).argv; expect(argv.index).to.equal(5) \u2014 currently argv.index is undefined (or argv.i is, depending on which side minimist populates).",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "index.js",
+    "line": 419,
+    "end_line": 419,
+    "severity": "low",
+    "category": "logic",
+    "title": "Local aliases variable shadows the aliases returned to checks",
+    "explanation": "Inside the strict block, `var aliases = {}` (line 419) shadows the outer `aliases` from minimist. Because of hoisting, the checks callback at line 446 receives the strict-mode alias map (alias->canonical, a subset) instead of the canonical->aliases map from minimist, whenever strict is enabled. Any self.check() function relying on the second argument gets wrong data and can produce false failures or incorrect results.",
+    "failing_scenario": "yargs.strict().alias('i','index').check(function (argv, aliases) { return aliases.i === undefined ? 'bad' : true; }).parse(['-i','3']); \u2014 currently aliases passed to the check is the strict-mode map, so aliases.i is undefined and the check fails; with strict off it passes.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 419,
+     "end_line": 419,
+     "replacement": "            var knownAliases = {};"
+    },
+    "rule_id": "Replace lines 421-431 accordingly: aliases[alias] -> knownAliases[alias] and !aliases.hasOwnProperty -> !knownAliases.hasOwnProperty"
+   }
+  ]
+ }
+}

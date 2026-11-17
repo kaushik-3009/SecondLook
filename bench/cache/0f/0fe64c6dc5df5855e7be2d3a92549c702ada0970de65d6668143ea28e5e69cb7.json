@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1425,
+  "output_tokens": 1252,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 8787,
+  "cost_override": 0.00038083518,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The prior run actually reached the assertion and failed on it, but to make the result unambiguous I'm rewriting it as a proper `node:test` test file. The suspected bug is that `areRangesOverlapping`/`getOverlappingDaysInRanges` use strict `<` comparisons, so two ranges that touch at a shared boundary instant (one ends exactly when the other begins) are reported as non-overlapping with 0 overlapping days. Correct behaviour: a shared boundary instant counts as overlap, so the test asserts `true` and a positive day count, and it fails on the current strict-`<` implementation.",
+  "test_path": "tests/secondlook_are_ranges_overlapping.test.js",
+  "test_code": "var test = require('node:test')\nvar assert = require('assert')\nvar areRangesOverlapping = require('../src/are_ranges_overlapping')\nvar getOverlappingDaysInRanges = require('../src/get_overlapping_days_in_ranges')\n\n// Ranges that touch at a shared boundary instant (the first ends exactly when\n// the second begins) share an instant and must be treated as overlapping.\ntest('areRangesOverlapping treats touching ranges as overlapping', function () {\n  assert.strictEqual(\n    areRangesOverlapping(\n      new Date(2014, 0, 10), new Date(2014, 0, 20),\n      new Date(2014, 0, 20), new Date(2014, 0, 22)\n    ),\n    true,\n    'ranges sharing a boundary instant overlap'\n  )\n})\n\ntest('getOverlappingDaysInRanges counts the shared boundary day', function () {\n  assert.ok(\n    getOverlappingDaysInRanges(\n      new Date(2014, 0, 10), new Date(2014, 0, 20),\n      new Date(2014, 0, 20), new Date(2014, 0, 22)\n    ) > 0,\n    'the shared boundary instant counts as an overlapping day'\n  )\n})\n",
+  "command": "node --test tests/secondlook_are_ranges_overlapping.test.js",
+  "bug_manifestation": "areRangesOverlapping(...2014-01-10..2014-01-20, 2014-01-20..2014-01-22) returns false and getOverlappingDaysInRanges returns 0 for touching ranges, because of strict `<` comparisons at line 41 / line 44; the correct behaviour is that the shared instant counts as overlap."
+ }
+}

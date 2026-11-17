@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3009,
+  "output_tokens": 251,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2216,
+  "cost_override": 0.00017083638,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises the real routing code via router.Match and ServeHTTP with no mocking. In gorilla/mux, query variables are matched against values from r.URL.Query(), which are already percent-decoded \u2014 so a value like `a&b` (from `?v=a%26b`) is a legitimate parsed value, and the correct default pattern must accept `&` and `?` (the previous `.*` did). The test first verifies the decoded value itself (`a&b`), then fails on HEAD exactly at the claimed defect: the route no longer matches because `[^?&]*` rejects the decoded value containing `&`. HEAD fails with exit 1 at the expected failure point, and BASE passes with the same test, confirming the regression was introduced by this PR. The expected behaviour (route matches, vars[\"v\"] == \"a&b\") follows the library's documented query-matching contract against parsed query values."
+ }
+}

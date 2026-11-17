@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6259,
+  "output_tokens": 718,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7047,
+  "cost_override": 0.0003910401,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/lib/isEmail.js",
+    "line": 57,
+    "end_line": 63,
+    "severity": "high",
+    "category": "logic",
+    "title": "Gmail validation applies min-length/charset rules to quoted local parts, rejecting previously valid addresses",
+    "explanation": "The new gmail checks run unconditionally for gmail.com/googlemail.com, before the quoted-local-part branch at lines 75-80. A quoted local part like `\"foobar\"@gmail.com` used to be valid (it passed the quotedEmailUser test), but now `user` = `\"foobar\"` (including the quotes), so `gmailUserPart.test()` fails and the length check can reject short quoted names. This is a regression: isEmail('\"foobar\"@gmail.com') returns false, was true before.",
+    "failing_scenario": "isEmail('\"foobar\"@gmail.com') \u2192 true before the PR, false after; `\"\"` characters fail gmailUserPart. Similarly isEmail('\"abc\"@gmail.com') should be valid per prior behaviour but now fails the min:6 byte-length check on the wrong string.",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 54,
+     "end_line": 63,
+     "replacement": "    // Removing sub-address from username before gmail validation\n    const username = user.split('+')[0];\n\n    if (!user.startsWith('\"')) {\n      if (!isByteLength(username, { min: 6, max: 30 })) {\n        return false;\n      }\n\n      if (!gmailUserPart.test(username)) {\n        return false;\n      }\n    }"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

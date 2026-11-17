@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13877,
+  "output_tokens": 1192,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 41990,
+  "cost_override": 0.00079414038,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "context.go",
+    "line": 1059,
+    "end_line": 1060,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Scheme() returns the raw X-Forwarded-Proto header value instead of a normalized \"http\"/\"https\"",
+    "explanation": "The doc comment promises Scheme() returns \"http\" or \"https\", but the function returns the header value verbatim. Clients/proxies can send values like \"HTTPS\", \"https, http\", or \"HTTP/1.1\". A concrete failing case: c.Request.Header.Set(\"X-Forwarded-Proto\", \"HTTPS\") \u2014 Scheme() returns \"HTTPS\", breaking any caller comparing against scheme == \"https\" or building a URL like c.Scheme()+\"://host\".",
+    "failing_scenario": "Test: create Context with Request with no TLS, set header X-Forwarded-Proto: HTTPS; assert c.Scheme() == \"https\"; actual value is \"HTTPS\". Similarly \"https, http\" (a legitimate multi-hop XFP header) is returned whole.",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 1059,
+     "end_line": 1060,
+     "replacement": "\tif scheme := strings.ToLower(c.requestHeader(\"X-Forwarded-Proto\")); scheme != \"\" {\n\t\treturn strings.TrimSpace(strings.Split(scheme, \",\")[0])\n\t}"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "context.go",
+    "line": 1059,
+    "end_line": 1070,
+    "severity": "medium",
+    "category": "security",
+    "title": "Scheme() trusts spoofable client-supplied headers unconditionally",
+    "explanation": "Scheme() honors X-Forwarded-Proto / X-Forwarded-Protocol / X-Forwarded-Ssl / X-Url-Scheme from any request, even when the server is not behind a trusted proxy. A direct client can set X-Forwarded-Proto: https and make c.Scheme() report https, defeating scheme-based logic (secure-cookie decisions, absolute-URL generation, redirect logic).",
+    "failing_scenario": "Test: plain HTTP request (Request.TLS == nil, URL.Scheme == \"\") with header \"X-Forwarded-Proto: https\" sent by the client directly; c.Scheme() returns \"https\" even though the connection is plain http. Expected: without a configured trusted-proxy option, Scheme() should report the connection scheme (\"http\").",
+    "confidence": 0.65,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "binding/form_mapping.go",
+    "line": 262,
+    "end_line": 264,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Removing the empty-string default substitution changes binding of explicitly-empty form values",
+    "explanation": "Previously, when a form key was present with an empty value (e.g. query \"?field=\"), the `default=` tag value was substituted (val = \"\" \u2192 opt.defaultValue). After the change, val stays \"\" and is passed to setWithProperType. For an int field this now binds 0 instead of the default; for string fields the field is set to \"\" instead of the default. Structs relying on `form:\"x,default=9\"` silently change behavior for empty inputs.",
+    "failing_scenario": "Test: struct { F int `form:\"F,default=9\"` } bound against formSource{\"F\": {\"\"}}. Before this PR the field was 9; after it is 0 with no error. If the intent was only to stop substituting defaults for absent keys, the empty-string case regresses.",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

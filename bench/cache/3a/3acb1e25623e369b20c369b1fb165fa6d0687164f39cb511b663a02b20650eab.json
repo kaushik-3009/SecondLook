@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3644,
+  "output_tokens": 205,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1490,
+  "cost_override": 0.00018886032,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The regex at constraints.go:131-132 changed from requiring whitespace around the hyphen (`\\s+-\\s+`) to allowing zero whitespace (`\\s*-\\s*`). As a result, rewriteRange treats the valid prerelease version string \"1.0.0-1.2.0\" as a hyphen range and rewrites it to \">= 1.0.0, <= 1.2.0\". The test correctly asserts that 1.0.5 must not satisfy the constraint \"1.0.0-1.2.0\", which denotes a single prerelease version per SemVer \u2014 the hyphen after the patch introduces a prerelease, not a range. The test fails on HEAD and passes on BASE, confirming the bug was introduced by this PR."
+ }
+}

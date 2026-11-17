@@ -1,14 +1,48 @@
 name: release
+
+# Releases are cut when the version in secondlook/__init__.py changes (or a v* tag is pushed).
+# The workflow creates the tag itself, so `make release` + a normal push is all it takes.
 on:
   push:
+    branches: ["**"]
+    paths: ["secondlook/__init__.py"]
     tags: ["v*.*.*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
   packages: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: v
+        run: |
+          v="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' secondlook/__init__.py)"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            test "v$v" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != package v$v"; exit 1; }
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          elif git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then
+            echo "v$v already released"; echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
   test:
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -24,16 +58,14 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e '.[dev]'
-      - name: Tag matches package version
-        run: |
-          v="$(python -c 'import secondlook; print(secondlook.__version__)')"
-          test "v$v" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != package v$v"; exit 1; }
       - run: python -m pytest -q
         env:
           TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/secondlook_test
+      - name: Benchmark results reproduce from committed data
+        run: python -m bench.score > /dev/null && git diff --exit-code bench/results/
 
   image:
-    needs: test
+    needs: [plan, test]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,26 +74,31 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        run: echo "repo=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+      - id: repo
+        run: echo "name=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v6
         with:
           push: true
+          build-args: GIT_SHA=${{ github.sha }}
           tags: |
-            ghcr.io/${{ steps.meta.outputs.repo }}:${{ github.ref_name }}
-            ghcr.io/${{ steps.meta.outputs.repo }}:latest
+            ghcr.io/${{ steps.repo.outputs.name }}:${{ needs.plan.outputs.version }}
+            ghcr.io/${{ steps.repo.outputs.name }}:latest
 
-  github-release:
-    needs: image
+  publish:
+    needs: [plan, image]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Release notes from CHANGELOG.md
         run: |
-          v="${GITHUB_REF_NAME#v}"
+          v="${{ needs.plan.outputs.version }}"
           awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[/ && on {exit} /^\[Unreleased\]:/ {exit} on' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "no CHANGELOG section for $v"; exit 1; }
           cat notes.md
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ needs.plan.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: Second Look ${{ needs.plan.outputs.version }}
           body_path: notes.md
-          name: Second Look ${{ github.ref_name }}
+          make_latest: true

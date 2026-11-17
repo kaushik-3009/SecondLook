@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4207,
+  "output_tokens": 197,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3771,
+  "cost_override": 0.00021081258,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test correctly asserts that a limit of 2 allows exactly 2 nested tables ([a.b]) and the default 128 allows a 128-component header, matching the error message's own semantics ('can have up to %d nested tables'). On HEAD, addContext (parse.go:546) uses len(key) >= p.maxNest, and since bracketed table headers pass the full key including the last component, a header of exactly maxNest components is wrongly rejected \u2014 the test fails with exactly the claimed ParseError. BASE fails only because MaxTableNesting doesn't exist before the PR (build failure), so the defect was introduced by this PR."
+ }
+}

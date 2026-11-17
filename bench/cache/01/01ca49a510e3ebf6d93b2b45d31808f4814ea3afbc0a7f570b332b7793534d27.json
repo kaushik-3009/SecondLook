@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1006,
+  "output_tokens": 413,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 13184,
+  "cost_override": 0.00030884634,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/mailto_uri_secondlook.js",
+  "test_code": "const assert = require('assert');\nconst validator = require('../src/index');\n\n// Correct behaviour: the cc value must be validated in full. The buggy code\n// truncates the value at the first '=' (q.split('=') keeps only the first two\n// segments), so 'x@y.z=extra' silently becomes 'x@y.z' and the invalid\n// remainder is discarded, making isMailtoURI incorrectly return true.\ndescribe('SecondLook: isMailtoURI', () => {\n  it('should reject cc values containing extra \"=\" segments', () => {\n    assert.strictEqual(validator.isMailtoURI('mailto:a@mail.com?cc=x@y.z=extra'), false);\n  });\n});",
+  "command": "node --require @babel/register --require test/mailto_uri_secondlook.js -e 0",
+  "bug_manifestation": "`isMailtoURI('mailto:a@mail.com?cc=x@y.z=extra')` returns `true` instead of `false`."
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1483,
+  "output_tokens": 1573,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 11653,
+  "cost_override": 0.00034820082,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "lib/validation.js",
+    "line": 289,
+    "end_line": 295,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Duplicate implication-failure messages when a key has multiple failed implies",
+    "explanation": "The old code pushed one message entry per failed (key, value) pair inside the per-value loop, so each failure appeared once. The new code pushes `origKey` once per failed pair (lines 280-281), then at message-building time iterates *all* values of `implied[key]` for each occurrence. When a key with multiple implies has more than one failing value, every failure pair is printed multiple times.",
+    "failing_scenario": "Set `.implies({ x: ['a', 'b'] })` (implied = { x: ['a', 'b'] }) and run with neither `a` nor `b` present. The loop at line 249 fails twice, so `implyFail = ['x', 'x']`. The new message-building block then prints \"x -> a x -> b\" twice, producing `Implications failed:\\n x -> a x -> b x -> a x -> b`. Expected: each failed pair listed exactly once.",
+    "confidence": 0.65,
+    "suggested_fix": {
+     "start_line": 289,
+     "end_line": 295,
+     "replacement": "implyFail.forEach((key) => {\n         if (implied[key]) {\n           implied[key].forEach((value) => {\n             msg += (` ${key} -> ${value}`)\n           })\n         }\n       })"
+    },
+    "rule_id": "dup-imply-fail"
+   },
+   {
+    "path": "yargs.js",
+    "line": 506,
+    "end_line": 506,
+    "severity": "low",
+    "category": "error-handling",
+    "title": "fs.readFileSync(undefined) when no package.json is found",
+    "explanation": "When `findUp.sync` cannot locate a package.json it returns `undefined`, and `fs.readFileSync(undefined)` throws; it is swallowed by the catch, so behavior is equivalent to the old code's empty object \u2014 but it relies on the catch-all `catch (noop) {}` masking a potentially different error: a package.json that exists but contains invalid JSON now makes the whole lookup silently return `{}`. With read-pkg-up the same situation also resulted in an empty object, so this is not a regression, only a latent unhandled path (e.g. a package.json that is a directory causes EISDIR, also swallowed). No concrete behavioral difference from the old code was found.",
+    "failing_scenario": "",
+    "confidence": 0.15,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "readfile-undefined"
+   }
+  ]
+ }
+}

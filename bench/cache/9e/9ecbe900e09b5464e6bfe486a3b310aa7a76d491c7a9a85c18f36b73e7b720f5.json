@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7415,
+  "output_tokens": 619,
+  "cache_read_tokens": 64,
+  "cache_write_tokens": 0,
+  "latency_ms": 8597,
+  "cost_override": 0.0004236705,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.8,
+  "explanation": "While the mechanical analysis is correct \u2014 a quoted local part like \"foobar\"@gmail.com now fails the gmailUserPart check (quotes don't match [a-z\\d]) and the min:6 length check \u2014 I can't find a maintainer who'd call this a defect rather than intended behaviour:\n\n1. **Gmail itself does not support quoted local parts.** Gmail only permits letters, digits, dots and plus-tags in its local parts; quoted-string syntax is technically RFC-valid but Gmail does not accept such addresses for delivery. Applying Gmail-specific rules (min 6 chars \u2014 matching Gmail's real minimum username length, max 30, and the gmailUserPart charset) unconditionally to gmail.com/googlemail.com is consistent with reality, so rejecting \"foobar\"@gmail.com is arguably *more* correct, not a regression.\n\n2. **The PR explicitly and deliberately tightens gmail validation and encodes it in tests.** The diff changes valid/invalid gmail fixtures in all four test blocks (e.g. 'test+ext@gmail.com' \u2192 invalid without digits, 'test@gmail.com' \u2192 invalid, 31-char username \u2192 invalid). The stricter branch overriding the generic quoted-local-part path is clearly part of the PR's intent; the PR author consciously restricted what counts as a valid Gmail address. Nothing in the tests or comments suggests quoted gmail addresses were meant to keep passing.\n\n3. **No caller depends on the old behaviour.** The only isEmail call sites are the direct export (index.js/src/index.js) and the client-side smoke tests, which use foo@bar.com. No other library code routes quoted local parts through the gmail branch in a way that relied on the previous result.\n\nThe reported \"failing scenario\" is just the intended behavioural change being described as a regression. A maintainer reviewing this PR would see it as the gmail-restrictions feature working as designed (and as tested), not a logic bug."
+ }
+}

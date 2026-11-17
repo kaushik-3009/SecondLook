@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1060,
+  "output_tokens": 915,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7704,
+  "cost_override": 0.0002107512,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "lib/express/helpers.js",
+    "line": 116,
+    "end_line": 116,
+    "severity": "high",
+    "category": "logic",
+    "title": "mergeParam drops the parent key for nested params",
+    "explanation": "The new regex `/^(\\w+)(?:\\[(\\w+)\\])*/` without the /g flag returns a single match array like [\"user[name]\", \"user\", \"name\"]. The loop then runs from i=1 to keys.length-1, so for \"user[name]\" (len=2) it sets params[\"name\"] = val \u2014 the \"user\" group is never consumed, so nested params lose their parent grouping and are stored under the wrong key. Previously all word tokens were iterated, allowing proper nesting.",
+    "failing_scenario": "mergeParam('user[name]', 'tj', {}) sets {name: 'tj'} instead of a nested user object; mergeParam('a', 'x', {}) sets params[undefined] = 'x'.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 113,
+     "end_line": 116,
+     "replacement": "   var keys = key.match(/(\\w+)/g),\n       orig = params\n     for (var i = 0, len = keys.length; i < len; ++i)"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "lib/express/helpers.js",
+    "line": 113,
+    "end_line": 113,
+    "severity": "high",
+    "category": "null-handling",
+    "title": "key.match returns null for keys with no word characters, throwing TypeError",
+    "explanation": "`key.match(/^(\\w+)(?:\\[(\\w+)\\])*/)`: for a key with no word characters (e.g. \"-\"), match returns null and the subsequent loop dereferences keys.length, throwing a TypeError. The old /g match also had this issue only for empty strings, but the new anchored regex matches null for any key starting with a non-word char.",
+    "failing_scenario": "mergeParam('-', 'x', {}) throws \"Cannot read property 'length' of null\".",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "lib/express/plugins/cache.js",
+    "line": 113,
+    "end_line": 115,
+    "severity": "medium",
+    "category": "logic",
+    "title": "get() returns null for unset keys instead of undefined",
+    "explanation": "After this change, a non-glob get() on a key that was never set returns null (since `undefined instanceof Cache` is false) instead of the previous undefined. Callers that distinguish \"not found\" via truthiness of undefined may treat cached-miss as a valid null value; also `has()`-style checks via `get(key) === undefined` break.",
+    "failing_scenario": "store.get('missing') now returns null where it previously returned undefined; code like `if (store.get(k) === undefined)` no longer detects missing keys.",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 113,
+     "end_line": 115,
+     "replacement": "       return this.data[key] instanceof Cache ?\n         this.data[key].val :\n           this.data[key]"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

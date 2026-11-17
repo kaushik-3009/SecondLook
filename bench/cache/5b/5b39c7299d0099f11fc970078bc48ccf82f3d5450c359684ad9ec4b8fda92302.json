@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3514,
+  "output_tokens": 700,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7463,
+  "cost_override": 0.00027362412,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.7,
+  "explanation": "Trying to refute: (1) The same leniency is pervasive and apparently intended in this module \u2014 the test suite explicitly accepts `mailto:?subject=something&body=something else`, i.e. a completely unencoded space in a query value, which is equally malformed per RFC 6068. So the module's contract is 'lenient parse, validate what matters (addresses)', not strict URI grammar. (2) For the cited failing case `cc=x@y.z=extra`, the module's purpose is to validate that cc/bcc are usable email addresses; the email part `x@y.z` is validated correctly, and the truncation of a stray `=extra` is consistent with how `subject=x=y` is also tolerated. (3) In a correct mailto URI, `=` in a value would be percent-encoded (`%3D`), so the scenario is malformed input that a strict parser would reject \u2014 but this module never promises strict RFC parsing, and no test or documentation claims it does. (4) The truncation cannot cause a false negative for the security-relevant checks (invalid or duplicate params are still caught; addresses validated on the truncated value). At most it returns true for malformed-but-usable input, matching the module's established loose behavior. Verdict: a maintainer would very likely classify this as an intended leniency/edge case, not a defect \u2014 indeed the merged upstream implementation keeps this exact destructuring."
+ }
+}

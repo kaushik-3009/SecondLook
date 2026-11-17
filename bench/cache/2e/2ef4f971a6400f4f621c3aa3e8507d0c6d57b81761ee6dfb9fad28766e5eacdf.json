@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6882,
+  "output_tokens": 2354,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 23719,
+  "cost_override": 0.0007149582,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "command_secondlook_test.go",
+  "test_code": "package cli\n\nimport (\n\t\"bytes\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// During shell completion, a partially-typed flag (e.g. \"--s\" for \"--some-flag\")\n// must not abort with a flag-parse error; completion output should still be produced.\nfunc TestSecondLookBashCompleteWithFlagParseError(t *testing.T) {\n\tbuf := new(bytes.Buffer)\n\tapp := &App{\n\t\tWriter:               buf,\n\t\tEnableBashCompletion: true,\n\t\tCommands: []*Command{\n\t\t\t{\n\t\t\t\tName: \"test\",\n\t\t\t\tFlags: []Flag{\n\t\t\t\t\t&StringFlag{Name: \"some-flag\"},\n\t\t\t\t},\n\t\t\t\tAction: func(c *Context) error { return nil },\n\t\t\t},\n\t\t},\n\t}\n\n\terr := app.Run([]string{\"prog\", \"test\", \"--s\", \"--generate-bash-completion\"})\n\tif err != nil {\n\t\tt.Fatalf(\"expected no error during shell completion, got: %v\", err)\n\t}\n\n\tif !strings.Contains(buf.String(), \"--some-flag\") {\n\t\tt.Fatalf(\"expected completion output to contain \\\"--some-flag\\\", got: %q\", buf.String())\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "With the PR, `parseFlags` returns (nil, err) on the \"flag provided but not defined: -s\" parse error even during shell completion. `Command.Run` then builds a Context with a nil flag set and returns the error (\"Incorrect Usage: flag provided but not defined: -s\"), aborting completion instead of listing `--some-flag`."
+ }
+}

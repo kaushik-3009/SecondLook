@@ -1,0 +1,85 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6860,
+  "output_tokens": 2718,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 18829,
+  "cost_override": 0.00078034968,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "encode.go",
+    "line": 65,
+    "end_line": 65,
+    "severity": "high",
+    "category": "logic",
+    "title": "Encoding of pointer fields removed, causing panic for non-nil pointers",
+    "explanation": "The diff deletes the reflect.Ptr case from encoder.encode, but nothing replaces it. A non-nil pointer field now falls through to the switch default, which panics with 'unsupported type' (or returns an error) instead of encoding the pointed-to value. E.g. encoding struct{ P *Object }{&Object{...}} previously produced a [P] table; now Encode panics. Nil pointers are still silently skipped by isNil in eStruct (encode.go:166), so only non-nil pointers are broken \u2014 a concrete failing case for TestPointers-style data on the encode side.",
+    "failing_scenario": "Encode an input like struct{ P *struct{ V int } }{&struct{ V int }{5}}: before the PR it wrote '[P]\\n  V = 5'; now encode() hits the default case and returns an error/panics.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 64,
+     "end_line": 64,
+     "replacement": "case reflect.Ptr:\n\tif rv.IsNil() {\n\t\treturn nil\n\t}\n\treturn enc.eStruct(key, rv.Elem())"
+    },
+    "rule_id": "missing_code"
+   },
+   {
+    "path": "encode.go",
+    "line": 156,
+    "end_line": 156,
+    "severity": "high",
+    "category": "logic",
+    "title": "Nested table headers drop all but the last key component",
+    "explanation": "The old header line wrote the full dotted key ('[Outer.Inner]'); the new code writes only key[len(key)-1]. For a struct nested two levels deep (key = [\"Outer\", \"Inner\"]), the output is now '[Inner]', which declares a top-level table named Inner instead of a sub-table of Outer. All inner fields of Inner are silently relocated to the wrong table, producing valid-looking but semantically wrong TOML (and, if Outer also has a scalar field named Inner, a duplicate-key error). The existing 'nested struct' test only covers depth 1, so it passes.",
+    "failing_scenario": "Encode struct{ A struct{ B struct{ V int } } }{...}: output is '[B]\\n  V = ...' instead of '[A.B]\\n  V = ...'. Decoding that output no longer round-trips to the original value.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 156,
+     "end_line": 156,
+     "replacement": "\t\t_, err := fmt.Fprintf(enc.w, \"[%s]\\n\", strings.Join(key, \".\"))"
+    },
+    "rule_id": "changed_behavior"
+   },
+   {
+    "path": "parse.go",
+    "line": 240,
+    "end_line": 240,
+    "severity": "high",
+    "category": "logic",
+    "title": "Inline-table parser does not consume comma separators, so multi-key inline tables panic",
+    "explanation": "After reading a key/value pair, the loop calls p.next() expecting either itemKeyStart or itemInlineTableEnd. For '{a = 1, b = 2}', the token following the value 1 is the comma separator; it is neither itemKeyStart nor itemInlineTableEnd, so p.bug('Expected key start but instead found ...') fires and the parser panics on a legal TOML document. The comma needs to be explicitly consumed (e.g. p.expect(itemComma)) after each pair.",
+    "failing_scenario": "Parse `a = {b = 1, c = 2}`: panics with 'Expected key start but instead found \",\"'. A single-pair inline table `{b = 1}` works, so the bug only shows with 2+ pairs.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 240,
+     "end_line": 240,
+     "replacement": ""
+    },
+    "rule_id": "unhandled_input"
+   },
+   {
+    "path": "parse.go",
+    "line": 241,
+    "end_line": 248,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "Comment handling inside inline tables is unreachable: bug() fires first",
+    "explanation": "The loop first asserts it.typ == itemKeyStart (calling p.bug otherwise) and only afterwards checks for itemCommentStart. Any comment token is therefore guaranteed to hit the p.bug branch before the comment check can run, making lines 245-248 dead code. If the lexer emits comments inside inline tables (e.g. '{a = 1 # x\\n}'), the parser panics instead of skipping the comment as intended.",
+    "failing_scenario": "Parse an inline table whose body contains a comment token: `a = { b = 1 # hi }` \u2014 the comment item fails the itemKeyStart check and p.bug panics, instead of the comment being skipped via p.expect(itemText).",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 241,
+     "end_line": 248,
+     "replacement": "\t\t\tif it.typ == itemCommentStart {\n\t\t\t\tp.expect(itemText)\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\tif it.typ != itemKeyStart {\n\t\t\t\tp.bug(\"Expected key start but instead found %q, around line %d\",\n\t\t\t\t\tit.val, p.approxLine)\n\t\t\t}"
+    },
+    "rule_id": "dead_code"
+   }
+  ]
+ }
+}

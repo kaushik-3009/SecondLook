@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 390,
+  "output_tokens": 552,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 14135,
+  "cost_override": 0.00044821458,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/validators.isBase64.secondlook.js",
+  "test_code": "import assert from 'assert';\nimport validator from '../src/index';\n\ndescribe('SecondLook: isBase64 padding:false', () => {\n  it('should reject strings whose length mod 4 is 1 even without padding', () => {\n    assert.strictEqual(validator.isBase64('A', { padding: false }), false,\n      \"'A' is not valid unpadded base64 (length % 4 === 1)\");\n    assert.strictEqual(validator.isBase64('a', { urlSafe: true }), false,\n      \"'a' is not valid url-safe base64 (length % 4 === 1)\");\n    assert.strictEqual(validator.isBase64('abCdE', { padding: false }), false,\n      'length 5 (5 % 4 === 1) is invalid unpadded base64');\n  });\n\n  it('should still accept valid unpadded base64', () => {\n    assert.strictEqual(validator.isBase64('abC', { padding: false }), true);\n    assert.strictEqual(validator.isBase64('abcd', { padding: false }), true);\n    assert.strictEqual(validator.isBase64('ab', { urlSafe: true, padding: false }), true);\n  });\n});\n",
+  "command": "node node_modules/mocha/bin/mocha --require @babel/register --reporter dot test/validators.isBase64.secondlook.js",
+  "bug_manifestation": "isBase64('A', { padding: false }) returns true because the %4 length check only applies when padding is enabled; correct behaviour is to return false for strings with length % 4 === 1."
+ }
+}

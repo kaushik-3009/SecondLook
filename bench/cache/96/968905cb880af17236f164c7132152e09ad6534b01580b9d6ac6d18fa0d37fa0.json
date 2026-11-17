@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3690,
+  "output_tokens": 151,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1901,
+  "cost_override": 0.00018093636,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never reached the assertion \u2014 it crashed at setup with `TypeError: app.address is not a function` because it listens on an `http.Server` but passes the express `app` to supertest (`supertest(app)` vs `supertest(server)`). The identical failure on BASE confirms it's a test infrastructure bug, not the claimed defect. The test's expectation itself (Max-Age in seconds per the documented ms\u2192s contract) is reasonable, but the claimed failure was not demonstrated."
+ }
+}

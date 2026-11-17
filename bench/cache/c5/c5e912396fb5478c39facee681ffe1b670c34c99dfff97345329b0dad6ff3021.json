@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3401,
+  "output_tokens": 1454,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 11823,
+  "cost_override": 0.00049979358,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "flag_map_secondlook_test.go",
+  "test_code": "package cli\n\nimport (\n\t\"context\"\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/require\"\n)\n\n// When TrimSpace is enabled, both the key and the value of a map flag entry\n// must be trimmed. If the key-trimming logic fails to detect the string\n// config, the value gets trimmed but the key keeps its surrounding spaces,\n// so `--m \"foo = bar\"` stores the key \"foo \" and lookups by \"foo\" miss.\nfunc TestSecondLookMapFlagTrimSpaceKey(t *testing.T) {\n\tcmd := &Command{\n\t\tName: \"prog\",\n\t\tFlags: []Flag{\n\t\t\t&StringMapFlag{\n\t\t\t\tName:   \"m\",\n\t\t\t\tConfig: StringConfig{TrimSpace: true},\n\t\t\t},\n\t\t},\n\t}\n\n\terr := cmd.Run(context.Background(), []string{\"prog\", \"--m\", \"foo = bar\"})\n\trequire.NoError(t, err)\n\n\tm := cmd.StringMap(\"m\")\n\trequire.Contains(t, m, \"foo\", \"map flag should store the trimmed key \\\"foo\\\"; got keys: %v\", keysOf(m))\n\trequire.Equal(t, \"bar\", m[\"foo\"])\n}\n\nfunc keysOf(m map[string]string) []string {\n\tks := make([]string, 0, len(m))\n\tfor k := range m {\n\t\tks = append(ks, k)\n\t}\n\treturn ks\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Run `--m \"foo = bar\"` on a StringMapFlag with StringConfig{TrimSpace: true}. The value side trims to \"bar\" but the key is stored as \"foo \" because trimKeySpace stays false unless the map flag's own config type asserts to StringConfig. The test expects the trimmed key \"foo\"; with the bug present, require.Contains fails."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3027,
+  "output_tokens": 163,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3115,
+  "cost_override": 0.00015555474,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises the real Validate on a prerelease version against a multi-clause constraint. It passes on BASE (the old code deduplicated the failure into a single prerelease-specific message) and fails on HEAD with two generic per-clause messages, exactly matching the claim that the refactor dropped the prerelease special-case. The expectation (single, prerelease-specific error) reflects the pre-PR contract, so the failure is a genuine regression, not a wrong test assertion."
+ }
+}

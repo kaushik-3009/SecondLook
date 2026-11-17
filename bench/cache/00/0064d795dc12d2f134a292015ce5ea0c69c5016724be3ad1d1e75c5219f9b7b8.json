@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 743,
+  "output_tokens": 940,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8602,
+  "cost_override": 0.00020212434,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "lib/express/plugins/session.js",
+    "line": 118,
+    "end_line": 118,
+    "severity": "medium",
+    "category": "api-misuse",
+    "title": "Passing a pre-built store instance as `store` now throws instead of being used",
+    "explanation": "`process.mixin(this, options)` at line 117 copies any `store` option onto `this` before line 118 evaluates it. The new code calls `new (this.store || MemoryStore)(options)`, so if a user supplies an already-constructed store instance (the natural way to share one store across plugins), the code attempts to `new` a non-constructor object and throws `TypeError: not a constructor`, whereas previously they would have passed `dataStore` (a constructor name/class) which worked. Scenario: `new Session({store: someStore})` \u2192 crash on init. Before this change the equivalent configuration via `dataStore` was supported.",
+    "failing_scenario": "const sess = new Session({ store: new MemoryStore() }); expect sess to use someStore; actual: TypeError because `new (someStore)(options)` is invoked.",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 118,
+     "end_line": 118,
+     "replacement": "       this.store = typeof this.store === 'function'\n         ? new this.store(options)\n         : (this.store || new exports.MemoryStore(options))"
+    },
+    "rule_id": "bug-fix-misuse"
+   },
+   {
+    "path": "lib/express/plugins/session.js",
+    "line": 118,
+    "end_line": 118,
+    "severity": "low",
+    "category": "api-misuse",
+    "title": "`options.store` passed through to the store constructor can collide with its own options",
+    "explanation": "`process.mixin(this, options)` at line 117 copies the full `options` object onto `this`, and line 118 then passes `options` again into the store constructor. If a caller passes `{ store: MemoryStore, reapInterval: ... }`, that's fine, but any key intended for the plugin (like `lifetime`) is also handed to the store; harmless in practice. Low confidence; may not be worth fixing.",
+    "failing_scenario": "No concrete failure found; omit if testing is expensive.",
+    "confidence": 0.1,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "bug-fix-api-misuse"
+   }
+  ]
+ }
+}

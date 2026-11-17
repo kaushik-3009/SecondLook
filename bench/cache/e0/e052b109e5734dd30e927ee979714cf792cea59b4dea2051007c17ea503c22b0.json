@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1755,
+  "output_tokens": 318,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 3408,
+  "cost_override": 0.00022441914,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_rfc3339.js",
+  "test_code": "import assert from 'assert';\nimport isRFC3339 from '../src/lib/isRFC3339';\n\ndescribe('SecondLook: isRFC3339', () => {\n  it('should reject strings containing extra content around a valid timestamp', () => {\n    assert.strictEqual(isRFC3339('x 2021-04-01T00:00:00Z x'), false);\n  });\n});",
+  "command": "python -m pytest 2>/dev/null; npx mocha --require @babel/register tests/test_secondlook_rfc3339.js",
+  "bug_manifestation": "The PR removes the `^` and `$` anchors from the rfc3339 RegExp, so RegExp.test only needs a substring match and any string containing a valid RFC 3339 timestamp anywhere in it returns true."
+ }
+}

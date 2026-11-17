@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1973,
+  "output_tokens": 675,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5899,
+  "cost_override": 0.00020499534,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.95,
+  "explanation": "The dot formats never actually validated before the PR, so removing '.' from isValidFormat fixes dead/broken behavior rather than introducing a regression. Tracing the pre-PR code with format 'YYYY.MM.DD' and input '2020.12.31': the old regex did pass isValidFormat, but then line 31-32 does `options.delimiters.find(d => options.format.indexOf(d) !== -1)`. The default delimiters list is ['/', '-'] (line 5) \u2014 '.' is not in it \u2014 so `formatDelimiter` is `undefined`. For non-strict input '2020.12.31' the same lookup yields `undefined` for `dateDelimiter` too. `input.split(undefined)` and `format.toLowerCase().split(undefined)` then return the whole strings as single-element arrays. The zip produces one pair: '2020.12.31' (length 10) vs 'yyyy.mm.dd' (length 10) \u2014 lengths happen to match, so no early return. `dateObj.y = '2020.12.31'` with `dateObj.m`/`dateObj.d` undefined, so line 50 evaluates `new Date('undefined/undefined/2020.12.31').getDate()`, which is NaN and never equals 31 \u2014 the function returned false. In strictMode it's even worse: `dateDelimiter = undefined`, same result. So dot-separated formats returned false in every path before this PR; the change removes an unreachable format acceptance (and avoids accidents like equal-length edge cases slipping into nonsense), not a working feature. No caller could have relied on it. A maintainer would view this as a cleanup, not a silent behavior change."
+ }
+}

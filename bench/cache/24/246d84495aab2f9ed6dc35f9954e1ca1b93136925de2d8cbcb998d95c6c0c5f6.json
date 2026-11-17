@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3841,
+  "output_tokens": 189,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5999,
+  "cost_override": 0.00019413702,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE executions failed with an infrastructure error: the test never ran (`go: github.com/cpuguy83/go-md2man/v2@v2.0.2: ... no such file or directory` \u2014 a module cache/download failure). Because there is no actual test execution on either HEAD or BASE, the claimed behavior cannot be confirmed or refuted. The test's expectations themselves look reasonable (they match the claimed pre-PR shadowing semantics), but the failure is purely environmental (missing module in the sandbox cache), which classifies this as a setup/infrastructure failure rather than a demonstrated bug."
+ }
+}

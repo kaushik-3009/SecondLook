@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1785,
+  "output_tokens": 507,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 4091,
+  "cost_override": 0.00035361414,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "mocha binary isn't available in the sandbox (exit 127), so the test was rewritten as a plain Node script exercising the real exported request prototype from lib/request.js with simple assertions.",
+  "test_path": "test/req.acceptsEncoding.secondlook.js",
+  "test_code": "// Plain-node test: exercises the real req.acceptsEncoding from lib/request.js.\nvar req = require('../lib/request.js');\n\nfunction makeReq(headers) {\n  var r = Object.create(req);\n  r.headers = headers || {};\n  return r;\n}\n\n// With Accept-Encoding: gzip, accepted encodings parse to ['gzip']\nvar r = makeReq({ 'accept-encoding': 'gzip' });\n\nvar accepted = r.acceptsEncoding('gzip');\nif (accepted !== true) {\n  throw new Error('acceptsEncoding(\"gzip\") should return true (Boolean), got ' + JSON.stringify(accepted) + ' (' + typeof accepted + ')');\n}\n\nvar notAccepted = r.acceptsEncoding('br');\nif (notAccepted !== false) {\n  throw new Error('acceptsEncoding(\"br\") should return false (Boolean), got ' + JSON.stringify(notAccepted) + ' (' + typeof notAccepted + ')');\n}\n\n// A request with no Accept-Encoding header still accepts \"identity\"\nvar r2 = makeReq({});\nif (r2.acceptsEncoding('identity') !== true) {\n  throw new Error('acceptsEncoding(\"identity\") on request without Accept-Encoding should return true, got ' + JSON.stringify(r2.acceptsEncoding('identity')));\n}\n\nconsole.log('ok');\n",
+  "command": "node test/req.acceptsEncoding.secondlook.js",
+  "bug_manifestation": "req.acceptsEncoding returns ~indexOf (e.g. -2, -1) instead of Boolean true/false, and rejects 'identity' on requests without an Accept-Encoding header, contradicting the documented @return {Boolean} and HTTP semantics."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3759,
+  "output_tokens": 424,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5424,
+  "cost_override": 0.00023353506,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test compiles and runs against HEAD and fails exactly as claimed: with `app.OnUsageError` set and `Command.OnUsageError` nil, running `app cmd -unknown` prints the default 'Incorrect Usage.' help for the command and never invokes the app-level handler (handlerInvoked=false). Command.Run uses only `c.OnUsageError`, so app-level customization cannot apply to command-level flag parse errors. This is a genuine, observable inconsistency, and later upstream versions of urfave/cli indeed added the fallback to the app's OnUsageError in Command.Run, supporting that the test's expectation reflects intended behavior, not a fabricated one. Note: BASE could not run the test at all \u2014 the PR introduces the OnUsageError field itself (BASE build fails: `app.OnUsageError undefined`), so the inconsistency (the gap that exists once the hook is introduced) is attributable to this PR."
+ }
+}

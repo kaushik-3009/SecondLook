@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5952,
+  "output_tokens": 376,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4500,
+  "cost_override": 0.00031597632,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Deterministic goroutine-leak test: each NewContext spawns a goroutine blocked on signal receive that never exits.",
+  "test_path": "context_goroutineleak_secondlook_test.go",
+  "test_code": "package cli\n\nimport (\n\t\"flag\"\n\t\"runtime\"\n\t\"testing\"\n)\n\nfunc TestSecondLookNewContextGoroutineLeak(t *testing.T) {\n\tbefore := runtime.NumGoroutine()\n\n\tfor i := 0; i < 500; i++ {\n\t\tset := flag.NewFlagSet(\"test\", 0)\n\t\tc := NewContext(nil, set, nil)\n\t\tif c.Context == nil {\n\t\t\tt.Fatal(\"expected embedded context to be non-nil\")\n\t\t}\n\t}\n\n\tafter := runtime.NumGoroutine()\n\tif after-before >= 500 {\n\t\tt.Fatalf(\"NewContext leaks goroutines: before=%d after=%d\", before, after)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' -timeout 20s ./... -v 2>&1 | head -50; go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Each NewContext call spawns a goroutine blocked forever on <-sigs and registers a signal.Notify entry that is never removed, so goroutines and signal handlers accumulate unboundedly. With correct code (cancel called deterministically, no permanent signal registration) NumGoroutine stays flat, so the test passes; with the buggy code it fails."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2187,
+  "output_tokens": 149,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1560,
+  "cost_override": 0.0001180773,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises real doc generation via cmd.Run --help and correctly asserts that a single-rune flag name \"\u00e9\" should be documented as `-\u00e9` (prefix must count runes, not bytes). On HEAD, `prefixFor`'s `len(name) == 1` counts UTF-8 bytes, so \"\u00e9\" (2 bytes) gets `--`, producing `--\u00e9` as shown in the failure output. On BASE the test passes, confirming the defect was introduced by this PR."
+ }
+}

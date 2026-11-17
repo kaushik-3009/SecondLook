@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6338,
+  "output_tokens": 2039,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 15855,
+  "cost_override": 0.00063495828,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": false,
+  "reason": "The PR head as applied in this sandbox does not compile: `assert/assertion_order.go` references `CompareType`, `compare`, `containsValue`, `compareLess`, `compareEqual`, and `compareGreater`, none of which are defined anywhere in the package (verified by the build error `assert/assertion_order.go:9:73: undefined: CompareType` etc., both with and without `-mod=vendor`). Because compilation of the package under test fails before any test can run, any test placed in `./assert/` (or in any package importing `assert`, such as `require`) fails with a build error rather than exercising `isOrdered`. The nil-handling bug (panic on `reflect.TypeOf(nil).Kind()` in `isOrdered`) therefore cannot be demonstrated by a compiling, running test against this head. A correct regression test would be a Go test in package `assert` that calls `IsIncreasing(new(testing.T), nil)` inside a `defer recover()` guard and asserts it returns `false` gracefully instead of panicking \u2014 but it cannot produce a meaningful result until the missing `assertion_compare.go`-style helper definitions (`CompareType`, `compare`, `compareLess`, `compareEqual`, `compareGreater`, `containsValue`) are present in the package.",
+  "test_path": "assert/assertion_order_nil_secondlook_test.go",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": "IsIncreasing(t, nil) panics with 'invalid memory address or nil pointer dereference' because reflect.TypeOf(nil) returns nil and isOrdered calls .Kind() on it, instead of returning false gracefully."
+ }
+}

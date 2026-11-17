@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 15367,
+  "output_tokens": 792,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7547,
+  "cost_override": 0.00078323058,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-equalArrays-customizer.js",
+  "test_code": "#!/usr/bin/env node\n'use strict';\n\n/** Load other modules. */\nvar _ = require('../lodash.src.js');\n\nvar pass = 0,\n    fail = 0;\n\nfunction check(name, actual, expected) {\n  if (actual === expected) {\n    pass++;\n    console.log('\\u2714 ' + name);\n  } else {\n    fail++;\n    console.error('\\u2718 ' + name + ': expected ' + expected + ', got ' + actual);\n  }\n}\n\n// A truthy customizer result should be used as the verdict for array element\n// equality, overriding the deep/strict comparison.\ncheck('isEqual with truthy customizer on unequal array elements',\n  _.isEqual(['a'], ['b'], function(a, b) { return a.length === b.length; }),\n  true);\n\n// A falsy customizer result should make the comparison fail.\ncheck('isEqual with falsy customizer on unequal array elements',\n  _.isEqual(['a'], ['b'], function() { return false; }),\n  false);\n\n// Returning undefined should fall back to the default deep comparison.\ncheck('isEqual with customizer returning undefined falls back to deep compare',\n  _.isEqual(['a'], ['a'], function() { return undefined; }),\n  true);\ncheck('isEqual with customizer returning undefined falls back to deep compare (unequal)',\n  _.isEqual(['a'], ['b'], function() { return undefined; }),\n  false);\n\nif (fail) {\n  process.exit(1);\n}\nconsole.log(pass + ' of ' + (pass + fail) + ' checks passed');\n",
+  "command": "node test/secondlook-equalArrays-customizer.js",
+  "bug_manifestation": "_.isEqual(['a'], ['b'], function(a, b) { return a.length === b.length; }) returns false instead of true: the rewritten equalArrays only honors a false customizer result and then unconditionally performs the strict/deep comparison, so a truthy customizer verdict is discarded."
+ }
+}

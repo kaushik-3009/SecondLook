@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1901,
+  "output_tokens": 482,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3639,
+  "cost_override": 0.0001668447,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/strip-color_nonstring_secondlook.js",
+  "test_code": "'use strict';\n// No mocha available in the sandbox; use a plain Node assert script.\nvar assert = require('assert');\nvar chalk = require('../chalk');\n\nvar failures = [];\n\nfunction check(label, fn) {\n\ttry {\n\t\tfn();\n\t} catch (err) {\n\t\tfailures.push(label + ': ' + err.message);\n\t}\n}\n\ncheck('stripColor(undefined) returns undefined', function () {\n\tassert.strictEqual(chalk.stripColor(undefined), undefined);\n});\n\ncheck('stripColor(null) returns null', function () {\n\tassert.strictEqual(chalk.stripColor(null), null);\n});\n\ncheck('stripColor(42) returns 42', function () {\n\tassert.strictEqual(chalk.stripColor(42), 42);\n});\n\ncheck('stripColor strips ANSI codes from strings', function () {\n\tassert.strictEqual(chalk.stripColor('\\u001B[31mfoo\\u001B[39m'), 'foo');\n});\n\nif (failures.length) {\n\tconsole.error(failures.join('\\n'));\n\tprocess.exit(1);\n}\nconsole.log('all checks passed');\n",
+  "command": "node test/strip-color_nonstring_secondlook.js",
+  "bug_manifestation": "chalk.stripColor(undefined) (and null / numbers) throws TypeError instead of passing the value through, because strip-ansi rejects non-string input whereas the old implementation guarded with typeof str === 'string'."
+ }
+}

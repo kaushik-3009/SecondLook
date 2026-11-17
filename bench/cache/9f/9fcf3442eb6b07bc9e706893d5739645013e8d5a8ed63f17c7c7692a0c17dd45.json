@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6306,
+  "output_tokens": 804,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7613,
+  "cost_override": 0.00040866012,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-strict-known-opts.js",
+  "test_code": "var path = require('path');\nvar assert = require('assert');\n\nvar yargs = require(path.join(__dirname, '..'));\n\ndescribe('strict mode with known options', function () {\n  it('should accept a boolean option defined via .boolean()', function (done) {\n    var y = yargs(['--b']).strict().boolean('b');\n    y.fail(function (msg) {\n      done(new Error('unexpected fail: ' + msg));\n    });\n    var argv = y.argv;\n    assert.strictEqual(argv.b, true);\n    done();\n  });\n\n  it('should accept an option defined via .default()', function (done) {\n    var y = yargs([]).strict().default('x', 1);\n    y.fail(function (msg) {\n      done(new Error('unexpected fail: ' + msg));\n    });\n    var argv = y.argv;\n    assert.strictEqual(argv.x, 1);\n    done();\n  });\n});",
+  "command": "mocha -R spec test/secondlook-strict-known-opts.js",
+  "bug_manifestation": "process fails with 'Unknown argument: b' / 'Unknown argument: x' when parsing fully valid, known options in strict mode"
+ }
+}

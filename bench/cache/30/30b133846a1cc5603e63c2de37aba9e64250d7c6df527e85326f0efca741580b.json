@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7241,
+  "output_tokens": 3474,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 25687,
+  "cost_override": 0.00102742398,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_shadowing.py",
+  "test_code": "from __future__ import absolute_import, division, print_function\n\nimport attr\n\n\ndef test_shadowed_attribute_property_invariant():\n    \"\"\"\n    Every Attribute in `attr.fields()` must be retrievable from the fields\n    tuple by its own name (the PR gives `__attrs_attrs__` name properties).\n\n    When a subclass shadows an attribute of its attrs base class, the fields\n    tuple contains the base Attribute first and the subclass Attribute second,\n    but the generated property for the shared name points at the *last*\n    index, so the base Attribute can no longer be fetched by name.\n    \"\"\"\n    @attr.s\n    class Base(object):\n        x = attr.ib()\n\n    @attr.s\n    class Sub(Base):\n        x = attr.ib()\n\n    fields = attr.fields(Sub)\n\n    for attribute in fields:\n        assert getattr(fields, attribute.name) is attribute\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_shadowing.py",
+  "bug_manifestation": "With the PR, `attr.fields(Sub)` is a tuple subclass whose `x` property is defined twice (once per Attribute with the shared name). The second `class`-body assignment wins, so the property returns `itemgetter(1)` \u2014 the subclass Attribute \u2014 while iteration over the tuple yields the base-class Attribute at index 0 first. Therefore `getattr(fields(Sub), 'x') is base_x_attribute` fails, breaking the very invariant the PR's own `test_fields_properties` asserts. This is a new failure introduced by the PR: before it, `__attrs_attrs__` was a plain tuple with no name-based access, so no inconsistency could arise."
+ }
+}

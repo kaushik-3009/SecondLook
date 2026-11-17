@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1772,
+  "output_tokens": 162,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 120687,
+  "cost_override": 0.0001428966,
+  "provider": "Darkbloom"
+ },
+ "output": {
+  "testable": false,
+  "reason": "The suspected bug cannot manifest: month is captured from the local date (line 8) and setHours does not change the day, while setFullYear(year, month+1, 0) sets day to 0 (last day of month) explicitly, avoiding rollover. For ISO-string inputs the local month is used consistently with the documented behavior ('Date will be in local timezone'). No deterministic failing scenario exists, so the test is withdrawn.",
+  "test_path": "",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": "None \u2014 no failing output is expected; the candidate is considered noise."
+ }
+}

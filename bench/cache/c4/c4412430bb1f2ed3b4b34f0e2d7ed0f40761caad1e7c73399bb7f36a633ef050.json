@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1013,
+  "output_tokens": 862,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 170229,
+  "cost_override": 0.00026999775,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "lib/router/index.js",
+    "line": 107,
+    "end_line": 107,
+    "severity": "high",
+    "category": "logic",
+    "title": "OPTIONS fallback no longer falls through when no methods are allowed",
+    "explanation": "The PR removes `if (!body) return next()` from `_options` and drops the `next` parameter, but the dispatch code still routes OPTIONS requests to `_options` for *any* unmatched path. Previously, when there were no routes allowing the requested path, `_options` called `next()`, so the router continued and eventually produced the proper 404 (or whatever the app's fallthrough is). Now `_options` unconditionally sends the response with an empty (falsy) `Allow` header and an empty body, returning HTTP 200 for paths where nothing is allowed. Concrete failing scenario: an Express app with a route `app.get('/foo', ...)`; issue `OPTIONS /bar` (or `OPTIONS /foo` when only non-OPTIONS handling exists). Before: 404. After this PR: 200 with `Allow: ''` and empty body. Correct behavior: only send the Allow response when `body` is non-empty; otherwise call `next()`.",
+    "failing_scenario": "1) app.get('/foo', function(req,res){res.send('ok')}); 2) request OPTIONS /bar; expected 404 (or app-level fallthrough), actual 200 with empty body and empty Allow header.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 184,
+     "end_line": 188,
+     "replacement": " Router.prototype._options = function(req, res, next){\n   var path = parse(req).pathname\n     , body = this._optionsFor(path).join(',');\n   if (!body) return next();\n   res.set('Allow', body).send(body);\n };"
+    },
+    "rule_id": "PR-REGRESSION"
+   },
+   {
+    "path": "lib/response.js",
+    "line": 324,
+    "end_line": 325,
+    "severity": "low",
+    "category": "logic",
+    "title": "res.sendStatus with invalid/out-of-range statusCode does not validate",
+    "explanation": "If `statusCode` is not a number or not in http.STATUS_CODES (e.g. `res.sendStatus('OK')` or `res.sendStatus(99999)`), the code silently sets the status to a non-numeric value (Node's res.statusCode coerces/accepts it) and sends the raw string. Previously such misuse would... actually with res.status() it throws RangeError for invalid codes in newer Node. Here `this.statusCode = statusCode` bypasses validation, so `res.sendStatus('boom')` sends a response with a bogus status instead of throwing like `res.status('boom')` would. Failing scenario: `res.sendStatus('abc')` \u2014 `res.status('abc')` throws RangeError, but sendStatus succeeds with corrupted status line. Minor consistency issue; include only as low-priority candidate.",
+    "failing_scenario": "res.sendStatus('abc') inside a handler \u2014 no RangeError thrown (unlike res.status('abc')), response sent with invalid status.",
+    "confidence": 0.3,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "PR-REGRESSION"
+   }
+  ]
+ }
+}

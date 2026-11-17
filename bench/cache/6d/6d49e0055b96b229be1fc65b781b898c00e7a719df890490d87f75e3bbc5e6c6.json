@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6138,
+  "output_tokens": 739,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8138,
+  "cost_override": 0.00038983428,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": false,
+  "reason": "The PR removes the `NonDuplicated` field and the `valueWrapper` entirely, so the public API for marking a flag non-duplicable no longer exists in the PR's code. A compiling test cannot reference `NonDuplicated`, and with the field gone, parsing `--flag a --flag b` is indistinguishable from a normal repeatable flag \u2014 the 'last value wins' behaviour is the only observable outcome, with no way to request an error. The regression is a pure API/feature removal whose correct behaviour (error on duplicate) cannot be exercised through any remaining public or module-level API without asserting on source text, so no deterministic test can demonstrate it.",
+  "test_path": "",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": "Flags that previously returned 'cant duplicate this flag' when specified more than once on the command line now silently accept the last value; the NonDuplicated opt-in field is gone so users have no way to recover the protection."
+ }
+}

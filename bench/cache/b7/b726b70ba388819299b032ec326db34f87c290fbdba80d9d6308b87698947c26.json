@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13507,
+  "output_tokens": 999,
+  "cache_read_tokens": 320,
+  "cache_write_tokens": 0,
+  "latency_ms": 8190,
+  "cost_override": 0.0007565877,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "encode.go",
+    "line": 656,
+    "end_line": 656,
+    "severity": "high",
+    "category": "other",
+    "title": "isEmpty() now panics at runtime for structs containing uncomparable fields (removed comparable guard)",
+    "explanation": "The old code checked rv.Type().Comparable() and used encPanic() to convert the problem into a proper encoder error (\"type %q cannot be used with omitempty as it's uncomparable\"), which is recovered by the Encoder and returned from Encode(). The new code removed the guard and directly evaluates reflect.Zero(rv.Type()).Interface() == rv.Interface(); if the struct's dynamic type is not comparable (e.g. contains a map, func, or slice field), this comparison panics with the runtime panic \"comparing uncomparable type\". Depending on how the encoder's recover handles non-encPanic panics, this either crashes the program or yields a confusing runtime panic instead of a clean error.",
+    "failing_scenario": "Encode a struct with field S struct{M map[string]int} `toml:\"s,omitempty\"` and S zero-valued (or any value). rv.Kind() is Struct, so line 656 evaluates == on interface values whose dynamic type contains a map field \u2192 Go runtime panics with 'comparing uncomparable type main.struct { M map[string]int }'. Expected: Encode() returns an error (as before this PR: 'type \"struct { M map[string]int }\" cannot be used with omitempty as it's uncomparable').",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 655,
+     "end_line": 656,
+     "replacement": "\tcase reflect.Struct:\n\t\tif !rv.Type().Comparable() {\n\t\t\tencPanic(fmt.Errorf(\"type %q cannot be used with omitempty as it's uncomparable\", rv.Type()))\n\t\t}\n\t\treturn reflect.Zero(rv.Type()).Interface() == rv.Interface()"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

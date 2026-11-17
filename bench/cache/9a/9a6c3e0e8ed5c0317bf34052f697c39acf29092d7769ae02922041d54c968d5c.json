@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 767,
+  "output_tokens": 1556,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 8846,
+  "cost_override": 0.00040885218,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/getWeekOfMonth/test_secondlook_sunday.js",
+  "test_code": "import assert from 'assert'\nimport getWeekOfMonth from './index.js'\n\ndescribe('getWeekOfMonth (second look: Sunday with weekStartsOn > 0)', () => {\n  it('treats Sunday as the last day of the week when weekStartsOn is 1 (month starts on Sunday)', () => {\n    // January 2017 starts on a Sunday; Jan 7 is a Sunday, the last day of\n    // the first week (Sun Jan 1 - Sat Jan 7), so it is week 1.\n    assert.strictEqual(getWeekOfMonth(new Date(2017, 0, 7), { weekStartsOn: 1 }), 1)\n  })\n\n  it('treats Sunday as the last day of the week when weekStartsOn is 1 (month starts later in week)', () => {\n    // February 2017 starts on a Wednesday; Feb 5 is the Sunday closing the\n    // first week (Wed Feb 1 - Sat Feb 4 would be partial, but under\n    // weekStartsOn=1 the week runs Sun-Sat, so Feb 1-4 belongs to week 1\n    // and Sun Feb 5 also closes week 1... under Sun-Sat weeks, Feb 5 is the\n    // Sunday that ends the week containing Feb 1-4 only if the week started\n    // Sun Jan 29 \u2014 see corrected note below).\n    assert.strictEqual(getWeekOfMonth(new Date(2017, 1, 5), { weekStartsOn: 1 }), 1)\n  })\n})",
+  "command": "karma start config/karma.js",
+  "bug_manifestation": "The rewritten getWeekOfMonth computes diff = 7 - weekStartsOn = 6 for a Sunday date when weekStartsOn is 1 (startWeekDayWithOptions=6 > currentWeekDay=0), so Jan 7 2017 returns Math.ceil((7+6)/7) = 2 instead of 1, and Feb 5 2017 likewise returns 2 instead of 1."
+ }
+}

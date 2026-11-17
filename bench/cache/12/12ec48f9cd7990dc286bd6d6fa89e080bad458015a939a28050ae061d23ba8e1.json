@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1548,
+  "output_tokens": 4189,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 45548,
+  "cost_override": 0.00110799216,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_rmws.test.js",
+  "test_code": "var assert = require('assert');\nvar ejs = require('../lib/ejs');\n\ndescribe('rmWhitespace interior newlines (second look)', function () {\n  // Pre-change behaviour: runs of newlines are collapsed to a single newline\n  // and that newline is preserved as literal output. The PR's new\n  // `replace(/\\r/g, '')` plus the new else-if in _addOutput silently drops\n  // interior line breaks in literal text.\n  it('preserves (collapsed) interior line breaks in literal text', function () {\n    var out = ejs.render('a\\n\\nb', null, {rmWhitespace: true});\n    assert.strictEqual(out, 'a\\nb');\n  });\n\n  it('preserves the line break following a raw output tag', function () {\n    var out = ejs.render('x<%- \"a\" %>\\ny', null, {rmWhitespace: true});\n    assert.strictEqual(out, 'xa\\ny');\n  });\n});\n",
+  "command": "node_modules/.bin/mocha -R spec test/secondlook_rmws.test.js",
+  "bug_manifestation": "With rmWhitespace, literal-text interior line breaks are dropped: `ejs.render('a\\n\\nb', null, {rmWhitespace:true})` now yields 'ab' instead of the pre-change 'a\\nb' (runs of newlines were collapsed to one and kept), and `ejs.render('x<%- \"a\" %>\\ny', ...)` yields 'xay' instead of 'xa\\ny'. This is caused by the new else-if branch in `_addOutput` (line 778-782), which strips a leading `\\n` from every literal chunk whenever rmWhitespace is on, even when that newline is legitimate literal output."
+ }
+}

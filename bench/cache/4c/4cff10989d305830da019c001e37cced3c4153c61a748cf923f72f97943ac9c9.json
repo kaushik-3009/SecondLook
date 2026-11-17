@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1169,
+  "output_tokens": 1756,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 18562,
+  "cost_override": 0.00083607678,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "secondlook_invalid_command_args_test.go",
+  "test_code": "package cobra\n\nimport (\n\t\"bytes\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// Execute()'s error handling prints an \"invalid command\" line that reads\n// os.Args[1:] instead of the command's own args (set via SetArgs), so the\n// reported invocation is the test binary's, not the command's.\nfunc TestSecondLookInvalidCommandMessageUsesArgs(t *testing.T) {\n\techoCmd := &Command{\n\t\tUse:   \"echo [string]\",\n\t\tShort: \"Echo\",\n\t\tRun:   func(cmd *Command, args []string) {},\n\t}\n\n\troot := &Command{Use: \"root\"}\n\troot.AddCommand(echoCmd)\n\n\tbuf := new(bytes.Buffer)\n\troot.SetOutput(buf)\n\troot.SetArgs([]string{\"echo\", \"-z\"})\n\n\t_ = root.Execute()\n\n\tout := buf.String()\n\tfor _, line := range strings.Split(out, \"\\n\") {\n\t\tif idx := strings.Index(line, \"invalid command\"); idx >= 0 {\n\t\t\tif !strings.Contains(line, \"echo\") {\n\t\t\t\tt.Errorf(\"'invalid command' line %q does not reference the command's own args (echo -z); it likely quotes the test binary's os.Args instead\", line)\n\t\t\t}\n\t\t\treturn\n\t\t}\n\t}\n\tt.Errorf(\"output %q does not contain an 'invalid command' line at all\", out)\n}",
+  "command": "(go test -count=1 -run '^TestSecondLook' . || go test -mod=vendor -count=1 -run '^TestSecondLook' .) 2>&1 | tail -40; exit ${PIPESTATUS[0]}",
+  "bug_manifestation": "On the buggy code, the printed line is `root: invalid command \\x60[\\\"-test.run=...\\\" ...]\\x60` quoting the go test binary's os.Args; the assertion requires that line to mention `echo`, so the test fails. On fixed/correct code the line references the command's args (`echo -z` or similar) and passes."
+ }
+}

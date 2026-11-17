@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4013,
+  "output_tokens": 1146,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 11065,
+  "cost_override": 0.0003756159,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Resource leak is directly observable: after createLicenseFile returns a template Execute error, the LICENSE file descriptor is never closed. The test calls it repeatedly with a template that parses but fails at Execute time ({{fail}}), then counts /proc/self/fd entries pointing at the LICENSE file \u2014 correct behavior leaves zero open handles; the buggy code accumulates one per call.",
+  "test_path": "cobra/cmd/project_secondlook_test.go",
+  "test_code": "package cmd\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\t\"path/filepath\"\n\t\"testing\"\n)\n\n// countOpenFDs returns how many open file descriptors (via /proc/self/fd)\n// resolve to the given path. Works on Linux; returns -1 if /proc is unavailable.\nfunc countOpenFDs(t *testing.T, path string) int {\n\tentries, err := os.ReadDir(\"/proc/self/fd\")\n\tif err != nil {\n\t\tt.Skipf(\"cannot inspect /proc/self/fd: %v\", err)\n\t}\n\tcount := 0\n\tfor _, e := range entries {\n\t\tlink, err := os.Readlink(filepath.Join(\"/proc/self/fd\", e.Name()))\n\t\tif err != nil {\n\t\t\tcontinue\n\t\t}\n\t\tif link == path {\n\t\t\tcount++\n\t\t}\n\t}\n\treturn count\n}\n\nfunc TestSecondLookLicenseFileClosedOnError(t *testing.T) {\n\tdir := t.TempDir()\n\tp := &Project{\n\t\tAbsolutePath: dir,\n\t\tLegal:        License{Text: \"{{fail}}\"}, // parses fine, fails at Execute\n\t}\n\n\tbefore := countOpenFDs(t, filepath.Join(dir, \"LICENSE\"))\n\n\t// Each call leaks one fd on the buggy code; 200 calls far exceed any\n\t// tolerated off-by-one noise.\n\tfor i := 0; i < 200; i++ {\n\t\tif err := p.createLicenseFile(); err == nil {\n\t\t\tt.Fatalf(\"iteration %d: expected template Execute error\", i)\n\t\t}\n\t}\n\n\tafter := countOpenFDs(t, filepath.Join(dir, \"LICENSE\"))\n\tif after != before {\n\t\tt.Errorf(\"LICENSE file descriptor leak: %d open handles after 200 calls to createLicenseFile (before: %d)\", after, before)\n\t}\n\n\tfmt.Fprintln(os.Stderr, \"\") // keep fmt import used even if error path changes\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./cobra/cmd/",
+  "bug_manifestation": "After createLicenseFile returns an error from licenseTemplate.Execute, the open LICENSE *os.File is never closed, so /proc/self/fd shows one additional descriptor per call; the fixed code (defer Close restored) leaves zero."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2106,
+  "output_tokens": 525,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 4258,
+  "cost_override": 0.00046375956,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/router_no_method.js",
+  "test_code": "var should = require('should');\nvar express = require('../');\n\n// Regression test: proto.handle must not throw when req.method is undefined.\n// Middleware mounted with .use should still run for request-like objects\n// lacking a `method` property.\n\ndescribe('Router', function(){\n  describe('.handle with req lacking a method', function(){\n    it('should not throw and should invoke middleware', function(){\n      var router = new express.Router();\n      var called = false;\n\n      router.use(function(req, res, next){\n        called = true;\n        next();\n      });\n\n      router.handle({ url: '/' }, {}, function(){\n        called.should.be.true;\n      });\n\n      called.should.be.true;\n    })\n  })\n})",
+  "command": "./node_modules/.bin/mocha --require test/support/env test/router_no_method.js",
+  "bug_manifestation": "Running the test file with plain `mocha` failed with exit 127 (`sh: 1: mocha: not found`) \u2014 an infrastructure error, since the express repo does not put mocha on the PATH; it must be invoked via `./node_modules/.bin/mocha` (as the repo's own test script does). The test file itself never executed, so it produced no meaningful result. Invoking the local mocha binary fixes this: the test will then actually exercise `Router.prototype.handle` with a request object that has no `method` property, where line 118 (`req.method.toLowerCase()`) throws a TypeError instead of dispatching to the mounted middleware."
+ }
+}

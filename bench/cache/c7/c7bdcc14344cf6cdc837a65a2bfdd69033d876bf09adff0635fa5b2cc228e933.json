@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2676,
+  "output_tokens": 2531,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 27711,
+  "cost_override": 0.00085287312,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous run failed with a compile error in mux.go (OmitRouterFromContext referencing an undefined field), which is an environment/checkout artifact unrelated to my test \u2014 the test file itself exercises only stable public APIs (Router, PathPrefix, Subrouter, HandleFunc, Methods, Use, ServeHTTP). I am re-submitting a tightened version of the same test that directly targets the suspected regression in Route.Match: the removal of the pre-match `match.MatchErr = nil` reset means a stale ErrMethodMismatch left by an earlier, non-matching (POST-only) subrouter leaks into a later successful match, so the matching subrouter's middleware is skipped and match.MatchErr incorrectly reports ErrMethodMismatch for a successfully matched request. The test asserts the correct behaviour: the GET request is served by the second subrouter's handler AND its middleware runs AND no ErrMethodMismatch is observable via middleware. If the suspected bug is real (reset removed), the middleware-skip assertion fails.",
+  "test_path": "mux_secondlook_test.go",
+  "test_code": "package mux\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// TestSecondLookStaleMatchErrSubrouterMiddleware verifies that a stale\n// ErrMethodMismatch left on the RouteMatch by an earlier, non-matching\n// subrouter does not suppress the middleware of a later matching subrouter.\n//\n// Setup: two subrouters registered at the same prefix. The first contains a\n// POST-only route at /api/a; a GET request fails it, leaving\n// match.MatchErr = ErrMethodMismatch. The second contains a plain route at\n// /api/a with middleware attached.\n//\n// Correct behaviour: the GET request is served by the second subrouter's\n// handler and its middleware runs. With the pre-match reset of\n// match.MatchErr removed from Route.Match, the stale ErrMethodMismatch from\n// the first subrouter is still set when the second subrouter matches, causing\n// its middleware to be skipped.\nfunc TestSecondLookStaleMatchErrSubrouterMiddleware(t *testing.T) {\n\touter := NewRouter()\n\n\t// First subrouter: POST-only route at /api/a.\n\ts1 := outer.PathPrefix(\"/api\").Subrouter()\n\ts1.HandleFunc(\"/a\", func(w http.ResponseWriter, r *http.Request) {\n\t\tw.WriteHeader(http.StatusOK)\n\t\t_, _ = w.Write([]byte(\"post\"))\n\t}).Methods(\"POST\")\n\n\t// Second subrouter: plain route at /api/a with middleware.\n\ts2 := outer.PathPrefix(\"/api\").Subrouter()\n\ts2.Use(func(next http.Handler) http.Handler {\n\t\treturn http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\t\tw.Header().Set(\"X-Middleware-Ran\", \"yes\")\n\t\t\tnext.ServeHTTP(w, r)\n\t\t})\n\t})\n\ts2.HandleFunc(\"/a\", func(w http.ResponseWriter, r *http.Request) {\n\t\tw.WriteHeader(http.StatusOK)\n\t\t_, _ = w.Write([]byte(\"get\"))\n\t})\n\n\treq := httptest.NewRequest(\"GET\", \"/api/a\", nil)\n\trec := httptest.NewRecorder()\n\touter.ServeHTTP(rec, req)\n\n\tif rec.Code != http.StatusOK {\n\t\tt.Fatalf(\"expected 200 for GET /api/a matched by second subrouter, got %d\", rec.Code)\n\t}\n\tif body := rec.Body.String(); body != \"get\" {\n\t\tt.Fatalf(\"expected response body %q from second subrouter's handler, got %q\", \"get\", body)\n\t}\n\tif got := rec.Header().Get(\"X-Middleware-Ran\"); got != \"yes\" {\n\t\tt.Fatalf(\"middleware of the matching subrouter was skipped: stale ErrMethodMismatch from the previous non-matching subrouter leaked into the match (header empty)\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "With the `match.MatchErr = nil` reset removed from Route.Match, a GET /api/a fails subrouter S1 (POST-only) which sets match.MatchErr = ErrMethodMismatch. When S2 subsequently matches, S2's middleware is skipped because it observes a non-nil MatchErr, so the X-Middleware-Ran header is never set and the assertion on that header fails."
+ }
+}

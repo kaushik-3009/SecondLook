@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2264,
+  "output_tokens": 878,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 13602,
+  "cost_override": 0.0002540736,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/session.secondlook.test.js",
+  "test_code": "// Verifies that Session.init accepts an already-constructed store instance.\n// If the suspected bug is real, `new (this.store || MemoryStore)` will throw\n// a TypeError when `store` is a pre-built store instance.\n\nvar assert = require('assert')\nvar session = require(__dirname + '/../lib/express/plugins/session')\n\nvar store = new session.MemoryStore()\n\ntry {\n  session.Session.init({ store: store, reapInterval: 3600000 })\n} catch (err) {\n  console.error('Session.init threw with a pre-built store instance:')\n  console.error(err && err.stack || err)\n  process.exit(1)\n}\n\n// The supplied store should have been adopted as-is, not re-instantiated.\nassert.strictEqual(session.Session.store, store,\n  'Session should use the provided store instance directly')\n\n// Also ensure the store was not constructed twice over (it must still be usable).\nassert.strictEqual(typeof session.Session.store.fetch, 'function',\n  'adopted store should expose fetch()')\n\nconsole.log('ok: Session.init({ store: <instance> }) uses the given store')\nprocess.exit(0)\n",
+  "command": "node test/session.secondlook.test.js",
+  "bug_manifestation": "Calling `session.Session.init({ store: new session.MemoryStore() })` throws `TypeError: not a constructor` because init evaluates `new (this.store || exports.MemoryStore)(options)` after `process.mixin(this, options)` copied the store instance onto `this`, attempting to invoke the instance as a constructor. The correct behaviour (as with the removed `dataStore` option) is to use the supplied store instance directly as the session store."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1900,
+  "output_tokens": 1483,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 9630,
+  "cost_override": 0.000536184,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The new code computes Luhn on the *unsanitized* string (`isLuhnValid(card)`), so cards containing separators like `6234-9178-8286-3855` or `4716-2210-5188-5662` fail even when the provider regex (applied to the sanitized string) accepts them. This is a genuine correctness bug introduced in the rewrite (the Luhn check should run on the sanitized value, as in later upstream versions).",
+  "test_path": "test/validators_secondlook.js",
+  "test_code": "import { expect } from 'chai';\nimport isCreditCard from '../src/lib/isCreditCard';\n\ndescribe('SecondLook: isCreditCard Luhn on sanitized value', () => {\n  it('accepts hyphen/space separated cards for a given provider', () => {\n    // regex-only check passes on sanitized value; Luhn must also use sanitized value\n    expect(isCreditCard('6234-9178-8286-3855', { provider: 'UnionPay' })).to.equal(true);\n    expect(isCreditCard('6234 9178 8286 3855', { provider: 'UnionPay' })).to.equal(true);\n    expect(isCreditCard('4716-2210-5188-5662', { provider: 'Visa' })).to.equal(true);\n    expect(isCreditCard('4929 7226 5379 7141', { provider: 'Visa' })).to.equal(true);\n  });\n\n  it('accepts hyphen/space separated cards without a provider', () => {\n    expect(isCreditCard('6234-9178-8286-3855')).to.equal(true);\n    expect(isCreditCard('4716-2210-5188-5662')).to.equal(true);\n  });\n});\n",
+  "command": "mocha --require @babel/register test/validators_secondlook.js",
+  "bug_manifestation": "isLuhnValid receives `card` (with separators) instead of `sanitized`, so formatted card numbers like `6234-9178-8286-3855` incorrectly return false; with `{ provider: 'UnionPay' }` or no provider, `4716-2210-5188-5662` / `4929 7226 5379 7141` likewise fail."
+ }
+}

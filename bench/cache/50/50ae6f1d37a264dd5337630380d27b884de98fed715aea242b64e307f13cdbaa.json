@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4180,
+  "output_tokens": 492,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3586,
+  "cost_override": 0.00026342712,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "bool_func_usage_secondlook_test.go",
+  "test_code": "package pflag\n\nimport \"testing\"\n\nfunc TestSecondLookBoolFuncUsage(t *testing.T) {\n\tfset := NewFlagSet(\"test\", ContinueOnError)\n\tfset.BoolFunc(\"myfunc\", \"Callback function\", func(string) error { return nil })\n\n\tflag := fset.Lookup(\"myfunc\")\n\tif flag == nil {\n\t\tt.Fatal(\"flag not found\")\n\t}\n\n\tname, _ := UnquoteUsage(flag)\n\tif name != \"\" {\n\t\tt.Fatalf(\"expected empty UnquoteUsage placeholder for BoolFunc flag, got %q\", name)\n\t}\n\n\tusage := fset.FlagUsages()\n\tif containsSubstr(usage, \"[=true]\") {\n\t\tt.Fatalf(\"expected no [=true] suffix in usage for BoolFunc flag, got:\\n%s\", usage)\n\t}\n\tif !containsSubstr(usage, \"--myfunc\") || containsSubstr(usage, \"--myfunc func\") {\n\t\tt.Fatalf(\"unexpected usage line rendering for BoolFunc flag:\\n%s\", usage)\n\t}\n}\n\nfunc containsSubstr(s, sub string) bool {\n\tfor i := 0; i+len(sub) <= len(s); i++ {\n\t\tif s[i:i+len(sub)] == sub {\n\t\t\treturn true\n\t\t}\n\t}\n\treturn false\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLookBoolFuncUsage$' .",
+  "bug_manifestation": "With the PR, boolfuncValue.Type() returns \"func\", which UnquoteUsage no longer maps to an empty placeholder and FlagUsagesWrapped no longer suppresses the NoOptDefVal suffix, so the usage line shows '--myfunc func[=true]' instead of '--myfunc   Callback function'."
+ }
+}

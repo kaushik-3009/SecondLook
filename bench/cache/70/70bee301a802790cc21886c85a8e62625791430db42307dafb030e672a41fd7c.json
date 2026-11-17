@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2061,
+  "output_tokens": 1055,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 7739,
+  "cost_override": 0.0004649139,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Fixed infrastructure: the previous run invoked `npx jest`, which tried to download jest over the network (EAI_AGAIN). The repo's actual runner is karma, so the test was rewritten to mocha/assert style and placed where the karma config will pick it up.",
+  "test_path": "src/formatDistanceStrict/secondlook.test.js",
+  "test_code": "import formatDistanceStrict from './index'\nimport getTimezoneOffsetInMilliseconds from '../_lib/getTimezoneOffsetInMilliseconds/index'\nimport assert from 'assert'\n\n/**\n * Find the first spring-forward DST transition in the runtime timezone\n * during the given year. Returns null if the timezone has no such\n * transition (e.g. UTC).\n */\nfunction findSpringForwardTransition(year) {\n  let prevOff = getTimezoneOffsetInMilliseconds(new Date(Date.UTC(year - 1, 11, 31, 12)))\n  for (let t = Date.UTC(year, 0, 1); t < Date.UTC(year + 1, 0, 1); t += 3600e3) {\n    const off = getTimezoneOffsetInMilliseconds(new Date(t))\n    if (off !== prevOff) {\n      if (off < prevOff) {\n        // offset decreased => clocks jumped forward\n        return t\n      }\n      prevOff = off\n    }\n  }\n  return null\n}\n\nconst hasDST = findSpringForwardTransition(2020) != null\n\ndescribe('formatDistanceStrict (secondlook)', function() {\n  it('does not apply the DST offset to hours: 24 wall hours across a spring-forward transition are 23 real hours', function() {\n    const transitionStart = findSpringForwardTransition(2020)\n    if (transitionStart == null) {\n      this.skip()\n      return\n    }\n    const right = new Date(transitionStart)\n    // Same wall-clock time one local day earlier; because one hour was\n    // skipped by the spring-forward transition, real elapsed time is\n    // only 23 hours.\n    const left = new Date(\n      right.getFullYear(),\n      right.getMonth(),\n      right.getDate() - 1,\n      right.getHours(),\n      right.getMinutes(),\n      right.getSeconds()\n    )\n\n    // Old (correct) behaviour: hours use plain elapsed seconds, so this\n    // is '23 hours'. Buggy PR code subtracts the 1-hour DST offset,\n    // yielding 24 hours and a 'day' unit result.\n    assert.strictEqual(formatDistanceStrict(right, left), '23 hours')\n  })\n})\n",
+  "command": "karma start config/karma.js",
+  "bug_manifestation": "In the buggy code, a 24-wall-clock-hour interval spanning a spring-forward DST transition is measured as 24 real hours (the 1-hour DST offset is subtracted unconditionally), so unit selection promotes it to '1 day' instead of the correct '23 hours'."
+ }
+}

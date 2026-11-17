@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 14275,
+  "output_tokens": 1366,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 15420,
+  "cost_override": 0.00084238506,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "mux.go",
+    "line": 373,
+    "end_line": 374,
+    "severity": "high",
+    "category": "logic",
+    "title": "Find panics when the path matches a node that has no endpoint for the requested method",
+    "explanation": "The old code relied on `h != nil` (the handler map entry for the method) to decide whether the route actually matched. The new code instead reads `node.endpoints[m]` unconditionally; that map returns `nil` for an unregistered method, and `e.pattern` on a nil `*endpoint` dereferences nil, causing a panic. This also breaks `Match` (line 366), which now panics instead of returning false when a path matches but the method is not registered (e.g. GET on a POST-only route, or HEAD falling back to a GET handler via mSTUB).",
+    "failing_scenario": "Router registers only `r.Post(\"/foo\", h)`. Call `mx.Find(NewRouteContext(), \"GET\", \"/foo\")`. tree.FindRoute returns the `/foo` node (path matches), node.subroutes is nil, and `node.endpoints[mGET]` is nil, so `e.pattern` panics with a nil pointer dereference. Expected: return \"\" (and Match returns false).",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 372,
+     "end_line": 375,
+     "replacement": "\tif node != nil {\n\t\tif e, ok := node.endpoints[m]; ok && e != nil {\n\t\t\treturn e.pattern\n\t\t}\n\t}"
+    },
+    "rule_id": "security/open-redirect"
+   },
+   {
+    "path": "middleware/strip.go",
+    "line": 55,
+    "end_line": 55,
+    "severity": "high",
+    "category": "security",
+    "title": "Open redirect reintroduced by deleting the host check in RedirectSlashes",
+    "explanation": "The deleted code (old lines 55-56) checked whether the path parses to a URL with a host differing from r.Host and rewrote it to the same host before issuing the 301. Removing it allows a protocol-relative redirect to an attacker-controlled host.",
+    "failing_scenario": "Send `GET //evil.com/` (URL path \"//evil.com/\") to a server wrapped with RedirectSlashes. path ends with '/', so path becomes \"//evil.com\" and http.Redirect issues a 301 with Location \"//evil.com\", sending the client to the evil.com host instead of the local path /evil.com. Expected: Location \"/evil.com\".",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "security/open-redirect"
+   }
+  ]
+ }
+}

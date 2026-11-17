@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3097,
+  "output_tokens": 450,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3368,
+  "cost_override": 0.00021074526,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/eachMinuteOfInterval/secondlook.test.js",
+  "test_code": "// @flow\n/* eslint-env mocha */\nimport { expect } from 'chai'\nimport eachMinuteOfInterval from '.'\n\ndescribe('eachMinuteOfInterval (secondlook)', function() {\n  it('returns a single date for a zero-length interval (start === end)', function() {\n    const result = eachMinuteOfInterval({\n      start: new Date(2014, 9, 14, 13),\n      end: new Date(2014, 9, 14, 13)\n    })\n    expect(result).to.deep.equal([new Date(2014, 9, 14, 13)])\n  })\n\n  it('does not throw RangeError for a zero-length interval', function() {\n    expect(function() {\n      eachMinuteOfInterval({\n        start: new Date(2014, 9, 14, 13),\n        end: new Date(2014, 9, 14, 13)\n      })\n    }).to.not.throw(RangeError)\n  })\n})",
+  "command": "karma start config/karma.js --files src/eachMinuteOfInterval/secondlook.test.js --single-run",
+  "bug_manifestation": "eachMinuteOfInterval with start === end throws RangeError('Invalid interval') instead of returning an array with the single boundary minute."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2326,
+  "output_tokens": 488,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 3920,
+  "cost_override": 0.00027912852,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous failure was purely infrastructure (mocha not found on PATH); invoking the binary from node_modules fixes that. The test itself is sound: it exercises validator.isEmail on quoted gmail local parts, which the PR's unconditional gmail checks wrongly reject.",
+  "test_path": "test/secondlook_gmail_quoted.js",
+  "test_code": "var assert = require('assert');\nvar validator = require('../validator');\n\ndescribe('Second look: gmail quoted local part regression', function () {\n  it('should accept a quoted local part on gmail.com', function () {\n    assert.strictEqual(validator.isEmail('\"foobar\"@gmail.com'), true);\n  });\n\n  it('should accept a short quoted local part on gmail.com', function () {\n    assert.strictEqual(validator.isEmail('\"abc\"@gmail.com'), true);\n  });\n\n  it('should accept a quoted local part on googlemail.com', function () {\n    assert.strictEqual(validator.isEmail('\"foobar\"@googlemail.com'), true);\n  });\n});",
+  "command": "./node_modules/.bin/mocha --reporter spec test/secondlook_gmail_quoted.js",
+  "bug_manifestation": "isEmail('\"foobar\"@gmail.com') and isEmail('\"abc\"@gmail.com') return false on the PR code, because the new gmail username checks run before the quoted-local-part branch: the quoted string (with its quotation marks) fails the gmailUserPart regex and short quoted names fail the min:6 byte-length check. Correct behaviour (pre-PR and per the quoted-local-part rules) is that these are valid email addresses, so the test asserts true and fails on the buggy code."
+ }
+}

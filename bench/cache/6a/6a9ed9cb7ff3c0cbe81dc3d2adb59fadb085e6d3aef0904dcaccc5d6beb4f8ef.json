@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7266,
+  "output_tokens": 331,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3685,
+  "cost_override": 0.00036241524,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "chi_test_nomiddleware_test.go",
+  "test_code": "package chi\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// TestSecondLookNoMiddleware verifies that a Mux can register routes and serve\n// requests without any middleware registered via Use().\nfunc TestSecondLookNoMiddleware(t *testing.T) {\n\tm := New()\n\tm.Get(\"/\", func(w http.ResponseWriter, r *http.Request) {\n\t\tw.Write([]byte(\"hi\"))\n\t})\n\n\tw := httptest.NewRecorder()\n\tr := httptest.NewRequest(\"GET\", \"/\", nil)\n\tm.ServeHTTP(w, r)\n\n\tif w.Code != http.StatusOK {\n\t\tt.Fatalf(\"expected status 200, got %d\", w.Code)\n\t}\n\tif got := w.Body.String(); got != \"hi\" {\n\t\tt.Fatalf(\"expected body %q, got %q\", \"hi\", got)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "panic: runtime error: index out of range [-1] at mux.go:148 (mws[len(mws)-1] when mwStack is empty)"
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9043,
+  "output_tokens": 300,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2707,
+  "cost_override": 0.00043065594,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The getter form of `self.locale()` unconditionally calls `guessLocale()`, which re-detects the OS locale and clobbers any explicitly set locale. Test asserts correct behavior: after explicitly setting a locale, reading it must return that locale.",
+  "test_path": "test/locale-secondlook.js",
+  "test_code": "/* global describe, it, beforeEach */\nvar yargs = require('../')\n\nrequire('chai').should()\n\ndescribe('locale', function () {\n  beforeEach(function () {\n    yargs.reset()\n  })\n\n  it('reading the locale should not re-detect and clobber an explicitly set locale', function () {\n    yargs.locale('en')\n    yargs.locale().should.equal('en')\n  })\n})",
+  "command": "npx mocha --timeout=4000 --check-leaks test/locale-secondlook.js",
+  "bug_manifestation": "`yargs.locale()` (getter, no arguments) calls `guessLocale()`, which calls `self.locale(osLocale.sync())`, overwriting the explicitly set locale before returning `y18n.getLocale()` \u2014 so an explicitly-set locale is replaced by the OS-detected locale whenever it is read."
+ }
+}

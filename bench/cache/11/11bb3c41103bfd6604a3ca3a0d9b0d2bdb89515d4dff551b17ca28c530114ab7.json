@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2035,
+  "output_tokens": 655,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 5416,
+  "cost_override": 0.00039096882,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/isMobileSecondLook.enPK.test.js",
+  "test_code": "const assert = require('assert');\nconst validator = require('../src/index').default;\n\nassert.strictEqual(\n  validator.isMobilePhone('12345678901', 'en-PK'),\n  false,\n  \"'12345678901' should not be a valid en-PK mobile phone\"\n);\nassert.strictEqual(\n  validator.isMobilePhone('99999999999', 'en-PK'),\n  false,\n  \"'99999999999' should not be a valid en-PK mobile phone\"\n);\n\nconsole.log('SecondLook en-PK test passed');\n",
+  "command": "node -r @babel/register test/isMobileSecondLook.enPK.test.js",
+  "bug_manifestation": "The new 'en-PK' regex's `^\\d{11}$` alternative matches any 11-digit string, so `validator.isMobilePhone('12345678901', 'en-PK')` returns true even though the number lacks the required Pakistani mobile prefix."
+ }
+}

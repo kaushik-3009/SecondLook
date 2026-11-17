@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8970,
+  "output_tokens": 704,
+  "cache_read_tokens": 384,
+  "cache_write_tokens": 0,
+  "latency_ms": 7205,
+  "cost_override": 0.0005167998,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "shortflag_equals_secondlook_test.go",
+  "test_code": "package pflag_test\n\nimport (\n\t. \"github.com/spf13/pflag\"\n\t\"testing\"\n)\n\n// A shorthand value that legitimately begins with '=' must not be mangled.\n// Before the change, `-s=` set the value to the literal \"=\" and `-s==x` set\n// it to \"==x\" (the raw remainder of the argument). The TrimPrefix added in\n// parseShortArg silently strips a leading '=' instead.\nfunc TestSecondLookShorthandLeadingEquals(t *testing.T) {\n\tf := NewFlagSet(\"test\", ContinueOnError)\n\tsFlag := f.StringP(\"string\", \"s\", \"\", \"string value\")\n\n\terr := f.Parse([]string{\"-s=\"})\n\tif err != nil {\n\t\tt.Fatal(\"expected no error; got\", err)\n\t}\n\tif *sFlag != \"=\" {\n\t\tt.Fatalf(\"-s= should set value to %q, got %q\", \"=\", *sFlag)\n\t}\n\n\tf2 := NewFlagSet(\"test2\", ContinueOnError)\n\ts2Flag := f2.StringP(\"string\", \"s\", \"\", \"string value\")\n\terr = f2.Parse([]string{\"-s==x\"})\n\tif err != nil {\n\t\tt.Fatal(\"expected no error; got\", err)\n\t}\n\tif *s2Flag != \"==x\" {\n\t\tt.Fatalf(\"-s==x should set value to %q, got %q\", \"==x\", *s2Flag)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./.",
+  "bug_manifestation": "`Parse([]string{\"-s=\"})` silently sets the string flag to \"\" instead of \"=\"; `Parse([]string{\"-s==x\"})` sets it to \"=x\" instead of \"==x\". Values beginning with '=' passed via shorthand are silently altered with no error."
+ }
+}

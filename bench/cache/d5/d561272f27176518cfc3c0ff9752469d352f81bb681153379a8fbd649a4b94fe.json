@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1180,
+  "output_tokens": 1160,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 12001,
+  "cost_override": 0.00044740872,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_query_amp.go",
+  "test_code": "// Copyright 2012 The Gorilla Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage mux\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// TestSecondLookQueryStringVarWithAmpersand checks that a query variable whose\n// value is percent-encoded in the URL but decodes to a string containing '&'\n// still matches and is captured, since query matching happens against the\n// parsed query values, not the raw query string.\nfunc TestSecondLookQueryStringVarWithAmpersand(t *testing.T) {\n\trouter := NewRouter()\n\thandlerCalled := false\n\trouter.HandleFunc(\"/path\", func(w http.ResponseWriter, r *http.Request) {\n\t\thandlerCalled = true\n\t\tif got := Vars(r)[\"v\"]; got != \"a&b\" {\n\t\t\tt.Errorf(\"vars[v] = %q, want %q\", got, \"a&b\")\n\t\t}\n\t}).Queries(\"v\", \"{v}\")\n\n\treq, err := http.NewRequest(\"GET\", \"/path?v=a%26b\", nil)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif parsed := req.URL.Query()[\"v\"]; len(parsed) != 1 || parsed[0] != \"a&b\" {\n\t\tt.Fatalf(\"parsed query = %v, want [a&b]\", parsed)\n\t}\n\n\t// Direct route match check.\n\tvar match RouteMatch\n\tif ok := router.Match(req, &match); !ok {\n\t\tt.Fatal(\"route with query var did not match /path?v=a%26b; decoded value 'a&b' was rejected by the query regexp\")\n\t}\n\tif got := match.Vars[\"v\"]; got != \"a&b\" {\n\t\tt.Fatalf(\"match vars[v] = %q, want %q\", got, \"a&b\")\n\t}\n\n\t// End-to-end check via ServeHTTP.\n\trecorder := httptest.NewRecorder()\n\trouter.ServeHTTP(recorder, req)\n\tif !handlerCalled || recorder.Code != http.StatusOK {\n\t\tt.Fatalf(\"request to /path?v=a%%26b did not reach the handler (called=%v, status=%d)\", handlerCalled, recorder.Code)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "The route does not match: getURLQuery reconstructs the parsed query as 'v=a&b' and the new default pattern [^?&]* (anchored) rejects the decoded '&' in the value, so the handler is never invoked and the variable is not captured. Previously the default pattern was '.*' and the route matched with vars[v] == 'a&b'."
+ }
+}

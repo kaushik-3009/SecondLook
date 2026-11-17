@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3175,
+  "output_tokens": 1328,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 12835,
+  "cost_override": 0.00037392498,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/add_years/index.js",
+    "line": 21,
+    "end_line": 21,
+    "severity": "high",
+    "category": "logic",
+    "title": "addYears mishandles Feb 29 on non-leap years",
+    "explanation": "setFullYear(year + amount) without checking month/day roll-over. Input `new Date(2016, 1, 29)` (Feb 29, 2016); addYears(d, 1) keeps month=1/day=29 and sets year=2017, which JavaScript normalizes to Mar 1, 2017 instead of Feb 28, 2017. The old implementation (addMonths(d, 12)) rolled Feb 29 back to Feb 28. This is a genuine regression from the replaced code.",
+    "failing_scenario": "addYears(new Date(2016, 1, 29), 1) returns Mar 1 2017 instead of Feb 28 2017.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 21,
+     "end_line": 21,
+     "replacement": "  if (date.getMonth() !== (new Date(date.getFullYear() + amount, date.getMonth(), 1)).getMonth()) {\n    date.setDate(0) // roll back to the last day of the previous month (e.g. Feb 28)\n  }\n  date.setFullYear(date.getFullYear() + amount)"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/add_years/index.js",
+    "line": 1,
+    "end_line": 1,
+    "severity": "high",
+    "category": "api-misuse",
+    "title": "require('../parse') without /index.js may fail to resolve in karma/browser build",
+    "explanation": "Every other file in this PR requires '../parse/index.js'; this file requires '../parse'. In the browser test setup (karma, commonjs) there may be no module resolution step that maps directory imports to index.js (no webpack, only e.g. browserify/karma-commonjs which requires the exact path). If the test harness does not treat directories as modules, the suite will throw 'Cannot find module ../parse' as soon as add_years is loaded, including via its call site in src/sub_years (dist bundle line 2874 wires subYears through addYears).",
+    "failing_scenario": "Loading src/add_years/index.js in the karma run throws 'Cannot find module ../parse'.",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 1,
+     "end_line": 1,
+     "replacement": "var parse = require('../parse/index.js')"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/are_ranges_overlapping/index.js",
+    "line": 41,
+    "end_line": 41,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Touching ranges are reported as non-overlapping (boundary not inclusive)",
+    "explanation": "The comparison is strict (<), so a range that ends exactly when the other begins is treated as non-overlapping, and get_overlapping_days_in_ranges (line 44) returns 0 for it. The docs only show clearly separated ranges, but the 'throws' contract and the sibling function's ceil-of-started-day semantics suggest the authors care about inclusive boundaries; at minimum the two new functions disagree with how users write adjacent ranges (e.g. a booking that ends at checkout and one that starts at checkin). If inclusive semantics are intended, the operator should be <= in one place.",
+    "failing_scenario": "areRangesOverlapping(new Date(2014,0,10), new Date(2014,0,20), new Date(2014,0,20), new Date(2014,0,22)) returns false; getOverlappingDaysInRanges with the same inputs returns 0 even though the ranges share an instant/day.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6523,
+  "output_tokens": 311,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 10549,
+  "cost_override": 0.00051491682,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "constraints_secondlook_test.go",
+  "test_code": "package semver\n\nimport \"testing\"\n\n// Constraint strings consisting of only an operator (no version at all)\n// must be rejected as improper constraints instead of silently coercing\n// to a dirty 0.0.0 version.\nfunc TestSecondLookOperatorOnlyConstraintErrors(t *testing.T) {\n\tfor _, c := range []string{\">=\", \"<\", \">\", \"~\", \"~>\", \"^\", \"!=\", \"<=\", \"=\"} {\n\t\t_, err := parseConstraint(c)\n\t\tif err == nil {\n\t\t\tt.Errorf(\"expected error for operator-only constraint %q, got nil\", c)\n\t\t\tcontinue\n\t\t}\n\t\tif err.Error() != \"improper constraint: \"+c {\n\t\t\tt.Errorf(\"expected 'improper constraint' error for %q, got %q\", c, err.Error())\n\t\t}\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "Operator-only constraints like \">=\" or \"~\" no longer return an error; they silently parse as a dirty 0.0.0 constraint because the major version group was made optional."
+ }
+}

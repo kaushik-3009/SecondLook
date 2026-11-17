@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 330,
+  "output_tokens": 1416,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 13924,
+  "cost_override": 0.0006457374,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/sendStatus-invalid-secondlook.js",
+  "test_code": "var assert = require('assert');\nvar res = require('../lib/response');\n\ndescribe('res.sendStatus', function () {\n  it('should reject a non-numeric statusCode with a RangeError', function () {\n    var sent = false;\n\n    // build a real response object (from the actual response module) with a\n    // minimal backing request/app so send() can run without a real socket\n    var fake = Object.create(res);\n    fake.req = { method: 'GET', fresh: false };\n    fake.app = { settings: {} };\n    fake.get = function () {};\n    fake.set = function () {};\n    fake.end = function () { sent = true; };\n\n    // Correct behaviour: an invalid status code must be rejected before any\n    // response is emitted (consistent with status-line validation).\n    assert.throws(function () {\n      fake.sendStatus('abc');\n    }, RangeError);\n\n    assert.equal(sent, false,\n      'res.sendStatus(\"abc\") must not send a response with a corrupt status line');\n  });\n});\n",
+  "command": "node_modules/.bin/mocha --reporter spec test/sendStatus-invalid-secondlook.js",
+  "bug_manifestation": "res.sendStatus('abc') silently sets statusCode to a non-numeric value and ends the response instead of throwing a RangeError, so assert.throws fails and sent becomes true."
+ }
+}

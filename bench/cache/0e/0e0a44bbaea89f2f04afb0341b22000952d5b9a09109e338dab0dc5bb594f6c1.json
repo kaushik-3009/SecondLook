@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2578,
+  "output_tokens": 450,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 11312,
+  "cost_override": 0.00018916524,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test demands that a Context created *after* the process already received SIGINT retroactively observes that signal. signal.Notify only delivers signals registered after registration \u2014 no Go signal can be replayed to a channel registered later, so this behaviour was never promised by the library or possible in general. The 'correct behaviour' assertion (all past signals visible to all future contexts) is an invented expectation, not the documented/intended contract of NewContext; a context created later can at most observe *future* signals. Additionally the test sends a real SIGINT to the test process itself, and the HEAD failure ('signal: interrupt') shows the process being killed by the signal \u2014 an unreliable, infrastructure-adjacent setup that makes the failure not attributable to the claimed defect path. BASE didn't compile (no Done/Err on Context), so there is no valid baseline to show the PR introduced anything."
+ }
+}

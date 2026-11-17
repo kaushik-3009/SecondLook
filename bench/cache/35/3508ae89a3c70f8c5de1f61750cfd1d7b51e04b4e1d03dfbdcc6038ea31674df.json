@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5554,
+  "output_tokens": 312,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2126,
+  "cost_override": 0.00028776924,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\nfunc TestSecondLookNestedTwoLevel(t *testing.T) {\n\ttype Inner struct{ V int }\n\ttype Outer struct {\n\t\tB Inner\n\t\tI int\n\t}\n\tinput := struct {\n\t\tA Outer\n\t}{A: Outer{B: Inner{V: 1}, I: 2}}\n\n\tvar buf bytes.Buffer\n\te := newEncoder(&buf)\n\tif err := e.Encode(input); err != nil {\n\t\tt.Fatalf(\"Encode failed: %v\", err)\n\t}\n\twant := \"[A]\\n  I = 2\\n\\n[A.B]\\n  V = 1\"\n\tif got := buf.String(); got != want {\n\t\tt.Errorf(\"want %q, got %q\", want, got)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "The header for the nested struct B is emitted as '[B]' instead of '[A.B]', so the nested table is relocated to the top level and the encoded output no longer round-trips."
+ }
+}

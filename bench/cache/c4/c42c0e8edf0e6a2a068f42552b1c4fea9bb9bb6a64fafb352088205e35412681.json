@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 17647,
+  "output_tokens": 509,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 23379,
+  "cost_override": 0.00143626725,
+  "provider": "Tenstorrent"
+ },
+ "output": {
+  "upheld": true,
+  "confidence": 0.75,
+  "explanation": "I tried to refute this but the contract violation is real. The doc comment (line 1050) explicitly promises Scheme() returns 'http' or 'https', yet lines 1059-1069 return the raw X-Forwarded-Proto / X-Forwarded-Protocol / X-Url-Scheme header values verbatim. Points I checked while trying to refute: (1) Header.Get returns only the first value, so the 'https, http' chained-proxy scenario requires a single header containing a comma \u2014 possible but less likely; (2) c.Request.URL.Scheme set by http.NewRequest is normalized to lowercase, so that path is safe; (3) there are no in-repo callers that would mask the issue \u2014 but the lack of internal callers means no normalization happens anywhere, and user code following the docstring (e.g. c.Scheme() == \"https\") will silently misbehave on 'HTTPS'. Header values are case-sensitive per HTTP semantics, so a proxy sending 'HTTPS' or 'HTTPS, http' is legal and reproduced by the test as written. This is not a security hole (X-Forwarded-* are already untrusted, matching the trust model used elsewhere, e.g. ClientIP requires TrustedPlatform/trusted proxies) \u2014 it's a doc/behaviour mismatch, correctly rated low. A maintainer would likely accept normalizing with strings.ToLower (and possibly filtering like ContentType's filterFlags) or fixing the doc; upholding the finding."
+ }
+}

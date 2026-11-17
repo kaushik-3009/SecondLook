@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10190,
+  "output_tokens": 2428,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 20206,
+  "cost_override": 0.00086598468,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": true,
+  "confidence": 0.9,
+  "explanation": "I tried to refute this and could not; the finding is real and is in fact the exact regression the deleted reset existed to fix (gorilla/mux issue #416, fixed around v1.7.x). Walking through the code after the removal:\n\n1. A subrouter is added as a *matcher* on the parent route (Router implements `Match(req, *RouteMatch) bool`, so it satisfies the `matcher` interface). When a nested subrouter S1 fails with a method mismatch, its internal `Router.Match` sets `match.MatchErr = ErrMethodMismatch` and returns false. Back in the parent `Route.Match` loop, the failed matcher is a `*Router`, not a `methodMatcher`, so the code hits line 55-56: `matchErr = nil; return false`. Crucially, `match.MatchErr` is *not* cleared, and S1's nested routes already set it.\n2. The parent router proceeds to the next route (S2's parent route, which matches fine for any method). At line 65, `match.MatchErr == ErrMethodMismatch` is true purely from S1's residue.\n3. Line 67 clears the error \u2014 good \u2014 but line 69 then executes `match.Handler = r.handler`. For a route that leads to a subrouter, `r.handler` is **nil** (subrouter routes never call `Handler()`). Line 76 only assigns if nil, so `match.Handler` ends up nil even though the route matched. In `Router.ServeHTTP`, a nil handler falls through to the NotFound path: the request 404s despite a fully matching route. For plain (non-subrouter) routes, line 69 unconditionally overwrites `match.Handler`, clobbering whatever handler state was legitimately set during nested matching.\n4. Additionally, the missing reset means that when *no* later route matches, `match.MatchErr` can reflect an earlier failed subroute, so middleware that consults `MatchErr` observes a stale error and is skipped for requests that do have a matching route \u2014 the behaviour the deleted comment explicitly documented.\n\nThe scenario cannot be ruled out by guards: nothing in the matcher loop or in the nested `Router.Match` resets `match.MatchErr` on the success path (a successful nested match returns true without touching `MatchErr`); only the deleted lines 44-46 did. I also checked the PR's other hunk (`OmitRouterFromContext`) \u2014 unrelated and harmless. The maintainer-visible symptoms (spurious 404s on subrouter routes after an earlier method-mismatch failure, inconsistent `MatchErr` for middleware) are genuine defects, so I uphold the finding at medium severity."
+ }
+}

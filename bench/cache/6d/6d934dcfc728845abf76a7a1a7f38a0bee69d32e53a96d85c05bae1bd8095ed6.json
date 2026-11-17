@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1989,
+  "output_tokens": 508,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 22145,
+  "cost_override": 0.0006428367,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous test failed to compile because `tristate` is a value type (triStateValue) and the test mistakenly tried to indirect it (`*tristate = ...`). Fixed by declaring a value and passing its address to f.Var. The test then exercises FlagUsages and asserts that a bool-like flag (IsBoolFlag() == true) with a custom Type() (\"version\", as in the existing triStateValue test helper) gets no value placeholder in the usage line \u2014 correct behaviour under the pre-PR code, failing under the PR's changed UnquoteUsage.",
+  "test_path": "flag_secondlook_test.go",
+  "test_code": "package pflag\n\nimport (\n\t\"strings\"\n\t\"testing\"\n)\n\n// TestSecondLookNoOptBoolUsagePlaceholder checks that a bool-like flag\n// (IsBoolFlag() == true) with a custom Type() does not show a value\n// placeholder in its usage line.\nfunc TestSecondLookNoOptBoolUsagePlaceholder(t *testing.T) {\n\tvar tristate triStateValue\n\tf := NewFlagSet(\"test\", ContinueOnError)\n\ttristate = triStateFalse\n\tf.Var(&tristate, \"tristate\", \"tristate value\")\n\n\tusage := f.FlagUsages()\n\tif strings.Contains(usage, \"--tristate version\") {\n\t\tt.Fatalf(\"expected no value placeholder for no-opt bool-like flag, got: %s\", usage)\n\t}\n\tif !strings.Contains(usage, \"--tristate\") {\n\t\tt.Fatalf(\"usage should mention --tristate, got: %s\", usage)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "With the PR applied, UnquoteUsage no longer blanks the name for Values with IsBoolFlag()==true and a non-\"bool\" Type(), so FlagUsages renders `--tristate version` instead of `--tristate`, making the test fail."
+ }
+}

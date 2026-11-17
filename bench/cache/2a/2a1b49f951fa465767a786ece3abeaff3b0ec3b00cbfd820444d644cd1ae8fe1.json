@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11399,
+  "output_tokens": 482,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3916,
+  "cost_override": 0.00056177154,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Previous failure was infrastructure-only: the sandbox cannot download testify, so I must write the test with only the Go stdlib. The test logic itself is unchanged.",
+  "test_path": "help_skipflagparsing_completion_secondlook_test.go",
+  "test_code": "package cli\n\nimport (\n\t\"bytes\"\n\t\"context\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// Regression test: a subcommand with SkipFlagParsing=true never parses flags,\n// so persistent (inherited) flags must not be offered as flag completions for\n// it. The previous behaviour deliberately excluded VisiblePersistentFlags()\n// from the suggestion list when SkipFlagParsing was set.\nfunc TestSecondLook_Completion_SkipsPersistentFlags_WhenSkipFlagParsing(t *testing.T) {\n\tout := &bytes.Buffer{}\n\n\troot := &Command{\n\t\tName:                  \"app\",\n\t\tWriter:                out,\n\t\tEnableShellCompletion: true,\n\t\tFlags: []Flag{\n\t\t\t&BoolFlag{Name: \"verbose\", Usage: \"verbose output\", Persistent: true},\n\t\t},\n\t\tCommands: []*Command{\n\t\t\t{\n\t\t\t\tName:            \"sub\",\n\t\t\t\tSkipFlagParsing: true,\n\t\t\t},\n\t\t},\n\t}\n\n\targs := []string{\"app\", \"sub\", \"--v\", completionFlag}\n\t_ = root.Run(context.Background(), args)\n\n\tif strings.Contains(out.String(), \"--verbose\") {\n\t\tt.Errorf(\"persistent flag must not be suggested for a SkipFlagParsing command; got output:\\n%s\", out.String())\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "With the PR's unconditional flags := cmd.VisiblePersistentFlags() in DefaultCompleteWithFlags, the persistent flag --verbose is included in printFlagSuggestions and printed as a completion for the SkipFlagParsing subcommand, so the test fails with a 'persistent flag must not be suggested' error."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1598,
+  "output_tokens": 1197,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 15656,
+  "cost_override": 0.0006585678,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "context_secondlook_nil_error_test.go",
+  "test_code": "// Copyright 2014 Manu Martinez-Almeida.  All rights reserved.\n// Use of this source code is governed by a MIT style\n// license that can be found in the LICENSE file.\n\npackage gin\n\nimport (\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/assert\"\n)\n\n// TestSecondLookContextErrorNil asserts that calling Context.Error with a nil\n// error fails fast by panicking instead of silently appending a nil error to\n// the context's error list.\nfunc TestSecondLookContextErrorNil(t *testing.T) {\n\tc, _ := CreateTestContext(nil)\n\n\tassert.Panics(t, func() {\n\t\tc.Error(nil)\n\t})\n\n\t// No bogus error entry should have been appended.\n\tassert.Len(t, c.Errors, 0)\n}\n",
+  "command": "go test -mod=vendor -count=1 -run '^TestSecondLook' ./ || GO111MODULE=off go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "c.Error(nil) silently appends a *Error with a nil Err to c.Errors instead of panicking, so error-collection code sees an empty/nil error entry."
+ }
+}

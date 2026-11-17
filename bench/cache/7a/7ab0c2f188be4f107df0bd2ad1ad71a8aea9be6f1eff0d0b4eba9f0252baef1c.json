@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12121,
+  "output_tokens": 566,
+  "cache_read_tokens": 384,
+  "cache_write_tokens": 0,
+  "latency_ms": 7512,
+  "cost_override": 0.0006226803,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The change makes AssertExpectations fail any expectation with totalCalls==0 even when the method was actually called with matching arguments (which satisfied a different, earlier-registered expectation). A duplicate On(...) expectation demonstrates this: the first matching Call object absorbs the call, leaving the duplicate's totalCalls at 0 while methodWasCalled is true.",
+  "test_path": "mock/assertexpectations_secondlook_test.go",
+  "test_code": "package mock\n\nimport \"testing\"\n\n// Regression test: AssertExpectations should not report an expectation as\n// unmet when the method was in fact called with matching arguments, even if\n// the recorded call was attributed to a different (otherwise identical)\n// expectation object. Duplicate On() expectations are legal and were\n// previously tolerated.\nfunc TestSecondLookAssertExpectationsDuplicateExpectation(t *testing.T) {\n\tvar m Mock\n\tm.On(\"Foo\", 1).Once().Return(nil)\n\tm.On(\"Foo\", 1).Once().Return(nil)\n\n\tm.Called(\"Foo\", 1)\n\n\tif !m.AssertExpectations(t) {\n\t\tt.Errorf(\"AssertExpectations should pass: the method was called with matching arguments\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./mock/",
+  "bug_manifestation": "AssertExpectations returns false and logs a failed expectation for the duplicate On(\"Foo\", 1) expectation whose totalCalls is 0, even though Foo(1) was called and matched an identical expectation. Under the previous code (methodWasCalled check), AssertExpectations returned true."
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12423,
+  "output_tokens": 2984,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 17948,
+  "cost_override": 0.00106011378,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/locale/en/build_distance_in_words_localize_fn/test.js",
+    "line": 165,
+    "end_line": 167,
+    "severity": "high",
+    "category": "logic",
+    "title": "Past-suffix test uses inverted comparison sign, contradicting distance_in_words semantics",
+    "explanation": "In `distanceInWords`, `comparison = compareDesc(dirtyDateFrom, dirtyDateTo)`, so when the target date (`dirtyDateTo`) is *earlier* than the reference (`dirtyDateFrom`), `compareDesc` returns **+1**, and that's when the 'ago' suffix is expected (see the new test in src/distance_in_words/test.js lines 205-212: dateFrom=10:32:25 > dateTo=10:32:00 expects 'half a minute ago', i.e. comparison=+1 \u21d2 'ago'; the future test lines 214-221 has from<to \u21d2 comparison=-1 \u21d2 'in about 1 hour'). Therefore `comparison: -1` must produce the future prefix 'in ...'. The new en-locale test asserts `comparison: -1` yields 'about 1 year ago', which under the actual localize semantics evaluates to 'in about 1 year' \u2014 the assertion fails. Concrete failing run: `buildDistanceInWordsLocalizeFn()('aboutXYears', 1, {addSuffix: true, comparison: -1})` returns 'in about 1 year', test asserts 'about 1 year ago'. Fails.",
+    "failing_scenario": "Run the en locale test file. Test 'with a past suffix / adds ago to a string' fails: actual result 'in about 1 year' vs expected 'about 1 year ago'. The comparison value must be `1` for the past suffix (and correspondingly `-1` in the future-suffix test at line 175, which currently gets 'half a minute ago' instead of 'in half a minute').",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 163,
+     "end_line": 166,
+     "replacement": "        var result = buildDistanceInWordsLocalizeFn()('aboutXYears', 1, {\n          addSuffix: true,\n          comparison: 1\n        })"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/locale/en/build_distance_in_words_localize_fn/test.js",
+    "line": 175,
+    "end_line": 177,
+    "severity": "high",
+    "category": "logic",
+    "title": "Future-suffix test uses inverted comparison sign",
+    "explanation": "Companion to the previous finding: with the localize semantics established by distance_in_words (comparison = compareDesc(dateFrom, dateTo); negative when dateFrom is earlier \u21d2 future 'in' prefix), passing `comparison: 1` with `addSuffix: true` produces the past suffix, not the future prefix. `buildDistanceInWordsLocalizeFn()('halfAMinute', null, {addSuffix: true, comparison: 1})` returns 'half a minute ago', so the assertion `result === 'in half a minute'` fails.",
+    "failing_scenario": "Run 'with a future suffix / adds in to a string'. Actual: 'half a minute ago'; expected: 'in half a minute'. Fails. Fix: use `comparison: -1`.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 173,
+     "end_line": 176,
+     "replacement": "        var result = buildDistanceInWordsLocalizeFn()('halfAMinute', null, {\n          addSuffix: true,\n          comparison: -1\n        })"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

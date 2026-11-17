@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1862,
+  "output_tokens": 164,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 17038,
+  "cost_override": 0.0001072962,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test binary never runs: `func init()` calls `flag.Parse()`, and the Go testing framework's `-test.paniconexit0` flag triggers the usage path and os.Exit(1) on both HEAD and BASE. The failure is a flag-parsing/infrastructure error, not an assertion failure from the datetime formatting code. (The claim about the literal \"Z\" in the layout appears technically correct, but this test output does not demonstrate it.)"
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11880,
+  "output_tokens": 380,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2858,
+  "cost_override": 0.0005631912,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "version_secondlook_test.go",
+  "test_code": "package semver\n\nimport (\n\t\"testing\"\n)\n\n// TestSecondLookScanBytes ensures Version.Scan handles []byte values, which\n// database drivers commonly return for string columns.\nfunc TestSecondLookScanBytes(t *testing.T) {\n\tvar v Version\n\tif err := v.Scan([]byte(\"1.2.3\")); err != nil {\n\t\tt.Fatalf(\"Scan([]byte) returned error: %v\", err)\n\t}\n\tif got := v.String(); got != \"1.2.3\" {\n\t\tt.Errorf(\"Scan([]byte) parsed %q, want %q\", got, \"1.2.3\")\n\t}\n\n\t// Sanity: string input should still work.\n\tvar w Version\n\tif err := w.Scan(\"2.3.4\"); err != nil {\n\t\tt.Fatalf(\"Scan(string) returned error: %v\", err)\n\t}\n\tif got := w.String(); got != \"2.3.4\" {\n\t\tt.Errorf(\"Scan(string) parsed %q, want %q\", got, \"2.3.4\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./  -v",
+  "bug_manifestation": "Version.Scan ignores the ok result of the type assertion value.(string). For []byte values (as returned by most SQL drivers for text columns), s stays empty and NewVersion(\"\") returns ErrEmptyString, so scanning a valid version column fails."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2496,
+  "output_tokens": 225,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2708,
+  "cost_override": 0.00014476968,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test creates 500 contexts and checks goroutine count; on HEAD it fails with before=13 after=513 \u2014 exactly one leaked goroutine per NewContext call, matching the claimed defect (a goroutine blocked on `<-sigs` whose cancel is only reached on a signal). The expectation is reasonable: creating a context should not permanently spawn a goroutine per call, and the test exercises the real `cli.NewContext` unmocked. On BASE the test package fails to build (`c.Context undefined`), showing the embedded `context.Context` field \u2014 and hence the leaking signal-goroutine pattern in lines 31-38 \u2014 was introduced by this PR."
+ }
+}

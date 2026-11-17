@@ -1,5 +1,7 @@
 # Architecture
 
+![Architecture](assets/architecture.svg)
+
 ## Processes
 
 | Process | Code | Scales | Notes |

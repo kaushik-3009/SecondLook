@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11792,
+  "output_tokens": 2685,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 31157,
+  "cost_override": 0.00097941096,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Infrastructure fix: the repo root package `cli` contains `cli_test.go`, which imports `github.com/stretchr/testify`, and that module is missing from the offline module cache \u2014 so any test compiled as part of the root package fails before running. The CLI package's non-test code has no external dependencies, so placing the test in a separate subdirectory package (`tests/secondlook`) that imports the CLI package compiles and runs without needing testify.",
+  "test_path": "tests/secondlook/completion_test.go",
+  "test_code": "package secondlook\n\nimport (\n\t\"bytes\"\n\t\"context\"\n\t\"strings\"\n\t\"testing\"\n\n\t\"github.com/urfave/cli/v3\"\n)\n\n// Regression test: a subcommand with SkipFlagParsing=true never parses flags,\n// so persistent (inherited) flags must not be offered as flag completions for\n// it. The previous behaviour deliberately excluded VisiblePersistentFlags()\n// from the suggestion list when SkipFlagParsing was set.\nfunc TestSecondLook_Completion_SkipsPersistentFlags_WhenSkipFlagParsing(t *testing.T) {\n\tout := &bytes.Buffer{}\n\n\troot := &cli.Command{\n\t\tName:                  \"app\",\n\t\tWriter:                out,\n\t\tEnableShellCompletion: true,\n\t\tFlags: []cli.Flag{\n\t\t\t&cli.BoolFlag{Name: \"verbose\", Usage: \"verbose output\", Persistent: true},\n\t\t},\n\t\tCommands: []*cli.Command{\n\t\t\t{\n\t\t\t\tName:            \"sub\",\n\t\t\t\tSkipFlagParsing: true,\n\t\t\t},\n\t\t},\n\t}\n\n\targs := []string{\"app\", \"sub\", \"--v\", \"--generate-shell-completion\"}\n\t_ = root.Run(context.Background(), args)\n\n\tif strings.Contains(out.String(), \"--verbose\") {\n\t\tt.Errorf(\"persistent flag must not be suggested for a SkipFlagParsing command; got output:\\n%s\", out.String())\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./tests/secondlook/",
+  "bug_manifestation": "With the PR's change, DefaultCompleteWithFlags unconditionally includes cmd.VisiblePersistentFlags() in the suggestion list, so completing `--v` for a SkipFlagParsing subcommand under a root with a persistent `--verbose` flag prints `--verbose` \u2014 a flag that subcommand would never parse. The assertion `!strings.Contains(out, \"--verbose\")` therefore fails on PR code and passes on correct code."
+ }
+}

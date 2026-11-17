@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5556,
+  "output_tokens": 323,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2267,
+  "cost_override": 0.00028985616,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_pointer_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\nfunc TestSecondLookEncodePointerField(t *testing.T) {\n\tvar buf bytes.Buffer\n\te := newEncoder(&buf)\n\tinput := struct {\n\t\tP *struct{ V int }\n\t}{&struct{ V int }{5}}\n\n\terr := e.Encode(input)\n\tif err != nil {\n\t\tt.Fatalf(\"Encode failed: %v\", err)\n\t}\n\twant := \"[P]\\n  V = 5\"\n\tif got := buf.String(); got != want {\n\t\tt.Errorf(\"want %q, got %q\", want, got)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Encode returns an error (\"Unsupported type for key ...\") for non-nil pointer struct fields, because the removed reflect.Ptr case is not replaced; before the PR such fields encoded the pointed-to value via eStruct (e.g. \"[P]\\n  V = 5\").\n\nNote: eStruct's isNil check (encode.go:166) silently skips nil pointer fields, so only non-nil pointers are broken \u2014 the minimal failing case is a struct with a non-nil pointer field."
+ }
+}

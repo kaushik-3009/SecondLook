@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1736,
+  "output_tokens": 310,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 8441,
+  "cost_override": 0.00059624928,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "flag_boolfunc_default_secondlook_test.go",
+  "test_code": "package pflag\n\nimport (\n\t\"strings\"\n\t\"testing\"\n)\n\nfunc TestSecondLookBoolFuncNoDefaultInUsage(t *testing.T) {\n\tfset := NewFlagSet(\"test\", ContinueOnError)\n\tfset.BoolFunc(\"myfunc\", \"Callback function\", func(string) error { return nil })\n\n\tusages := fset.FlagUsages()\n\tif strings.Contains(usages, \"(default\") {\n\t\tt.Fatalf(\"BoolFunc flag usage should not contain a default value, got:\\n%s\", usages)\n\t}\n\tif !strings.Contains(usages, \"--myfunc\") {\n\t\tt.Fatalf(\"expected usage to contain --myfunc, got:\\n%s\", usages)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' -v .",
+  "bug_manifestation": "The FlagUsages output for a BoolFunc flag ends with \" (default )\" because defaultIsZeroValue now returns false for a boolFlag whose DefValue is \"\" (boolfuncValue.String() returns \"\"). The test asserts no \"(default\" appears in the usage string, so it fails on the buggy HEAD code and passes on BASE."
+ }
+}

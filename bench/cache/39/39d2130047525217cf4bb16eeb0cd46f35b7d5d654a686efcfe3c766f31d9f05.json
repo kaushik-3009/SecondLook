@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1720,
+  "output_tokens": 642,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6482,
+  "cost_override": 0.00018846432,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "lib/command.js",
+    "line": 333,
+    "end_line": 333,
+    "severity": "high",
+    "category": "logic",
+    "title": "Removing `delete options.config` causes config file values to be re-applied during positional reparsing",
+    "explanation": "postProcessPositionals reparses positional tokens with Parser.detailed(unparsed, options). The removed line stripped `options.config` before that reparse; without it, the parser will load/process the configured config files a second time during the positional reparse. Values from config files (including any not related to the positionals) get re-injected into parsed.argv and then copied onto argv (line 358-362 copies keys in positionalKeys, which includes aliases of the positional keys \u2014 config-parsed keys that are aliases of a positional key would overwrite CLI-parsed values), and config-camelcase/expansion logic can run again producing wrong types or duplicated values.",
+    "failing_scenario": "Given a command with a positional and a config file (e.g. `mycmd foo` with `.options.config = ['config.json']` where config.json contains `foo: 'bar'`), before this PR config was only loaded once. After this PR the reparse at line 346 processes `--foo bar` together with options.config, causing the config to be loaded twice; a `--foo` value given on the CLI can be overwritten by the config value via alias expansion, changing the final argv.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 333,
+     "end_line": 333,
+     "replacement": "    options.array = options.array.concat(parseOptions.array)\n    delete options.config // don't load config when processing positionals."
+    },
+    "rule_id": "CRITICAL_INFO"
+   }
+  ]
+ }
+}

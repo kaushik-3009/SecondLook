@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3665,
+  "output_tokens": 128,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8718,
+  "cost_override": 0.00017570718,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never ran: both HEAD and BASE fail with a module cache error (`go-spew@v1.1.1: reading file:///work/.slgo/mod/cache/...: no such file or directory`), an infrastructure/setup failure, not a test failure. Moreover, the test's expectations are correct and the claim itself states the refactor is behaviorally equivalent (no bug), so even a passing run would not demonstrate a defect."
+ }
+}

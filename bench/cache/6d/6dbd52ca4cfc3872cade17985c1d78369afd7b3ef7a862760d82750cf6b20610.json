@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1975,
+  "output_tokens": 191,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 13640,
+  "cost_override": 0.00011691306,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "Neither HEAD nor BASE actually ran the test \u2014 both exited with a Go module resolution failure (`github.com/BurntSushi/toml@v0.3.1` missing from the module cache), an infrastructure error unrelated to the bug or the test. So there is no observation of the test failing on HEAD or passing/failing on BASE. Note also that the leak genuinely exists in the shown code (line 74-80 opens LICENSE and never closes it, even on template Execute error), and the test's premise is valid (`{{fail}}` parses fine and fails at Execute), but without a successful run the bug is not demonstrated by this execution."
+ }
+}

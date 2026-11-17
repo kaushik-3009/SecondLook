@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1869,
+  "output_tokens": 1252,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 11346,
+  "cost_override": 0.00030577734,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_isULID.js",
+  "test_code": "import assert from 'assert';\nimport validator from '../src/index';\n\ndescribe('isULID', () => {\n  it('should reject lowercase ULIDs (ULID spec requires canonical uppercase Crockford Base32)', () => {\n    assert.strictEqual(validator.isULID('01arz3ndektsv4rrffq69g5fav'), false);\n  });\n});\n",
+  "command": "npx --no-install mocha --require @babel/register --reporter dot --recursive test/secondlook_isULID.js || node node_modules/mocha/bin/mocha --require @babel/register --reporter dot --recursive test/secondlook_isULID.js",
+  "bug_manifestation": "The `isULID` regex uses the `/i` flag, so `validator.isULID('01arz3ndektsv4rrffq69g5fav')` (all-lowercase canonical ULID) returns `true`. Per the ULID spec, the Crockford Base32 encoding is canonical uppercase, so strict validation should return `false` for lowercase input; this test asserts the spec-correct behaviour and therefore fails while the `/i` flag is present."
+ }
+}

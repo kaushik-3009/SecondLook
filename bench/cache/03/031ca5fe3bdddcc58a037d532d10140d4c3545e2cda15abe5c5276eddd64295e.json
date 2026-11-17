@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4912,
+  "output_tokens": 379,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 12505,
+  "cost_override": 0.0002732796,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "string_array_secondlook_test.go",
+  "test_code": "package pflag\n\nimport (\n\t\"reflect\"\n\t\"testing\"\n)\n\nfunc TestSecondLookGetStringArrayBracketElement(t *testing.T) {\n\tf := NewFlagSet(\"test\", ContinueOnError)\n\tf.StringArray(\"sa\", []string{}, \"usage\")\n\terr := f.Parse([]string{\"--sa=[foo]\"})\n\tif err != nil {\n\t\tt.Fatal(\"expected no error; got\", err)\n\t}\n\tgot, err := f.GetStringArray(\"sa\")\n\tif err != nil {\n\t\tt.Fatal(\"expected no error; got\", err)\n\t}\n\twant := []string{\"[foo]\"}\n\tif !reflect.DeepEqual(got, want) {\n\t\tt.Fatalf(\"expected %q; got %q\", want, got)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./github.com/spf13/pflag/ 2>/dev/null || go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Parsing `--sa=[foo]` sets the string array to the single element `[foo]`. `GetStringArray` round-trips through `stringArrayValue.String()` producing `\"[[foo]]\"`, then `stringArrayConv`. With `strings.Trim(sval, \"[]\")` all leading/trailing brackets are stripped, yielding `foo` and ultimately `[]string{\"foo\"}` instead of `[]string{\"[foo]}\"` as the original single-pair strip (`sval[1 : len(sval)-1]`) would produce."
+ }
+}

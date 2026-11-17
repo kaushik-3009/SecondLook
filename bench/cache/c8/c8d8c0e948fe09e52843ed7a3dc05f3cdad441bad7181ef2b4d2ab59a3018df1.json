@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4198,
+  "output_tokens": 164,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 14052,
+  "cost_override": 0.00020442708,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises real parsing code with a reasonable scenario: an unknown flag with unknown-flags whitelist enabled followed by an empty-string argument. The test's expectations are correct per pflag's documented behaviour (comments at flag.go:918-920 specify unknown flags with following args are stripped while remaining args are preserved). On HEAD, `stripUnknownFlagValue` panics at flag.go:928 because `first[0]` is evaluated on an empty string (the `len(first) > 0` guard was removed); the panic propagates out of Parse despite ContinueOnError. BASE passes, showing the regression was introduced by this PR."
+ }
+}

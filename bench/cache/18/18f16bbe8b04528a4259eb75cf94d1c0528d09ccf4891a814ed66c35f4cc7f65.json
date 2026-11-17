@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10717,
+  "output_tokens": 225,
+  "cache_read_tokens": 384,
+  "cache_write_tokens": 0,
+  "latency_ms": 2434,
+  "cost_override": 0.00050218542,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "decode_secondlook_uint_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"reflect\"\n\t\"testing\"\n)\n\nfunc TestSecondLookDecodeUint(t *testing.T) {\n\tvar s struct{ A uint }\n\tif _, err := Decode(`a = 5`, &s); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif s.A != 5 {\n\t\tt.Fatalf(\"expected A == 5, got %d\", s.A)\n\t}\n\tif !reflect.DeepEqual(uint(5), s.A) {\n\t\tt.Fatalf(\"unexpected value %d\", s.A)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./decode_secondlook_uint_test.go",
+  "bug_manifestation": "Decode panics: reflect: SetInt using value obtained from unexported field"
+ }
+}

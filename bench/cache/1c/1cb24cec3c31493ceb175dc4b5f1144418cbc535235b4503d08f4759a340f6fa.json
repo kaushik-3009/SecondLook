@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12919,
+  "output_tokens": 520,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4100,
+  "cost_override": 0.00063189522,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "decode_secondlook_nesting_test.go",
+  "test_code": "package toml_test\n\nimport (\n\t\"strings\"\n\t\"testing\"\n\n\t\"github.com/BurntSushi/toml\"\n)\n\nfunc TestSecondLookMaxTableNestingBracketedTables(t *testing.T) {\n\t// \"can have up to N nested tables\" should allow exactly N levels.\n\t// [a.b] is 2 nested tables, so a limit of 2 must be accepted.\n\td := toml.NewDecoder(strings.NewReader(\"[a.b]\\nx = 1\"))\n\td.MaxTableNesting(2)\n\n\tvar m map[string]any\n\tif _, err := d.Decode(&m); err != nil {\n\t\tt.Fatalf(\"expected [a.b] to decode with MaxTableNesting(2), got error: %v\", err)\n\t}\n\tsub, ok := m[\"a\"].(map[string]any)[\"b\"].(map[string]any)\n\tif !ok || sub[\"x\"] != int64(1) {\n\t\tt.Fatalf(\"unexpected decoded value: %#v\", m)\n\t}\n\n\t// Default limit of 128 must allow a header with 128 components.\n\tvar b strings.Builder\n\tb.WriteString(\"[\")\n\tfor i := 1; i <= 128; i++ {\n\t\tif i > 1 {\n\t\t\tb.WriteString(\".\")\n\t\t}\n\t\tb.WriteString(\"k\")\n\t}\n\tb.WriteString(\"]\\nv = 1\")\n\n\tdd := toml.NewDecoder(strings.NewReader(b.String()))\n\tvar mm map[string]any\n\tif _, err := dd.Decode(&mm); err != nil {\n\t\tt.Fatalf(\"expected 128-level table header to decode with default limit, got error: %v\", err)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "[a.b] with MaxTableNesting(2) or a 128-component [a.b.c...] header with the default limit returns ParseError \"too many nested tables: can have up to 2/128 nested tables\" instead of decoding successfully."
+ }
+}

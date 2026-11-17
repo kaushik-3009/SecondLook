@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3051,
+  "output_tokens": 372,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5239,
+  "cost_override": 0.0001946241,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "Neither the HEAD nor the BASE run executed any tests: both exited with a Go module download error (`misspell@v0.3.4.mod: no such file or directory`), which is a toolchain/module-cache/infrastructure failure identical on both revisions, not a test failure attributable to the PR. The test itself looks well-constructed (it uses gin.Dir(root, false) via router.Static, asserts files still serve, and asserts no directory listing is exposed), and the claim about the removed nolisting/onlyfilesFS guard in createStaticHandler is plausible \u2014 on HEAD, fs.Open(\"\") on a directory likely succeeds so http.FileServer would serve a listing. But per the evidence available, the behavior was never demonstrated: the test was never run on either revision. Note also the test exercises router.Static (Dir(root, false)), so confirmation would additionally require checking that gin's `listDirectory=false` Dir wrapper actually prevents Open on directories."
+ }
+}

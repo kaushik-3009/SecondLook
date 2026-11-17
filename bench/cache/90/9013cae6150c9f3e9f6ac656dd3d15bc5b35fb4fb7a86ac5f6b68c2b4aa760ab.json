@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3645,
+  "output_tokens": 526,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4801,
+  "cost_override": 0.00024737526,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test correctly reflects the library's documented hyphen-range syntax: ranges require whitespace around the hyphen (the BASE regex `\\s+-\\s+` enforces this, and the README examples all use spaces, e.g. '1.2 - 1.4.5'). Under that contract, `1.0.0-1.2.0` is not a range but the single version 1.0.0 with prerelease 1.2.0. The PR changed the regex to `\\s*-\\s*`, so rewriteRange now misinterprets it as a range `>= 1.0.0, <= 1.2.0`, wrongly admitting 1.0.5. The test passes on BASE and fails on HEAD, and the failure mechanism matches the claimed defect exactly."
+ }
+}

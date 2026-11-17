@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3431,
+  "output_tokens": 1122,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7859,
+  "cost_override": 0.0003470445,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/eachMinuteOfInterval/test.js",
+  "test_code": "// @flow\n/* eslint-env mocha */\n\nimport { expect } from 'chai'\nimport eachMinuteOfInterval from '.'\n\ndescribe('eachMinuteOfInterval (secondlook)', () => {\n  const interval = {\n    start: new Date(2020, 0, 1, 0, 0),\n    end: new Date(2020, 0, 1, 0, 1)\n  }\n\n  it('throws RangeError when step is not a finite number (Infinity)', () => {\n    // Expected correct behaviour: non-finite steps must be rejected.\n    // Current code: `step < 1 || isNaN(step)` lets Infinity through, the loop\n    // then pushes an extra Invalid Date (addMinutes -> Invalid Date, NaN <= endTime is false).\n    expect(() =>\n      eachMinuteOfInterval(interval, { step: Infinity })\n    ).to.throw(RangeError)\n  })\n\n  it('throws RangeError when step coerces to Infinity from a string', () => {\n    expect(() =>\n      eachMinuteOfInterval(interval, { step: 'Infinity' })\n    ).to.throw(RangeError)\n  })\n})\n",
+  "command": "karma start config/karma.js",
+  "bug_manifestation": "With the PR's code, `{ step: Infinity }` passes the `step < 1 || isNaN(step)` validation. `addMinutes(date, Infinity)` then yields an Invalid Date, so the loop exits after pushing one extra invalid date instead of throwing. `expect(...).to.throw(RangeError)` fails, demonstrating the missing finiteness check. If validation were correct, both assertions would pass."
+ }
+}

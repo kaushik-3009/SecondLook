@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 563,
+  "output_tokens": 1168,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 10222,
+  "cost_override": 0.00070376922,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The prior failure was purely environmental: the root package's existing `cli_test.go` imports `stretchr/testify`, which is absent from the module cache, so any test in package `cli` at the repo root cannot even compile. Moving the test into a separate package directory (`tests_secondlook/`) with only stdlib imports compiles and runs independently while still exercising the real `DefaultCompleteWithFlags` flow through `Command.Run`.",
+  "test_path": "tests_secondlook/secondlook_test.go",
+  "test_code": "package secondlook\n\nimport (\n\t\"bytes\"\n\t\"context\"\n\t\"os\"\n\t\"strings\"\n\t\"testing\"\n\n\t\"github.com/urfave/cli/v3\"\n)\n\n// Regression test: a flag declared both as a persistent (root) flag and as a\n// local flag on a subcommand must be suggested exactly once during shell\n// completion. The old implementation deduplicated via hasFlag before\n// appending visible persistent flags; dropping that dedup makes the same flag\n// appear in both VisiblePersistentFlags() and VisibleFlags(), producing a\n// duplicate \"--lang\" suggestion.\nfunc TestSecondLook_NoDuplicateFlagSuggestions(t *testing.T) {\n\tout := &bytes.Buffer{}\n\n\troot := &cli.Command{\n\t\tName:                  \"prog\",\n\t\tEnableShellCompletion: true,\n\t\tWriter:                out,\n\t\tAction: func(_ context.Context, _ *cli.Command) error {\n\t\t\treturn nil\n\t\t},\n\t\tFlags: []cli.Flag{\n\t\t\t&cli.BoolFlag{Name: \"lang\", Persistent: true},\n\t\t},\n\t\tCommands: []*cli.Command{\n\t\t\t{\n\t\t\t\tName:   \"sub\",\n\t\t\t\tAction: func(_ context.Context, _ *cli.Command) error { return nil },\n\t\t\t\tFlags: []cli.Flag{\n\t\t\t\t\t&cli.BoolFlag{Name: \"lang\"},\n\t\t\t\t},\n\t\t\t},\n\t\t},\n\t}\n\n\toldArgs := os.Args\n\tdefer func() { os.Args = oldArgs }()\n\tos.Args = []string{\"prog\", \"--la\", \"--generate-bash-completion\"}\n\n\t_ = root.Run(context.Background(), os.Args)\n\n\tgot := strings.Count(out.String(), \"--lang\")\n\tif got != 1 {\n\t\tt.Fatalf(\"expected --lang to be suggested exactly once in completion output, got %d:\\n%s\", got, out.String())\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./tests_secondlook/",
+  "bug_manifestation": "A flag declared both as a persistent root flag and as a local subcommand flag is included twice in the slice passed to printFlagSuggestions (VisiblePersistentFlags() plus VisibleFlags() with no dedup), so shell completion for \"--la\" prints \"--lang\" twice instead of once."
+ }
+}

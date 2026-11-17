@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1746,
+  "output_tokens": 502,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 28013,
+  "cost_override": 0.00035108172,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\n// TestSecondLookNestedTwoLevel verifies that a struct nested two levels deep\n// is encoded as a proper sub-table: the header must contain the full dotted\n// key \"[A.B]\", not just the last component \"[B]\" (which would silently\n// relocate the inner fields to a top-level table).\nfunc TestSecondLookNestedTwoLevel(t *testing.T) {\n\ttype Inner struct {\n\t\tV int\n\t}\n\tinput := struct {\n\t\tA struct {\n\t\t\tB Inner\n\t\t}\n\t}{A: struct {\n\t\tB Inner\n\t}{B: Inner{V: 1}}}\n\n\tvar buf bytes.Buffer\n\te := newEncoder(&buf)\n\tif err := e.Encode(input); err != nil {\n\t\tt.Fatalf(\"Encode failed: %v\", err)\n\t}\n\twant := \"[A]\\n[A.B]\\n  V = 1\"\n\tif got := buf.String(); got != want {\n\t\tt.Errorf(\"encode nested two-level struct:\\n want %q\\n got  %q\", want, got)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "With the PR's eStruct writing only key[len(key)-1], a two-level nested struct produces header '[B]' instead of '[A.B]'. The test asserts the correct full dotted key and therefore fails on the buggy code (it would pass with the old '[Outer.Inner]'-style output).\n\nNote: this repo also has a parse.go referencing undefined lexer items (itemInlineTable, itemInlineTableEnd, p.keyString) that break the build in the sandbox \u2014 the previous attempt that duplicated these symbols failed only because it forgot to import \"bytes\". This version imports \"bytes\" but does NOT define the missing symbols; if the sandbox head truly cannot compile parse.go, then no test can compile, and this should be treated as an infrastructure failure rather than a test bug. Assuming the build works, this test compiles and correctly exercises the encoder."
+ }
+}

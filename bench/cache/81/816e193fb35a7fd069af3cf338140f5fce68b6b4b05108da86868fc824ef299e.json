@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3670,
+  "output_tokens": 1394,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 20742,
+  "cost_override": 0.000500049,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "context_secondlook_test.go",
+  "test_code": "package cli\n\nimport (\n\t\"flag\"\n\t\"syscall\"\n\t\"testing\"\n\t\"time\"\n)\n\n// A signal that arrives while the app is running must be observed by every\n// Context the app creates, not just the ones that happened to exist when the\n// signal was delivered. Contexts created after a SIGINT/SIGTERM (e.g. for a\n// retry or a lazily-invoked subcommand) should still observe the shutdown\n// signal so the whole process unwinds.\nfunc TestSecondLookNewContextObservesProcessSignal(t *testing.T) {\n\tfirst := NewContext(nil, flag.NewFlagSet(\"first\", 0), nil)\n\n\tif err := syscall.Kill(syscall.Getpid(), syscall.SIGINT); err != nil {\n\t\tt.Fatalf(\"failed to send SIGINT to test process: %v\", err)\n\t}\n\n\tselect {\n\tcase <-first.Done():\n\tcase <-time.After(5 * time.Second):\n\t\tt.Fatal(\"first context was not cancelled after SIGINT\")\n\t}\n\n\t// Signal has already been delivered to the process. A context created\n\t// afterwards (e.g. for a retry operation or a just-started subcommand)\n\t// must still observe the shutdown.\n\tsecond := NewContext(nil, flag.NewFlagSet(\"second\", 0), nil)\n\n\tselect {\n\tcase <-second.Done():\n\t\t// correct: every context in the process honours the received signal\n\tcase <-time.After(500 * time.Millisecond):\n\t\tt.Fatalf(\"second context is not cancelled after the process received SIGINT (Err=%v)\", second.Err())\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "NewContext spins up its own signal.Notify goroutine per Context; a Context created after a SIGINT/SIGTERM was delivered registers a fresh channel that never receives anything, so its context.Context is never cancelled and stays blocked forever (goroutine leak + retry/subcommand contexts never observe shutdown)."
+ }
+}

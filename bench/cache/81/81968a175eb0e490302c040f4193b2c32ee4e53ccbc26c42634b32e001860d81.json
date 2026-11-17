@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6086,
+  "output_tokens": 1634,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 12001,
+  "cost_override": 0.00055070532,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/formatDistanceStrict/secondlook.test.js",
+  "test_code": "import assert from 'assert'\nimport formatDistanceStrict from './index'\n\n//Correct behaviour: with roundingMethod 'round' the value must be rounded once\n//from the raw elapsed time. The buggy code rounds to minutes first and then\n//rounds minutes/60 again, producing 2 hours for an elapsed time of 1h 29m 50s\n//(1.4972 h, which should round to '1 hour').\n\ntest('formatDistanceStrict rounds hour unit once from raw elapsed time', function () {\n  const earlier = new Date(2020, 0, 1, 0, 0, 0)\n  const later = new Date(2020, 0, 1, 1, 29, 50) // 5390 seconds elapsed\n\n  const result = formatDistanceStrict(later, earlier, {\n    unit: 'hour',\n    roundingMethod: 'round'\n  })\n\n  // 5390 / 3600 = 1.4972... -> '1 hour'\n  assert.strictEqual(result, '1 hour')\n})",
+  "command": "npx jest src/formatDistanceStrict/secondlook.test.js",
+  "bug_manifestation": "For unit 'hour' (and 'day'/'month'/'year'), the code computes `minutes = roundingMethodFn(seconds / 60)` at line 216 and then `roundingMethodFn(minutes / 60)` at line 247 \u2014 double rounding. With `roundingMethod: 'round'` and 5390 seconds (1h 29m 50s): minutes = round(89.83) = 90, hours = round(90/60) = 2, giving '2 hours'. Rounding the raw value once (round(5390/3600) = round(1.4972) = 1) correctly gives '1 hour', which is what the pre-PR code produced since it rounded the unrounded minutes value."
+ }
+}

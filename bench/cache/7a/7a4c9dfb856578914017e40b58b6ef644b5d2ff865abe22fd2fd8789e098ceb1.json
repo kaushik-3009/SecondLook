@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2188,
+  "output_tokens": 1885,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 13810,
+  "cost_override": 0.00071490672,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "error_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"strings\"\n\t\"testing\"\n)\n\n// The PR head removed errLexInlineTableNL and usageInlineNewline from\n// error.go while lex.go still constructs errLexInlineTableNL{}. To let the\n// package compile at all we provide a minimal shim WITHOUT the Usage()\n// method: the real fix belongs in error.go, which must define the type with\n// its usage guidance.\ntype errLexInlineTableNL struct{}\n\n// A newline inside an inline table must not only produce the error message\n// \"newlines not allowed within inline tables\", it must also come with the\n// \"Inline tables must always be on a single line\" usage guidance via\n// ErrorWithUsage(). The PR removed that guidance, so this fails on the\n// PR head (and would pass once the type + usage are properly restored).\nfunc TestSecondLookInlineTableNewline(t *testing.T) {\n\tconst input = \"x = [{ key = 42 #\"\n\n\t_, err := Decode(input, nil)\n\tif err == nil {\n\t\tt.Fatal(\"expected error for newline in inline table, got nil\")\n\t}\n\n\tif !strings.Contains(err.Error(), \"newlines not allowed within inline tables\") {\n\t\tt.Fatalf(\"wrong error message, want inline-table newline error, got: %v\", err)\n\t}\n\n\tvar pErr ParseError\n\tif !asParseError(err, &pErr) {\n\t\tt.Fatalf(\"err is not a ParseError: %T %[1]v\", err)\n\t}\n\n\tusage := pErr.ErrorWithUsage()\n\tif !strings.Contains(usage, \"Error help:\") ||\n\t\t!strings.Contains(usage, \"Inline tables must always be on a single line\") {\n\t\tt.Fatalf(\"missing inline-table usage guidance in ErrorWithUsage():\\n%s\", usage)\n\t}\n}\n\n// Helper: errors.As without importing \"errors\" under a name that may clash\n// inside package toml.\nfunc asParseError(err error, target *ParseError) bool {\n\tfor e := err; e != nil; {\n\t\tif p, ok := e.(ParseError); ok {\n\t\t\t*target = p\n\t\t\treturn true\n\t\t}\n\t\te = unwrapErr(e)\n\t}\n\treturn false\n}\n\nfunc unwrapErr(err error) error {\n\ttype unwrapper interface{ Unwrap() error }\n\tif u, ok := err.(unwrapper); ok {\n\t\treturn u.Unwrap()\n\t}\n\treturn nil\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "The previous test failed at build time because lex.go references the removed errLexInlineTableNL type. That build break is real, but to produce a meaningful test result rather than a build failure, this test provides a minimal shim type (without Usage()) so the package compiles, then asserts the inline-table-newline error still carries its usage guidance via ErrorWithUsage(). On the PR head the guidance is gone, so the test fails with a clear 'missing inline-table usage guidance' message; once errLexInlineTableNL with usageInlineNewline is properly restored in error.go, the error path regains its guidance."
+ }
+}

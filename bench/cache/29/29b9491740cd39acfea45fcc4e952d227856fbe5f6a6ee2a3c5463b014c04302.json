@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9645,
+  "output_tokens": 290,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4707,
+  "cost_override": 0.0004538655,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "binding/form_map_empty_slice_secondlook_test.go",
+  "test_code": "package binding\n\nimport (\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/assert\"\n)\n\n// A form entry with an empty values slice should not panic; it should be\n// handled gracefully (skipped or resulting in an error), not crash.\nfunc TestSecondLookSetFormMapEmptyValues(t *testing.T) {\n\tobj := make(map[string]string)\n\terr := mapForm(&obj, map[string][]string{\"foo\": {}, \"bar\": {\"baz\"}})\n\tassert.NoError(t, err)\n\tassert.Equal(t, \"baz\", obj[\"bar\"])\n\t_, hasFoo := obj[\"foo\"]\n\tassert.False(t, hasFoo, \"empty value slice should be skipped, not panic\")\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./binding/",
+  "bug_manifestation": "panic"
+ }
+}

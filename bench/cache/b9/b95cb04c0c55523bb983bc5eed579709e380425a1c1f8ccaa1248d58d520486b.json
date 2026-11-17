@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2503,
+  "output_tokens": 2054,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 27836,
+  "cost_override": 0.00057175074,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Module-mode builds failed because the binding package's third-party deps (protobuf, codec, validator) are not resolvable in the sandbox; the repo appears to be laid out for GOPATH-mode compilation, so the test uses only stdlib (no testify) and is compiled with GO111MODULE=off, which resolves the existing GOPATH dependency sources.",
+  "test_path": "binding/form_bool_secondlook_test.go",
+  "test_code": "package binding\n\nimport \"testing\"\n\nfunc TestSecondLookFormBoolInvalidValue(t *testing.T) {\n\ttype payload struct {\n\t\tActive bool `form:\"active\"`\n\t}\n\n\tvar got payload\n\terr := mapForm(&got, map[string][]string{\"active\": {\"notabool\"}})\n\n\t// Correct behaviour: strconv.ParseBool(\"notabool\") fails and that error\n\t// must be propagated by setBoolField, not silently swallowed (which would\n\t// leave Active at its zero value false and return nil).\n\tif err == nil {\n\t\tt.Fatalf(\"expected an error for invalid bool value %q, got nil (field = %v)\", \"notabool\", got)\n\t}\n\tif got.Active {\n\t\tt.Fatalf(\"Active must remain false for invalid input, got %v\", got.Active)\n\t}\n}\n",
+  "command": "GO111MODULE=off go test -count=1 -run '^TestSecondLook' ./binding/",
+  "bug_manifestation": "On the PR's code, `setBoolField` returns nil after a failed `strconv.ParseBool`, so `mapForm` returns nil and `got.Active` stays false; the test then fails because it correctly expects the parse error to be returned. With the original `return err`, `mapForm` returns the strconv error and the test passes."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7462,
+  "output_tokens": 6276,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 60379,
+  "cost_override": 0.00145350612,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The removed DST compensation is exercised by parsing timezone-naive strings near DST transitions; TZ must be controlled per-process, which karma cannot do reliably, so the test runs the real `src/toDate` code in a spawned Node process with TZ=Australia/Lord_Howe (a half-hour-DST zone) using a minimal ESM-to-CJS loader (module-format shim only; the real logic under test is untouched).",
+  "test_path": "test/secondlook_toDateDst.js",
+  "test_code": "'use strict'\n// Verifies that toDate() parses timezone-naive ISO strings correctly in a\n// half-hour-DST timezone (Australia/Lord_Howe), including instants around\n// DST transitions. The real source is loaded and evaluated in a child\n// process (so TZ can be controlled); only the module format is shimmed.\n\nconst fs = require('fs')\nconst path = require('path')\nconst { spawnSync } = require('child_process')\n\nconst REPO_ROOT = path.join(__dirname, '..')\n\nconst worker = `\n'use strict';\nvar fs = require('fs');\nvar path = require('path');\n\nfunction load(absPath) {\n  var code = fs.readFileSync(absPath, 'utf8');\n  var dir = path.dirname(absPath);\n  code = code.replace(\n    /import\\\\s+(\\\\w+)\\\\s+from\\\\s+['\\\"]([^'\\\"]+)['\\\"]\\\\s*;?/g,\n    function(m, name, rel) {\n      return 'var ' + name + ' = load(path.resolve(' + JSON.stringify(dir) + ', ' + JSON.stringify(rel) + '));';\n    }\n  );\n  code = code.replace(/export\\\\s+default\\\\s+/, 'module.exports = ');\n  var mod = { exports: {} };\n  new Function('load', 'path', 'module', 'exports', 'require', code)(load, path, mod, mod.exports, require);\n  return mod.exports;\n}\n\nvar toDate = load(process.env.TO_DATE_SRC);\n\nvar failures = [];\nvar cases = [\n  ['2019-04-03T10:00', [2019, 3, 3, 10, 0]],   // well before DST end\n  ['2019-04-07T00:30', [2019, 3, 7, 0, 30]],   // before the transition\n  ['2019-04-07T03:00', [2019, 3, 7, 3, 0]],    // after the transition (no 30-min ambiguity)\n  ['2019-04-09T10:00', [2019, 3, 9, 10, 0]],\n  ['2019-10-06T00:30', [2019, 9, 6, 0, 30]],   // before DST start\n  ['2019-10-06T03:00', [2019, 9, 6, 3, 0]],    // after DST start\n  ['2019-10-09T10:00', [2019, 9, 9, 10, 0]]\n];\n\ncases.forEach(function(c) {\n  var str = c[0];\n  var ymdhm = c[1];\n  var expected = new Date(ymdhm[0], ymdhm[1], ymdhm[2], ymdhm[3], ymdhm[4]).getTime();\n  var actual = toDate(str);\n  if (!(actual instanceof Date) || isNaN(actual.getTime()) || actual.getTime() !== expected) {\n    failures.push(str + ': expected ' + new Date(expected).toISOString() + ' but got ' +\n      (actual && actual.toISOString ? actual.toISOString() : String(actual)));\n  }\n});\n\nif (failures.length) {\n  console.error('TZ=' + process.env.TZ + ' failures:\\n' + failures.join('\\n'));\n  process.exit(1);\n}\nconsole.log('ok');\n`\n\nlet out\ntry {\n  out = spawnSync(process.execPath, ['-e', worker], {\n    env: Object.assign({}, process.env, {\n      TZ: 'Australia/Lord_Howe',\n      TO_DATE_SRC: path.join(REPO_ROOT, 'src', 'toDate', 'index.js')\n    }),\n    encoding: 'utf8',\n    timeout: 15000\n  })\n} catch (e) {\n  throw e\n}\n\nif (out.status !== 0) {\n  throw new Error(\n    'toDate DST test failed\\nstdout: ' + out.stdout + '\\nstderr: ' + out.stderr\n  )\n}",
+  "command": "node test/secondlook_toDateDst.js",
+  "bug_manifestation": "If the two-pass offset logic in toDate mishandles half-hour DST offsets, parsing instants around the Lord Howe DST transitions yields a Date 30 minutes off the correct local wall time; the test asserts exact equality with the natively parsed instant."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2313,
+  "output_tokens": 968,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8789,
+  "cost_override": 0.00027250542,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/differenceInBusinessDays/secondlook.test.js",
+  "test_code": "const assert = require('assert')\nconst differenceInBusinessDays = require('../../src/differenceInBusinessDays/index.js')\n\ndescribe('differenceInBusinessDays (second look)', function() {\n  it('handles intervals ending on a weekend day correctly', function() {\n    // Mon 7 Jan 2019 -> Sun 13 Jan 2019 must equal\n    // Mon 7 Jan -> Mon 14 Jan 2019 (5 business days)\n    assert.strictEqual(\n      differenceInBusinessDays(new Date(2019, 0, 13), new Date(2019, 0, 7)),\n      5\n    )\n  })\n\n  it('returns 0 for a same-day call on a weekend day', function() {\n    // Sat 5 Jan 2019, same date on both sides: must be 0, not -1\n    assert.strictEqual(\n      differenceInBusinessDays(new Date(2019, 0, 5), new Date(2019, 0, 5)),\n      0\n    )\n  })\n})",
+  "command": "./node_modules/.bin/mocha --require babel-register test/differenceInBusinessDays/secondlook.test.js || (node -e \"console.log(require('fs').existsSync('node_modules/.bin/mocha'), require('fs').existsSync('node_modules/.bin/karma'))\")",
+  "bug_manifestation": "Mon 7 Jan 2019 -> Sun 13 Jan 2019: interval has 6 days, 5 weekdays; new code returns 5*(sign) - 1 = 4 instead of 5. Same-day weekend call returns -1 instead of 0."
+ }
+}

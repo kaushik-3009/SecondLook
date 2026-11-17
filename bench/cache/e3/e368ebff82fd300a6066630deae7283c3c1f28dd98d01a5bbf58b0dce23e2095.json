@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1848,
+  "output_tokens": 1324,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7556,
+  "cost_override": 0.00031801968,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The unconditional `-1` undercounts intervals ending on a weekend (e.g. Mon 7 Jan 2019 \u2192 Sun 13 Jan 2019 should be 5 business days, new code returns 4) and even returns -1 for a same-day Saturday call, which must be 0. A deterministic unit test through the public API demonstrates both.",
+  "test_path": "test/differenceInBusinessDays/secondlook_test.js",
+  "test_code": "const assert = require('assert')\nconst differenceInBusinessDays = require('../../src/differenceInBusinessDays/index.js')\n\ntest('differenceInBusinessDays handles weekend ending dates correctly', function() {\n  // Mon 7 Jan 2019 \u2192 Sun 13 Jan 2019: the business-day difference\n  // must be identical to Mon 7 Jan \u2192 Mon 14 Jan 2019 (5 business days)\n  var result = differenceInBusinessDays(\n    new Date(2019, 0, 13),\n    new Date(2019, 0, 7)\n  )\n  assert.strictEqual(result, 5)\n\n  // sanity: Mon 7 \u2192 Mon 14 is 5 business days\n  assert.strictEqual(\n    differenceInBusinessDays(new Date(2019, 0, 14), new Date(2019, 0, 7)),\n    5\n  )\n\n  // same-day call on a weekend (Sat 5 Jan 2019) must be 0, not -1\n  assert.strictEqual(\n    differenceInBusinessDays(new Date(2019, 0, 5), new Date(2019, 0, 5)),\n    0\n  )\n})\n",
+  "command": "npx jest --ci test/differenceInBusinessDays/secondlook_test.js",
+  "bug_manifestation": "With the PR's unconditional `-1`, `differenceInBusinessDays(new Date(2019,0,13), new Date(2019,0,7))` returns 4 instead of 5, and a same-day Saturday call returns -1 instead of 0."
+ }
+}

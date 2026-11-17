@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3806,
+  "output_tokens": 143,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1783,
+  "cost_override": 0.00018430236,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises real decoding of pointer-typed fields (a documented, pre-existing capability of the library, validated by the passing BASE run). On HEAD, removing the `reflect.Ptr` case makes `unify` fall through to the unsupported-type error for `NamedObj` (a `map[string]*Object`), failing with 'Type mismatch... Unsupported type ptr'. The failure is exactly the claimed defect, and BASE passing shows the regression was introduced by this PR."
+ }
+}

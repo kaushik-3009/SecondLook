@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1799,
+  "output_tokens": 2204,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 29900,
+  "cost_override": 0.00056980242,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "recovery_secondlook_test.go",
+  "test_code": "// Copyright 2014 Manu Martinez-Almeida.  All rights reserved.\n// Use of this source code is governed by a MIT style\n// license that can be found in the LICENSE file.\n\npackage gin\n\nimport (\n\t\"bytes\"\n\t\"net\"\n\t\"net/http\"\n\t\"os\"\n\t\"syscall\"\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/assert\"\n)\n\n// TestSecondLookBrokenPipeRecovery asserts the documented behaviour of the\n// recovery middleware for a broken connection: a panic carrying a\n// *net.OpError wrapping ECONNRESET (peer went away mid-response) must NOT be\n// answered by attempting to write a 500 status to the dead connection.\n// Instead the middleware must abort without writing a status and record the\n// error on the context so downstream error reporters can see it.\nfunc TestSecondLookBrokenPipeRecovery(t *testing.T) {\n\tbuffer := new(bytes.Buffer)\n\trouter := New()\n\trouter.Use(RecoveryWithWriter(buffer))\n\n\tvar captured *Context\n\trouter.GET(\"/broken\", func(c *Context) {\n\t\tcaptured = c\n\t\tpanic(&net.OpError{\n\t\t\tOp:  \"write\",\n\t\t\tNet: \"tcp\",\n\t\t\tErr: &os.SyscallError{Syscall: \"write\", Err: syscall.ECONNRESET},\n\t\t})\n\t})\n\n\tw := performRequest(router, \"GET\", \"/broken\")\n\n\t// A broken pipe is not a condition that warrants a 500: no status may be\n\t// written to the (dead) connection.\n\tassert.NotEqual(t, http.StatusInternalServerError, w.Code,\n\t\t\"recovery middleware must not attempt to write a 500 on a broken connection\")\n\t// The error must be recorded on the context (c.Error) rather than dropped.\n\tassert.NotNil(t, captured, \"handler should have run\")\n\tif captured != nil {\n\t\tassert.True(t, len(captured.Errors()) > 0,\n\t\t\t\"expected the broken-pipe error to be recorded on the context via c.Error\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "At HEAD, the removed brokenPipe branch is gone, so recover() falls through to c.AbortWithStatus(http.StatusInternalServerError), which writes 500 to the response recorder and records no error on the context. The test asserts the correct pre-PR behaviour (no 500 on a dead connection, error recorded via c.Error), so it fails on HEAD and passes on BASE."
+ }
+}

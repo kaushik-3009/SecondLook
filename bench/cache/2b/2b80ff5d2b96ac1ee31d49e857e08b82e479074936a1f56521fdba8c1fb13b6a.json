@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10731,
+  "output_tokens": 519,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 7771,
+  "cost_override": 0.00063425538,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "command_secondlook_test.go",
+  "test_code": "package cobra\n\nimport (\n\t\"bytes\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// Template rendering errors must be reported to stderr (errWriter), not stdout.\nfunc TestSecondLookTemplateErrorGoesToStderr(t *testing.T) {\n\tc := &Command{\n\t\tUse: \"root\",\n\t\t// references an undefined function, so template execution fails\n\t\tRun: emptyRun,\n\t}\n\tc.SetUsageTemplate(\"{{callUndefinedFunction}}\")\n\n\toutBuf := new(bytes.Buffer)\n\terrBuf := new(bytes.Buffer)\n\tc.SetOut(outBuf)\n\tc.SetErr(errBuf)\n\n\t_ = c.Usage()\n\n\tif !strings.Contains(errBuf.String(), \"error\") && errBuf.Len() == 0 {\n\t\tt.Errorf(\"expected template error on stderr writer, got stderr=%q stdout=%q\", errBuf.String(), outBuf.String())\n\t}\n\tif strings.Contains(outBuf.String(), \"error\") {\n\t\tt.Errorf(\"template error must not be written to stdout writer, got stdout=%q\", outBuf.String())\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Template rendering error in UsageFunc is logged via c.Println (which routes to OutOrStderr/outWriter) instead of c.PrintErrln (errWriter), so the error ends up on stdout and stderr writers see nothing."
+ }
+}

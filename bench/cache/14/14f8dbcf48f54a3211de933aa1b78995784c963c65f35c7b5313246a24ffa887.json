@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10039,
+  "output_tokens": 524,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3398,
+  "cost_override": 0.00051287346,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"bytes\"\n\t\"strings\"\n\t\"testing\"\n)\n\nfunc TestSecondLookOmitEmptyUncomparable(t *testing.T) {\n\ttype Inner struct {\n\t\tM map[string]int\n\t}\n\tv := struct {\n\t\tS Inner `toml:\"s,omitempty\"`\n\t}{}\n\n\tvar buf bytes.Buffer\n\terr := NewEncoder(&buf).Encode(v)\n\tif err != nil {\n\t\tif !strings.Contains(err.Error(), \"uncomparable\") {\n\t\t\tt.Errorf(\"expected 'uncomparable' error, got: %v\", err)\n\t\t}\n\t\treturn\n\t}\n\tt.Fatalf(\"expected an error when encoding uncomparable struct with omitempty, got output:\\n%s\", buf.String())\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Encode() panics with 'comparing uncomparable type' instead of returning a clean error, because the Comparable() guard was removed from isEmpty()."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4373,
+  "output_tokens": 442,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4092,
+  "cost_override": 0.00026234406,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "Both tests pass on BASE and fail on HEAD exactly as the claim predicts. (1) With IsBoolFlag() returning false, the old code fell through to the default switch where DefValue \"0\" counts as a zero value (usage omits the default); the new `case boolFlag:` type-switch arm treats such a value as a no-opt bool, so \"0\" isn't a zero value and \"(default 0)\" leaks into usage. (2) The old code auto-set NoOptDefVal for values whose IsBoolFlag() returns true; the regression drops that, so `--yflag positional` tries to parse \"positional\" as a bool and fails. Both failures trace directly to the claimed defect, and the expectations match the prior (BASE) behavior/contract of the library."
+ }
+}

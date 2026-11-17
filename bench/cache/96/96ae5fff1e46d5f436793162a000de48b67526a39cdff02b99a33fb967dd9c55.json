@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 857,
+  "output_tokens": 825,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 11618,
+  "cost_override": 0.00065351286,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-camelCase-acronym.js",
+  "test_code": "var test = require('node:test');\nvar assert = require('assert');\nvar _ = require('../lodash.js');\n\n// Regression check against the reWord regex change: an acronym prefix such as\n// 'ABC' in 'ABCdef' must be treated as a single word. Previous behaviour was\n// _.words('ABCdef') -> ['ABC', 'def'] and _.camelCase('ABCdef') -> 'abcDef'.\n// The new regex's greedy rsUpperMisc+ alternative backtracks to 'AB' (whose\n// lookahead 'Cd' satisfies rsUpper + rsLowerMisc), so it would return\n// ['AB', 'Cdef'] and camelCase to 'abCdef' instead.\n\ntest('acronym prefix followed by lowercase suffix is one word', function() {\n  assert.deepStrictEqual(_.words('ABCdef'), ['ABC', 'def'],\n    \"_.words should not split an acronym prefix from its suffix\");\n  assert.strictEqual(_.camelCase('ABCdef'), 'abcDef',\n    \"_.camelCase should treat the acronym prefix as one word\");\n});\n",
+  "command": "node --test test/secondlook-camelCase-acronym.js",
+  "bug_manifestation": "The PR's reWord regex backtracks the greedy rsUpperMisc+ alternative: for 'ABCdef' the lookahead after 'ABC' fails, so it backtracks to 'AB' whose lookahead 'Cd' matches rsUpper + rsLowerMisc, yielding _.words('ABCdef') == ['AB', 'Cdef'] and _.camelCase('ABCdef') == 'abCdef' instead of the correct ['ABC', 'def'] / 'abcDef'. The test asserts the correct pre-PR behaviour, so it fails on the PR's code."
+ }
+}

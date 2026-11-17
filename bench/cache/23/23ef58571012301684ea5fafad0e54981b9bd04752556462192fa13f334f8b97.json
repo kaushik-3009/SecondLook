@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2460,
+  "output_tokens": 277,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2973,
+  "cost_override": 0.00015274512,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE test runs failed due to a build-infrastructure error (missing module cache for github.com/campoy/embedmd), so the test never actually executed \u2014 the failure is unrelated to the claimed defect. Additionally, the test's expectation is questionable: it asserts that broken-pipe panics must not receive a 500 and must be recorded via c.Error, but the code's documented contract is simply 'recovers from any panics and writes a 500'; special-casing EPIPE/ECONNRESET is an implementation detail, not an obvious promise. Even if the test had run, this would risk being a wrong-expectation false positive."
+ }
+}

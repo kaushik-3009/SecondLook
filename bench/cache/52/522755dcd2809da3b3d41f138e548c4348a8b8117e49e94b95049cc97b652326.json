@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1148,
+  "output_tokens": 953,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 5232,
+  "cost_override": 0.00031485168,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/getWeekOfMonth/test.secondlook.js",
+  "test_code": "/* eslint-env mocha */\nimport assert from 'assert'\nimport getWeekOfMonth from './index.js'\n\ndescribe('getWeekOfMonth (second look: Sunday with weekStartsOn > 0)', () => {\n  it('treats Sunday as the last day of the week when weekStartsOn is 1 (month starts on Sunday)', () => {\n    // January 2017 starts on a Sunday. Under weekStartsOn = 1 the weeks run\n    // Sun-Sat, so Sun Jan 1 - Sat Jan 7 form week 1 and Jan 7 is week 1,\n    // not week 2.\n    assert.strictEqual(getWeekOfMonth(new Date(2017, 0, 7), { weekStartsOn: 1 }), 1)\n  })\n\n  it('treats Sunday as the last day of the week when weekStartsOn is 1 (month starts mid-week)', () => {\n    // February 2017 starts on a Wednesday. Under weekStartsOn = 1, weeks are\n    // Sun-Sat: Wed Feb 1 - Sat Feb 4 are in week 1, and the next Sunday,\n    // Feb 5, is the last day of week 1 \u2014 not the first day of week 2.\n    assert.strictEqual(getWeekOfMonth(new Date(2017, 1, 5), { weekStartsOn: 1 }), 1)\n  })\n})\n",
+  "command": "./node_modules/.bin/karma start config/karma.js",
+  "bug_manifestation": "getWeekOfMonth(new Date(2017, 0, 7), { weekStartsOn: 1 }) returns 2 instead of 1; the `diff = startWeekDayWithOptions > currentWeekDay ? 7 - weekStartsOn : 0` line wrongly shifts the last (Sunday) day of the week into the next week whenever the month starts before/after Sunday under weekStartsOn > 0."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2512,
+  "output_tokens": 1152,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 14203,
+  "cost_override": 0.00068837472,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "mock/unset_secondlook_test.go",
+  "test_code": "package mock\n\nimport (\n\t\"testing\"\n)\n\n// TestSecondLookUnsetRemovesAllMatchingCalls: Unset must remove ALL\n// expectations that match the method and arguments, including identical\n// duplicates. The range loop that mutates c.Parent.ExpectedCalls in-place\n// skips adjacent matching calls, so after c1.Unset() one duplicate call is\n// left behind.\nfunc TestSecondLookUnsetRemovesAllMatchingCalls(t *testing.T) {\n\tm := new(Mock)\n\tc1 := m.On(\"TheExampleMethod\", 1, 2, 3).Return(0, nil)\n\tc2 := m.On(\"TheExampleMethod\", 1, 2, 3).Return(0, nil)\n\t_ = c2\n\n\tc1.Unset()\n\n\tif len(m.ExpectedCalls) != 0 {\n\t\tt.Errorf(\"expected 0 remaining ExpectedCalls after Unset, got %d\", len(m.ExpectedCalls))\n\t}\n\n\t// Also check removing the last remaining call cleans up fully.\n\tm2 := new(Mock)\n\ta := m2.On(\"Other\", \"x\").Return()\n\tb := m2.On(\"Other\", \"x\").Return()\n\t_ = b\n\ta.Unset()\n\tif n := 0; len(m2.ExpectedCalls) != n {\n\t\tt.Errorf(\"expected 0 remaining ExpectedCalls after Unset, got %d\", len(m2.ExpectedCalls))\n\t}\n}\n",
+  "command": "GOFLAGS=-mod=mod GOPROXY=off go test -count=1 -run '^TestSecondLook' -p no:cacheprovider ./mock/ -v 2>&1 | head -50 || (unset GOFLAGS GOPROXY; go test -count=1 -run '^TestSecondLook' ./mock/) \n; go test -count=1 -run '^TestSecondLook' ./mock/ -v | head -100; echo exit=$?",
+  "bug_manifestation": "Unset fails to remove all matching expected calls when identical expectations are adjacent in ExpectedCalls."
+ }
+}

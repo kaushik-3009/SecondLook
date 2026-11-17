@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2439,
+  "output_tokens": 1150,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 24206,
+  "cost_override": 0.00049793634,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/context_secondlook_test.go",
+  "test_code": "package tests\n\nimport (\n\t\"flag\"\n\t\"runtime\"\n\t\"testing\"\n\t\"time\"\n\n\tcli \"gopkg.in/urfave/fli.v2\"\n)\n\n// NewContext embeds a context.Context derived from a goroutine that blocks\n// forever on a process-level signal channel. Every call to NewContext spawns\n// one such goroutine and registers one signal handler that is never stopped\n// (no signal.Stop, no way to cancel the goroutine). An application that\n// creates many contexts (app, each command, each subcommand, retry contexts)\n// therefore leaks a goroutine and a signal handler per context. The correct\n// behaviour is that creating a Context must not permanently add a goroutine\n// per context; cancellation should be derived from a parent context or the\n// handlers must be released.\nfunc TestSecondLookNewContextDoesNotLeakGoroutines(t *testing.T) {\n\tbefore := runtime.NumGoroutine()\n\n\tconst n = 50\n\tctxs := make([]*cli.Context, 0, n)\n\tfor i := 0; i < n; i++ {\n\t\tctxs = append(ctxs, cli.NewContext(nil, flag.NewFlagSet(\"leak\", 0), nil))\n\t}\n\n\t// Give the spawned goroutines a chance to start blocking on their\n\t// signal channels. Deterministic enough: they start before NewContext\n\t// returns, and we only need to observe that they persist.\n\ttime.Sleep(100 * time.Millisecond)\n\n\tafter := runtime.NumGoroutine()\n\n\tif grown := after - before; grown > 5 {\n\t\tt.Fatalf(\"creating %d contexts leaked %d goroutines (before=%d after=%d): each Context permanently blocks a goroutine waiting for a signal that this process may never receive\", n, grown, before, after)\n\t}\n\n\t// Keep the contexts alive so the compiler does not optimize the test.\n\tif len(ctxs) != n {\n\t\tt.Fatal(\"unexpected context count\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./tests/ -v",
+  "bug_manifestation": "Every NewContext call spawns a goroutine that blocks forever on a signal channel and registers a global signal handler that is never released, so creating contexts (app, commands, subcommands, retries) leaks one goroutine plus one signal.Notify registration per context. In a long-running CLI this accumulates goroutines and keeps signal handlers registered indefinitely."
+ }
+}

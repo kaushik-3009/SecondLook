@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9962,
+  "output_tokens": 1415,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 19361,
+  "cost_override": 0.00067197636,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "mux.go",
+    "line": 365,
+    "end_line": 365,
+    "severity": "high",
+    "category": "logic",
+    "title": "Dropping r.URL.RawPath breaks routing of URLs with encoded characters",
+    "explanation": "The removed branch used r.URL.RawPath when it differs from Path (i.e. when the URL contained percent-encoded characters like %2F, %2f, or encoded params). r.URL.Path is the *decoded* path, so a request like GET /ping/a%2Fb now routes on \"/ping/a/b\": the encoded slash is treated as a path separator, so the wrong route can match (or a 404 where the old code matched), and URL params contain incorrectly decoded values. E.g. a route r.Get(\"/files/*\") with request GET /files/a%2Fb previously matched with param \"a%2Fb\"; now it routes on \"/files/a/b\" and can match a different literal route \"/files/a/b\" or fail.",
+    "failing_scenario": "r := chi.NewRouter(); r.Get(\"/files/x\", h1); r.Get(\"/files/*\", h2). Send GET /files/x%2Fy. New code routes on \"/files/x/y\" \u2192 matches h1 (or 404 if no such literal route); old code used RawPath \"/files/x%2Fy\" \u2192 matched h2 with wildcard \"x%2Fy\". Test with httptest.NewRequest and assert which handler served.",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 364,
+     "end_line": 366,
+     "replacement": "\tif routePath == \"\" {\n\t\tif r.URL.RawPath != \"\" {\n\t\t\troutePath = r.URL.RawPath\n\t\t} else {\n\t\t\troutePath = r.URL.Path\n\t\t}\n\t}"
+    },
+    "rule_id": "correctness"
+   },
+   {
+    "path": "middleware/content_charset.go",
+    "line": 29,
+    "end_line": 31,
+    "severity": "medium",
+    "category": "logic",
+    "title": "charset parameter only detected when it is the first Content-Type parameter",
+    "explanation": "contentEncoding splits the Content-Type header on the first \";\" and only looks at the remainder for \"charset=\". If charset is not the first parameter, e.g. \"text/html; boundary=x; charset=utf-8\" (common with multipart/form-data where boundary comes first), line 29 yields ce=\"boundary=x\", the split on \"charset=\" at line 30 finds nothing so ce becomes \"\", and the middleware wrongly returns 415 even though the request charset is explicitly utf-8 and allowed.",
+    "failing_scenario": "mw := ContentCharset(\"utf-8\"); req with Header Content-Type \"multipart/form-data; boundary=xyz; charset=utf-8\". Expected: passes through to next handler. Actual: 415 Unsupported Media Type.",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "correctness"
+   }
+  ]
+ }
+}

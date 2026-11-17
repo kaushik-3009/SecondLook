@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1943,
+  "output_tokens": 202,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 7278,
+  "cost_override": 0.00021110562,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": false,
+  "reason": "The flagged behavior \u2014 MatchAll() with zero validators succeeding \u2014 is a direct consequence of the combinator's semantics (vacuously iterating an empty list), not a defect against any specified behavior. There is no documented contract that zero-argument MatchAll must fail, no existing API convention it violates deterministically, and the reviewer explicitly marked it as informational with 'no concrete failing scenario'. Writing a test that asserts MatchAll() should reject all args would assert invented, non-existent requirements rather than correct behavior, and would fail on any reasonable implementation of this API. No fix is proposed in the PR, so there is no bug to demonstrate.",
+  "test_path": "",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": ""
+ }
+}

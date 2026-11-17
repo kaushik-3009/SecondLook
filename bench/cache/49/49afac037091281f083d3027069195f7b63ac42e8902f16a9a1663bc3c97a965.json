@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 765,
+  "output_tokens": 427,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 3225,
+  "cost_override": 0.0003901491,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Previous attempt crashed because supertest was given the express app after it had already been wrapped (or a raw http.Server mismatch). supertest supports an express app directly; use `request(app)` with no manual server.",
+  "test_path": "test/res.secondlook.cookie-maxage.js",
+  "test_code": "var express = require('../');\nvar request = require('supertest');\n\nvar app = express();\n\napp.get('/', function(req, res){\n  res.cookie('n', 'v', { maxAge: 60000 });\n  res.end('ok');\n});\n\ndescribe('res.cookie maxAge', function(){\n  it('should convert maxAge from milliseconds to seconds', function(done){\n    request(app)\n      .get('/')\n      .end(function(err, res){\n        if (err) return done(err);\n        var cookie = res.headers['set-cookie'][0];\n        var m = /Max-Age=(\\d+)/.exec(cookie);\n        if (!m) return done(new Error('No Max-Age in Set-Cookie: ' + cookie));\n        if (Number(m[1]) !== 60) {\n          return done(new Error('Expected Max-Age=60 (60000 ms in seconds), got Max-Age=' + m[1]));\n        }\n        done();\n      });\n  });\n});\n",
+  "command": "node_modules/.bin/mocha --reporter dot --bail test/res.secondlook.cookie-maxage.js",
+  "bug_manifestation": "res.cookie('n','v',{maxAge:60000}) serializes the maxAge option as-is into cookie.serialize, so the Set-Cookie header contains Max-Age=60000 instead of Max-Age=60. Correct behaviour: maxAge is documented in milliseconds and must be converted to seconds before serialization."
+ }
+}

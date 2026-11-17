@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2307,
+  "output_tokens": 1733,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 20208,
+  "cost_override": 0.00078568578,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": false,
+  "reason": "The PR-head source does not compile on its own: mux.go's OmitRouterFromContext references r.omitRouterFromContext, but no such field exists in routeConf (and there is no routerKey/RouterFromRequest anywhere in the package \u2014 context keys are only varsKey and routeKey). Consequently 'go test' fails with a build error (as my previous run showed: './mux.go:281:4: r.omitRouterFromContext undefined ... undefined: RouterFromRequest') before any test can execute, so no deterministic unit test can even be collected, let alone demonstrate the missing read-site for the option. The intended assertion (after OmitRouterFromContext(true), a handler must see no Router in the request context, i.e. RouterFromRequest(req) == nil) cannot be exercised until the field and the Router-in-context plumbing exist in the package.",
+  "test_path": "",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": "After r.OmitRouterFromContext(true) (and even with it false/absent), a matched handler receives no Router in the request context at all \u2014 the option is dead state, written but never read, and the documented RouterFromRequest-yields-nil behaviour cannot be verified because the accessor and context storage were never implemented in this PR."
+ }
+}

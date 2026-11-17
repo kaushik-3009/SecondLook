@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3596,
+  "output_tokens": 144,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1602,
+  "cost_override": 0.00017575272,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed with a Go module cache/download error (go-md2man v2.0.0 not found) before the test could execute. This is an infrastructure/setup failure, not a demonstration of the bug \u2014 even though the claimed defect (c.Println(err) at command.go:370 instead of c.PrintErrln) appears real in the shown code, the test output provides no actual test result to confirm it."
+ }
+}

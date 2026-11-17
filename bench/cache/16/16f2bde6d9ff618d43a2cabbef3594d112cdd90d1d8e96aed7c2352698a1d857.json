@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2955,
+  "output_tokens": 1905,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 17644,
+  "cost_override": 0.0004698837,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/lib/isMailtoURI.js",
+    "line": 20,
+    "end_line": 23,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Empty query segments are silently accepted",
+    "explanation": "For an empty segment between '&' or at the start, `q.split('=')` yields `key === ''`, which is falsy, so the loop skips it entirely and the URI is still considered valid. E.g. `isMailtoURI('mailto:?cc=a@mail.com&&bcc=b@mail.com')` returns `true`, and `isMailtoURI('mailto:?&&&')` also returns `true` (4 empty params, under the length cap). These are malformed query strings and should be rejected, not treated as valid.",
+    "failing_scenario": "Call `isMailtoURI('mailto:?&&&')` or `isMailtoURI('mailto:?cc=a@mail.com&&body=x')`. Currently returns `true` for both; expected `false` since the query string contains empty/malformed parameters.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 16,
+     "end_line": 23,
+     "replacement": "  for (const q of queryParams) {\n    const [key, value] = q.split('=');\n\n    // checked for invalid, empty and duplicated query params\n    if (!key || !allowedParams.has(key)) {\n      isParseFailed = true;\n      break;\n    }"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/lib/isMailtoURI.js",
+    "line": 17,
+    "end_line": 17,
+    "severity": "low",
+    "category": "logic",
+    "title": "Value is truncated at the first '=' \u2014 key checks use only the part before '='",
+    "explanation": "`const [key, value] = q.split('=')` takes only the first two segments, so for a parameter like `cc=a=b` the value becomes `a` and the rest (`b`) is silently dropped; `isEmail('a')` then fails so most such cases still return false, but for non-cc keys nothing is validated at all, e.g. `isMailtoURI('mailto:a@mail.com?subject=x=y&body=z')` returns `true` with a corrupted subject \u2014 arguably acceptable, but for `cc=a@b.c=d` the extra part is silently dropped rather than rejected. Low-impact edge case.",
+    "failing_scenario": "`isMailtoURI('mailto:a@mail.com?cc=x@y.z=extra')` returns `true` (value `x@y.z` validates, `=extra` discarded); a strict reader would expect `false` since `x@y.z=extra` is not a valid email.",
+    "confidence": 0.25,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

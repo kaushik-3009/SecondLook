@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9478,
+  "output_tokens": 3827,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 335921,
+  "cost_override": 0.001650924,
+  "provider": "Tenstorrent"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/test_secondlook_rmwhitespace.js",
+  "test_code": "var assert = require('assert');\nvar ejs = require('../lib/ejs');\n\ndescribe('rmWhitespace', function () {\n  it('preserves single newlines between text and tags (old behaviour)', function () {\n    // Old code collapsed runs of newlines with /[\\r\\n]+/g -> '\\n' but could not\n    // remove a single interior newline via /^\\s+|\\s+$/gm, so line breaks between\n    // text and tags were preserved in the output.\n    var ret = ejs.render('a\\n<%= x %>\\nb', {x: 1}, {rmWhitespace: true});\n    assert.strictEqual(ret, 'a\\n1\\nb');\n  });\n\n  it('removes blank lines but keeps the surrounding single line breaks', function () {\n    var ret = ejs.render('a\\n\\n\\n<%= x %>', {x: 1}, {rmWhitespace: true});\n    assert.strictEqual(ret, 'a\\n1');\n  });\n});\n",
+  "command": "node_modules/.bin/mocha test/test_secondlook_rmwhitespace.js",
+  "bug_manifestation": "render('a\\n<%= x %>\\nb', {x:1}, {rmWhitespace:true}) returns 'a1b' on the PR head, but the pre-PR (correct) behaviour is 'a\\n1\\b' \u2014 the new trim regex /\\s+$/gm greedily consumes interior newlines (backtracking to leave one) and the new else-branch in _addOutput then strips the remaining leading '\\n', so rmWhitespace now deletes line breaks that used to be preserved."
+ }
+}

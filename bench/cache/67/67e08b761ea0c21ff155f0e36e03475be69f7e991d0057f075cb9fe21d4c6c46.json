@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1505,
+  "output_tokens": 802,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8237,
+  "cost_override": 0.00020867022,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises the real middleware via the public chi API (no mocks), and its expectation matches the documented contract of RedirectSlashes plus prior behaviour: a redirect for a path with a trailing slash should not drop the request's query string, and the PR removed the code that preserved r.URL.RawQuery when building the redirect target. On HEAD the test fails exactly as the bug claim predicts (Location is /accounts/someuser with page=2 lost, status 301), while on BASE the identical test passes \u2014 so the failure is caused by this PR's change, not by setup or unrelated infrastructure issues."
+ }
+}

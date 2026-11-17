@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2452,
+  "output_tokens": 3532,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 30396,
+  "cost_override": 0.00074534328,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "mux_secondlook_cors_test.go",
+  "test_code": "package mux_test\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\n\t\"github.com/gorilla/mux\"\n)\n\n// A preflight OPTIONS request to /foo must only report the methods of routes\n// on the router the middleware is attached to. Routes registered on a\n// subrouter under a different path prefix (here /sub) must not leak into the\n// Access-Control-Allow-Methods header, even when the subrouter route has the\n// same path as the requested one.\nfunc TestSecondLookCORSMethodsExcludeSubrouterRoutes(t *testing.T) {\n\tr := mux.NewRouter()\n\tr.Use(mux.CORSMethodMiddleware(r))\n\n\tr.HandleFunc(\"/foo\", func(w http.ResponseWriter, r *http.Request) {\n\t\tw.WriteHeader(http.StatusOK)\n\t}).Methods(http.MethodPost)\n\tr.HandleFunc(\"/foo\", func(w http.ResponseWriter, r *http.Request) {\n\t\tw.WriteHeader(http.StatusOK)\n\t}).Methods(http.MethodOptions)\n\n\tsr := r.PathPrefix(\"/sub\").Subrouter()\n\tsr.HandleFunc(\"/foo\", func(w http.ResponseWriter, r *http.Request) {\n\t\tw.WriteHeader(http.StatusOK)\n\t}).Methods(http.MethodGet)\n\n\treq := httptest.NewRequest(http.MethodOptions, \"/foo\", nil)\n\trec := httptest.NewRecorder()\n\tr.ServeHTTP(rec, req)\n\n\tgot := rec.Header().Get(\"Access-Control-Allow-Methods\")\n\twant := \"POST,OPTIONS\"\n\tif got != want {\n\t\tt.Fatalf(\"Access-Control-Allow-Methods = %q, want %q\", got, want)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "getAllMethodsForRoute now uses r.Walk, which recursively visits routes registered on subrouters. A subrouter route such as PathPrefix(\"/sub\") + \"/foo\" with GET has its own path regexp \"/foo\", which matches a request to /foo even though that request is handled entirely by the parent router and the subrouter was never involved. The subrouter's GET is appended to the methods, so the Access-Control-Allow-Methods header becomes \"POST,OPTIONS,GET\" instead of \"POST,OPTIONS\". The test above asserts the correct \"POST,OPTIONS\" value and fails on the PR's code."
+ }
+}

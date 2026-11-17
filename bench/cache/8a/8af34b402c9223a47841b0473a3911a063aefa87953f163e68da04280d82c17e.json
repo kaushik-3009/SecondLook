@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2925,
+  "output_tokens": 566,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5758,
+  "cost_override": 0.00022472406,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "route.go",
+    "line": 77,
+    "end_line": 81,
+    "severity": "high",
+    "category": "logic",
+    "title": "Removing `r.handler != nil` check allows a nil-handler route to match, causing nil handler panic",
+    "explanation": "The PR removes the `&& r.handler != nil` guard. Consider a route with no handler set (e.g. `r.NewRoute().Path(\"/x\")` used as a parent/subrouter anchor, or a route where `Handle` was never called), while a previous route in the mux produced `ErrMethodMismatch` (request method doesn't match that earlier route). Now `Match` on the handler-less route enters the block at line 77, clears `MatchErr`, sets `match.Handler = r.handler` (nil), and returns `true`. The router then serves a nil handler, panicking with a nil-pointer dereference (\"http: nil handler\" / runtime panic), instead of continuing to search other routes or returning 405. Repro: `router.Methods(\"POST\").Path(\"/a\").HandlerFunc(h)` then `router.NewRoute().Path(\"/a\")` \u2014 a GET /a request will now select the nil-handler route and panic.",
+    "failing_scenario": "1) Build router with a POST-only route and a second route with no handler (subrouter/parent). 2) Issue a GET to that path. 3) Before the PR: mux skips/keeps ErrMethodMismatch behavior and returns 405 or continues. After: ServeHTTP panics serving nil handler.",
+    "confidence": 0.82,
+    "suggested_fix": {
+     "start_line": 77,
+     "end_line": 77,
+     "replacement": "if match.MatchErr == ErrMethodMismatch && r.handler != nil {"
+    },
+    "rule_id": "bug"
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1224,
+  "output_tokens": 5581,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 58948,
+  "cost_override": 0.00116104824,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/eachDayOfInterval/test_secondlook_step.js",
+  "test_code": "'use strict'\n\nvar assert = require('assert')\n\n// Load the real implementation. Works both via @babel/register (mocha runs) and\n// if this file is executed directly with `node --require @babel/register`.\nvar mod = require('./index.js')\nvar eachDayOfInterval = mod.default || mod\n\nfunction assertFractionalStepThrows(step) {\n  assert.throws(\n    function () {\n      eachDayOfInterval(\n        {\n          start: new Date(2019, 0, 1),\n          end: new Date(2019, 0, 10)\n        },\n        { step: step }\n      )\n    },\n    RangeError,\n    'expected a RangeError for fractional step ' + step\n  )\n}\n\nif (typeof describe === 'function' && typeof it === 'function') {\n  describe('eachDayOfInterval (second look: fractional step validation)', function () {\n    it('throws RangeError for a fractional step of 1.5', function () {\n      assertFractionalStepThrows(1.5)\n    })\n\n    it('throws RangeError for a fractional step of 2.7', function () {\n      assertFractionalStepThrows(2.7)\n    })\n  })\n} else {\n  // Plain-node fallback runner so the assertions still execute deterministically.\n  try {\n    assertFractionalStepThrows(1.5)\n    assertFractionalStepThrows(2.7)\n    console.log('2 passing')\n  } catch (err) {\n    console.error(err && err.message)\n    process.exit(1)\n  }\n}\n",
+  "command": "node_modules/.bin/mocha --require @babel/register src/eachDayOfInterval/test_secondlook_step.js || node --require @babel/register src/eachDayOfInterval/test_secondlook_step.js",
+  "bug_manifestation": "With the buggy code, `step: 1.5` passes the `step < 1 || isNaN(step)` guard, no RangeError is thrown, and `setDate(getDate() + 1.5)` silently truncates to +1 day, so eachDayOfInterval returns 10 daily dates instead of throwing \u2014 assert.throws fails and the test reports the bug. With a correct implementation that rejects non-integer steps, the test passes."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2381,
+  "output_tokens": 220,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2439,
+  "cost_override": 0.00013907718,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed with a module-cache/download infrastructure error ('no such file or directory' for embedmd) before any test executed \u2014 the test never ran, so its failure says nothing about the bug. The test also can't execute standalone: performRequest with httptest would never actually produce a real broken-pipe panic on a dead socket (it just panics artificially), and asserting `w.Code != 500` + error recording is asserting the old gin behavior rather than a documented contract \u2014 but the decisive issue here is the infrastructure failure on both sides."
+ }
+}

@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2281,
+  "output_tokens": 1494,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9378,
+  "cost_override": 0.00036699102,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/getWeekOfMonth/index.js",
+    "line": 59,
+    "end_line": 59,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Sundays are miscounted into the next week when weekStartsOn > 0",
+    "explanation": "The new formula adds `7 - weekStartsOn` whenever `currentWeekDay` is less than the adjusted month-start weekday. When weekStartsOn is 1 (Monday) and the date is a Sunday (the LAST day of the week), this pushes it into the next week. Failing scenario: `getWeekOfMonth(new Date(2017, 0, 7), { weekStartsOn: 1 })` \u2014 Jan 2017 starts on a Sunday, Jan 7 is a Sunday (day 7). Correct result is week 1 (the whole first week is Sun Jan 1 \u2013 Sat Jan 7); the code computes startWeekDayWithOptions=6, diff=6 (6 > 0), returns Math.ceil((7+6)/7) = 2. Same failure for a month starting Tuesday, e.g. Feb 2017: `getWeekOfMonth(new Date(2017, 1, 5), { weekStartsOn: 1 })` (Sun Feb 5) should be week 1 but returns 2.",
+    "failing_scenario": "Call getWeekOfMonth(new Date(2017, 0, 7), { weekStartsOn: 1 }) \u2014 expect 1, get 2. Similarly new Date(2017, 1, 5) with weekStartsOn 1 \u2192 2 instead of 1.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 55,
+     "end_line": 59,
+     "replacement": "  var currentWeekDay = getDay(date)\n  if (currentWeekDay < weekStartsOn) currentWeekDay += 7\n\n  var startWeekDayWithOptions =\n    startWeekDay < weekStartsOn ? startWeekDay + 7 : startWeekDay\n  var diff = startWeekDayWithOptions - currentWeekDay"
+    },
+    "rule_id": "manual-review"
+   }
+  ]
+ }
+}

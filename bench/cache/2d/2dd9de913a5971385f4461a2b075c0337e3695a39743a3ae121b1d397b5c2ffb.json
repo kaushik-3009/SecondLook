@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2521,
+  "output_tokens": 379,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 3324,
+  "cost_override": 0.0004544199,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "assert/secondlook_empty_map_test.go",
+  "test_code": "package assert\n\nimport (\n\t\"testing\"\n)\n\n// A zero-length map should be considered empty; the removal of\n// `case reflect.Map: fallthrough` from isEmpty() broke this.\nfunc TestSecondLook_Empty_Map(t *testing.T) {\n\tmockT := new(testing.T)\n\n\tif !Empty(mockT, map[string]string{}) {\n\t\tt.Error(\"Empty should return true: empty map is empty\")\n\t}\n\n\tif isEmpty(map[string]int{}) {\n\t\t// expected\n\t} else {\n\t\tt.Error(\"isEmpty should return true for a zero-length map\")\n\t}\n\n\tnonEmpty := map[string]string{\"a\": \"b\"}\n\tif !NotEmpty(mockT, nonEmpty) {\n\t\tt.Error(\"NotEmpty should return true: non-empty map is not empty\")\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./assert/ -v",
+  "bug_manifestation": "Previous run's exit 127 was an infrastructure artifact: the shell tried to execute the trailing 'Note:' lines appended to the command. The test itself ran and failed exactly as expected (\"Empty should return true: empty map is empty\"), demonstrating the regression where isEmpty() no longer treats a zero-length map as empty. The corrected command runs only the test."
+ }
+}

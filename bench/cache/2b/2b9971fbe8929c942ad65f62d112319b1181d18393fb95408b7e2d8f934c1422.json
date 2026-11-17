@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3201,
+  "output_tokens": 1654,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9779,
+  "cost_override": 0.00043439022,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": true,
+  "confidence": 0.9,
+  "explanation": "I tried to refute this by checking the failing scenarios against the OLD implementation, and while the reporter's first example actually refutes itself, the bug is real \u2014 and even broader than reported.\n\nScenario 1 (refuted): `new Date(2017, 0, 7)` with `weekStartsOn: 1`. Weeks here run Mon\u2013Sun, so Jan 1 2017 (Sunday) is a one-day partial week 1, and Jan 7 (Sunday) is the last day of week 2. Returning 2 is CORRECT. The old code agrees: `lastDayOfFirstWeek = weekStartsOn - startWeekDay = 1`, day 7 > 1, `1 + ceil(6/7) = 2`. No defect here.\n\nScenario 2 (confirmed): `new Date(2017, 1, 5)` with `weekStartsOn: 1`. Feb 2017 starts on Wednesday. Under Mon-start weeks, week 1 is Feb 1 (Wed) \u2013 Feb 5 (Sun). The new code computes `startWeekDayWithOptions = 3`, `currentWeekDay = 0` (Sunday), so `3 > 0` adds `diff = 6`, returning `ceil(11/7) = 2`. The old code returns 1 (`lastDayOfFirstWeek = 1 + 7 - 3 = 5`, day 5 is not > 5). Root cause: line 59 compares raw weekday indices, but Sunday (0) is the LAST day of the week when weekStartsOn > 0, so it should compare as 7, not 0. The comparator `startWeekDayWithOptions > currentWeekDay` wrongly fires for every Sunday.\n\nAdditionally, the regression is not limited to weekStartsOn > 0. With the DEFAULT (`weekStartsOn = 0`) and a month starting mid-week, e.g. Jan 2017 (starts Wednesday), `getWeekOfMonth(new Date(2017, 0, 8))`: old code gives week 2 (`lastDayOfFirstWeek = 4`, day 8 \u2192 `1 + ceil(4/7) = 2`), new code gives `ceil((8 + 7)/7) = 3` because `3 > 0` adds `diff = 7` even though Sunday starts the new week. That's a broken default path, which makes this an outright regression, not just an edge case of the option.\n\nA maintainer would agree: the diff logic at lines 57\u201359 mishandles Sunday and needs the old algorithm (or a modulo-normalized comparison). No guard, caller, or documented behaviour rescues it \u2014 the JSDoc promises 'the week of month' with the standard meaning the old code implemented."
+ }
+}

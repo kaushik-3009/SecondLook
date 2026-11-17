@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3497,
+  "output_tokens": 1107,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 19532,
+  "cost_override": 0.00034705638,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "recovery_secondlook_test.go",
+  "test_code": "// Copyright 2014 Manu Martinez-Almeida.  All rights reserved.\n// Use of this source code is governed by a MIT style\n// license that can be found in the LICENSE file.\n\npackage gin\n\nimport (\n\t\"bytes\"\n\t\"net\"\n\t\"net/http\"\n\t\"os\"\n\t\"syscall\"\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/assert\"\n)\n\n// TestSecondLookBrokenPipeRecovery asserts that a panic caused by a broken\n// connection (ECONNRESET) is not answered with an attempt to write a 500\n// status to the dead connection, and that the error is recorded on the\n// context instead.\nfunc TestSecondLookBrokenPipeRecovery(t *testing.T) {\n\trouter := New()\n\trouter.Use(RecoveryWithWriter(new(bytes.Buffer)))\n\n\tvar captured *Context\n\trouter.GET(\"/broken\", func(c *Context) {\n\t\tcaptured = c\n\t\tpanic(&net.OpError{\n\t\t\tOp:  \"write\",\n\t\t\tNet: \"tcp\",\n\t\t\tErr: &os.SyscallError{Syscall: \"write\", Err: syscall.ECONNRESET},\n\t\t})\n\t})\n\n\tw := performRequest(router, \"GET\", \"/broken\")\n\n\t// The connection is broken; writing a status code to it is pointless and\n\t// the error must be recorded on the context rather than swallowed.\n\tassert.NotEqual(t, http.StatusInternalServerError, w.Code)\n\tassert.True(t, len(captured.Errors()) > 0, \"expected the broken-pipe error to be recorded on the context\")\n}",
+  "command": "go test -count=1 -run '^TestSecondLookBrokenPipeRecovery$' .",
+  "bug_manifestation": "With the brokenPipe detection removed, Recovery now calls c.AbortWithStatus(500) for broken-pipe panics instead of c.Error(err)+c.Abort(), so the test asserting 'no 500 write and error recorded on context' fails (current code returns 500 with no context error)."
+ }
+}

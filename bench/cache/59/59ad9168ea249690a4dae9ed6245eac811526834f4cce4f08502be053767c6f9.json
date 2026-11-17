@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6799,
+  "output_tokens": 897,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7877,
+  "cost_override": 0.00044609994,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/lib/isEmail.js",
+    "line": 181,
+    "end_line": 183,
+    "severity": "high",
+    "category": "logic",
+    "title": "blacklisted_chars check is skipped for quoted local parts",
+    "explanation": "The diff moves the `blacklisted_chars` check to after the quoted-string early return. For local parts starting with `\"`, lines 165-170 return directly, so blacklisted characters inside quoted local parts are never rejected. This is a behavioral regression introduced by the change; previously the check ran before the quoted branch and the test `isEmail('\"email@gmail.com\"', {blacklisted_chars:'a'})`-style inputs were rejected.",
+    "failing_scenario": "Call `isEmail('\"abc\"@example.com', { blacklisted_chars: 'a' })`. Expected: `false` (local part contains a blacklisted char). Actual: `true` because the quoted branch at line 165 returns before reaching the check at line 181-183. Likewise `isEmail('\"email\"@gmail.com', { blacklisted_chars: 'e' })` incorrectly passes.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 165,
+     "end_line": 170,
+     "replacement": "  if (user[0] === '\"') {\n    user = user.slice(1, user.length - 1);\n    const valid = options.allow_utf8_local_part ?\n      quotedEmailUserUtf8.test(user) :\n      quotedEmailUser.test(user);\n    if (!valid) return false;\n    if (options.blacklisted_chars && user.search(new RegExp(`[${options.blacklisted_chars}]+`, 'g')) !== -1) return false;\n    return true;\n  }"
+    },
+    "rule_id": "blacklisted-chars-quoted"
+   },
+   {
+    "path": "src/lib/isULID.js",
+    "line": 5,
+    "end_line": 5,
+    "severity": "low",
+    "category": "logic",
+    "title": "isULID accepts lowercase letters, which the ULID spec forbids",
+    "explanation": "The ULID specification requires canonical uppercase Crockford Base32 encoding; the `/i` flag makes `01ARZ3NDEKTSV4RRFFQ69G5FAV` in lowercase validate as true. Whether this is a defect is debatable (validators often normalize case), and the character class correctly excludes I, L, O, U. Only report if the maintainer treats non-canonical case as invalid.",
+    "failing_scenario": "`isULID('01arz3ndektsv4rrffq69g5fav')` returns `true`; strict ULID validation expects `false` since canonical ULIDs are uppercase-only.",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 5,
+     "end_line": 5,
+     "replacement": "  return /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(str);"
+    },
+    "rule_id": "ulid-case"
+   }
+  ]
+ }
+}

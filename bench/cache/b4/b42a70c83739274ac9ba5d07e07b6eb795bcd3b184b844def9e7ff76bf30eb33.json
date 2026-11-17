@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4980,
+  "output_tokens": 430,
+  "cache_read_tokens": 3584,
+  "cache_write_tokens": 0,
+  "latency_ms": 2832,
+  "cost_override": 0.00043087176,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "An empty key name passes isValidKeyName after the len check was removed, so Encode(map[string]interface{}{\"\": 1}) emits `= 1`, which fails to decode back. The test asserts a successful encode+decode round-trip.",
+  "test_path": "encode_secondlook_empty_key_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\n// A top-level key with an empty name is invalid TOML: the encoder should\n// refuse it rather than emitting a bare `= value` line that cannot be parsed.\nfunc TestSecondLookEncodeEmptyKeyIsValidTOML(t *testing.T) {\n\tvar buf bytes.Buffer\n\terr := NewEncoder(&buf).Encode(map[string]interface{}{\"\": 1})\n\tif err != nil {\n\t\treturn // encoder correctly rejected the empty key: pass\n\t}\n\n\t// If encoding succeeded, the output must at least be valid TOML that\n\t// decodes back to the original value.\n\tvar out map[string]interface{}\n\tif _, err := Decode(buf.String(), &out); err != nil {\n\t\tt.Fatalf(\"encoder produced invalid TOML %q: %v\", buf.String(), err)\n\t}\n\tif v, ok := out[\"\"]; !ok || v != int64(1) {\n\t\tt.Fatalf(\"round-trip mismatch: want map[\\\"\\\":1], got %#v\", out)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Encode writes `= 1` (no key) and the subsequent Decode of that output errors, so the round-trip test fails with \"encoder produced invalid TOML\"."
+ }
+}

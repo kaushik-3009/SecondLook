@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1128,
+  "output_tokens": 2366,
+  "cache_read_tokens": 13824,
+  "cache_write_tokens": 0,
+  "latency_ms": 22770,
+  "cost_override": 0.00103900896,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "mock/secondlook_notbefore_race_test.go",
+  "test_code": "package mock\n\nimport (\n\t\"sync\"\n\t\"testing\"\n)\n\n// TestSecondLookNotBeforeRace exercises the NotBefore requirement check\n// (mock.go: requirement.Parent.checkExpectation) while the requirement's\n// parent mock is being used concurrently from another goroutine.\n//\n// The NotBefore check reads the parent mock's Calls slice (via methodWasCalled)\n// and the requirement's totalCalls while holding only the *calling* mock's\n// mutex, never the requirement parent's mutex. Run with -race, this test must\n// report a data race: the goroutine's writes to m1.Calls (append in\n// MethodCalled) and to b.totalCalls race with the unsynchronized reads done on\n// behalf of the main goroutine's m2.MethodCalled(\"B\") call.\nfunc TestSecondLookNotBeforeRace(t *testing.T) {\n\tm1 := new(Mock)\n\tm2 := new(Mock)\n\n\tb := m1.On(\"A\").Return(nil)\n\tm2.On(\"B\").Return(nil).NotBefore(b)\n\n\t// Satisfy the requirement once so the NotBefore check proceeds down the\n\t// \"satisfied\" path (reading m1.Calls via methodWasCalled) on every main-\n\t// goroutine iteration instead of failing/panicking.\n\tm1.MethodCalled(\"A\")\n\n\tvar wg sync.WaitGroup\n\twg.Add(1)\n\tgo func() {\n\t\tdefer wg.Done()\n\t\t// Concurrently write m1.Calls (append) and b.totalCalls, protected\n\t\t// only by m1's mutex, while the main goroutine reads them via the\n\t\t// cross-mock NotBefore check without taking m1's mutex.\n\t\tfor i := 0; i < 5000; i++ {\n\t\t\tm1.MethodCalled(\"A\")\n\t\t}\n\t}()\n\n\t// Concurrently exercise the cross-mock NotBefore check, which reads\n\t// m1.Calls / b.totalCalls without acquiring m1's mutex.\n\tfor i := 0; i < 5000; i++ {\n\t\tm2.MethodCalled(\"B\")\n\t}\n\n\twg.Wait()\n}\n",
+  "command": "go test -race -count=1 -run '^TestSecondLook' ./mock/ -v",
+  "bug_manifestation": "Data race report"
+ }
+}

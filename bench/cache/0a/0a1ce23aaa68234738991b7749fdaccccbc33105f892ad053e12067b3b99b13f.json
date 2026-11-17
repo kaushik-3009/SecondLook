@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1329,
+  "output_tokens": 3443,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 23441,
+  "cost_override": 0.00105651414,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_deep_hierarchy.py",
+  "test_code": "from __future__ import absolute_import, division, print_function\n\nimport attr\n\n\ndef test_deep_hierarchy_fields_properties():\n    \"\"\"\n    On a multi-level attrs hierarchy, `attr.fields()` must return a tuple\n    whose entries can each be retrieved by their own attribute name via\n    the generated properties, in the correct (base-first) order.\n\n    This deliberately uses the attribute names ``count`` and ``index``,\n    which collide with the method names of the built-in ``tuple`` that the\n    fields class subclasses, to check nothing is shadowed incorrectly.\n    \"\"\"\n    @attr.s\n    class A(object):\n        count = attr.ib()\n\n    @attr.s\n    class B(A):\n        index = attr.ib()\n\n    @attr.s\n    class C(B):\n        other = attr.ib()\n\n    fields = attr.fields(C)\n\n    assert [a.name for a in fields] == [\"count\", \"index\", \"other\"]\n\n    for attribute in fields:\n        assert getattr(fields, attribute.name) is attribute\n\n    assert attr.fields(A).count.name == \"count\"\n    assert attr.fields(B).index.name == \"index\"\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_deep_hierarchy.py",
+  "bug_manifestation": "The previous test failed for an infrastructure reason: defining an attrs subclass that re-declares an attribute of its base is not supported at all (it produces a duplicate `__init__` argument), so it crashed before the code under test was ever reached. The suspected bug itself was withdrawn as not real. This new test asserts the correct, expected behaviour on a legitimate three-level hierarchy \u2014 every field in `attr.fields()` is retrievable by name through the properties added by `_make_attr_tuple_class`, including attributes named `count`/`index` that collide with `tuple` methods \u2014 and passes if the code is correct."
+ }
+}

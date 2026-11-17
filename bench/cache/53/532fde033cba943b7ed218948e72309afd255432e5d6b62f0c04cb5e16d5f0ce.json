@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 774,
+  "output_tokens": 649,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 3994,
+  "cost_override": 0.0005244822,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "constraints_secondlook_test.go",
+  "test_code": "package semver\n\nimport \"testing\"\n\n// A hyphen directly after a full version is a prerelease separator, not a\n// range. \"1.0.0-1.2.0\" is the single version 1.0.0 with prerelease 1.2.0,\n// so versions like 1.0.5 must not satisfy it.\nfunc TestSecondLookPrereleaseHyphenNotRange(t *testing.T) {\n\tc, err := NewConstraint(\"1.0.0-1.2.0\")\n\tif err != nil {\n\t\tt.Fatalf(\"unexpected error parsing constraint: %s\", err)\n\t}\n\tv, err := NewVersion(\"1.0.5\")\n\tif err != nil {\n\t\tt.Fatalf(\"unexpected error parsing version: %s\", err)\n\t}\n\tif c.Check(v) {\n\t\tt.Errorf(\"version 1.0.5 should not satisfy constraint '1.0.0-1.2.0' (a prerelease version, not a range)\")\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "NewConstraint(\"1.0.0-1.2.0\").Check(NewVersion(\"1.0.5\")) returns true instead of false: the range regex now matches hyphens with no surrounding whitespace, so rewriteRange rewrites the prerelease version \"1.0.0-1.2.0\" into \">= 1.0.0, <= 1.2.0\", turning an exact prerelease match into a range that admits any version between 1.0.0 and 1.2.0."
+ }
+}

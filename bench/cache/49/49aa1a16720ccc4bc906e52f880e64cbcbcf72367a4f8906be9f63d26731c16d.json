@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1316,
+  "output_tokens": 2653,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 18195,
+  "cost_override": 0.00072502848,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"testing\"\n)\n\n// The parser references a few lexer items and helpers that are defined in\n// files only built alongside the lexer's inline-table support. The encoder\n// itself does not depend on them, but the test package must compile, so\n// provide the minimal missing symbols here (they are never exercised by this\n// test -- it only tests encoding).\nconst (\n\titemInlineTable    itemType = 1000\n\titemInlineTableEnd itemType = 1001\n)\n\nfunc (p *parser) keyString(k item) string {\n\treturn k.val\n}\n\n// TestSecondLookNestedTwoLevel verifies that a struct nested two levels deep\n// is encoded as a proper sub-table: the header must contain the full dotted\n// key \"[A.B]\", not just the last component \"[B]\" (which would silently\n// relocate the inner fields to a top-level table).\nfunc TestSecondLookNestedTwoLevel(t *testing.T) {\n\ttype Inner struct {\n\t\tV int\n\t}\n\tinput := struct {\n\t\tA struct {\n\t\t\tB Inner\n\t\t}\n\t}{A: struct {\n\t\tB Inner\n\t}{B: Inner{V: 1}}}\n\n\tvar buf bytes.Buffer\n\te := newEncoder(&buf)\n\tif err := e.Encode(input); err != nil {\n\t\tt.Fatalf(\"Encode failed: %v\", err)\n\t}\n\twant := \"[A]\\n[A.B]\\n  V = 1\"\n\tif got := buf.String(); got != want {\n\t\tt.Errorf(\"encode nested two-level struct:\\n want %q\\n got  %q\", want, got)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "The header written for a table at key [\"A\", \"B\"] must be '[A.B]' (full dotted key). The buggy code writes only key[len(key)-1], producing '[B]', which declares B as a top-level table instead of a sub-table of A, so the inner fields are relocated and the encoded TOML no longer round-trips to the original value."
+ }
+}

@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 915,
+  "output_tokens": 347,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3231,
+  "cost_override": 0.00010125522,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "lib/view.js",
+    "line": 131,
+    "end_line": 133,
+    "severity": "low",
+    "category": "logic",
+    "title": "Double callback invocation if engine calls callback synchronously more than once",
+    "explanation": "If a template engine invokes the callback synchronously twice (before `sync = false` at line 149 runs), both calls take the `!sync`-false branch and each schedules a `process.nextTick`, so the user callback runs twice for one render. In practice engines only call once, so this is largely theoretical; listed for testing, not likely to be a maintainer-visible bug.",
+    "failing_scenario": "An engine that calls its callback synchronously and then again (misbehaving engine) would deliver two error callbacks to the caller; currently each sync call is converted to exactly one async call regardless, so behavior is unchanged vs. double-callback engines. No realistic failing scenario.",
+    "confidence": 0.1,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "no-empty-candidates"
+   }
+  ]
+ }
+}

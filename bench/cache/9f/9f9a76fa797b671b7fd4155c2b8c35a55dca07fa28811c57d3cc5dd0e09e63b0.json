@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3543,
+  "output_tokens": 162,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1929,
+  "cost_override": 0.00017682786,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed with a Go module download error (go-md2man v2.0.0.mod not found in the local cache), exit code 1 before any test ran. The test never executed on either code state, so nothing about the claimed stdout/stderr regression was demonstrated. The claim itself (ExecuteC using c.Println/c.Printf instead of PrintErrln/PrintErrf at lines 940-943) looks plausible against the code shown, but the provided test output cannot confirm or refute it; fixing the module cache/environment and re-running is needed."
+ }
+}

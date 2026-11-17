@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2169,
+  "output_tokens": 859,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 7513,
+  "cost_override": 0.00043370118,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous run failed because `mocha` is not installed in the sandbox, not because of the test logic. Replacing it with a plain Node script that uses `assert` and exits non-zero on failure keeps the same assertion while running without an external runner.",
+  "test_path": "test/strict_check_aliases.secondlook.js",
+  "test_code": "var assert = require('assert');\nvar yargs = require('../index');\n\n// The strict-mode block declares `var aliases = {}` which, due to hoisting,\n// shadows the minimist alias map passed to check() functions. With strict\n// enabled, a check() that inspects the canonical->aliases map sees the\n// wrong data (an alias->canonical subset instead).\nvar failure = null;\n\nyargs(['-i', '3'])\n    .option('i', { alias: 'index' })\n    .strict()\n    .check(function (argv, aliases) {\n        // minimist's alias map is canonical -> [aliases]; with the bug the\n        // hoisted strict-mode map (alias -> canonical) is passed instead,\n        // so aliases.i is undefined.\n        if (!aliases || !aliases.i || aliases.i.indexOf('index') < 0) {\n            return 'check received wrong aliases map';\n        }\n        return true;\n    })\n    .fail(function (msg) {\n        failure = msg;\n    })\n    .parse(['-i', '3']);\n\nassert.ifError(failure);\nconsole.log('ok: check() received the canonical->aliases map in strict mode');\n",
+  "command": "node test/strict_check_aliases.secondlook.js",
+  "bug_manifestation": "The check() callback registered via yargs.check() receives the strict-mode alias->canonical map (built inside the strict block, which hoists over the outer `aliases` from minimist) instead of the canonical->aliases map. A check that reads `aliases.canonicalOption` gets undefined and fails."
+ }
+}

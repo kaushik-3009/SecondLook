@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1470,
+  "output_tokens": 4297,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 31940,
+  "cost_override": 0.00103090284,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The suspected bug is real (literal 'Z' in the layout destroys non-UTC offsets), but any in-package test of cmd/toml-test-decoder is impossible: main.go's init() runs flag.Parse() before any test-file init (the go tool compiles non-test files first), so the test binary always exits with a usage error. The test therefore builds the real decoder and runs it as a subprocess, feeding it a non-UTC datetime and asserting the offset survives the round-trip.",
+  "test_path": "tests/secondlook_decoder_test.go",
+  "test_code": "package secondlook\n\nimport (\n\t\"bytes\"\n\t\"context\"\n\t\"encoding/json\"\n\t\"os/exec\"\n\t\"path/filepath\"\n\t\"strings\"\n\t\"testing\"\n\t\"time\"\n)\n\n// The decoder's datetime formatting must preserve the UTC offset so the\n// emitted value represents the same instant as the input.\nfunc TestSecondLookDecoderPreservesDatetimeOffset(t *testing.T) {\n\tbin := filepath.Join(t.TempDir(), \"toml-test-decoder\")\n\tbuild := exec.Command(\"go\", \"build\", \"-o\", bin, \"./cmd/toml-test-decoder\")\n\tif out, err := build.CombinedOutput(); err != nil {\n\t\tt.Fatalf(\"go build ./cmd/toml-test-decoder: %v\\n%s\", err, out)\n\t}\n\n\tctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)\n\tdefer cancel()\n\tcmd := exec.CommandContext(ctx, bin)\n\tcmd.Stdin = strings.NewReader(\"d = 2017-06-22T16:15:21+08:00\\n\")\n\tvar stdout bytes.Buffer\n\tcmd.Stdout = &stdout\n\tif err := cmd.Run(); err != nil {\n\t\tt.Fatalf(\"running decoder: %v\\noutput: %s\", err, stdout.String())\n\t}\n\n\tvar tagged struct {\n\t\tType  string `json:\"type\"`\n\t\tValue string `json:\"value\"`\n\t}\n\tif err := json.Unmarshal(stdout.Bytes(), &tagged); err != nil {\n\t\tt.Fatalf(\"decoder output is not JSON: %v\\noutput: %s\", err, stdout.String())\n\t}\n\tif tagged.Type != \"datetime\" {\n\t\tt.Errorf(\"type = %q, want %q\", tagged.Type, \"datetime\")\n\t}\n\t// The offset must be preserved; a literal trailing 'Z' would turn\n\t// 16:15:21+08:00 into 16:15:21Z, an instant 8 hours later.\n\twant := \"2017-06-22T16:15:21+08:00\"\n\tif tagged.Value != want {\n\t\tt.Errorf(\"datetime value = %q, want %q (offset must not be replaced with a literal Z)\", tagged.Value, want)\n\t}\n\t// Sanity: the string must parse back to the same instant.\n\tgot, err := time.Parse(time.RFC3339, tagged.Value)\n\tif err != nil {\n\t\tt.Fatalf(\"emitted datetime %q is not RFC3339: %v\", tagged.Value, err)\n\t}\n\twantTime := time.Date(2017, 6, 22, 16, 15, 21, 0, time.FixedZone(\"\", 8*3600))\n\tif !got.Equal(wantTime) {\n\t\tt.Errorf(\"emitted datetime %q does not represent the input instant (%s)\", tagged.Value, wantTime.Format(time.RFC3339))\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' -p no:cacheprovider ./tests/",
+  "bug_manifestation": "On the PR head, the decoder emits \"2017-06-22T16:15:21Z\" for input 2017-06-22T16:15:21+08:00, changing the instant by 8 hours; the test asserts the offset is preserved and therefore fails. On correct code (layout Z07:00) it passes."
+ }
+}

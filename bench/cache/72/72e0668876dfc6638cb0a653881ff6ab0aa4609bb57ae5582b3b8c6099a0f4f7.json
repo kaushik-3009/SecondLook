@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1463,
+  "output_tokens": 908,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 9462,
+  "cost_override": 0.00031975218,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_merge_param.js",
+  "test_code": "'use strict'\n\n// Second-look test for mergeParam (lib/express/helpers.js).\n// Correct behaviour: mergeParam('user[name]', val, params) merges into\n// params.user.name, and a key with no word characters must be handled\n// gracefully (String#match returns null for the anchored regex, and the\n// implementation must not dereference it).\n\nvar test = require('node:test')\nvar assert = require('assert')\nvar helpers = require('./lib/express/helpers')\n\ntest('mergeParam merges bracketed query keys', function () {\n  var params = {}\n  helpers.mergeParam('user[name]', 'tj', params)\n  assert.strictEqual(params.user.name, 'tj')\n})\n\ntest('mergeParam handles a key without word characters without throwing', function () {\n  var params = {}\n  helpers.mergeParam('-', 'x', params)\n  assert.deepStrictEqual(params, {})\n})",
+  "command": "node --test test_secondlook_merge_param.js",
+  "bug_manifestation": "The bug is real and the test correctly demonstrates it: mergeParam('-', 'x', {}) throws \"Cannot read properties of null (reading 'length')\" because key.match(/^/(\\w+)(?:\\[(\\w+)\\])*/) returns null when the key has no leading word characters, and line 115 then reads keys.length. Both prior submissions actually executed and failed on exactly this TypeError from lib/express/helpers.js:115 \u2014 not on any import or collection error; the surrounding harness output (TAP output in run 1, plain assertion stack trace in run 2) is just node's reporting of that same failing assertion. The rewrite above is a single clean node:test file requiring the real module via a path-agnostic-safe relative require, keeping the strict correct-behaviour assertions (bracketed key still merges; non-word key must not throw and must leave params unchanged), which fails on the PR's code solely because of the null-handling bug."
+ }
+}

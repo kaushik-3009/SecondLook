@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13308,
+  "output_tokens": 783,
+  "cache_read_tokens": 64,
+  "cache_write_tokens": 0,
+  "latency_ms": 8728,
+  "cost_override": 0.00069857568,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": true,
+  "confidence": 0.95,
+  "explanation": "I tried to refute this, but the code confirms it. The '--' handling was moved into parseLongArg (line 447-450), which appends the remaining args to f.args and returns them \u2014 but parseArgs's loop continues over the returned args and re-parses each one as a flag. So after '--', every remaining argument is BOTH added to f.args AND parsed as a flag. For Parse([\"--\", \"--a\", \"value\"]) with a defined flag 'a': '--a' is appended to f.args as a positional, then parseLongArg('--a') sets flag a='value', and 'value' is likewise appended and... 'value' doesn't start with '-', so it's also appended to f.args as positional. The caller sees flag a set (should be untouched) and f.Args() == [\"--a\", \"value\"] but the flag was modified. For an unknown flag like '--unknown', parseLongArg returns 'unknown flag: --unknown', failing the Parse entirely \u2014 documented '--' escape behaviour broken. The only guard attempt I could find is TestShorthand, but it actually expects an error for the dash-prefixed arg after '--', so it passes by accident and codifies the broken behaviour. A maintainer would agree: args after '--' must not be re-parsed; the loop needs to break/return after parseLongArg signals termination (or parseLongArg should not return the args in the '--' case). Real defect."
+ }
+}

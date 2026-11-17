@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1613,
+  "output_tokens": 319,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1836,
+  "cost_override": 0.00012517758,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The regression is deterministically reproducible with a plain unit test: setMonth overflows on end-of-month dates.",
+  "test_path": "src/__tests__/add_months_secondlook_test.js",
+  "test_code": "var addMonths = require('../add_months');\n\ndescribe('addMonths day-overflow clamping', function() {\n  it('clamps to last day of target month when day overflows', function() {\n    var result = addMonths(new Date(2014, 7 /* Aug */, 31), 1);\n    expect(result).to.be.eql(new Date(2014, 8 /* Sep */, 30));\n  });\n});",
+  "command": "npm run-script karmak -- --single-run --browsers PhantomJS src/__tests__/add_months_secondlook_test.js || npx mocha src/__tests__/add_months_secondlook_test.js || node -e \"var f=require('./src/add_months');var r=f(new Date(2014,7,31),1);var e=new Date(2014,8,30);if(+r!==+e){console.error('FAIL: got',r);process.exit(1)}console.log('pass')\"",
+  "bug_manifestation": "addMonths(new Date(2014,7,31), 1) returns Oct 1, 2014 instead of Sep 30, 2014 because the removed clamping code is gone and setMonth rolls the day 31 into the next month."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3471,
+  "output_tokens": 300,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4837,
+  "cost_override": 0.00019897218,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.75,
+  "explanation": "The behavior is intended leniency, not a defect. The PR's own test suite explicitly marks a trailing empty segment as valid: 'mailto:info@mail.com?bcc=valid@mail.com&' and 'mailto:info@mail.com?subject=...&bcc=hello@mail.com,another@mail.com&' are in the valid list. That means empty segments (a trailing '&') must be skipped rather than rejected, which is exactly what the falsy-key guard at line 20 does. Treating '&&' the same way is a consistent generalization of that intended behavior, not a logic error. Also, an empty key can never pollute the result object since query only gets set when key is 'cc'/'bcc', so the skip is safe. Whether validators should reject '&&&' is a design-strictness question, not a bug a maintainer would necessarily fix; the current behavior matches the author's declared test expectations."
+ }
+}

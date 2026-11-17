@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2551,
+  "output_tokens": 883,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 8875,
+  "cost_override": 0.00073451466,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "command_secondlook_test.go",
+  "test_code": "package cobra\n\nimport (\n\t\"bytes\"\n\t\"strings\"\n\t\"testing\"\n)\n\nvar secondLookNoopRun = func(cmd *Command, args []string) {}\n\n// Template rendering errors must be reported to stderr (errWriter), not stdout.\n// Regression check: UsageFunc must use PrintErrln, not Println.\nfunc TestSecondLookTemplateErrorGoesToStderr(t *testing.T) {\n\tc := &Command{\n\t\tUse: \"root\",\n\t\tRun: secondLookNoopRun,\n\t}\n\t// References an undefined template function, so template execution fails.\n\tc.SetUsageTemplate(\"{{callUndefinedFunction}}\")\n\n\toutBuf := new(bytes.Buffer)\n\terrBuf := new(bytes.Buffer)\n\tc.SetOut(outBuf)\n\tc.SetErr(errBuf)\n\n\t_ = c.Usage()\n\n\tif errBuf.Len() == 0 {\n\t\tt.Errorf(\"expected template error on stderr writer, got stderr=%q stdout=%q\", errBuf.String(), outBuf.String())\n\t}\n\tif outBuf.Len() != 0 {\n\t\tt.Errorf(\"template error must not be written to stdout writer, got stdout=%q\", outBuf.String())\n\t}\n\tif !strings.Contains(errBuf.String(), \"callUndefinedFunction\") {\n\t\tt.Errorf(\"expected error message naming the bad function on stderr writer, got %q\", errBuf.String())\n\t}\n}\n",
+  "command": "go test -run TestSecondLookTemplateErrorGoesToStderr .",
+  "bug_manifestation": "With the PR's c.Println(err), the template execution error is written to outWriter (outBuf); correct behaviour (PrintErrln) writes it to errWriter (errBuf). The test fails on the PR and passes on correct code."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2910,
+  "output_tokens": 115,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1231,
+  "cost_override": 0.0001419462,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never executed: mocha is not installed (`mocha: not found`) on both HEAD and BASE. This is an infrastructure/setup failure, not a demonstrated failure. Note: the code inspection supports the claim (line 107 dispatches OPTIONS to `_options`, which now unconditionally responds without falling through), but the test output itself does not demonstrate the bug."
+ }
+}

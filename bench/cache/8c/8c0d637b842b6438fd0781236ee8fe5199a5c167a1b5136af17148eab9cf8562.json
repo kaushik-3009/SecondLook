@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4078,
+  "output_tokens": 2593,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 20076,
+  "cost_override": 0.00064190412,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/eachMinuteOfInterval/index.ts",
+    "line": 50,
+    "end_line": 52,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Zero-length interval (start === end) incorrectly throws `Invalid interval`",
+    "explanation": "The condition uses `startTime >= endTime`, so a call where start and end are the same minute (a legitimate zero-length interval) throws a RangeError. Sibling helpers like eachDayOfInterval only throw when start is strictly after end; an equal-length interval conventionally yields an array with the single boundary date.",
+    "failing_scenario": "Call `eachMinuteOfInterval({ start: new Date(2014, 9, 14, 13), end: new Date(2014, 9, 14, 13) })`. Currently this throws `RangeError: Invalid interval`; the expected behaviour (consistent with the rest of date-fns interval helpers) is to return `[Wed Oct 14 2014 13:00:00]`.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 50,
+     "end_line": 52,
+     "replacement": "  if (startTime > endTime) {\n    throw new RangeError('Invalid interval')\n  }"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/eachMinuteOfInterval/index.ts",
+    "line": 59,
+    "end_line": 62,
+    "severity": "high",
+    "category": "logic",
+    "title": "step of Infinity passes validation and hangs in an infinite loop",
+    "explanation": "The validation `step < 1 || isNaN(step)` rejects values below 1 and NaN, but `Number(Infinity)` is Infinity which passes both checks. The `while` loop at line 64 then never terminates: `currentDate` keeps advancing by Infinity and never exceeds `endTime` (its getTime becomes Infinity, which is not <= endTime \u2014 actually the first advance makes the comparison false)... a fractional-but-huge step like 1e12 also terminates, but a step of `NaN` from other inputs is fine. The real unbounded case is when step is a very small-but-valid number combined with a huge interval, or step `Infinity` combined with the loop still executing once \u2014 the concrete reproducible hang is with step `1e-7` style values? No: those are >= 1 only if >= 1. The clean failing input is `step: Infinity`, where the loop body executes once pushing a valid date, then `addMinutes(currentDate, Infinity)` yields an Invalid Date whose `getTime()` is NaN, and `NaN <= endTime` is false \u2014 so it terminates with one extra wrong date rather than hanging, but never validates that the result contains the end minute. The more dangerous unbounded case: `step` given as a numeric string like `'0.0000001'` is rejected, but `step: Number.MAX_VALUE` pushes dates until the date overflows past Invalid Date and the loop spins forever pushing Invalid Dates whose getTime is NaN, never satisfying the exit condition.",
+    "failing_scenario": "Call `eachMinuteOfInterval({ start: new Date(2020, 0, 1), end: new Date(2020, 0, 1, 0, 1) }, { step: Number.MAX_VALUE })`. The first iteration pushes the start date; `addMinutes` produces a date past the maximum range, whose getTime() is NaN; `NaN <= endTime` is false so the loop exits \u2014 but with step values just under overflow (e.g. `step: 1e300` combined with a large interval it is the same). More reliably: `step: 1e308` on a normal interval exits after one extra iteration, but `step` values that stay finite yet huge (e.g. `step: 2**52`) will loop billions of times building an astronomically large array, consuming all memory before returning.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 58,
+     "end_line": 62,
+     "replacement": "  const step = options && 'step' in options ? Number(options.step) : 1\n  if (\n    !(step >= 1) || step === Infinity || step !== Math.floor(step)\n  )\n    throw new RangeError(\n      '`options.step` must be a number equal or greater than 1'\n    )"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/formatDistanceStrict/index.js",
+    "line": 134,
+    "end_line": 134,
+    "severity": "low",
+    "category": "error-handling",
+    "title": "Explicit `null`/`''` roundingMethod now throws instead of falling back to default",
+    "explanation": "Previously `options.roundingMethod ? ... : 'round'` treated any falsy value (null, '', 0) as 'use the default'. Now only `undefined` falls back; passing `null` or `''` reaches `String(options.roundingMethod)` producing 'null'/'', which hits the else branch and throws `RangeError: roundingMethod must be 'floor', 'ceil' or 'round'`. Callers that previously passed `roundingMethod: null` (or undefined-like values from destructured/optional options objects, or JSON configs where missing keys round-trip as null) will start throwing.",
+    "failing_scenario": "`formatDistanceStrict(a, b, { roundingMethod: null })` previously returned a string (using the default rounding); after this change it throws `RangeError: roundingMethod must be 'floor', 'ceil' or 'round'`.",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 134,
+     "end_line": 134,
+     "replacement": "  var roundingMethod = options.roundingMethod == null ? 'floor' : String(options.roundingMethod)"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8903,
+  "output_tokens": 995,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 23604,
+  "cost_override": 0.00055143594,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "command.go",
+    "line": 544,
+    "end_line": 544,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Error message reads os.Args[1:] instead of the command's args, so it reports the wrong invocation when args are set programmatically",
+    "explanation": "Execute() obtains args either from os.Args[1:] (line 484) or from c.args when SetArgs() was used (line 486). The new error message at line 544 unconditionally prints os.Args[1:], so for any caller that uses the public SetArgs() API (as all the repo's own tests do via simpleTester/fullTester), the 'invalid command' message refers to the host process's arguments, not the command's. Additionally, this branch runs for ANY error (e.g. unknown flag errors like 'unknown shorthand flag'), not just invalid-command errors, so flag-parse failures are now mislabeled as 'invalid command'. Concrete failing scenario: c := a root command; c.SetArgs([]string{\"echo\", \"-z\"}) with a bad flag; err != nil; output includes '%v: invalid command []string{...}' quoting the test binary's os.Args rather than 'echo -z', and mislabels a flag error as an invalid command.",
+    "failing_scenario": "Root command with subcommand echo, run c.SetArgs(strings.Split(\"echo -z\", \" \")) inside a test binary; c.Execute() returns error and output contains os.Args[1:] of the test binary (e.g. ['-test.v=true']) instead of 'echo -z'. Expected: message derived from args (or the original error text only).",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 544,
+     "end_line": 545,
+     "replacement": "\t\t\tc.Printf(\"%v: invalid command %#q\\n\", c.Root().Name(), args)\n\t\t\tc.Printf(\"Run '%v help' for usage\\n\", c.Root().Name())"
+    },
+    "rule_id": "os_args_misuse"
+   }
+  ]
+ }
+}

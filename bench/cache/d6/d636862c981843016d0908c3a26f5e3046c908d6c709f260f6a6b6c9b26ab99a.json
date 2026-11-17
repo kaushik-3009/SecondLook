@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 530,
+  "output_tokens": 661,
+  "cache_read_tokens": 13824,
+  "cache_write_tokens": 0,
+  "latency_ms": 6247,
+  "cost_override": 0.00070356132,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The suspected bug is real: `!c.Runnable()` is now checked before the `--version` handling, so a non-runnable root command with `Version` set prints help instead of the version. The previous failure was purely an infrastructure issue (Go couldn't resolve `github.com/spf13/pflag`, likely because the repo is vendored and needs `-mod=vendor`). Same test, fixed command.",
+  "test_path": "version_secondlook_test.go",
+  "test_code": "package cobra\n\nimport (\n\t\"bytes\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// A non-runnable root command (a group command) should still honor --version.\nfunc TestSecondLookVersionOnNonRunnableCommand(t *testing.T) {\n\tbuf := new(bytes.Buffer)\n\troot := &Command{Use: \"prog\", Version: \"1.2.3\"}\n\troot.SetOutput(buf)\n\troot.SetArgs([]string{\"--version\"})\n\n\tif _, err := root.ExecuteC(); err != nil {\n\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t}\n\n\tout := buf.String()\n\tif !strings.Contains(out, \"prog version 1.2.3\") {\n\t\tt.Errorf(\"expected version output, got help instead:\\n%q\", out)\n\t}\n}\n",
+  "command": "go test -mod=vendor -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "With `Command{Use: \"prog\", Version: \"1.2.3\"}` (no Run/RunE), executing with `--version` returns flag.ErrHelp at the new early `!c.Runnable()` check before the version block runs, so the help/usage text is printed instead of \"prog version 1.2.3\"."
+ }
+}

@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Second Look — code review that proves the bug</title>
+<meta name="description" content="Second Look reviews your pull requests, writes a test for every suspected bug and runs it in a sandbox. It only comments when the test fails on your change and passes on main.">
+<meta property="og:title" content="Second Look — code review that proves the bug">
+<meta property="og:description" content="Every comment comes with a failing test and a one-click fix. Measured on 599 real pull requests.">
+<meta property="og:image" content="/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap top">
+    <a class="brand" href="/" aria-label="Second Look home">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><circle cx="14" cy="14.5" r="6.2" fill="none" stroke="var(--accent-ink)" stroke-width="2.4"/><path d="M18.8 19.3l5.4 5.4" stroke="var(--accent-ink)" stroke-width="2.8" stroke-linecap="round"/></svg>
+      Second Look
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/#how">How it works</a>
+      <a href="/benchmarks">Benchmarks</a>
+      <a href="/docs">Docs</a>
+      <a href="/changelog">Changelog</a>
+      <a class="btn primary" href="/docs#install">Get started</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="wrap hero">
+    <div>
+      <p class="eyebrow">AI code review for GitHub</p>
+      <h1 style="margin-top:14px">Code review that <em>proves the bug</em> before it comments.</h1>
+      <p class="lede">Second Look reads every pull request, writes a test for each bug it suspects and runs that test in an isolated sandbox, against your change and against main. If the test doesn't fail, you never hear about it.</p>
+      <div class="cta">
+        <a class="btn primary" href="/docs#install">Install on your repos</a>
+        <a class="btn" href="/benchmarks">See the benchmarks</a>
+      </div>
+      <div class="facts">
+        <div class="fact"><b data-metric="confirmed_precision">67%</b><span>of test-confirmed comments point at a real bug</span></div>
+        <div class="fact"><b data-metric="fp_clean">0.22</b><span>comments per clean pull request</span></div>
+        <div class="fact"><b data-metric="cost_pr">$0.0024</b><span>model cost per pull request</span></div>
+      </div>
+    </div>
+
+    <figure class="pr" aria-label="An inline review comment from Second Look on a pull request">
+      <div class="pr-head"><span>mylib/seq.py</span><span>Avoid negative slicing · +2 −1</span></div>
+      <div class="diff" role="presentation">
+        <div><span class="n">4</span><span> </span><span>def last_n(items, n):</span></div>
+        <div><span class="n">6</span><span> </span><span>    if n &lt;= 0:</span></div>
+        <div><span class="n">7</span><span> </span><span>        return []</span></div>
+        <div class="del"><span class="n"></span><span>−</span><span>    return items[-n:]</span></div>
+        <div class="add"><span class="n">8</span><span>+</span><span>    start = len(items) - n + 1</span></div>
+        <div class="add"><span class="n">9</span><span>+</span><span>    return items[max(start, 0):]</span></div>
+      </div>
+      <div class="comment">
+        <div class="who"><span class="avatar" aria-hidden="true">S</span>Second Look <span class="tag">bot</span><span class="pill pass" style="margin-left:auto">✓ confirmed</span></div>
+        <p><b>Off-by-one: <code>last_n</code> returns n−1 items.</b> <code>start</code> is computed as <code>len(items) - n + 1</code>, so the slice drops one element.</p>
+        <p class="note">Failing scenario: <code>last_n([1, 2, 3, 4, 5], 2)</code> returns <code>[5]</code>, expected <code>[4, 5]</code>.</p>
+        <div class="proof">
+          <div><span class="pill fail">✗ fails on this PR</span><span class="mono">assert [5] == [4, 5]</span></div>
+          <div><span class="pill pass">✓ passes on main</span><span>introduced by this change</span></div>
+        </div>
+        <div class="suggest">
+          <div class="h"><span>Suggested change</span><span>Commit suggestion</span></div>
+          <div class="del">-    start = len(items) - n + 1</div>
+          <div class="add">+    start = len(items) - n</div>
+        </div>
+        <div class="reactions"><span>👍 1</span><span>Resolved when you fix it</span></div>
+      </div>
+    </figure>
+  </section>
+
+  <section class="band alt" id="how">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow">How it works</p>
+        <h2>Suspect. Prove. Then speak.</h2>
+        <p class="lede">Most AI review comments are guesses, and teams learn to ignore them. Second Look treats each suspicion as a hypothesis and tries to break it by running code before anyone sees it.</p>
+      </div>
+      <div class="stages">
+        <article class="stage">
+          <span class="k">1 · Suspect</span>
+          <h3>Find bugs with a concrete failing case</h3>
+          <p>It reads the change in context: the full functions you touched, their callers, related tests and your team's conventions. A suspicion only counts if it names exact inputs, the wrong result and the right one.</p>
+        </article>
+        <article class="stage">
+          <span class="k">2 · Prove</span>
+          <h3>Write a test and run it twice</h3>
+          <p>It writes a focused test asserting the correct behaviour and runs it offline in a locked-down container, first on your branch, then on main. A strict second check throws out tests with the wrong expectation.</p>
+          <div class="chips"><span class="pill fail">fails on your PR</span><span class="pill pass">passes on main</span></div>
+        </article>
+        <article class="stage">
+          <span class="k">3 · Speak</span>
+          <h3>Comment only on what survived</h3>
+          <p>Refuted suspicions, style nits and duplicates are dropped. What's left is ranked, capped per pull request and posted inline, with the test, its output and a fix you can commit in one click.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap split wide-right">
+      <div class="stack">
+        <p class="eyebrow">Signal, not noise</p>
+        <h2>Fewer comments. Each one earns its place.</h2>
+        <p class="lede">A reviewer that's wrong half the time trains everyone to skip it. Second Look's job is to stay quiet unless it can show you the failure.</p>
+        <ul class="checklist">
+          <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--add-bg)"/><path d="M5.5 9.2l2.2 2.2 4.6-4.8" fill="none" stroke="var(--pass)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Proof attached.</b> The test, its failing output and the passing run on main sit under every confirmed comment.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--add-bg)"/><path d="M5.5 9.2l2.2 2.2 4.6-4.8" fill="none" stroke="var(--pass)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>No repeat comments.</b> When you push again, existing comments are updated in place, never duplicated.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--add-bg)"/><path d="M5.5 9.2l2.2 2.2 4.6-4.8" fill="none" stroke="var(--pass)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Threads close themselves.</b> Fix the flagged lines and the conversation resolves on the next push.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--add-bg)"/><path d="M5.5 9.2l2.2 2.2 4.6-4.8" fill="none" stroke="var(--pass)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Force-push friendly.</b> A new push cancels the review of the old commit, so feedback is never about code that's gone.</span></li>
+        </ul>
+      </div>
+      <figure class="check" aria-label="Pull request checks with a Second Look check run">
+        <div class="check-row"><span><span class="dot" style="background:var(--pass)"></span><b>ci / test</b> <span class="muted">Successful in 2m</span></span><span class="pill pass">passed</span></div>
+        <div class="check-row"><span><span class="dot" style="background:var(--warn)"></span><b>Second Look</b> <span class="muted">1 issue found · confirmed by a failing test</span></span><span class="pill warn">neutral</span></div>
+        <div class="check-row"><span><span class="dot" style="background:var(--muted)"></span><b>lint</b> <span class="muted">Successful in 31s</span></span><span class="pill dim">passed</span></div>
+        <p class="note" style="border-top:1px solid var(--line);padding-top:10px">Second Look reported 1 issue worth a look, confirmed by running a test in a sandbox. 3 other suspicions were checked and discarded.</p>
+      </figure>
+    </div>
+  </section>
+
+  <section class="band alt">
+    <div class="wrap split">
+      <figure class="dash" aria-label="The Second Look dashboard">
+        <div class="dash-bar"><i></i><i></i><i></i><span style="margin-left:8px">Dashboard · last 30 days</span></div>
+        <div class="dash-body">
+          <div class="tiles">
+            <div class="tile"><span class="k">Reviews</span><span class="v">412</span></div>
+            <div class="tile"><span class="k">Accept rate</span><span class="v ok">81%</span></div>
+            <div class="tile"><span class="k">p50 latency</span><span class="v">71s</span></div>
+            <div class="tile"><span class="k">Cost / PR</span><span class="v">$0.002</span></div>
+          </div>
+          <svg class="spark" viewBox="0 0 400 64" preserveAspectRatio="none" aria-hidden="true">
+            <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+            <path d="M0 50 L40 44 L80 46 L120 36 L160 40 L200 30 L240 33 L280 22 L320 26 L360 16 L400 14 L400 64 L0 64 Z" fill="url(#g)"/>
+            <path d="M0 50 L40 44 L80 46 L120 36 L160 40 L200 30 L240 33 L280 22 L320 26 L360 16 L400 14" fill="none" stroke="var(--accent)" stroke-width="2"/>
+            <circle cx="400" cy="14" r="3.5" fill="var(--accent)"/>
+          </svg>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Pull request</th><th>Status</th><th class="num">Posted</th><th class="num">Time</th></tr></thead>
+              <tbody>
+                <tr><td>api#482</td><td><span class="pill pass">confirmed</span></td><td class="num">1</td><td class="num">64s</td></tr>
+                <tr><td>web#1190</td><td><span class="pill dim">clean</span></td><td class="num">0</td><td class="num">38s</td></tr>
+                <tr><td>api#481</td><td><span class="pill dim">superseded</span></td><td class="num">–</td><td class="num">–</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </figure>
+      <div class="stack">
+        <p class="eyebrow">Know it's working</p>
+        <h2>Every review, measured.</h2>
+        <p class="lede">See what was posted and what was thrown away, how often developers accept or dismiss comments, how often they change the flagged lines, and what each review cost and took. Illustrative figures shown.</p>
+        <ul class="checklist">
+          <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--accent-soft)"/><circle cx="9" cy="9" r="3" fill="var(--accent)"/></svg><span><b>Accept and dismiss rates</b> from 👍 and 👎 on each comment.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--accent-soft)"/><circle cx="9" cy="9" r="3" fill="var(--accent)"/></svg><span><b>Why each suspicion was dropped</b>: refuted by a test, below your threshold, or a duplicate.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--accent-soft)"/><circle cx="9" cy="9" r="3" fill="var(--accent)"/></svg><span><b>Cost and latency per review</b>, broken down by stage and model, with a monthly spend cap.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="results">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow">Measured, not claimed</p>
+        <h2>Tested on real bugs from real projects.</h2>
+        <p class="lede">We took bug fixes from 27 popular Python, JavaScript and Go projects, reverted them to recreate the buggy pull request, mixed each one with unrelated real changes and added clean pull requests to count false alarms.</p>
+      </div>
+      <div class="split" style="margin-top:36px;align-items:start">
+        <div class="chart">
+          <div class="metric">
+            <h3>Precision <span>· comments that point at the real bug</span></h3>
+            <div class="row"><span>Second Look</span><div class="track"><div class="bar" data-wmetric="precision_w" style="width:62.2%"></div></div><span class="v" data-metric="precision">62%</span></div>
+            <div class="row"><span>Naive baseline</span><div class="track"><div class="bar base" style="width:17.4%"></div></div><span class="v">17%</span></div>
+          </div>
+          <div class="metric">
+            <h3>False alarms <span>· comments per clean pull request</span></h3>
+            <div class="row"><span>Second Look</span><div class="track"><div class="bar" data-wmetric="fp_w" style="width:22.4%"></div></div><span class="v" data-metric="fp_clean2">0.22</span></div>
+            <div class="row"><span>Naive baseline</span><div class="track"><div class="bar base" style="width:100%"></div></div><span class="v">1.00</span></div>
+          </div>
+          <a href="/benchmarks">Full methodology and results →</a>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Why running the test matters</p>
+          <div class="vs">
+            <div><span class="big ok" data-metric="confirmed_precision2">67%</span><span>precise when confirmed by a failing test</span></div>
+            <div><span class="big meh" data-metric="plausible_precision">57%</span><span>precise when it could only be reasoned about</span></div>
+          </div>
+          <p class="note">Same model, same pull requests. A suspicion whose test passes is never posted.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band alt">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow">Built for production</p>
+        <h2>Safe to point at every repository.</h2>
+      </div>
+      <div class="grid3">
+        <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="7" width="12" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 7V5a3 3 0 016 0v2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><h3>Sandboxed execution</h3><p>Tests run offline in throw-away containers with no network, no privileges and strict limits. Your credentials never enter them.</p></div>
+        <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h12M9 3v12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Your rules, per repository</h3><p>Severity and confidence thresholds, paths to skip, team conventions and custom rules, in one small config file on your main branch.</p></div>
+        <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 13l4-4 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h3>Rate-limit aware</h3><p>Stays within GitHub's limits per installation across all workers, and within your model provider's limits.</p></div>
+        <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 6v3l2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Durable by design</h3><p>Every webhook is verified, deduplicated and queued. Crashed work resumes and is never posted twice.</p></div>
+        <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 5h10M4 9h10M4 13h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Python, JavaScript, TypeScript, Go</h3><p>Dependencies install once per lockfile and are cached, so most reviews start running tests in seconds.</p></div>
+        <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v14M2 9h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" transform="rotate(45 9 9)"/></svg></span><h3>Spend you control</h3><p>A monthly budget per installation. Reviews past the cap are skipped and recorded, never billed.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="head">
+        <p class="eyebrow">Bring your own model</p>
+        <h2>Pennies per pull request.</h2>
+        <p class="lede">Use Claude directly or any model on OpenRouter. Pick providers in order of price, and Second Look moves down the list when one is busy or down.</p>
+      </div>
+      <div class="models" style="margin-top:32px">
+        <div class="model"><span class="name">GLM-5.3-Flash</span><span class="price" data-metric="cost_pr2">≈ $0.0024 / PR</span><span class="note">Default. Fast and very cheap.</span></div>
+        <div class="model"><span class="name">ERNIE 5.5 Flash</span><span class="price">free tier</span><span class="note">50% recall in our benchmark sample.</span></div>
+        <div class="model"><span class="name">Claude Opus 5.5</span><span class="price">$4 / $20 per M tokens</span><span class="note">Strongest reasoning for hard codebases.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band alt" id="start">
+    <div class="wrap split">
+      <div class="stack">
+        <p class="eyebrow">Get started</p>
+        <h2>Running on your repositories this afternoon.</h2>
+        <p class="lede">Second Look is a GitHub App you host yourself, so your code never leaves your infrastructure. Deploy it, install it on your repositories and open a pull request.</p>
+        <div class="cta"><a class="btn primary" href="/docs#install">Read the setup guide</a><a class="btn" href="/docs#config">Configuration</a></div>
+      </div>
+      <pre class="code"><span class="c"># .secondlook.yml</span>
+<span class="k">severity_threshold:</span> <span class="s">medium</span>
+<span class="k">min_tier:</span> <span class="s">confirmed</span>       <span class="c"># only post execution-proven bugs</span>
+<span class="k">max_comments:</span> <span class="s">3</span>
+<span class="k">ignore_paths:</span> [<span class="s">"migrations/**"</span>]
+<span class="k">rules:</span>
+  - <span class="k">id:</span> <span class="s">tz-aware</span>
+    <span class="k">description:</span> <span class="s">Datetimes must be timezone-aware.</span>
+    <span class="k">severity:</span> <span class="s">medium</span></pre>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 Second Look · v<span data-metric="version">0.4.0</span></span>
+    <nav aria-label="Footer"><a href="/docs">Docs</a><a href="/benchmarks">Benchmarks</a><a href="/changelog">Changelog</a><a href="/docs#security">Security</a></nav>
+  </div>
+</footer>
+<script src="/site.js" defer></script>
+</body>
+</html>

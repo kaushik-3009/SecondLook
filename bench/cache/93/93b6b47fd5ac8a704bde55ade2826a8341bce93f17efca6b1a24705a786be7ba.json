@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2202,
+  "output_tokens": 1832,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 16902,
+  "cost_override": 0.00051879564,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/test_secondlook_rfc3339.js",
+  "test_code": "import assert from 'assert';\nimport isRFC3339 from '../src/lib/isRFC3339';\n\ndescribe('SecondLook: isRFC3339', () => {\n  it('should still accept a valid RFC 3339 timestamp', () => {\n    assert.strictEqual(isRFC3339('2021-04-01T00:00:00Z'), true);\n  });\n\n  it('should reject strings with extra content before a valid timestamp', () => {\n    // The RFC 3339 regex must be anchored: only a full string match is valid.\n    assert.strictEqual(isRFC3339('invalid 2021-04-01T00:00:00Z'), false);\n  });\n\n  it('should reject strings with extra content after a valid timestamp', () => {\n    assert.strictEqual(isRFC3339('2021-04-01T00:00:00Z extra'), false);\n  });\n\n  it('should reject a string that merely contains a valid timestamp in the middle', () => {\n    assert.strictEqual(isRFC3339('x 2021-04-01T00:00:00Z x'), false);\n  });\n});\n",
+  "command": "npx --no-install mocha --require @babel/register test/test_secondlook_rfc3339.js",
+  "bug_manifestation": "The PR removes the ^ and $ anchors from the rfc3339 regex (`new RegExp(\\`${fullDate.source}[ tT]${fullTime.source}\\`)` with no ^...$). Since JS RegExp.test finds matches anywhere in the string, isRFC3339 now returns true for any string that *contains* a valid timestamp, e.g. 'invalid 2021-04-01T00:00:00Z'. The test asserts the correct, anchored behaviour (full-string validation), so it passes on the original code and fails on the PR's code. The previous run failed only because `npx mocha` tried to hit the network; using `npx --no-install mocha` (the repo already has mocha installed, as its test script uses it) fixes that infrastructure issue."
+ }
+}

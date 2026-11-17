@@ -1,0 +1,85 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9148,
+  "output_tokens": 1389,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 16943,
+  "cost_override": 0.00063339408,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "context.go",
+    "line": 34,
+    "end_line": 36,
+    "severity": "critical",
+    "category": "security",
+    "title": "SIGINT/SIGTERM are swallowed: Ctrl-C no longer terminates the process",
+    "explanation": "The first call to signal.Notify disables the Go runtime's default SIGINT/SIGTERM handling, which kills the process. Here the signal is caught on a channel and merely used to cancel the context \u2014 nothing calls os.Exit or restores default handling, so pressing Ctrl-C on a CLI app built with this library leaves the program running.",
+    "failing_scenario": "Build an app that blocks in its Action (e.g. waiting on a long operation, ignoring the context). Send SIGINT to the process. Expected: process exits. Actual: signal is consumed by the channel, the goroutine calls cancel(), and the process keeps running.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 31,
+     "end_line": 37,
+     "replacement": "\tctx, cancel := context.WithCancel(context.Background())\n\tgo func() {\n\t\tdefer cancel()\n\t\tsigs := make(chan os.Signal, 1)\n\t\tsignal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)\n\t\t<-sigs\n\t\tsignal.Reset(syscall.SIGINT, syscall.SIGTERM)\n\t\tp, _ := os.FindProcess(os.Getpid())\n\t\t_ = p.Signal(syscall.SIGTERM)\n\t\t<-time.After(time.Minute)\n\t}()"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "context.go",
+    "line": 31,
+    "end_line": 37,
+    "severity": "high",
+    "category": "resource-leak",
+    "title": "Every NewContext leaks a goroutine and a cancelable context",
+    "explanation": "The cancel func returned by context.WithCancel is only invoked when a SIGINT/SIGTERM arrives. For a Context that is created and discarded normally (which is the case for every App.Run/Command.Run, and every call in the test suite), cancel is never called, so each call to NewContext leaks a goroutine blocked on <-sigs and a WithCancel context whose registration lives on. Programs (and tests) that create contexts in loops accumulate goroutines indefinitely. Additionally, signal.Notify registrations are never released with signal.Stop, so the global signal channel list grows without bound.",
+    "failing_scenario": "for i := 0; i < 1000; i++ { cli.NewContext(app, set, nil) }; then runtime.NumGoroutine() shows ~1000 goroutines that never exit, and goleak-style checks fail.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "context.go",
+    "line": 38,
+    "end_line": 38,
+    "severity": "high",
+    "category": "logic",
+    "title": "Child context does not inherit/derive from parent context",
+    "explanation": "Each Context created by NewContext gets a brand-new context.Background()-derived cancellation, ignoring parentContext. If a parent context is canceled (e.g. via SIGINT creating the parent), the child context stays alive, breaking the expected cancellation propagation for nested Command.Run calls.",
+    "failing_scenario": "parent := NewContext(app, set, nil); send SIGINT (parent's ctx canceled); child := NewContext(app, set2, parent); child.Err() returns nil and child-running code does not observe cancellation, even though the parent was canceled.",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 31,
+     "end_line": 38,
+     "replacement": "\tbase := context.Background()\n\tif parentCtx != nil {\n\t\tbase = parentCtx.Context\n\t}\n\tctx, cancel := context.WithCancel(base)\n\tgo func() {\n\t\tdefer cancel()\n\t\tsigs := make(chan os.Signal, 1)\n\t\tsignal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)\n\t\t<-sigs\n\t}()\n\tc.Context = ctx"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "context.go",
+    "line": 35,
+    "end_line": 35,
+    "severity": "high",
+    "category": "logic",
+    "title": "Multiple contexts fight over SIGINT delivery \u2014 signals are dropped after the first cancellation",
+    "explanation": "A single app run creates several Contexts (app, command, subcommand), each registering its own signal.Notify channel. signal.Notify delivers each signal to every registered channel, so all goroutines wake up and all cancels fire \u2014 that part works. But contexts created *after* the signal fires (e.g. contexts created lazily during recovery handling, or subcommand contexts created just before shutdown) register on channels that never receive anything, and their goroutines stay blocked forever, compounding the leak in candidate 2. More importantly, the design assumes exactly one Context owns signal handling; nothing coordinates this.",
+    "failing_scenario": "App.Run creates ctx A for the app. Action spawns work using ctx A, then creates a new Context (via NewContext) for a retry operation. SIGINT arrives: ctx A cancels, ctx B's goroutine is still waiting. The retry context never observes the signal that the user intended to kill the whole process.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

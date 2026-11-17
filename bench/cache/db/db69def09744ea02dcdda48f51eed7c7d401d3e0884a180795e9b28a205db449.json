@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3181,
+  "output_tokens": 2015,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 17635,
+  "cost_override": 0.00049931838,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/eachDayOfInterval/test_secondlook_step.js",
+  "test_code": "import eachDayOfInterval from './index.js'\nimport assert from 'assert'\n\ndescribe('eachDayOfInterval (fractional step validation)', function () {\n  it('throws a RangeError when options.step is fractional (1.5)', function () {\n    assert.throws(function () {\n      eachDayOfInterval(\n        {\n          start: new Date(2019, 0, 1),\n          end: new Date(2019, 0, 10)\n        },\n        { step: 1.5 }\n      )\n    }, RangeError)\n  })\n\n  it('throws a RangeError when options.step is fractional (2.7)', function () {\n    assert.throws(function () {\n      eachDayOfInterval(\n        {\n          start: new Date(2019, 0, 1),\n          end: new Date(2019, 0, 10)\n        },\n        { step: 2.7 }\n      )\n    }, RangeError)\n  })\n})\n",
+  "command": "npx mocha --require @babel/register src/eachDayOfInterval/test_secondlook_step.js",
+  "bug_manifestation": "The function accepts fractional steps and silently truncates them (via setDate), returning a wrong number of dates; a RangeError is expected instead."
+ }
+}

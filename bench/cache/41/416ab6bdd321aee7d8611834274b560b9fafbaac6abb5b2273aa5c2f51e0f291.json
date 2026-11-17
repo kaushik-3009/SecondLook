@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 20687,
+  "output_tokens": 906,
+  "cache_read_tokens": 64,
+  "cache_write_tokens": 0,
+  "latency_ms": 9993,
+  "cost_override": 0.00102780018,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.85,
+  "explanation": "I tried to construct a failing case and could not; the change looks intentional and strictly more correct.\n\n1) The reporter's own scenario produces no behavior change. In `Called`, `findExpectedCall` only matches calls whose arguments Diff to zero, and only then increments `totalCalls` (lines 308-319). `m.Calls` records the *actual* call arguments ([2]), so `methodWasCalled(\"Foo\", [1])` is false under the old code too \u2014 the expectation is flagged either way. The reporter concedes this (\"no behavioral difference is provable here\").\n\n2) Since `totalCalls` only increments when that specific expectation's arguments matched a real call, `totalCalls > 0` implies the method was called with matching args. The only case where old and new code differ is when `methodWasCalled` returns true (some call with identical args exists in `m.Calls`) while a *particular* expectation has `totalCalls == 0` \u2014 i.e., duplicate expectations like two `On(\"Foo\", 1).Once()` where only one fired, or one expectation being satisfied 'for free' by a call that matched a different expectation. Under the old code such an unfired expectation silently passed AssertExpectations \u2014 a false negative. The new code correctly requires each declared expectation to have been matched.\n\n3) Semantics: the docstring says AssertExpectations asserts 'everything specified with On and Return was in fact called as expected'. An expectation whose args never matched was NOT 'called as expected', so flagging it is the documented behavior; the old `methodWasCalled` conjunction was the bug, and this PR fixes it. The changed failure message ('needs to make N more call(s)') is consistent with this stricter, intended reading.\n\nThe claimed defect is a redescription of an intended fix; no scenario exists where the new code flags a genuinely satisfied expectation."
+ }
+}

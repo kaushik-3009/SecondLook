@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 355,
+  "output_tokens": 509,
+  "cache_read_tokens": 8384,
+  "cache_write_tokens": 0,
+  "latency_ms": 7870,
+  "cost_override": 0.0004477869,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "routergroup_secondlook_test.go",
+  "test_code": "// Copyright 2014 Manu Martinez-Almeida. All rights reserved.\n// Use of this source code is governed by a MIT style\n// license that can be found in the LICENSE file.\n\npackage gin\n\nimport (\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/require\"\n)\n\n// Any() historically registered only the nine standard HTTP methods, so an\n// explicit QUERY route on the same path did not conflict with it. It must\n// keep doing so: registering QUERY and then calling Any() must not panic.\nfunc TestSecondLookAnyDoesNotRegisterQuery(t *testing.T) {\n\thandler := func(c *Context) { c.Status(200) }\n\n\trequire.NotPanics(t, func() {\n\t\trouter := New()\n\t\trouter.QUERY(\"/search\", handler)\n\t\trouter.Any(\"/search\", handler)\n\t})\n}",
+  "command": "GOTOOLCHAIN=local go test -count=1 -run '^TestSecondLookAnyDoesNotRegisterQuery$' -p no:cacheprovider ./",
+  "bug_manifestation": "The previous failure was purely environmental: go tried to download the toolchain named in go.mod and failed offline. Prefixing GOTOOLCHAIN=local makes the sandbox use the pre-installed Go toolchain. The test itself is unchanged in substance: with the PR's code, Any() registers a QUERY route and the second registration for '/search' on the QUERY tree panics with 'handlers are already registered for path \\'/search\\'', so the test fails; without the change it passes."
+ }
+}

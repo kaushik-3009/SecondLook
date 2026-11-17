@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8753,
+  "output_tokens": 301,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3160,
+  "cost_override": 0.0004187799,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/router_no_method.js",
+  "test_code": "var should = require('should');\nvar express = require('../');\n\n// Regression test: proto.handle must not throw when req.method is undefined.\n// Middleware mounted with .use should still run for request-like objects\n// lacking a `method` property.\n\ndescribe('Router', function(){\n  describe('.handle with req lacking a method', function(){\n    it('should not throw and should invoke middleware', function(){\n      var router = new express.Router();\n      var called = false;\n\n      router.use(function(req, res, next){\n        called = true;\n        next();\n      });\n\n      router.handle({ url: '/' }, {}, function(){\n        called.should.be.true;\n      });\n\n      called.should.be.true;\n    })\n  })\n})\n",
+  "command": "mocha --require test/support/env test/router_no_method.js",
+  "bug_manifestation": "`req.method.toLowerCase()` at lib/router/index.js:118 throws TypeError: Cannot read properties of undefined (reading 'toLowerCase') when a request-like object without a `method` property is dispatched to a router."
+ }
+}

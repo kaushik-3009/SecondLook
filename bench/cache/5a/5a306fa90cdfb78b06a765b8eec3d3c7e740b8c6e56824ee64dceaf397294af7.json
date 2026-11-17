@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 882,
+  "output_tokens": 486,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 4038,
+  "cost_override": 0.00021872268,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test_secondlook_merge_param.js",
+  "test_code": "var assert = require('assert')\nvar helpers = require('./lib/express/helpers')\n\n// mergeParam('user[name]', 'v', {}) should still work as before.\nvar params = {}\nhelpers.mergeParam('user[name]', 'tj', params)\nassert.strictEqual(params.user.name, 'tj')\n\n// Correct behaviour: a key with no word characters must not throw\n// (match() returns null for the new anchored regex, but the\n// implementation is expected to handle that gracefully).\nassert.doesNotThrow(function () {\n  helpers.mergeParam('-', 'x', {})\n})\n\nconsole.log('ok')\n",
+  "command": "node test_secondlook_merge_param.js",
+  "bug_manifestation": "On the PR's code, mergeParam('-', 'x', {}) throws TypeError: Cannot read properties of null (reading 'length'), because the new anchored regex matches null for keys with no leading word characters."
+ }
+}

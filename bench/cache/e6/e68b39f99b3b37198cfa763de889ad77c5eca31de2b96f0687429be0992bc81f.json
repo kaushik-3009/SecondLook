@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12788,
+  "output_tokens": 1862,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 11454,
+  "cost_override": 0.00087090696,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "constraints.go",
+    "line": 132,
+    "end_line": 132,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Hyphen-range regex now swallows valid prerelease hyphens",
+    "explanation": "The old pattern required whitespace around the hyphen (`\\s+-\\s+`); the new one allows zero spaces (`\\s*-\\s*`). Per SemVer, a hyphen after the patch version introduces a prerelease, so an input like \"1.0.0-1.2.0\" (version 1.0.0 with prerelease 1.2.0) is no longer distinguishable from a range. rewriteRange now rewrites \"1.0.0-1.2.0\" to \">= 1.0.0, <= 1.2.0\", so the constraint suddenly matches every version between 1.0.0 and 1.2.0 instead of only the single prerelease version 1.0.0-1.2.0. Test: NewConstraint(\"1.0.0-1.2.0\").Check(version \"1.0.5\") should be false (1.0.5 is not the version 1.0.0-1.2.0) but now returns true.",
+    "failing_scenario": "c, _ := NewConstraint(\"1.0.0-1.2.0\"); v, _ := NewVersion(\"1.0.5\"); c.Check(v) returns true; expected false.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 132,
+     "end_line": 132,
+     "replacement": "  \t\t`\\s*(%s)\\s+-\\s+(%s)\\s*`,"
+    },
+    "rule_id": "range"
+   },
+   {
+    "path": "constraints.go",
+    "line": 132,
+    "end_line": 132,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Hyphen-range regex now swallows valid prerelease hyphens",
+    "explanation": "The old pattern required whitespace around the hyphen (`\\s+-\\s+`); the new one allows zero spaces (`\\s*-\\s*`). Per SemVer, a hyphen after the patch version introduces a prerelease, so an input like \"1.0.0-1.2.0\" (version 1.0.0 with prerelease 1.2.0) is no longer distinguishable from a range. rewriteRange now rewrites \"1.0.0-1.2.0\" to \">= 1.0.0, <= 1.2.0\", so the constraint suddenly matches every version between 1.0.0 and 1.2.0 instead of only the single prerelease version 1.0.0-1.2.0. Test: NewConstraint(\"1.0.0-1.2.0\").Check(version \"1.0.5\") should be false (1.0.5 is not the version 1.0.0-1.2.0) but now returns true.",
+    "failing_scenario": "c, _ := NewConstraint(\"1.0.0-1.2.0\"); v, _ := NewVersion(\"1.0.5\"); c.Check(v) returns true; expected false.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 132,
+     "end_line": 132,
+     "replacement": "  \t\t`\\s*(%s)\\s+-\\s+(%s)\\s*`,"
+    },
+    "rule_id": "range"
+   },
+   {
+    "path": "constraints.go",
+    "line": 132,
+    "end_line": 132,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Hyphen-range regex now swallows valid prerelease hyphens",
+    "explanation": "The old pattern required whitespace around the hyphen (`\\s+-\\s+`); the new one allows zero spaces (`\\s*-\\s*`). Per SemVer, a hyphen after the patch version introduces a prerelease, so an input like \"1.0.0-1.2.0\" (version 1.0.0 with prerelease 1.2.0) is no longer distinguishable from a range. rewriteRange now rewrites \"1.0.0-1.2.0\" to \">= 1.0.0, <= 1.2.0\", so the constraint suddenly matches every version between 1.0.0 and 1.2.0 instead of only the single prerelease version 1.0.0-1.2.0. Test: NewConstraint(\"1.0.0-1.2.0\").Check(version \"1.0.5\") should be false (1.0.5 is not the version 1.0.0-1.2.0) but now returns true.",
+    "failing_scenario": "c, _ := NewConstraint(\"1.0.0-1.2.0\"); v, _ := NewVersion(\"1.0.5\"); c.Check(v) returns true; expected false.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 132,
+     "end_line": 132,
+     "replacement": "  \t\t`\\s*(%s)\\s+-\\s+(%s)\\s*`,"
+    },
+    "rule_id": "range"
+   }
+  ]
+ }
+}

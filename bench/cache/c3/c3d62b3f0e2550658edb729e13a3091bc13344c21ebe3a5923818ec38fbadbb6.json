@@ -1,0 +1,16 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8520,
+  "output_tokens": 512,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5785,
+  "cost_override": 0.00044752752,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": []
+ }
+}

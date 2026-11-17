@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9130,
+  "output_tokens": 234,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2150,
+  "cost_override": 0.00042225084,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Deterministic unit test using ejs.render with rmWhitespace; asserts blank lines are removed as before the PR.",
+  "test_path": "test/test_secondlook_rmwhitespace.js",
+  "test_code": "var assert = require('assert');\nvar ejs = require('../lib/ejs');\n\nsuite('rmWhitespace blank-line handling', function () {\n  test('removes blank lines from the rendered output', function () {\n    var template = 'a\\n\\n\\n<%= x %>\\nb';\n    var ret = ejs.render(template, {x: 1}, {rmWhitespace: true});\n    assert.strictEqual(ret, 'a\\n1\\nb');\n  });\n});",
+  "command": "node_modules/.bin/mocha test/test_secondlook_rmwhitespace.js",
+  "bug_manifestation": "Rendered output retains blank lines ('a\\n\\n\\n1\\nb') instead of collapsing them ('a\\n1\\nb')."
+ }
+}

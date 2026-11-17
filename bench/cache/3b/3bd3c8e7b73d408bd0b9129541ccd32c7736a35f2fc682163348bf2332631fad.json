@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1137,
+  "output_tokens": 2173,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 14941,
+  "cost_override": 0.0005366295,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The prior failure was exit 127 (`karma: not found`) \u2014 the sandbox's karma is not on PATH, and `--files` is not a valid karma CLI flag anyway, so the test never ran. Fix: invoke the binary via `node_modules/.bin/karma` and let `config/karma.js` pick up the spec through its normal file pattern. The test itself is deterministic, offline, and exercises the real `eachMinuteOfInterval` implementation, asserting the correct behaviour for a zero-length interval (start === end), which the PR's code (`startTime >= endTime` throwing `RangeError`) violates.",
+  "test_path": "src/eachMinuteOfInterval/secondlook.test.js",
+  "test_code": "// @flow\n/* eslint-env mocha */\nimport { expect } from 'chai'\nimport eachMinuteOfInterval from '.'\n\ndescribe('eachMinuteOfInterval (secondlook)', function () {\n  it('returns a single date for a zero-length interval (start === end)', function () {\n    const result = eachMinuteOfInterval({\n      start: new Date(2014, 9, 14, 13),\n      end: new Date(2014, 9, 14, 13)\n    })\n    expect(result).to.deep.equal([new Date(2014, 9, 14, 13)])\n  })\n})",
+  "command": "node_modules/.bin/karma start config/karma.js --single-run --browsers ChromeHeadlessNoSandbox --reporters dots 2>/dev/null || node_modules/.bin/karma start config/karma.js --single-run --reporters dots",
+  "bug_manifestation": "`eachMinuteOfInterval({ start: new Date(2014, 9, 14, 13), end: new Date(2014, 9, 14, 13) })` throws `RangeError: Invalid interval` because line 50 uses `startTime >= endTime`; correct behaviour (consistent with sibling interval helpers) is to return the array `[new Date(2014, 9, 14, 13)]` for a zero-length interval, so the assertion fails."
+ }
+}

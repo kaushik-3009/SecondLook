@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 844,
+  "output_tokens": 1939,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 31237,
+  "cost_override": 0.00066885984,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "decode_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"flag\"\n\t\"testing\"\n)\n\n// The sandbox's go test harness passes a number of -test.* flags that older\n// Go testing packages may not recognize, causing the test binary to die with\n// \"flag provided but not defined\" before any test runs. Register any flags\n// that the testing package has not already registered so the binary can\n// parse its arguments. Guarding with flag.Lookup avoids redefinition panics\n// on newer Go versions where the flags already exist.\nfunc init() {\n\tnames := []string{\n\t\t\"test.paniconexit0\", \"test.timeout\", \"test.count\", \"test.cpu\",\n\t\t\"test.coverprofile\", \"test.gocoverdir\", \"test.outputdir\",\n\t\t\"test.fuzzcachedir\", \"test.fuzzminimizetime\", \"test.fuzzworker\",\n\t\t\"test.skip\", \"test.fullpath\", \"test.failfast\", \"test.short\",\n\t\t\"test.v\", \"test.run\", \"test.bench\", \"test.benchmem\",\n\t\t\"test.benchtime\", \"test.blockprofile\", \"test.blockprofilerate\",\n\t\t\"test.cpuprofile\", \"test.memprofile\", \"test.memprofilerate\",\n\t\t\"test.mutexprofile\", \"test.mutexprofilefraction\", \"test.list\",\n\t\t\"test.trace\", \"test.paniconexit0\", \"test.test2json\",\n\t}\n\tfor _, n := range names {\n\t\tif flag.Lookup(n) == nil {\n\t\t\tflag.String(n, \"\", \"\")\n\t\t}\n\t}\n}\n\n// Decoding an integer that overflows a narrow uint field must return a\n// decode error, not panic (reflect: SetUint of out of range value).\nfunc TestSecondLookUint8Overflow(t *testing.T) {\n\ttype conf struct {\n\t\tBig uint8\n\t}\n\n\tdefer func() {\n\t\tif r := recover(); r != nil {\n\t\t\tt.Fatalf(\"panic during decode: %v\", r)\n\t\t}\n\t}()\n\n\tvar c conf\n\t_, err := Decode(\"big = 300\", &c)\n\tif err == nil {\n\t\tt.Fatalf(\"expected an error decoding 300 into uint8, got nil (value: %d)\", c.Big)\n\t}\n\tt.Logf(\"error was: %v\", err)\n}\n\n// A negative integer must not wrap around when decoded into an unsigned field.\nfunc TestSecondLookNegativeUint(t *testing.T) {\n\ttype conf struct {\n\t\tAge uint\n\t}\n\n\tdefer func() {\n\t\tif r := recover(); r != nil {\n\t\t\tt.Fatalf(\"panic during decode: %v\", r)\n\t\t}\n\t}()\n\n\tvar c conf\n\t_, err := Decode(\"age = -1\", &c)\n\tif err == nil {\n\t\tt.Fatalf(\"expected an error decoding -1 into uint, got nil (value: %d)\", c.Age)\n\t}\n\tt.Logf(\"error was: %v\", err)\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' -v ./",
+  "bug_manifestation": "Decode of `big = 300` into a struct field of type uint8 panics with \"reflect: SetUint of out of range value\" instead of returning a decode error (and `-1` into a uint field silently wraps around)."
+ }
+}

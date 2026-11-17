@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 391,
+  "output_tokens": 456,
+  "cache_read_tokens": 8704,
+  "cache_write_tokens": 0,
+  "latency_ms": 4633,
+  "cost_override": 0.0004526181,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "routergroup_secondlook_test.go",
+  "test_code": "// Copyright 2014 Manu Martinez-Almeida. All rights reserved.\n// Use of this source code is governed by a MIT style\n// license that can be found in the LICENSE file.\n\npackage gin\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/assert\"\n\t\"github.com/stretchr/testify/require\"\n)\n\n// Any() historically registered only the nine standard HTTP methods, so an\n// explicit QUERY route on the same path did not conflict with it. It must\n// keep doing so: registering QUERY and then calling Any() must not panic,\n// and Any() must not start answering QUERY requests.\nfunc TestSecondLookAnyDoesNotRegisterQuery(t *testing.T) {\n\thandler := func(c *Context) { c.Status(http.StatusOK) }\n\n\trequire.NotPanics(t, func() {\n\t\trouter := New()\n\t\trouter.QUERY(\"/search\", handler)\n\t\trouter.Any(\"/search\", handler)\n\t})\n\n\t// Sanity check: a plain Any() route must not match QUERY requests.\n\trouter := New()\n\trouter.Any(\"/only-any\", handler)\n\n\trec := httptest.NewRecorder()\n\treq := httptest.NewRequest(\"QUERY\", \"/only-any\", nil)\n\trouter.ServeHTTP(rec, req)\n\tassert.Equal(t, http.StatusNotFound, rec.Code)\n}",
+  "command": "go test -count=1 -run '^TestSecondLookAnyDoesNotRegisterQuery$' ./",
+  "bug_manifestation": "PANIC"
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8276,
+  "output_tokens": 6595,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 51402,
+  "cost_override": 0.00154546128,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "constraints.go",
+    "line": 236,
+    "end_line": 237,
+    "severity": "high",
+    "category": "other",
+    "title": "Panic on caret constraint with an over-large major number",
+    "explanation": "rewriteCarets calls strconv.ParseInt(v[1], 10, 32) and, on error, panics (\"Error converting string to Int. Should not occur.\"). The comment claims the regex makes this safe, but cvRegex (line 172) allows an unbounded run of digits, so a 32-bit-overflowing major is easy to construct. NewConstraint(\"^99999999999999999999\") matches cvRegex with v[1] = \"99999999999999999999\", reaches the else branch, ParseInt fails with a range error, and the library panics on user-supplied input instead of returning a validation error. This is a reachable crash/DoS from any string a caller passes to NewConstraint.",
+    "failing_scenario": "Call NewConstraint(\"^99999999999999999999\") (or NewVersion consumers passing such a constraint). Expected: an error returned from NewConstraint. Actual: the process panics.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 233,
+     "end_line": 238,
+     "replacement": "\t\t\tif err != nil {\n\t\t\t\treturn i\n\t\t\t}\n"
+    },
+    "rule_id": "robustness"
+   },
+   {
+    "path": "constraints.go",
+    "line": 172,
+    "end_line": 174,
+    "severity": "medium",
+    "category": "other",
+    "title": "cvRegex character classes include the literal '|', causing panics on constraints containing single pipes",
+    "explanation": "The character classes `[0-9|x|X|\\*]` are written as alternations inside a bracket expression, which in Go regexp means the class matches digits, the letter x/X, star, AND the literal `|` character. So a constraint like \"^1|2\" is matched by constraintCaretRegex with v[1] = \"1|2\"; isX is false, ParseInt(\"1|2\") fails, and the code panics on line 218/228/237 instead of returning a parse error. The `|` should not be in the character classes at all.",
+    "failing_scenario": "Call NewConstraint(\"^1|2\"). Expected: an invalid-constraint error. Actual: panic(\"Error converting string to Int. Should not occur.\").",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 172,
+     "end_line": 174,
+     "replacement": "const cvRegex string = `v?([0-9xX*]+)(\\.[0-9xX*]+)?(\\.[0-9xX*]+)?` +\n\t`(-([0-9A-Za-z\\-]+(\\.[0-9A-Za-z\\-]+)*))?` +\n\t`(\\+([0-9A-Za-z\\-]+(\\.[0-9A-Za-z\\-]+)*))?`\n"
+    },
+    "rule_id": "robustness"
+   }
+  ]
+ }
+}

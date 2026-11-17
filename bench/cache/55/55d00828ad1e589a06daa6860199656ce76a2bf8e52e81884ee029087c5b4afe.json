@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 15369,
+  "output_tokens": 1401,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 14245,
+  "cost_override": 0.00089424918,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The loose-path regression in equalArrays is reachable through the public `_.isMatch` API: when a property key is missing in the source object, baseIsMatch delegates to baseIsEqual with isLoose=true, which now uses arraySome (skipping holes) instead of the index-decrement loop that saw sparse slots as undefined. A small deterministic Node script can exercise this offline.",
+  "test_path": "test/secondlook_loose_sparse_array.js",
+  "test_code": "#!/usr/bin/env node\n'use strict';\n\nvar assert = require('assert'),\n    _ = require('../lodash.src.js');\n\n// Sanity check: the strict (non-loose) path still treats a hole in `other`\n// as equal to `undefined`.\nassert.strictEqual(_.isEqual([undefined], new Array(1)), true,\n  'strict comparison should treat a hole as equal to undefined');\n\n// Loose (partial) comparison of an array against a sparse array: the old\n// index-decrement loop saw other[0] === undefined and matched. The new\n// arraySome-based loop skips the hole entirely, so the loose path reports\n// no match, while the strict path above reports a match.\nvar actual = _.isMatch({ 'a': [undefined] }, { 'a': new Array(1) });\n\nassert.strictEqual(actual, true,\n  'loose array comparison should match an array containing undefined against a sparse array');\n\nconsole.log('All tests passed.');\n",
+  "command": "node test/secondlook_loose_sparse_array.js",
+  "bug_manifestation": "With the PR's arraySome-based loose loop, `_.isMatch({ 'a': [undefined] }, { 'a': new Array(1) })` returns false because arraySome skips the sparse hole that previously yielded undefined and matched. With the correct behaviour (old while-decrement loop over other's indices), it returns true, and remains consistent with the strict path where `_.isEqual([undefined], new Array(1))` is true."
+ }
+}

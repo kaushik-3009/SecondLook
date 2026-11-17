@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13790,
+  "output_tokens": 1251,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 12413,
+  "cost_override": 0.00080127036,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "flag.go",
+    "line": 552,
+    "end_line": 552,
+    "severity": "medium",
+    "category": "logic",
+    "title": "BoolFunc flags with empty DefValue now print \"(default )\" in usage",
+    "explanation": "boolfuncValue implements boolFlag (IsBoolFlag), and its String() returns \"\", so a BoolFunc flag's DefValue is \"\". The removed `|| f.DefValue == \"\"` clause means defaultIsZeroValue now returns false for these flags, so FlagUsagesWrapped appends \" (default )\" to every BoolFunc flag's help line.",
+    "failing_scenario": "Create a FlagSet with f.BoolFunc(\"myfunc\", \"usage\", fn) and print f.FlagUsages(). The line for --myfunc now ends with \" (default )\" whereas before this PR it did not.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 552,
+     "end_line": 552,
+     "replacement": "\t\treturn f.DefValue == \"false\" || f.DefValue == \"\""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "bool_func.go",
+    "line": 8,
+    "end_line": 8,
+    "severity": "low",
+    "category": "logic",
+    "title": "Type() \"func\" no longer handled in UnquoteUsage/FlagUsagesWrapped, changing help output",
+    "explanation": "Renaming the type from \"boolfunc\" to \"func\" while deleting the `case \"func\": name = \"value\"` handling means UnquoteUsage now returns the literal placeholder \"func\" instead of \"value\" for BoolFunc flags, and FlagUsagesWrapped's NoOptDefVal switch no longer matches: it falls through to the `default` case, appending \"[=true]\" to the usage line for BoolFunc flags.",
+    "failing_scenario": "Create a FlagSet with f.BoolFunc(\"myfunc\", \"usage\", fn) and print FlagUsages(). Before: \"      --myfunc value\" (no [=true] suffix, since NoOptDefVal==\"true\" was suppressed under boolfunc). After: \"      --myfunc func[=true]\".",
+    "confidence": 0.75,
+    "suggested_fix": {
+     "start_line": 602,
+     "end_line": 603,
+     "replacement": "\tcase \"bool\", \"func\":\n\t\tname = \"\""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "flag.go",
+    "line": 721,
+    "end_line": 724,
+    "severity": "low",
+    "category": "logic",
+    "title": "BoolFunc flags' NoOptDefVal now rendered as \"[=true]\" in usage",
+    "explanation": "FlagUsagesWrapped's switch on flag.Value.Type() previously handled \"boolfunc\" together with \"bool\"; since boolfuncValue.Type() now returns \"func\", that flag falls into the `default` case which unconditionally appends \"[=<NoOptDefVal>]\", so BoolFunc flags that take no visible value show an unwanted \"[=true]\" in help output.",
+    "failing_scenario": "FlagSet with f.BoolFunc(\"myfunc\", \"usage\", fn); FlagUsages() output contains \"--myfunc [=true]\" but should contain no bracketed suffix.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12320,
+  "output_tokens": 484,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4680,
+  "cost_override": 0.00060043104,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "context.go",
+    "line": 127,
+    "end_line": 127,
+    "severity": "medium",
+    "category": "logic",
+    "title": "RoutePattern now returns an empty string for the root route \"/\"",
+    "explanation": "The previous code guarded the trailing-slash trimming with `if routePattern != \"/\"` specifically so the root pattern was preserved. Removing the guard means that when the joined pattern is \"/\", `TrimSuffix` strips it to \"\". Any handler or middleware that relies on RoutePattern() returning \"/\" for the root route (e.g. logging, _examples/fileserver's use of TrimSuffix(RoutePattern(), \"/*\")) now receives \"\".",
+    "failing_scenario": "Construct a Context with RoutePatterns: []string{\"/\"} (equivalent to a handler registered on r.Get(\"/\")). Call RoutePattern(): old code returns \"/\", new code returns \"\". Test: x := &Context{RoutePatterns: []string{\"/\"}}; if x.RoutePattern() != \"/\" -> fails with \"\".",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 125,
+     "end_line": 128,
+     "replacement": "\troutePattern = replaceWildcards(routePattern)\n\tif routePattern != \"/\" {\n\t\troutePattern = strings.TrimSuffix(routePattern, \"//\")\n\t\troutePattern = strings.TrimSuffix(routePattern, \"/\")\n\t}\n\treturn routePattern"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

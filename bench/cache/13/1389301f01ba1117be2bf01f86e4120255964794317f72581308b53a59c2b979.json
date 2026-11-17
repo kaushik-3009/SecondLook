@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12681,
+  "output_tokens": 2543,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 30072,
+  "cost_override": 0.00099050886,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "context.go",
+    "line": 126,
+    "end_line": 126,
+    "severity": "medium",
+    "category": "logic",
+    "title": "RoutePattern strips the trailing slash from routes that legitimately end in \"/\"",
+    "explanation": "The unconditional `strings.TrimSuffix(routePattern, \"/\")` changes the return value for any route whose real pattern ends in a slash, not just the wildcard-artifact cases this PR targets. E.g. a Context whose RoutePatterns is [\"/ping/\"] (route registered as `r.Get(\"/ping/\", h)`, or an index handler for a mounted subrouter `r.Mount(\"/accounts/{accountID}\", subRoutes)` where the inner route is `subRoutes.Get(\"/\", h)` producing pattern \"/accounts/{accountID}/\") now returns \"/ping\" / \"/accounts/{accountID}\" instead of the pattern with the trailing slash. A caller that compares or logs the exact pattern (or the fileserver example that trims \"/*\" and expects the pattern shape) sees a different string than the route was registered with. Failing scenario: RoutePatterns = []string{\"/ping/\"} \u2192 old code returned \"/ping/\", new code returns \"/ping\"; for RoutePatterns = []string{\"/\"} it returns \"\" (empty string). If the intent is only to remove the double-slash left by mounted wildcards (\"/\\",
+    "failing_scenario": "Set x.RoutePatterns = []string{\"/ping/\"}; x.RoutePattern() returns \"/ping\" instead of \"/ping/\"; with []string{\"/\"} it returns \"\".",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 125,
+     "end_line": 126,
+     "replacement": "\troutePattern = strings.TrimSuffix(routePattern, \"//\")\n\troutePattern = strings.TrimSuffix(routePattern, \"/\")\n\treturn routePattern"
+    },
+    "rule_id": "wrong-result"
+   },
+   {
+    "path": "middleware/recoverer.go",
+    "line": 130,
+    "end_line": 130,
+    "severity": "high",
+    "category": "logic",
+    "title": "decorateFuncCallLine panics when the package segment has no dot (dropped idx>0 guard)",
+    "explanation": "The old code guarded the dot-split with `if idx := strings.Index(pkg, \".\"); idx > 0`. The rewrite at lines 128-131 removed that guard: if `strings.Index(pkg, \".\")` returns -1, line 130 evaluates `pkg[idx:]` i.e. `pkg[-1:]`, panicking with \"slice bounds out of range [-1:]\". This code runs inside Recoverer while handling a panic \u2014 so the crash-recovery middleware itself can crash. Failing scenario: a stack frame line like `testfunc(` (a symbol with a paren but no package-qualified dot, e.g. `strings.LastIndex` returning -1 for pkg = \"testfunc\") reaches decorateFuncCallLine via line 106; instead of formatting the line, Recoverer panics with an index-out-of-range panic, replacing the original 500 with a runtime panic. Same missing guard exists at lines 135-137 in the else branch: `strings.Index(method, \".\") == -1` makes `method[0:-1]` panic.",
+    "failing_scenario": "Call decorateFuncCallLine(\"testfunc(\", false, 0) (a func-call line whose package part contains no '.'): it panics with slice-bounds-out-of-range [-1:] instead of returning a formatted string. Old code returned pkg=\"testfunc\" unchanged.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 128,
+     "end_line": 131,
+     "replacement": "\tif idx < 0 {\n\t\tif idx := strings.Index(pkg, \".\"); idx > 0 {\n\t\t\tmethod = pkg[idx:]\n\t\t\tpkg = pkg[0:idx]\n\t\t}\n\t} else {"
+    },
+    "rule_id": "panic"
+   },
+   {
+    "path": "middleware/recoverer.go",
+    "line": 136,
+    "end_line": 137,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Else branch panics when method segment contains no dot",
+    "explanation": "Lines 135-137 dropped the `idx > 0` guard from the original code. When `strings.Index(method, \".\")` returns -1 (method segment after the last path separator contains no dot), line 136 computes `method[0:-1]` and line 137 `method[-1:]`, both panicking. Concrete case: a frame whose symbol is `github.com/foo/bar.func.1(` where the last '/'-separated segment is \"bar.func.1(\" \u2014 that contains a dot \u2014 but any frame like `/pkg.name(` where the segment before '(' has no dot, e.g. line `somepkg/(`, will panic. Because this executes while formatting a panic stack trace, the failure mode is Recoverer crashing instead of recovering.",
+    "failing_scenario": "decorateFuncCallLine(\"somepkg/(\", false, 1): strings.LastIndex(pkg, \"/\") = 7, method = \"(\", strings.Index(method, \".\") = -1 \u2192 panic on method[0:-1]. Should return pkg/method formatted without panicking.",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 135,
+     "end_line": 137,
+     "replacement": "\t\tif idx := strings.Index(method, \".\"); idx > 0 {\n\t\t\tpkg += method[0:idx]\n\t\t\tmethod = method[idx:]\n\t\t}"
+    },
+    "rule_id": "panic"
+   }
+  ]
+ }
+}

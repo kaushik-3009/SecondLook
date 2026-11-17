@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4359,
+  "output_tokens": 628,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6189,
+  "cost_override": 0.0002956437,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/router.options_secondlook.test.js",
+  "test_code": "\n// Second-look regression test: the implied OPTIONS handler must fall through\n// (call next()) when no methods are allowed for the requested path, instead of\n// sending an empty 200 with an empty `Allow` header.\n\nvar express = require('../')\n  , http = require('http');\n\ndescribe('OPTIONS fallthrough for unmatched paths', function(){\n  before(function(done){\n    this.app = express();\n    this.app.get('/foo', function(req, res){ res.send('ok'); });\n    this.server = http.createServer(this.app);\n    this.server.listen(0, done);\n  });\n\n  after(function(){\n    this.server.close();\n  });\n\n  it('should not respond 200 to OPTIONS for a path with no allowed methods', function(done){\n    var req = http.request({\n      method: 'OPTIONS',\n      host: '127.0.0.1',\n      port: this.server.address().port,\n      path: '/bar'\n    }, function(res){\n      res.statusCode.should.not.equal(200);\n      res.statusCode.should.equal(404);\n      done();\n    });\n    req.end();\n  });\n});\n",
+  "command": "mocha --reporter spec --bail test/router.options_secondlook.test.js || node_modules/.bin/mocha --reporter spec --bail test/router.options_secondlook.test.js",
+  "bug_manifestation": "Router._options no longer receives next and never falls through, so OPTIONS to any unmatched path gets a 200 with empty Allow header/body instead of the app's 404 handler."
+ }
+}

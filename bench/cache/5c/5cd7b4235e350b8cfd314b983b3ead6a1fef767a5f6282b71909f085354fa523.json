@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4950,
+  "output_tokens": 863,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 12949,
+  "cost_override": 0.00036302508,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Deterministic unit test: a NoRoute handler that writes a body reveals the superfluous second write/status change, and a global middleware counter reveals middleware running twice.",
+  "test_path": "routergroup_secondlook_test.go",
+  "test_code": "package gin\n\nimport (\n\t\"net/http\"\n\t\"os\"\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/assert\"\n)\n\n// missingFS is a FileSystem where every open fails (simulates no file found).\ntype missingFS struct{}\n\nfunc (missingFS) Open(name string) (http.File, error) {\n\treturn nil, os.ErrNotExist\n}\n\nfunc TestSecondLookStaticFS404DoesNotRunNoRouteChain(t *testing.T) {\n\tSetMode(TestMode)\n\tvar middlewareRuns int\n\n\trouter := New()\n\trouter.Use(func(c *Context) { middlewareRuns++ })\n\trouter.NoRoute(func(c *Context) { c.String(http.StatusOK, \"fallback\") })\n\trouter.StaticFS(\"/static\", missingFS{})\n\n\tw := performRequest(router, \"GET\", \"/static/missing.txt\")\n\n\tassert.Equal(t, http.StatusNotFound, w.Code, \"missing file should give 404\")\n\tassert.Equal(t, \"\", w.Body.String(), \"NoRoute handler must not write a body after the 404 status was already committed\")\n\tassert.Equal(t, 1, middlewareRuns, \"global middleware must run exactly once per request\")\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "For a missing static file, the handler writes 404, then swaps c.handlers to engine.allNoRoute and resets c.index = -1, so the engine's handler loop resumes into the NoRoute chain: global middleware (Logger, etc.) executes a second time and the NoRoute handler writes its own status/body on top of the already-committed 404 response, producing 'http: superfluous response.WriteHeader' and a response whose body (\"fallback\") mismatches its 404 status."
+ }
+}

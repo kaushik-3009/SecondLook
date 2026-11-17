@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3839,
+  "output_tokens": 453,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2992,
+  "cost_override": 0.0002421441,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test passes on BASE and fails on HEAD. On HEAD, the hyphen-range regex (`\\s*(...)\\s*-\\s*(...)`, line 132) matches \"1.0.0-1.2.0\" with no whitespace, so rewriteRange converts it into \">= 1.0.0, <= 1.2.0\" and `Check` returns true for 1.0.5 \u2014 exactly the claimed defect. Since the code previously required whitespace around the hyphen (BASE passes), \"1.0.0-1.2.0\" was treated as the single prerelease version, matching the SemVer reading. The expectation is reasonable and consistent with the library's prior behaviour: 1.0.5 should not satisfy it, while the literal prerelease 1.0.0-1.2.0 should. The HEAD output confirms both assertions fail, and the failure stems directly from the regex change, not setup issues."
+ }
+}

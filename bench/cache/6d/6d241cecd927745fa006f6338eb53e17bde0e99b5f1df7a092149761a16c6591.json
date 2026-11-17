@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1829,
+  "output_tokens": 520,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 4266,
+  "cost_override": 0.00035781174,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous failure was purely environmental: the `mocha` binary wasn't on the shell PATH (exit 127). The test itself was never run. Fix: invoke mocha via the repo-local binary in node_modules. The assertion (correct behaviour: `12345678901` / `99999999999` must NOT be valid en-PK mobile numbers, since the new `^\\d{11}$` alternative accepts any 11 digits without the required mobile prefix) is unchanged.",
+  "test_path": "test/isMobileSecondLook.enPK.test.js",
+  "test_code": "import validator from '../src/index';\nimport assert from 'assert';\n\ndescribe('SecondLook: en-PK mobile phone regression', () => {\n  it('rejects 11-digit numbers without a valid Pakistani mobile prefix', () => {\n    assert.strictEqual(\n      validator.isMobilePhone('12345678901', 'en-PK'),\n      false,\n      \"'12345678901' should not be a valid en-PK mobile phone\"\n    );\n    assert.strictEqual(\n      validator.isMobilePhone('99999999999', 'en-PK'),\n      false,\n      \"'99999999999' should not be a valid en-PK mobile phone\"\n    );\n  });\n});\n",
+  "command": "./node_modules/.bin/mocha --require @babel/register test/isMobileSecondLook.enPK.test.js",
+  "bug_manifestation": "With the PR's en-PK regex, `isMobilePhone('12345678901', 'en-PK')` returns true via the `^\\d{11}$` alternative; the correct behaviour (old regex required `0` + `3[0-6]` or `+92`/`0092` with valid mobile prefix) is false, so the assertion of `false` fails on PR code."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3223,
+  "output_tokens": 720,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 4803,
+  "cost_override": 0.00073276434,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The test logic itself was correct; the failure was purely infrastructure: without `-mod=vendor`, Go tried to fetch dependency zips that aren't in the offline module cache. The gin repository vendors its dependencies, so forcing vendor mode resolves everything offline.",
+  "test_path": "scheme_secondlook_test.go",
+  "test_code": "// Copyright 2014 Manu Martinez-Almeida. All rights reserved.\n// Use of this source code is governed by a MIT style\n// license that can be found in the LICENSE file.\n\npackage gin\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/assert\"\n)\n\n// Scheme is documented to return \"http\" or \"https\". It must therefore\n// normalise case and handle multi-hop proxy chains instead of returning raw\n// header values verbatim.\nfunc TestSecondLookSchemeNormalisesScheme(t *testing.T) {\n\tt.Run(\"X-Forwarded-Proto uppercase\", func(t *testing.T) {\n\t\tc, _ := CreateTestContext(httptest.NewRecorder())\n\t\tc.Request, _ = http.NewRequest(http.MethodGet, \"/\", nil)\n\t\tc.Request.Header.Set(\"X-Forwarded-Proto\", \"HTTPS\")\n\t\tassert.Equal(t, \"https\", c.Scheme())\n\t})\n\n\tt.Run(\"X-Forwarded-Proto chained proxies\", func(t *testing.T) {\n\t\tc, _ := CreateTestContext(httptest.NewRecorder())\n\t\tc.Request, _ = http.NewRequest(http.MethodGet, \"/\", nil)\n\t\tc.Request.Header.Set(\"X-Forwarded-Proto\", \"https, http\")\n\t\tassert.Equal(t, \"https\", c.Scheme())\n\t})\n\n\tt.Run(\"no headers defaults to http\", func(t *testing.T) {\n\t\tc, _ := CreateTestContext(httptest.NewRecorder())\n\t\tc.Request, _ = http.NewRequest(http.MethodGet, \"/\", nil)\n\t\tassert.Equal(t, \"http\", c.Scheme())\n\t})\n}\n",
+  "command": "go test -mod=vendor -count=1 -run '^TestSecondLookSchemeNormalisesScheme$' .",
+  "bug_manifestation": "c.Scheme() returns the raw header value \"HTTPS\" (and \"https, http\" for chained proxies) instead of the normalised \"https\" promised by its doc comment, breaking callers that compare c.Scheme() == \"https\"."
+ }
+}

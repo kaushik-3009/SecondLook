@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1583,
+  "output_tokens": 866,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 5598,
+  "cost_override": 0.00041061042,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "flag_map_secondlook_test.go",
+  "test_code": "package cli\n\nimport (\n\t\"context\"\n\t\"testing\"\n)\n\n// When TrimSpace is enabled on a map flag, both the key and the value of\n// each \"key=value\" entry must be trimmed. If the key-trimming logic fails\n// to detect the string config, the value gets trimmed but the key keeps\n// its surrounding spaces, so `--m \"foo = bar\"` stores the key \"foo \" and\n// lookups by \"foo\" miss.\nfunc TestSecondLookMapFlagTrimSpaceKey(t *testing.T) {\n\tcmd := &Command{\n\t\tName: \"prog\",\n\t\tFlags: []Flag{\n\t\t\t&StringMapFlag{\n\t\t\t\tName:   \"m\",\n\t\t\t\tConfig: StringConfig{TrimSpace: true},\n\t\t\t},\n\t\t},\n\t}\n\n\terr := cmd.Run(context.Background(), []string{\"prog\", \"--m\", \"foo = bar\"})\n\tif err != nil {\n\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t}\n\n\tm := cmd.StringMap(\"m\")\n\tif _, ok := m[\"foo\"]; !ok {\n\t\tt.Fatalf(\"map flag should store the trimmed key \\\"foo\\\"; got keys: %v\", keysOf(m))\n\t}\n\tif got := m[\"foo\"]; got != \"bar\" {\n\t\tt.Fatalf(\"expected value %q for key \\\"foo\\\", got %q\", \"bar\", got)\n\t}\n}\n\nfunc keysOf(m map[string]string) []string {\n\tks := make([]string, 0, len(m))\n\tfor k := range m {\n\t\tks = append(ks, k)\n\t}\n\treturn ks\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "The value side of `foo = bar` is trimmed (value becomes \"bar\" via the value's StringConfig), but trimKeySpace is derived by asserting the map flag's own config type to StringConfig; when that assertion fails (or MapConfig.TrimSpace is the intended key knob), the key stays \"foo \", so the entry is stored under \"foo \" and lookups by \"foo\" miss. If the code is correct, the key is trimmed and the test passes."
+ }
+}

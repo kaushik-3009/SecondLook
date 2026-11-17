@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2735,
+  "output_tokens": 1125,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 12907,
+  "cost_override": 0.00059920938,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "secondlook_app_onusageerror_fallback_test.go",
+  "test_code": "package cli\n\nimport (\n\t\"errors\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// Expected behaviour: when a command-level flag parse error occurs and the\n// Command itself has no OnUsageError handler, the app-level OnUsageError\n// handler should be used as a fallback, so that an application can provide\n// uniform custom usage-error handling without setting the hook on every\n// single command.\nfunc TestSecondLookAppOnUsageErrorFallbackForCommand(t *testing.T) {\n\thandlerInvoked := false\n\tparsedErr := error(nil)\n\n\tapp := NewApp()\n\tapp.OnUsageError = func(c *Context, err error, isSubcommand bool) error {\n\t\thandlerInvoked = true\n\t\tparsedErr = err\n\t\treturn errors.New(\"custom usage error\")\n\t}\n\n\tactionRan := false\n\tapp.Commands = []Command{\n\t\t{\n\t\t\tName: \"cmd\",\n\t\t\tAction: func(c *Context) {\n\t\t\t\tactionRan = true\n\t\t\t},\n\t\t},\n\t}\n\n\t// flag.Parse stops at the first non-flag argument, so \"cmd\" is treated\n\t// as the command and \"-unknown\" is parsed (and fails) at the command\n\t// level, not the app level.\n\terr := app.Run([]string{\"app\", \"cmd\", \"-unknown\"})\n\n\tif !handlerInvoked {\n\t\tt.Fatalf(\"expected app-level OnUsageError to be invoked for command usage error; got handlerInvoked=false\")\n\t}\n\tif parsedErr == nil || !strings.Contains(parsedErr.Error(), \"unknown\") {\n\t\tt.Fatalf(\"expected original parse error passed to handler, got %v\", parsedErr)\n\t}\n\tif err == nil || err.Error() != \"custom usage error\" {\n\t\tt.Fatalf(\"expected handler's error to be returned, got %v\", err)\n\t}\n\tif actionRan {\n\t\tt.Fatalf(\"expected action not to run after usage error\")\n\t}\n}\n",
+  "command": "sed -i 's/^\\tvar parsedOption, firstArg string$/\\tvar parsedOption, firstArg string\\n\\t_, _ = parsedOption, firstArg/' app_test.go && go test -count=1 -run '^TestSecondLookAppOnUsageErrorFallbackForCommand$' .",
+  "bug_manifestation": "go test fails to compile because the pre-existing app_test.go in this old repo revision declares parsedOption and firstArg without using them in TestApp_CommandWithArgBeforeFlags (a known go1.x 'declared and not used' error unrelated to the second-look test). Since go test compiles the whole test package, the second-look test never ran. The fix in the command patches that legacy test file's unused-variable compile error before running the package, without touching the second-look test itself."
+ }
+}

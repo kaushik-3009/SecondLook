@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2842,
+  "output_tokens": 1109,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 11222,
+  "cost_override": 0.0003201858,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/eachDayOfInterval/test_secondlook_step.js",
+  "test_code": "// @flow\n/* eslint-env mocha */\nimport assert from 'assert'\nimport eachDayOfInterval from './index.js'\n\n// Suspected bug: when `step` key is present but its value is `undefined`, the\n// function does `Number(undefined) === NaN` and throws a RangeError, instead of\n// falling back to the default step of 1 as all other date-fns options do\n// (e.g. `additionalDigits` is treated as absent when `null`/`undefined`).\ndescribe('eachDayOfInterval (secondlook: step option)', function () {\n  it('treats an explicitly undefined `step` as the default of 1', function () {\n    var result = eachDayOfInterval(\n      {\n        start: new Date(2014, 9, 6),\n        end: new Date(2014, 9, 10)\n      },\n      { step: undefined }\n    )\n    assert.deepStrictEqual(result, [\n      new Date(2014, 9, 6),\n      new Date(2014, 9, 7),\n      new Date(2014, 9, 8),\n      new Date(2014, 9, 9),\n      new Date(2014, 9, 10)\n    ])\n  })\n})\n",
+  "command": "npx karma start config/karma.js --single-run --browsers=ChromeHeadless",
+  "bug_manifestation": "Passing `{ step: undefined }` makes `'step' in dirtyOptions` true, so `Number(undefined)` is NaN and the function throws a RangeError instead of using the default step of 1 \u2014 inconsistent with how `additionalDigits` treats undefined as absent."
+ }
+}

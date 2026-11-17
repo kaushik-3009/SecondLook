@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1877,
+  "output_tokens": 322,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4076,
+  "cost_override": 0.00013670118,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "binding/json_nil_secondlook_test.go",
+  "test_code": "package binding\n\nimport (\n\t\"net/http\"\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/assert\"\n)\n\nfunc TestSecondLookJSONBindNil(t *testing.T) {\n\t// nil *http.Request must return an error, not panic\n\tassert.NotPanics(t, func() {\n\t\tif err := JSON.Bind(nil, &FooStruct{}); err == nil {\n\t\t\tt.Errorf(\"expected error for nil request, got nil\")\n\t\t}\n\t})\n\n\t// request with nil Body must return an error, not panic\n\tassert.NotPanics(t, func() {\n\t\treq := &http.Request{}\n\t\tif err := JSON.Bind(req, &FooStruct{}); err == nil {\n\t\t\tt.Errorf(\"expected error for nil body, got nil\")\n\t\t}\n\t})\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./binding/",
+  "bug_manifestation": "With the guard removed, JSON.Bind(nil, obj) dereferences req.Body and panics with a nil pointer dereference; JSON.Bind(&http.Request{}, obj) passes a nil Body to json.NewDecoder/Decode, which panics reading from a nil io.Reader. The expected behaviour is a returned \"invalid request\" error instead of a panic."
+ }
+}

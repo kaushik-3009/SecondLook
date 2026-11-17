@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2745,
+  "output_tokens": 798,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4647,
+  "cost_override": 0.00025950078,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The regression is deterministically reproducible: addYears(new Date(2016,1,29), 1) mutates the year via setFullYear, so JS normalizes Feb 29 2016 +1y to Mar 1 2017 instead of Feb 28 2017 (the old addMonths-based behavior clamped to end of month). The helper is plain CommonJS with no deps, so it can be exercised directly with Node.",
+  "test_path": "src/add_years/secondlook_test.js",
+  "test_code": "var addYears = require('./index.js')\nvar parse = require('../parse')\n\nvar assert = require('assert')\n\n// Feb 29 (leap year) + 1 year must clamp to Feb 28 of the next year,\n// not roll over to Mar 1.\nvar leapDay = new Date(2016, 1, 29)\nvar result = addYears(leapDay, 1)\n\nassert.strictEqual(\n  result.getFullYear(), 2017,\n  'expected year 2017, got ' + result.getFullYear()\n)\nassert.strictEqual(\n  result.getMonth(), 1,\n  'expected month February (1), got ' + result.getMonth()\n)\nassert.strictEqual(\n  result.getDate(), 28,\n  'expected day 28 (Feb), got ' + result.getDate()\n)\n\n// Sanity: non-leap input unaffected\nvar normal = addYears(new Date(2014, 8, 1), 5)\nassert.strictEqual(normal.getFullYear(), 2019)\nassert.strictEqual(normal.getMonth(), 8)\nassert.strictEqual(normal.getDate(), 1)\n\nconsole.log('secondlook: add_years Feb-29 handling OK')",
+  "command": "node src/add_years/secondlook_test.js",
+  "bug_manifestation": "On the PR code, addYears(new Date(2016,1,29), 1) yields 2017-03-01 (month=2, day=1), so the month/day assertions fail. The pre-PR code (addMonths(d, 12)) returned 2017-02-28 and would pass."
+ }
+}

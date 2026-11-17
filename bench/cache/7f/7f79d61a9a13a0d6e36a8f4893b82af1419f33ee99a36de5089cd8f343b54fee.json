@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1227,
+  "output_tokens": 119,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1421,
+  "cost_override": 7.26957e-05,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never ran: both HEAD and BASE executions failed with a Go module resolution error (embedmd dependency unavailable in the local module cache). Since the failure is purely infrastructure/setup-related and identical on both sides, nothing is shown about whether the panic occurs, whether the guard was removed by this PR, or whether the expectation is reasonable."
+ }
+}

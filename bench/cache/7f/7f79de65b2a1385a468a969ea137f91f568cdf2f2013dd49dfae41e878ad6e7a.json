@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2440,
+  "output_tokens": 296,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7637,
+  "cost_override": 0.00015537456,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test correctly applies the semver spec: \"-99\" contains a hyphen, so it is an alphanumeric identifier, and alphanumeric identifiers always have higher precedence than numeric ones. Thus 1.0.0--99 > 1.0.0-0 (result 1). On HEAD, comparePrePart's ParseInt (lines 552-553) parses \"-99\" as the negative number -99, so it is numerically compared with \"0\" and returns -1 \u2014 exactly the claimed defect. The test exercises the real code (no mocks), uses the public API, and fails on HEAD for the asserted reason. BASE passes, confirming the regression was introduced by this PR (ParseUint previously rejected \"-99\" as a number, forcing the string comparison path)."
+ }
+}

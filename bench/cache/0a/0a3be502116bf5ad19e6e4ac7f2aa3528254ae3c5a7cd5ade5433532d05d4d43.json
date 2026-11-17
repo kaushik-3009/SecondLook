@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1862,
+  "output_tokens": 3259,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 38693,
+  "cost_override": 0.0011386782,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "command_secondlook_test.go",
+  "test_code": "package cobra\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\n// ExecuteC must print execution error messages (\"Error: ...\" and\n// \"Run '<path> --help' for usage.\") to the error writer (stderr),\n// not to the output writer (stdout).\nfunc TestSecondLookExecuteErrorGoesToStderr(t *testing.T) {\n\tvar outBuf, errBuf bytes.Buffer\n\n\troot := &Command{\n\t\tUse:  \"root\",\n\t\tArgs: NoArgs,\n\t\tRun:  emptyRun,\n\t}\n\troot.SetOut(&outBuf)\n\troot.SetErr(&errBuf)\n\troot.SetArgs([]string{\"illegal\", \"arg\"})\n\n\t_, err := root.ExecuteC()\n\tif err == nil {\n\t\tt.Fatal(\"Expected an error\")\n\t}\n\n\tif outBuf.Len() != 0 {\n\t\tt.Errorf(\"Expected no output on stdout, got %q\", outBuf.String())\n\t}\n\tif !bytes.Contains(errBuf.Bytes(), []byte(\"Error:\")) {\n\t\tt.Errorf(\"Expected error message on stderr, got %q\", errBuf.String())\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "ExecuteC prints 'Error: ...' via c.Println/c.Printf (stdout writer) instead of c.PrintErrln/c.PrintErrf (stderr writer), so with separate SetOut/SetErr buffers the error text lands on stdout and the error buffer stays empty. The assertion above (error text must be on stderr, nothing on stdout) fails on the PR code. The earlier run failed before any test compiled because the harness resolved the full module graph, which pulls in the md2man dependency imported by cobra's doc package; restricting the command to the root package ('.') avoids building that package."
+ }
+}

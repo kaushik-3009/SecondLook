@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3427,
+  "output_tokens": 402,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6311,
+  "cost_override": 0.00021572298,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "no",
+  "explanation": "The test's core assertion \u2014 GetValue() == GetDefaultText() \u2014 is not the documented contract for either method. GetValue is documented as returning the flag's value as a string representation; GetDefaultText is the usage/default-display text, which involves DefaultText overrides and the ValueCreator's quoting/formatting for help output (note the ToString form includes quotes: `\"a\", \"b\"`). There is no promise that GetValue matches that display form. Moreover, the test also fails on BASE (with GetDefaultText returning \"\"), which shows the harness encodes an invented invariant that neither version of the code satisfies, rather than isolating the claimed regression. Since the expectation itself is unreasonable and the failure is not attributable solely to the PR's change, this test does not validly demonstrate the bug."
+ }
+}

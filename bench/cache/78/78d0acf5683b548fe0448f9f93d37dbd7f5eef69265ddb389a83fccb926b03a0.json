@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3044,
+  "output_tokens": 227,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2613,
+  "cost_override": 0.00016791984,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises the real router: route 1 (POST /users/{id}) fails its methodMatcher and sets match.MatchErr = ErrMethodMismatch; route 2 (Queries(\"id\", \"[0-9]+\") + GET) fails at the query regexp matcher, and the PR's code at lines 76-78 only clears ErrMethodMismatch on the *else* branch (successful matcher), so on failure the stale ErrMethodMismatch survives to ServeHTTP, yielding 405. A GET to /users/abc matches no route at all, so 404 is the genuinely correct response \u2014 the test asserts the documented/intended behaviour (and matches the old comment's contract). HEAD fails with 405 exactly as the claimed defect predicts, and BASE passes with 404, confirming the regression was introduced by this PR."
+ }
+}

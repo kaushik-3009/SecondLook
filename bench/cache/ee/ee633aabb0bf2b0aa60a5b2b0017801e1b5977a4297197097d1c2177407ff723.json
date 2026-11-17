@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1590,
+  "output_tokens": 742,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 6565,
+  "cost_override": 0.00029479428,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous run's second attempt actually shows the bug firing (callback invoked twice for one render); the infrastructure failure was only the first run's missing mocha. Re-issuing the deterministic test.",
+  "test_path": "test/secondlook_double_sync_callback.js",
+  "test_code": "var assert = require('assert');\nvar path = require('path');\nvar View = require('../lib/view');\n\ndescribe('View render with misbehaving engine (double sync callback)', function () {\n  it('should invoke the render callback exactly once', function (done) {\n    var engineCalls = 0;\n    var engines = {};\n    engines['.double'] = function fakeEngine(filePath, options, callback) {\n      engineCalls++;\n      // misbehaving engine: calls callback twice, synchronously\n      callback(null, 'ok');\n      callback(null, 'ok');\n    };\n\n    var view = new View('page.double', {\n      engines: engines,\n      root: path.join(__dirname, 'fixtures')\n    });\n\n    var callbackCount = 0;\n    view.render({}, function (err, html) {\n      callbackCount++;\n    });\n\n    // engine invoked once; both of its callback invocations happened synchronously\n    assert.strictEqual(engineCalls, 1);\n    assert.strictEqual(callbackCount, 0, 'callback should not have run synchronously');\n\n    setImmediate(function () {\n      try {\n        assert.strictEqual(callbackCount, 1, 'expected one callback invocation, got ' + callbackCount);\n        done();\n      } catch (err) {\n        done(err);\n      }\n    });\n  });\n});\n",
+  "command": "./node_modules/.bin/mocha --require test/support/env --reporter spec --bail --check-leaks test/secondlook_double_sync_callback.js",
+  "bug_manifestation": "Express normalizes sync callbacks by deferring them with process.nextTick per engine callback invocation. With a misbehaving engine that calls its callback twice synchronously, both calls are each scheduled on nextTick (because `sync` is still true during the whole synchronous engine execution), so the user render callback fires twice for one render. The correct behaviour is exactly one callback invocation per render, regardless of how many times a misbehaving engine calls its callback during synchronous execution. This matches the failing output: callbackCount was 2, expected 1."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13988,
+  "output_tokens": 434,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 18461,
+  "cost_override": 0.00066067848,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "version_secondlook_test.go",
+  "test_code": "package cobra\n\nimport (\n\t\"bytes\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// A non-runnable root command (a group command) should still honor --version.\nfunc TestSecondLookVersionOnNonRunnableCommand(t *testing.T) {\n\tbuf := new(bytes.Buffer)\n\troot := &Command{Use: \"prog\", Version: \"1.2.3\"}\n\troot.SetOutput(buf)\n\troot.SetArgs([]string{\"--version\"})\n\n\tif _, err := root.ExecuteC(); err != nil {\n\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t}\n\n\tout := buf.String()\n\tif !strings.Contains(out, \"prog version 1.2.3\") {\n\t\tt.Errorf(\"expected version output, got help instead:\\n%q\", out)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "With the `!c.Runnable()` check moved before the version block, a root command that has no Run function but has Version set now returns flag.ErrHelp for `prog --version`, so help text is printed instead of the version template output. The test asserts the correct behavior (version printed) and fails on the PR's code."
+ }
+}

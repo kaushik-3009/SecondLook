@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 531,
+  "output_tokens": 566,
+  "cache_read_tokens": 11456,
+  "cache_write_tokens": 0,
+  "latency_ms": 5868,
+  "cost_override": 0.00059018058,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": false,
+  "reason": "The suspected bug is a compile-time error: OmitRouterFromContext assigns to r.omitRouterFromContext, but no such field exists in Router or routeConf (see the full mux.go source \u2014 routeConf only declares omitRouteFromContext). Because github.com/gorilla/mux does not compile at the PR head, no Go test \u2014 in-package or external \u2014 can be built or run; any test importing the package fails with a build error before any assertion executes. The previous run already demonstrates this deterministically: `go test` fails with 'r.omitRouterFromContext undefined (type *Router has no field or method omitRouterFromContext)'. This is not fixable by restructuring the test: there is no way to exercise a public API of a package that cannot compile. The bug can only be demonstrated by `go build ./...` / `go vet ./...` producing the compile error on mux.go:281, not by a passing/failing runtime test.",
+  "test_path": "",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": "compile error"
+ }
+}

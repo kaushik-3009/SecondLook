@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3646,
+  "output_tokens": 132,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1717,
+  "cost_override": 0.0001756458,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises real `InDelta` code with no mocks. NaN comparisons in Go are always false, so `dt < -delta || dt > delta` never triggers when either value is NaN, and `InDelta` incorrectly returns true. The expectation is genuinely correct: NaN should not be considered within any delta (a semantic the BASE code enforced via `math.IsNaN` guards, failing with 'Actual must not be NaN'). The test fails on HEAD and passes on BASE, confirming the regression was introduced by this PR's removal of the NaN guards."
+ }
+}

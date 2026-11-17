@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2175,
+  "output_tokens": 666,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 5099,
+  "cost_override": 0.00049231314,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The test itself was fine but placed in package `chi` while importing `github.com/go-chi/chi`, creating an import cycle. Fix: make it an internal test file (same package, no import) and reference the exported API directly.",
+  "test_path": "tree_secondlook_test.go",
+  "test_code": "package chi\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// TestSecondLookWildcardTrailingText: registering a pattern containing '*'\n// with trailing text (\"/admin/*/detail\") should be rejected loudly.\n// After the removed sanity check, the router silently registers the route\n// as if it were \"/admin/*\", so unrelated paths are misrouted to the handler.\nfunc TestSecondLookWildcardTrailingText(t *testing.T) {\n\tvar panicked bool\n\tfunc() {\n\t\tdefer func() {\n\t\t\tif r := recover(); r != nil {\n\t\t\t\tpanicked = true\n\t\t\t}\n\t\t}()\n\t\tr := NewRouter()\n\t\tr.Get(\"/admin/*/detail\", func(w http.ResponseWriter, r *http.Request) {\n\t\t\tw.WriteHeader(http.StatusOK)\n\t\t})\n\t}()\n\n\tif !panicked {\n\t\t// The check was removed: demonstrate the silent misroute that results.\n\t\tr := NewRouter()\n\t\tr.Get(\"/admin/*/detail\", func(w http.ResponseWriter, r *http.Request) {\n\t\t\tw.WriteHeader(http.StatusOK)\n\t\t})\n\n\t\t// A path that does NOT end in /detail should not match the route.\n\t\treq := httptest.NewRequest(\"GET\", \"/admin/123/other\", nil)\n\t\trec := httptest.NewRecorder()\n\t\tr.ServeHTTP(rec, req)\n\t\tif rec.Code == http.StatusOK {\n\t\t\tt.Errorf(\"expected 404 for /admin/123/other, got %d: route with trailing text after '*' silently matches other paths\", rec.Code)\n\t\t}\n\t} else {\n\t\t// Correct behaviour: fail-fast panic on invalid pattern.\n\t\tt.Log(\"pattern with trailing text after '*' correctly panics at registration\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "On the PR's code, patNextSegment no longer panics for patterns with trailing text after '*', so r.Get(\"/admin/*/detail\", h) registers a catch-all at /admin/ and requests like /admin/123/other are routed to the handler (200) instead of 404ing. The test registers such a pattern and asserts that /admin/123/other returns 404; on buggy code it gets 200 and fails."
+ }
+}

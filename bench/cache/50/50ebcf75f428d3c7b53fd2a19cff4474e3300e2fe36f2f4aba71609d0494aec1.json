@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 14946,
+  "output_tokens": 924,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 15408,
+  "cost_override": 0.00078977052,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "mux.go",
+    "line": 148,
+    "end_line": 148,
+    "severity": "high",
+    "category": "logic",
+    "title": "Panic when routing a request with no middleware registered",
+    "explanation": "`handle` builds the middleware chain by indexing `mws[len(mws)-1]` without checking that the stack is non-empty. A Mux created with `New()` and routes registered via `Get(...)`/`Handle(...)` but with no `Use(...)` call has `mws == nil`/empty, so `len(mws)-1 == -1` and registering any route panics with `index out of range [-1]` \u2014 the most basic usage of the router (no middleware) crashes at route-registration time.",
+    "failing_scenario": "`m := New(); m.Get(\"/\", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(\"hi\")) })` \u2192 panic: runtime error: index out of range [-1] at mux.go:148. Expected: route registers and requests without middleware are served.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 147,
+     "end_line": 152,
+     "replacement": "\tmws := mx.mwStack\n\tvar h Handler = cxh\n\tfor i := len(mws) - 1; i >= 0; i-- {\n\t\tf := mwrap(mws[i])\n\t\th = f(h)\n\t}"
+    },
+    "rule_id": "go-runtime-index"
+   }
+  ]
+ }
+}

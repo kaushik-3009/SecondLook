@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 14318,
+  "output_tokens": 2284,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 21409,
+  "cost_override": 0.00101139588,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "mock/secondlook_notbefore_race_test.go",
+  "test_code": "package mock\n\nimport (\n\t\"sync\"\n\t\"testing\"\n)\n\n// TestSecondLookNotBeforeRace exercises the NotBefore requirement check\n// (mock.go, requirement.Parent.checkExpectation) while the requirement's\n// parent mock is being used concurrently from another goroutine.\n//\n// The NotBefore check reads the parent mock's Calls slice and the\n// requirement's totalCalls while holding only the *calling* mock's mutex,\n// never the parent's. Run with -race, this test must report a data race\n// (write to m1.Calls/totalCalls in the goroutine vs. unsynchronized read\n// at the requirement check in the main goroutine).\nfunc TestSecondLookNotBeforeRace(t *testing.T) {\n\tm1 := new(Mock)\n\tm2 := new(Mock)\n\n\tb := m1.On(\"A\").Return(nil)\n\tm2.On(\"B\").Return(nil).NotBefore(b)\n\n\tstop := make(chan struct{})\n\tvar wg sync.WaitGroup\n\twg.Add(1)\n\tgo func() {\n\t\tdefer wg.Done()\n\t\tfor i := 0; i < 1000; i++ {\n\t\t\tselect {\n\t\t\tcase <-stop:\n\t\t\t\treturn\n\t\t\tdefault:\n\t\t\t}\n\t\t\tm1.MethodCalled(\"A\") // writes m1.Calls and b.totalCalls under m1.mutex\n\t\t}\n\t}()\n\n\t// Concurrently exercise the cross-mock NotBefore check, which reads\n\t// m1.Calls / b.totalCalls without acquiring m1's mutex.\n\tfor i := 0; i < 1000; i++ {\n\t\tfunc() {\n\t\t\t// The requirement may not be satisfied yet (A not called so far),\n\t\t\t// in which case MethodCalled panics; recover and retry so the\n\t\t\t// requirement check itself keeps executing concurrently.\n\t\t\tdefer func() { _ = recover() }()\n\t\t\tm2.MethodCalled(\"B\")\n\t\t}()\n\t}\n\n\tclose(stop)\n\twg.Wait()\n}",
+  "command": "go test -race -count=1 -run '^TestSecondLookNotBeforeRace$' ./mock/",
+  "bug_manifestation": "go test -race reports DATA RACE: the goroutine's MethodCalled(\"A\") appends to m1.Calls and increments b.totalCalls under m1.mutex, while the main goroutine's MethodCalled(\"B\") NotBefore check reads m1.Calls (via requirement.Parent.checkExpectation \u2192 methodWasCalled \u2192 calls()) and b.totalCalls holding only m2.mutex \u2014 no synchronization on the parent mock, so the race detector flags torn/stale reads; without -race this can also panic or spuriously pass the ordering check."
+ }
+}

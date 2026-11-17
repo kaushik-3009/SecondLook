@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9544,
+  "output_tokens": 471,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4306,
+  "cost_override": 0.00048263688,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "assert/positive_negative_nil_secondlook_test.go",
+  "test_code": "package assert\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\n// TestSecondLookNilPositiveNegative verifies that Positive and Negative\n// handle a nil argument gracefully (failing the assertion) instead of\n// panicking with a reflect error.\nfunc TestSecondLookNilPositiveNegative(t *testing.T) {\n\tchecks := []struct {\n\t\tname string\n\t\tfn   func(TestingT, interface{}, ...interface{}) bool\n\t}{\n\t\t{\"Positive\", Positive},\n\t\t{\"Negative\", Negative},\n\t}\n\n\tfor _, c := range checks {\n\t\tfunc() {\n\t\t\tdefer func() {\n\t\t\t\tif r := recover(); r != nil {\n\t\t\t\t\tt.Errorf(\"%s(t, nil) panicked: %v; expected a graceful assertion failure\", c.name, r)\n\t\t\t\t}\n\t\t\t}()\n\t\t\tout := &outputT{buf: bytes.NewBuffer(nil)}\n\t\t\tif c.fn(out, nil) {\n\t\t\t\tt.Errorf(\"%s(t, nil) should return false\", c.name)\n\t\t\t}\n\t\t\tif bytes.Len(out.buf.Bytes()) == 0 {\n\t\t\t\tt.Errorf(\"%s(t, nil) should report a failure message\", c.name)\n\t\t\t}\n\t\t}()\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLookNilPositiveNegative$' ./assert/",
+  "bug_manifestation": "Positive(t, nil) calls reflect.Zero(reflect.TypeOf(nil)) which panics with \"reflect: Zero(nil)\". Expected: assertion returns false with a failure message."
+ }
+}

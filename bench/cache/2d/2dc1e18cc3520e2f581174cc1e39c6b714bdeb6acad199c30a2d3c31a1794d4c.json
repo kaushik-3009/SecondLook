@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9935,
+  "output_tokens": 1849,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 15024,
+  "cost_override": 0.00074991114,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/res.format.empty_secondlook.js",
+  "test_code": "'use strict';\n\nvar express = require('../');\nvar request = require('supertest');\n\ndescribe('res', function () {\n  describe('format with empty object', function () {\n    it('should pass a 406 error to next when no types and no default handler', function (done) {\n      var app = express();\n\n      app.use(function (req, res, next) {\n        res.format({});\n      });\n\n      app.use(function (err, req, res, next) {\n        res.statusCode = err.status || 500;\n        res.end(err.message);\n      });\n\n      request(app)\n        .get('/')\n        .set('Accept', '*/*')\n        .expect(406)\n        .expect('Not Acceptable', done);\n    });\n\n    it('should 406 with no Accept header and no default handler', function (done) {\n      var app = express();\n\n      app.use(function (req, res, next) {\n        res.format({});\n      });\n\n      app.use(function (err, req, res, next) {\n        res.statusCode = err.status || 500;\n        res.end(err.message);\n      });\n\n      request(app)\n        .get('/')\n        .expect(406)\n        .expect('Not Acceptable', done);\n    });\n  });\n});\n",
+  "command": "mocha --require test/support/env --reporter spec --bail test/res.format.empty_secondlook.js",
+  "bug_manifestation": "In lib/response.js, `req.accepts([])` no longer returns `false`; the `accepts` library treats an empty array as \"no types specified\" and returns the list of all acceptable types (a truthy array). So for `res.format({})` (and for `res.redirect`, which calls `this.format({text:\u2026, html:\u2026, default:\u2026})` after deleting `default`), `key` becomes truthy and `obj[key](req, this, next)` throws a TypeError (or invokes `obj.default` semantics incorrectly). Instead of the documented behavior \u2014 a 406 'Not Acceptable' passed to `next(err)` \u2014 the middleware throws an unexpected error, producing a 500 (or a crash) rather than 406."
+ }
+}

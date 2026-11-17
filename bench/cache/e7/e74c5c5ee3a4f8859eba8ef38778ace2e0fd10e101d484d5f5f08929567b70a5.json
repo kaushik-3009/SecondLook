@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9325,
+  "output_tokens": 356,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3725,
+  "cost_override": 0.00045258246,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": false,
+  "reason": "The bug only manifests when the binary is built with GOOS=windows (the removed runtime.GOOS branch in withEnvHint). A deterministic `go test` running on the sandbox's native (Linux) GOOS cannot exercise the Windows code path: withEnvHint returns the same `[$VAR]` output on Linux both before and after the PR, so any assertion on its Linux output cannot distinguish the regression. Running the test would require executing a cross-compiled Windows binary, which isn't feasible here.",
+  "test_path": "",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": "On GOOS=windows, `StringFlag{Name: \"lang\", EnvVar: \"APP_LANG\"}.String()` renders `[$APP_LANG]` instead of the expected `[%APP_LANG%]`."
+ }
+}

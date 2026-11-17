@@ -1,0 +1,87 @@
+{
+ "instances": 6,
+ "bug_prs": 3,
+ "clean_prs": 3,
+ "errors": 0,
+ "recall": 0.6667,
+ "recall_ci": [
+  0.0,
+  1.0
+ ],
+ "candidate_recall": 0.6667,
+ "precision_auto": 0.75,
+ "precision_auto_ci": [
+  0.0,
+  1.0
+ ],
+ "precision_est": 0.75,
+ "posted_total": 4,
+ "posted_on_bug_prs": 3,
+ "unmatched_posted": 1,
+ "labeled_unmatched": 0,
+ "false_comments_per_clean_pr": 0.3333,
+ "false_comments_per_clean_pr_labeled": 0.3333,
+ "clean_prs_with_any_comment": 0.3333,
+ "precision_by_tier": {
+  "confirmed": {
+   "correct": 3,
+   "posted": 3,
+   "precision": 1.0
+  },
+  "plausible": {
+   "correct": 0,
+   "posted": 1,
+   "precision": 0.0
+  }
+ },
+ "latency_p50": 54.9365,
+ "latency_p95": 312.5733,
+ "cost_per_pr": 0.0014,
+ "cost_p95": 0.003,
+ "cost_total": 0.0086,
+ "sandbox_seconds_avg": 85.4367,
+ "by_language": {
+  "go": {
+   "recall": 1.0,
+   "precision_auto": 0.6666666666666666,
+   "false_comments_per_clean_pr": 1.0,
+   "n": 2
+  },
+  "js": {
+   "recall": 0.0,
+   "precision_auto": null,
+   "false_comments_per_clean_pr": 0.0,
+   "n": 2
+  },
+  "python": {
+   "recall": 1.0,
+   "precision_auto": 1.0,
+   "false_comments_per_clean_pr": 0.0,
+   "n": 2
+  }
+ },
+ "config": {
+  "name": "glm-timing",
+  "reviewer": "secondlook",
+  "model": "z-ai/glm-5.3-flash",
+  "judge_model": null,
+  "effort": "high",
+  "no_verify": false,
+  "no_context": false,
+  "sandbox": "docker",
+  "sandbox_timeout": 180,
+  "max_comments": 5,
+  "max_verify": 6,
+  "verify_parallelism": 2,
+  "min_tier": "plausible",
+  "severity_threshold": "low",
+  "dataset": "diluted",
+  "ids": null,
+  "languages": null,
+  "kinds": null,
+  "sample": 6,
+  "replay": false,
+  "replay_of": null
+ },
+ "dataset": "diluted"
+}

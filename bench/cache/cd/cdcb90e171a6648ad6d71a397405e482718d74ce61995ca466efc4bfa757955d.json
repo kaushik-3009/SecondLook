@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9069,
+  "output_tokens": 307,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 15078,
+  "cost_override": 0.00043301214,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "assert/secondlook_empty_map_test.go",
+  "test_code": "package assert\n\nimport (\n\t\"testing\"\n)\n\n// A zero-length map should be considered empty, as it was before the\n// `case reflect.Map: fallthrough` was removed from isEmpty().\nfunc TestSecondLook_Empty_Map(t *testing.T) {\n\tmockT := new(testing.T)\n\n\tif !Empty(mockT, map[string]string{}) {\n\t\tt.Error(\"Empty should return true: empty map is empty\")\n\t}\n\n\tnonEmpty := map[string]string{\"a\": \"b\"}\n\tif !NotEmpty(mockT, nonEmpty) {\n\t\tt.Error(\"NotEmpty should return true: non-empty map is not empty\")\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./assert/ -v\n\nNote: place the file at assert/secondlook_empty_map_test.go; run with `go test -count=1 -run '^TestSecondLook' ./assert/`.",
+  "bug_manifestation": "isEmpty(map[string]string{}) falls through the switch (no Map case) and returns false, so Empty(t, map[string]string{}) fails even though the map has zero length."
+ }
+}

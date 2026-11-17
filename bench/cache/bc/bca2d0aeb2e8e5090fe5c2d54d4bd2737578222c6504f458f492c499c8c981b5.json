@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3456,
+  "output_tokens": 152,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4790,
+  "cost_override": 0.0001713888,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed with an infrastructure error ('flag provided but not defined: -test.paniconexit0' \u2014 the test binary doesn't recognize that flag, likely an old Go testing package mismatch). No actual test result was produced on either revision, so the test neither passes nor demonstrates the bug. That said, the test's expectation is reasonable: unifyInt calls rv.SetUint(uint64(num)) on line 234 without range checking, which does panic for out-of-range values on narrow uint fields \u2014 but this pipeline run provides no evidence of the failure."
+ }
+}

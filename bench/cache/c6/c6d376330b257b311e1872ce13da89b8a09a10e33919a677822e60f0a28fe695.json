@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3727,
+  "output_tokens": 211,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1752,
+  "cost_override": 0.00019340442,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises the real binding code (mapForm with form values F=\"\" and S=\"\"). It passes on BASE, where the removed `if val == \"\" { val = opt.defaultValue }` substitution applied the `default=` tag to explicitly-empty form values, and fails on HEAD exactly as predicted (F=0 instead of 9, S=\"\" instead of \"hello\"), because setByForm now passes the empty string through to setWithProperType, which coerces to zero values. The other sub-assertions (absent key uses default, explicit value overrides default) are consistent with the intended contract of the `default=` tag, so the expectation is genuine behavior the package promised before this change. The regression was introduced by this PR."
+ }
+}

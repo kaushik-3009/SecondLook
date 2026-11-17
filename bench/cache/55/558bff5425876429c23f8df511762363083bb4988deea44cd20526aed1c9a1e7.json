@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4583,
+  "output_tokens": 792,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7130,
+  "cost_override": 0.00033483186,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The bug is in the generated root.go template: the homedir failure branch prints `home` (empty on error) instead of `err`. This can be tested deterministically by exercising `createRootCmdFile` (the code under test) and inspecting the generated output \u2014 the artifact that will be executed by end users.",
+  "test_path": "cobra/cmd/secondlook_initconfig_test.go",
+  "test_code": "package cmd\n\nimport (\n\t\"io/ioutil\"\n\t\"os\"\n\t\"path/filepath\"\n\t\"regexp\"\n\t\"testing\"\n)\n\n// TestRootCmdTemplatePrintsErrorOnHomedirFailure verifies that the generated\n// root.go reports the error (not the empty home variable) when homedir.Dir()\n// fails in initConfig.\nfunc TestRootCmdTemplatePrintsErrorOnHomedirFailure(t *testing.T) {\n\t// Suppress template writing to a throwaway location.\n\tproject := NewProject(\"github.com/spf13/secondlook-test\")\n\ttmp, err := ioutil.TempDir(\"\", \"secondlook\")\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tdefer os.RemoveAll(tmp)\n\n\t// Override absolute paths so the generated files land in the temp dir.\n\tproject.absPath = tmp\n\n\tcreateRootCmdFile(project)\n\n\tgot, err := ioutil.ReadFile(filepath.Join(project.CmdPath(), \"root.go\"))\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tcontent := string(got)\n\n\t// The initConfig error branch must print err, not home.\n\thomePrint := regexp.MustCompile(`(?m)^\\s*fmt\\.Println\\(home\\)$`)\n\tif homePrint.MatchString(content) {\n\t\tt.Errorf(\"generated root.go prints `home` (empty on homedir error) instead of `err`:\\n%s\", content)\n\t}\n\n\terrPrint := regexp.MustCompile(`(?m)^\\s*fmt\\.Println\\(err\\)$`)\n\tif !errPrint.MatchString(content) {\n\t\tt.Errorf(\"generated root.go should print the error in the homedir failure branch; output:\\n%s\", content)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook|TestRootCmdTemplatePrintsErrorOnHomedirFailure$' ./cobra/cmd/",
+  "bug_manifestation": "Generated root.go contains `fmt.Println(home)` in the homedir error branch, printing an empty line instead of the error message when homedir.Dir() fails."
+ }
+}

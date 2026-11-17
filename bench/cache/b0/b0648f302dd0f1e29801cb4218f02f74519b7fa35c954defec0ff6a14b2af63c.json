@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12217,
+  "output_tokens": 876,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9333,
+  "cost_override": 0.00066755502,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "secondlook_invalid_command_args_test.go",
+  "test_code": "package cobra\n\nimport (\n\t\"bytes\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// Execute() prints an \"invalid command\" message that reads os.Args[1:]\n// instead of the command's own args (set via SetArgs), so the reported\n// invocation is the test binary's, and flag-parse errors are mislabeled.\nfunc TestSecondLookInvalidCommandMessageUsesArgs(t *testing.T) {\n\tvar echoRunArgs []string\n\techoCmd := &Command{\n\t\tUse: \"echo [string]\",\n\t\tShort: \"Echo\",\n\t\tRun: func(cmd *Command, args []string) {\n\t\t\techoRunArgs = args\n\t\t},\n\t}\n\n\troot := &Command{Use: \"root\"}\n\troot.AddCommand(echoCmd)\n\n\tbuf := new(bytes.Buffer)\n\troot.SetOutput(buf)\n\troot.SetArgs([]string{\"echo\", \"-z\"})\n\n\t_ = root.Execute()\n\n\tout := buf.String()\n\tif !strings.Contains(out, \"-z\") {\n\t\tt.Errorf(\"output %q does not contain the actual command args (echo -z); it likely quotes os.Args of the test binary instead\", out)\n\t}\n\tif strings.Contains(out, \"-test.\") {\n\t\tt.Errorf(\"output %q leaked the test binary's os.Args instead of the command's args\", out)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "The 'invalid command' message in Execute() prints os.Args[1:] of the host process (e.g. the test binary's '-test.v=true ...' args) instead of the command's own args set via SetArgs, and it mislabels any error (including flag-parse errors like an unknown shorthand flag) as an invalid command. The output neither contains the actual invocation ('echo -z') nor a correct error label."
+ }
+}

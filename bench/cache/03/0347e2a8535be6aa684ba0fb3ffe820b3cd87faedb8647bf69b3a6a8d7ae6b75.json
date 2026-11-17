@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3482,
+  "output_tokens": 144,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1738,
+  "cost_override": 0.0001710126,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test is valid: PrintErrln/PrintErrf are documented to write to the Err output (fallback Stderr), and HEAD code at lines 1211-1218 indeed calls c.Print(...) instead of c.PrintErr(...), so the expected failure would be real. However, the test never executed \u2014 both HEAD and BASE failed with a module-download infrastructure error (`go-md2man/v2@v2.0.0.mod: no such file or directory`), so there is no test-output evidence confirming the failure on HEAD or that it passes on BASE."
+ }
+}

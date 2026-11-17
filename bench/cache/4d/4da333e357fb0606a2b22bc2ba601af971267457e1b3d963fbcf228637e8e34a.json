@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4033,
+  "output_tokens": 258,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 14013,
+  "cost_override": 0.00021468942,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test encodes a struct with an `omitempty` field whose type contains a map, which is exactly the scenario in the bug claim. On HEAD, `isEmpty()` line 656 (`reflect.Zero(rv.Type()).Interface() == rv.Interface()`) panics with the Go runtime error `comparing uncomparable type toml.Inner`, and the panic escapes `safeEncode` (which only recovers `tomlEncodeError` from `encPanic`), so `Encode()` never returns a clean error. On BASE the test passes, confirming the `rv.Type().Comparable()` guard previously converted this into a proper 'uncomparable' encoder error. The expectation (an 'uncomparable' error) matches the library's documented/pre-PR behaviour, and the failure is caused precisely by the removed comparable guard. The failure is not due to test setup; the locally-declared `tomlNext` variable is irrelevant to this path."
+ }
+}

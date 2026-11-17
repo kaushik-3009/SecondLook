@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11139,
+  "output_tokens": 741,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5010,
+  "cost_override": 0.00059814018,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "cmd/toml-test-decoder/main.go",
+    "line": 71,
+    "end_line": 71,
+    "severity": "high",
+    "category": "logic",
+    "title": "Datetime formatting uses literal \"Z\", corrupting non-UTC times",
+    "explanation": "The new layout \"2006-01-02T15:04:05Z\" contains a literal \"Z\" character (Go layouts use \"Z07:00\" for an actual zone offset). Any time.Time with a non-zero offset is printed as if it were UTC, so the round-tripped datetime is wrong \u2014 e.g. 2017-06-22T16:15:21+08:00 is emitted as 2017-06-22T16:15:21Z, which represents a completely different instant. Fractional seconds are also silently dropped, so 00:32:00.999999-07:00 loses its sub-second precision. Any test that encodes a datetime in a non-UTC zone (e.g. time.Date(2014,5,11,20,30,40,0,time.FixedZone(\"IST\",3600))) now produces output that decodes to the wrong time.",
+    "failing_scenario": "Run cmd/toml-test-encoder (or translate in the decoder) on input datetime = 2017-06-22T16:15:21+08:00. Expected output preserves the offset/instant (2017-06-22T16:15:21+08:00); actual output is 2017-06-22T16:15:21Z, changing the instant by 8 hours.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 71,
+     "end_line": 71,
+     "replacement": "\t\treturn tag(\"datetime\", orig.Format(\"2006-01-02T15:04:05.999999999Z07:00\"))"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

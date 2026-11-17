@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10260,
+  "output_tokens": 549,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8592,
+  "cost_override": 0.00052661664,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "command_secondlook_localflags_shadow_test.go",
+  "test_code": "package cobra\n\nimport (\n\t\"testing\"\n\n\t\"github.com/spf13/pflag\"\n)\n\n// TestSecondLookLocalFlagsIncludesShadowingFlag verifies that a local flag\n// which shadows (overrides) a parent persistent flag by name is still\n// reported as a local flag of the child command.\nfunc TestSecondLookLocalFlagsIncludesShadowingFlag(t *testing.T) {\n\troot := &Command{Use: \"root\", Run: emptyRun}\n\troot.PersistentFlags().Bool(\"verbose\", false, \"root persistent verbose\")\n\n\tchild := &Command{Use: \"child\", Run: emptyRun}\n\tchild.Flags().Bool(\"verbose\", true, \"child local verbose\")\n\troot.AddCommand(child)\n\n\tlf := child.LocalFlags()\n\tf := lf.Lookup(\"verbose\")\n\tif f == nil {\n\t\tt.Fatalf(\"child.LocalFlags() must contain the shadowing local flag \\\"verbose\\\"; it was excluded\")\n\t}\n\tif f != child.Flags().Lookup(\"verbose\") {\n\t\tt.Errorf(\"LocalFlags().Lookup(\\\"verbose\\\") should be the child's own flag, not the inherited persistent flag\")\n\t}\n\tif f.DefValue != \"true\" {\n\t\tt.Errorf(\"expected child's shadowing flag default value %q, got %q\", \"true\", f.DefValue)\n\t}\n\n\t// The child should also be reported as having the shadowing flag locally,\n\t// and the flag must not be listed as inherited.\n\tif !child.HasAvailableLocalFlags() {\n\t\tt.Errorf(\"child should have available local flags (shadowing flag present)\")\n\t}\n\tif child.InheritedFlags().Lookup(\"verbose\") != nil {\n\t\tt.Errorf(\"\\\"verbose\\\" is shadowed by a local flag, so it must not be listed as inherited\")\n\t}\n\t_ = pflag.CommandLine // silence unused import if needed\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "child.LocalFlags() omits the child's own 'verbose' flag because its name matches a parent persistent flag, and InheritedFlags() lists 'verbose' as inherited even though the child overrides it."
+ }
+}

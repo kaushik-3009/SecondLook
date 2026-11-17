@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 825,
+  "output_tokens": 345,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 2525,
+  "cost_override": 0.00028418742,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "flag_mutex_secondlook_test.go",
+  "test_code": "package cli\n\nimport (\n\t\"testing\"\n)\n\n// Two flags set within the same mutually exclusive group must be rejected.\nfunc TestSecondLookMutexSameGroup(t *testing.T) {\n\tvar ival int64\n\tvar sval string\n\ti := &Int64Flag{Name: \"i\", Destination: &ival}\n\ts := &StringFlag{Name: \"s\", Destination: &sval}\n\n\tcmd := buildMinimalTestCommand()\n\tcmd.MutuallyExclusiveFlags = []MutuallyExclusiveFlags{\n\t\t{Flags: [][]Flag{{i, s}}},\n\t}\n\n\terr := cmd.Run(buildTestContext(t), []string{\"foo\", \"--i\", \"10\", \"--s\", \"x\"})\n\tif err == nil {\n\t\tt.Fatalf(\"two flags set within the same mutually exclusive group must be rejected; got nil error (i=%d s=%q)\", ival, sval)\n\t}\n\tif _, ok := err.(*mutuallyExclusiveGroup); !ok {\n\t\tt.Fatalf(\"expected *mutuallyExclusiveGroup error, got %T: %v\", err, err)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLookMutexSameGroup' ./",
+  "bug_manifestation": ""
+ }
+}

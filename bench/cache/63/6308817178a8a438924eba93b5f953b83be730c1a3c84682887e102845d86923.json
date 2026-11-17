@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2411,
+  "output_tokens": 4544,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 50539,
+  "cost_override": 0.00130206186,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": false,
+  "reason": "The PR head cannot be compiled at all, so no deterministic unit test can run against it. The new method `OmitRouterFromContext` (mux.go:280-283) assigns to a field `omitRouterFromContext` that does not exist on *Router (or its embedded routeConf) \u2014 the PR never adds the field. Additionally, the documented counterpart `RouterFromRequest` (which the doc comment says must yield nil with this option) is not defined anywhere in the package, and no code ever stores the Router in the request context. Because the package itself fails to build (`r.omitRouterFromContext undefined`), every test in package `mux` \u2014 no matter what it asserts \u2014 fails at the build stage, which the harness counts as an infrastructure failure rather than a behavioral test failure. The suspected bug (an incomplete change: a setter whose flag is never read and a documented lookup function that doesn't exist) is a compile-time/link-time incompleteness, so it cannot be demonstrated by a runnable, passing-or-failing unit test; it can only be observed as a build error of the package under test.",
+  "test_path": "",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": "compile-error-in-package-under-test: any test fails to build because mux.go itself references the undefined field omitRouterFromContext, and the documented RouterFromRequest symbol is absent from the package. Exercise-through-public-API is impossible until the PR is completed (field added and RouterFromRequest defined), at which point a test such as the one below would be appropriate:\n\n// mux_secondlook_omitrouter_test.go\npackage mux\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\nfunc TestSecondLookOmitRouterFromContext(t *testing.T) {\n\tvar gotRouter *Router\n\tr := NewRouter()\n\tr.OmitRouterFromContext(true)\n\tr.HandleFunc(\"/x\", func(w http.ResponseWriter, req *http.Request) {\n\t\tgotRouter = RouterFromRequest(req)\n\t})\n\tr.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, \"/x\", nil))\n\tif gotRouter != nil {\n\t\tt.Fatalf(\"RouterFromRequest must yield nil with OmitRouterFromContext(true)\")\n\t}\n}\n\nBut on the current head this cannot even be built, so it is reported as not testable rather than as a valid failing test."
+ }
+}

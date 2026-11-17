@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3203,
+  "output_tokens": 583,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 3741,
+  "cost_override": 0.0005199381,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_make_class_invalid_name.py",
+  "test_code": "from __future__ import absolute_import, division, print_function\n\nimport pytest\n\nimport attr\n\n\ndef test_make_class_with_non_identifier_name():\n    \"\"\"\n    `attr.make_class` accepts arbitrary class name strings (it uses `type`\n    under the hood), so names that aren't valid Python identifiers, like\n    \"my-class\", must not break class creation.\n    \"\"\"\n    C = attr.make_class(\"my-class\", [\"x\"])\n    instance = C(1)\n    assert instance.x == 1\n    assert [a.name for a in attr.fields(C)] == [\"x\"]\n\n\ndef test_make_class_with_dotted_name():\n    \"\"\"\n    Names containing dots (typical for programmatic/nested class names)\n    must also work.\n    \"\"\"\n    C = attr.make_class(\"pkg.sub.MyClass\", [\"y\"])\n    assert C(2).y == 2\n\n\ndef test_make_class_with_non_identifier_name_fields_properties():\n    \"\"\"\n    Even if creation worked, field access via properties must work for\n    non-identifier class names.\n    \"\"\"\n    C = attr.make_class(\"weird name\", [\"a\", \"b\"])\n    assert attr.fields(C).a is attr.fields(C)[0]\n    assert attr.fields(C).b is attr.fields(C)[1]\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_make_class_invalid_name.py",
+  "bug_manifestation": "SyntaxError: invalid syntax from eval(compile(\"class my-classAttributes(tuple):\")).traceback_summary: "
+ }
+}

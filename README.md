@@ -1,90 +1,108 @@
+<div align="center">
+
+<img src="web/favicon.svg" width="56" alt="">
+
 # Second Look
 
-![version](https://img.shields.io/badge/version-0.3.0-2742c9) ![tests](https://img.shields.io/badge/tests-60%20passing-1f7a43) ![bench](https://img.shields.io/badge/benchmark-599%20PRs%20%C2%B7%203%20languages-5b6577)
+**Code review that proves the bug before it comments.**
 
-A GitHub App that reviews pull requests, **runs code in a sandbox to confirm suspected bugs**, and posts
-only high-confidence inline comments, usually with a one-click suggested fix. It is built to be operated
-like a production service, and its precision is *measured* on a benchmark mined from real bug fixes.
+Second Look reviews every pull request, writes a test for each bug it suspects and runs it in an isolated sandbox,
+against your change and against `main`. It only speaks up when the test fails on your change and passes on `main`,
+and every comment carries the failing output and a one-click fix.
 
-```
- GitHub ──webhook──▶ web (FastAPI) ──verify HMAC, dedupe delivery, INSERT job──▶ Postgres queue
-                         │ 202 in ~ms                                              │ FOR UPDATE SKIP LOCKED
-                         ▼                                                         ▼
-                    dashboard /api/stats                             worker(s): checkout PR @ exact SHA
-                                                                       ├─ context: diff, touched functions,
-                                                                       │  callers, related tests, .secondlook.yml
-                                                                       ├─ Stage 1  LLM proposes candidate bugs
-                                                                       ├─ Stage 2  LLM writes a failing test →
-                                                                       │           run offline in Docker on HEAD
-                                                                       │           and BASE → judge → tier
-                                                                       ├─ Stage 3  drop nits/dupes/low-tier, rank, cap N
-                                                                       └─ post review: create / edit / resolve
-                                                                          comments by fingerprint (no duplicates)
-```
+[Website](https://second-look-gamma.vercel.app) · [Docs](https://second-look-gamma.vercel.app/docs) · [Benchmarks](https://second-look-gamma.vercel.app/benchmarks) · [Changelog](CHANGELOG.md)
 
-## What a comment looks like
+![version](https://img.shields.io/badge/version-0.4.0-2742c9) ![python](https://img.shields.io/badge/python-3.11%2B-2742c9) ![languages](https://img.shields.io/badge/reviews-Python%20·%20JS%2FTS%20·%20Go-5b6577)
 
-> 🐛 **`last_n` returns n-1 items** · _high_ · `off-by-one`
->
-> `start` is computed as `len(items) - n + 1`, so the slice drops one element.
->
-> **Failing scenario:** `last_n([1, 2, 3], 2)` returns `[3]` instead of `[2, 3]`.
->
-> ✅ **Confirmed by execution**: a targeted test fails on this PR's code.
-> <details><summary>Test and output</summary>… the generated test, the failing output, and "the same test passes on the base branch" …</details>
->
-> ```suggestion
->     start = len(items) - n
-> ```
+</div>
 
-## Highlights
+<p align="center"><img src="docs/assets/review-comment.png" width="640" alt="A Second Look review comment: the bug, a failing test on the pull request, a passing run on main, and a suggested fix"></p>
 
-| Area | What's there |
+## Why
+
+AI review comments are mostly guesses, so teams learn to skip them. Second Look treats each suspicion as a hypothesis
+and tries to break it by running code before anyone sees it:
+
+1. **Suspect.** Reads the change with the full functions it touches, their callers, related tests and your conventions.
+   A suspicion only counts if it names exact inputs, the wrong result and the right one.
+2. **Prove.** Writes a focused test asserting the correct behaviour and runs it offline in a locked-down container,
+   on your branch and on `main`. A strict second check rejects tests with the wrong expectation.
+3. **Speak.** Drops refuted suspicions, style nits and duplicates; ranks the rest, caps them per pull request and posts
+   them inline with the test, its output and a suggested fix.
+
+<p align="center"><img src="docs/assets/architecture.svg" width="820" alt="Architecture: GitHub webhooks go to the web service, which queues work in Postgres; workers suspect, prove in a sandbox and speak back to GitHub"></p>
+
+## Results
+
+Measured on bugs that real open-source projects shipped and later fixed, each mixed with unrelated real changes,
+plus clean pull requests to count false alarms. Full methodology on the [benchmarks page](https://second-look-gamma.vercel.app/benchmarks).
+
+<!-- bench:start -->
+| Reviewer | PRs | Precision | False comments / clean PR | Bugs found | Cost / PR |
+|---|---:|---:|---:|---:|---:|
+| **GLM-5.3-Flash** | 166 | 62% | 0.22 | 56% | $0.0024 |
+| ERNIE 5.5 Flash | 30 | 69% | 0.08 | 50% | free |
+| Nemotron 3.5 Super | 30 | 50% | 0.00 | 22% | free |
+| Naive baseline (comment on the largest change) | 275 | 17% | 1.00 | 29% | free |
+
+Comments confirmed by a failing test were **67%** precise, versus 57% for those that could only be reasoned about. Precision is a lower bound: a comment counts as correct only when it lands within three lines of the known fix.
+<!-- bench:end -->
+
+## Features
+
+| | |
 |---|---|
-| Ingestion | HMAC-SHA256 signature check, `X-GitHub-Delivery` dedup (primary key), enqueue in the same transaction, `202` immediately (`secondlook/webhooks.py`) |
-| Queue | Durable Postgres queue: `SKIP LOCKED` claims, leases + heartbeats (crashed workers' jobs are reclaimed), exponential backoff, dead-letter, `dedup_key`, `group_key` supersession (`secondlook/queue.py`) |
-| Stale SHAs | A new push cancels queued *and running* reviews of the PR (cooperative checkpoints); the worker re-checks the head SHA before checkout and again right before posting (`worker.py`) |
-| Rate limits | Token bucket per installation **shared across processes in Postgres**; mutating calls cost more; honours `x-ratelimit-*` / `retry-after`; blocks the bucket until reset (`github/ratelimit.py`, `github/client.py`) |
-| No duplicates | Content-based fingerprints; re-reviews PATCH the existing comment, re-post + resolve when the code moved, resolve the thread when the author changed the flagged lines (`poster.py`) |
-| Multi-tenant | `.secondlook.yml` read from the **base** branch (a PR can't change its own policy): severity threshold, minimum tier, max comments, ignored paths, custom rules, conventions, sandbox setup/test command |
-| Verification | LLM writes a test asserting correct behaviour → offline Docker run (`--network none`, caps dropped, mem/cpu/pid limits) on HEAD; infra failures get repair rounds; failing tests are re-run on BASE (differential); a strict judge decides; untestable claims get a skeptic pass (`pipeline/verify.py`, `sandbox.py`) |
-| Feedback | 👍/👎 reactions swept hourly; "author changed the flagged lines" detected on re-review and on PR close; accept/dismiss rates on the dashboard |
-| Dashboard | Reviews, findings, tier mix, drop reasons, accept/dismiss rate, lines-changed rate, latency p50/p95, cost per PR, LLM cost by stage, per-review drill-down (`/`, `/reviews/{id}`, `/api/stats`, `/metrics`) |
-| Evaluation | 324 + 275 synthetic PRs mined from 27 repos (Python, JS/TS, Go), scorer with bootstrap CIs, hand-labelling tool, ablations, oracle check of the sandbox (`bench/`) |
+| **Proof attached** | Confirmed comments include the generated test, its failing output and the passing run on `main`. |
+| **Quiet by default** | Comments update in place on new pushes and resolve themselves when you fix the flagged lines. |
+| **Force-push aware** | A new push cancels the review of the old commit mid-flight; nothing is posted about code that's gone. |
+| **Per-repo policy** | `.secondlook.yml`: severity and confidence thresholds, ignored paths, conventions, custom rules, sandbox setup. Org-wide defaults from your `.github` repository. |
+| **Any model** | Claude through the Anthropic API, or any OpenRouter model with an ordered provider list and automatic fallback. |
+| **Spend control** | Hard budget per process and a monthly budget per installation. |
+| **Production-grade** | Verified, deduplicated webhooks; a durable queue with leases and retries; GitHub rate limits per installation; a dashboard with accept rates, latency and cost per review. |
+| **Sandboxed** | Tests run with no network, no capabilities and strict limits. Tokens never enter the checkout; symlinks in pull requests are never followed. |
 
-## Quick start (local)
+<p align="center"><img src="docs/assets/dashboard.png" width="560" alt="The Second Look dashboard"></p>
+
+## Quick start
+
+```bash
+pip install -e .
+
+# Try it on a local branch, no GitHub needed
+export OPENROUTER_API_KEY=sk-or-...
+export OPENROUTER_PROVIDERS=wafer/us,tenstorrent/fp8,darkbloom/fp4
+python -m secondlook.cli review-local ./my-repo --base main --head my-branch --model z-ai/glm-5.3-flash
+```
+
+To run it as a GitHub App, follow [the setup guide](https://second-look-gamma.vercel.app/docs#install): create the app,
+deploy the container (`docker compose up` locally, or Fly.io), install it on your repositories.
+
+```yaml
+# .secondlook.yml
+severity_threshold: medium
+min_tier: confirmed        # only post execution-proven bugs
+max_comments: 3
+ignore_paths: ["migrations/**"]
+```
+
+## Documentation
+
+| | |
+|---|---|
+| [Architecture](docs/ARCHITECTURE.md) | Processes, queue, pipeline, data model and failure modes |
+| [Configuration](docs/CONFIG.md) | Every `.secondlook.yml` option |
+| [Deployment](docs/DEPLOY.md) | GitHub App setup, Fly.io, Docker Compose |
+| [Operations](docs/OPERATIONS.md) | Runbook: queue, rate limits, costs, rollbacks |
+| [Evaluation](docs/EVALUATION.md) | How the benchmark is built and scored |
+| [Security](SECURITY.md) | Threat model and reporting |
+
+## Development
 
 ```bash
 pip install -e '.[dev]'
-cp .env.example .env            # GitHub App + ANTHROPIC_API_KEY
-make test                       # needs a local Postgres (TEST_DATABASE_URL)
-make dev                        # or: docker compose up --build  (Postgres + web + worker)
+make test        # needs Postgres (TEST_DATABASE_URL)
+make bench       # recompute every benchmark result from committed data, offline
+make help        # all targets
 ```
 
-Dry-run the reviewer on any local repo, no GitHub needed:
-
-```bash
-python -m secondlook.cli review-local /path/to/repo --base main --head my-branch
-```
-
-## Benchmark
-
-```bash
-make bench          # reproduce every committed result from committed data: no network, no API key
-make oracle         # run the upstream fixes' own regression tests in the sandbox (no API key)
-make bench-all SAMPLE=120   # main run + ablations against the API, then score
-```
-
-The method, metric definitions, the known weaknesses of the benchmark, and the current numbers are in
-[`docs/EVALUATION.md`](docs/EVALUATION.md); the generated table is in [`bench/results/REPORT.md`](bench/results/REPORT.md).
-
-## Docs
-
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): components, data model, failure modes
-- [`docs/EVALUATION.md`](docs/EVALUATION.md): benchmark construction, metrics, ablations, results
-- [`docs/DEPLOY.md`](docs/DEPLOY.md): creating the GitHub App, deploying to Fly.io, installing on repos
-- [`docs/OPERATIONS.md`](docs/OPERATIONS.md): runbook (stuck queue, rate limits, costs, rollbacks)
-- [`docs/CONFIG.md`](docs/CONFIG.md): `.secondlook.yml` reference
-- [`docs/STATUS.md`](docs/STATUS.md): what is done, what still needs credentials or time
-- [`CHANGELOG.md`](CHANGELOG.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) (branching, releases) · [`SECURITY.md`](SECURITY.md)
-- [`site/index.html`](site/index.html): the project website (single static page; serve it from anywhere)
+See [CONTRIBUTING.md](CONTRIBUTING.md) for branching, the release process and what each kind of change needs.

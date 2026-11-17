@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2975,
+  "output_tokens": 204,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2003,
+  "cost_override": 0.00016086114,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "Neither HEAD nor BASE actually ran: both executions failed with 'sh: Syntax error: Unterminated quoted string' (exit=2), an infrastructure/setup failure, not a test failure. No evidence the test ever exercised the code. Additionally, the test's expectation is questionable on its own terms: it omits roundingMethod:'floor' and asserts '60 seconds' with default 'round' rounding, while the suspected defect specifically concerns 'floor'. With no valid HEAD/BASE outputs, the bug is not demonstrated."
+ }
+}

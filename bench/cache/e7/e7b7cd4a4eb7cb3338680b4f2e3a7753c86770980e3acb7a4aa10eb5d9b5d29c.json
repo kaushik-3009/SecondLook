@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6745,
+  "output_tokens": 649,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4482,
+  "cost_override": 0.00039867894,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.75,
+  "explanation": "The claim is factually accurate as a behavior change \u2014 `roundingMethod: null` previously fell back to a default and now throws \u2014 but I don't think a maintainer would accept it as a defect. (1) The function documents an explicit `@throws {RangeError}` for invalid `roundingMethod` (lines 41, 144), and the JSDoc type restricts the option to `'floor'|'ceil'|'round'`; failing fast on out-of-contract input is the documented behavior, not an unintended regression. (2) The change makes `roundingMethod` consistent with how `unit` is already handled in the same file: line 152 uses a strict `options.unit === undefined` check and anything else is coerced and validated with the same throwing pattern. So strict-undefined-plus-throw is the established convention in this codebase, not an anomaly introduced by this diff. (3) The old falsy-fallback also masked a real inconsistency: the old code defaulted falsy values to `'round'` while the docs (and `docs/Options.js`) promised `'floor'` \u2014 the PR fixes the default, which is the point of the change. (4) In the TypeScript surface the option is typed as the union of valid strings, so `null`/`''` is a caller error. Changing silently-tolerated invalid input into a documented, loud error is standard validation tightening; the 'JSON round-trips null' scenario means the caller is passing a type that was never in the API contract. Note also that the old default for the truly-missing case was `'round'` while docs said `'floor'`, so anyone depending on the old falsy path was already relying on a doc/code mismatch."
+ }
+}

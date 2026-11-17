@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12900,
+  "output_tokens": 369,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3657,
+  "cost_override": 0.00060359904,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "command_secondlook_test.go",
+  "test_code": "package cobra\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\n// Errors printed by ExecuteC must go to the error writer (stderr),\n// not the output writer (stdout).\nfunc TestSecondLookExecuteErrorGoesToStderr(t *testing.T) {\n\tvar outBuf, errBuf bytes.Buffer\n\n\troot := &Command{\n\t\tUse:   \"root\",\n\t\tRun:   emptyRun,\n\t\tArgs:  NoArgs,\n\t}\n\troot.SetOut(&outBuf)\n\troot.SetErr(&errBuf)\n\troot.SetArgs([]string{\"illegal\", \"arg\"})\n\n\t_, err := root.ExecuteC()\n\tif err == nil {\n\t\tt.Fatal(\"Expected an error\")\n\t}\n\n\tif outBuf.Len() != 0 {\n\t\tt.Errorf(\"Expected no output on stdout, got %q\", outBuf.String())\n\t}\n\tif !bytes.Contains(errBuf.Bytes(), []byte(\"Error:\")) {\n\t\tt.Errorf(\"Expected error message on stderr, got %q\", errBuf.String())\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "With SetOut/SetErr pointing at different buffers, 'Error: ...' and 'Run ... --help' are written via c.Println/c.Printf to stdout (outBuf) instead of stderr (errBuf)."
+ }
+}

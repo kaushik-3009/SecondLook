@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2330,
+  "output_tokens": 1702,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 13072,
+  "cost_override": 0.00059395644,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_config_positional_reparse.js",
+  "test_code": "'use strict'\n/* global describe, it */\n// Regression test for postProcessPositionals(): the options object handed to\n// Parser.detailed() during the positional reparse must not contain `config`.\n// With `config` left in, yargs-parser may process the configured config file a\n// second time while reparsing positional tokens.\n\nconst chai = require('chai')\nconst expect = chai.expect\nconst fs = require('fs')\nconst os = require('os')\nconst path = require('path')\nconst yargs = require('../')\n\ndescribe('positional reparsing', () => {\n  it('should not load the config file a second time while processing positionals', () => {\n    const cfgPath = path.join(os.tmpdir(), 'secondlook-config-' + process.pid + '.json')\n    fs.writeFileSync(cfgPath, JSON.stringify({ unrelated: 'value' }))\n\n    const originalReadFileSync = fs.readFileSync\n    let configReads = 0\n    fs.readFileSync = function () {\n      if (arguments[0] === cfgPath) configReads++\n      return originalReadFileSync.apply(fs, arguments)\n    }\n\n    try {\n      const argv = yargs(['mycmd', 'bar', '--config', cfgPath])\n        .command('mycmd <foo>', 'the command')\n        .config('config')\n        .parse()\n\n      // sanity: the positional value itself must still come from the CLI\n      expect(argv.foo).to.equal('bar')\n      expect(argv.unrelated).to.equal('value')\n      // the config file must be read exactly once: during the initial parse,\n      // not again during the positional reparse.\n      expect(configReads).to.equal(1)\n    } finally {\n      fs.readFileSync = originalReadFileSync\n      try {\n        fs.unlinkSync(cfgPath)\n      } catch (err) {}\n    }\n  })\n})\n",
+  "command": "mocha --require ./test/before.js --timeout=8000 --check-leaks test/secondlook_config_positional_reparse.js",
+  "bug_manifestation": "If the bug is real, yargs-parser processes the config file a second time during the positional reparse in postProcessPositionals(), so the counted reads of the config file exceed one and the test fails. On correct code the file is read exactly once and the test passes."
+ }
+}

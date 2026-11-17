@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5264,
+  "output_tokens": 281,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2526,
+  "cost_override": 0.00027006408,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "docs_secondlook_test.go",
+  "test_code": "package cli\n\nimport (\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/require\"\n)\n\n// A flag name consisting of a single non-ASCII letter (e.g. \"\u00e9\", which is\n// 2 bytes in UTF-8) must still get the single-dash prefix, since prefixFor\n// should count runes, not bytes.\nfunc TestSecondLookPrefixForUnicodeLetter(t *testing.T) {\n\trequire.Equal(t, \"-\", prefixFor(\"\u00e9\"))\n\trequire.Equal(t, \"-\", prefixFor(\"a\"))\n\trequire.Equal(t, \"--\", prefixFor(\"ab\"))\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./docs_secondlook_test.go || go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "For a flag named \"\u00e9\" (single rune, two UTF-8 bytes), prefixFor returns \"--\" instead of \"-\", so help text documents the flag as --\u00e9 although it is parsed as -\u00e9."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6032,
+  "output_tokens": 378,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3810,
+  "cost_override": 0.00031966704,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/req.acceptsEncoding.secondlook.js",
+  "test_code": "var request = require('../lib/request');\nvar req = request;\n\n// full HTTP request object via express wrapper\nvar express = require('../index.js');\n\nfunction makeReq(headers) {\n  return express.request ? express.request(headers) : createMock(headers);\n}\n\nfunction createMock(headers) {\n  var req = Object.create(request);\n  req.headers = headers || {};\n  return req;\n}\n\nvar mock = createMock({ 'accept-encoding': 'gzip' });\nmock.headers = { 'accept-encoding': 'gzip' };\nmock.headers['accept-encoding'] = 'gzip';\nObject.defineProperty(mock, 'acceptedEncodings', { get: function(){ return ['gzip']; } });\n\nvar res = mock.acceptsEncoding('gzip');\nif (res !== true) {\n  throw new Error('expected acceptsEncoding(\"gzip\") to be true, got ' + JSON.stringify(res) + ' (' + typeof res + ')');\n}\n\nvar notAccepted = mock.acceptsEncoding('br');\nif (notAccepted !== false) {\n  throw new Error('expected acceptsEncoding(\"br\") to be false, got ' + JSON.stringify(notAccepted) + ' (' + typeof notAccepted + ')');\n}\n",
+  "command": "mocha test/req.acceptsEncoding.secondlook.js",
+  "bug_manifestation": "req.acceptsEncoding returns -2 for accepted and -1 for not accepted (because `~indexOf` is returned) instead of the documented true/false, so strict boolean checks and truthiness comparisons behave incorrectly for consumers relying on the @return {Boolean} contract."
+ }
+}

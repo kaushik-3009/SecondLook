@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11533,
+  "output_tokens": 884,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5066,
+  "cost_override": 0.00064057158,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "decode.go",
+    "line": 384,
+    "end_line": 384,
+    "severity": "critical",
+    "category": "type-error",
+    "title": "rv.SetInt(num) used for unsigned fields; panics on every uint decode",
+    "explanation": "The change replaced rv.SetUint(unum) with rv.SetInt(num) in the unsigned-integer branch of unifyInt. reflect.Value.SetInt panics (\"reflect: SetInt using value obtained... kind is uint\") when the value's kind is unsigned, so decoding any integer into a uint/uint8/uint16/uint32/uint64 field now panics instead of succeeding. It also silently skips the negative-value check semantics: bounds checks for uint8/16/32 were computed against `num` and `unum`, but the checked value `unum` is discarded.",
+    "failing_scenario": "Decode `a = 5` into struct{ A uint } (or `a = -1` into struct{ A uint8 }): unifyInt takes the uint branch at line 366, reaches line 384, and rv.SetInt(num) panics instead of setting the field. Expected: A == 5 (and error for the negative case).",
+    "confidence": 0.97,
+    "suggested_fix": {
+     "start_line": 384,
+     "end_line": 384,
+     "replacement": "\t\t\trv.SetUint(unum)"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "lex.go",
+    "line": 511,
+    "end_line": 511,
+    "severity": "critical",
+    "category": "logic",
+    "title": "lexRawString loops forever on unterminated raw string (EOF not handled)",
+    "explanation": "lexRawString only handles newline and rawStringEnd. If input ends before a closing quote (e.g. `a = 'abc` with no closing `'`), lx.next() returns eof repeatedly; eof is neither isNL nor rawStringEnd, so the stateFn returns lexRawString unconditionally and the lexer spins forever instead of reporting an error like lexString does for unexpected EOF.",
+    "failing_scenario": "Parse the TOML `a = 'unterminated` (no closing quote). The lexer enters lexRawString, consumes eof each iteration, and never terminates or emits an error \u2014 an infinite loop / hang. Expected: a lexer error such as \"unterminated raw string\".",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

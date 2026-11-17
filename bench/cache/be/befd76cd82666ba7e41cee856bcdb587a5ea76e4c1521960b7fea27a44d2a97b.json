@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10902,
+  "output_tokens": 1049,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9416,
+  "cost_override": 0.000644391,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "gin.go",
+    "line": 550,
+    "end_line": 553,
+    "severity": "high",
+    "category": "security",
+    "title": "Run/RunTLS/RunListener no longer set ReadHeaderTimeout, reintroducing slowloris exposure",
+    "explanation": "The diff removes the ReadHeaderTimeout configuration (and the Engine.ReadHeaderTimeout field / 10s default) from the http.Server built by Run, RunTLS and RunListener. An http.Server with ReadHeaderTimeout == 0 applies no timeout to reading request headers, so any client that opens a connection and trickles header bytes can hold a connection (and its goroutine) open indefinitely. This was explicitly the vulnerability the removed code protected against.",
+    "failing_scenario": "Start a gin server via router.Run(\":8080\"). Open a TCP connection and send a partial request, e.g. \"GET / HTTP/1.1\\r\\nHost: x\\r\\n\" followed by one byte every few seconds, never terminating the headers. The connection is never closed by the server and the handler goroutine is held forever; repeat to exhaust connections. With the pre-PR code the server closed the connection after 10s. Expected: a header-read timeout is enforced.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 550,
+     "end_line": 553,
+     "replacement": "  \tserver := &http.Server{ // #nosec G112\n  \t\tAddr:              address,\n  \t\tHandler:           engine.Handler(),\n  \t\tReadHeaderTimeout: engine.getReadHeaderTimeout(),\n  \t}"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "routergroup.go",
+    "line": 27,
+    "end_line": 27,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Any() now registers a QUERY route, causing route conflicts and behavior change",
+    "explanation": "Adding MethodQuery to anyMethods makes Any() register a QUERY handler in addition to the nine standard methods. This is a behavior change for every existing Any() call site: a new method tree (\"QUERY\") is created, and any code that already registered a QUERY handler for the same path (e.g. via QUERY or Match([]string{MethodQuery,...}), which the removed comment explicitly told users to do) now panics at registration time with the duplicate-route panic.",
+    "failing_scenario": "router := New(); router.QUERY(\"/search\", h); router.Any(\"/search\", h). Before this PR this succeeds (Any registers only GET/POST/...). With the change, handle(\"QUERY\", \"/search\", ...) hits a path that already has handlers registered on the QUERY tree and panics with \"handlers are already registered for path '/search'\" at startup. Conversely, servers that relied on Any NOT answering QUERY now start returning 200 instead of 404 for QUERY requests.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

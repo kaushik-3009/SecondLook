@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8946,
+  "output_tokens": 549,
+  "cache_read_tokens": 384,
+  "cache_write_tokens": 0,
+  "latency_ms": 3519,
+  "cost_override": 0.00048756708,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "decode_secondlook_ptr_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"reflect\"\n\t\"testing\"\n)\n\n// Regression test: unify must still handle reflect.Ptr targets (e.g. pointer\n// struct fields, pointer map values) after changes to the kind switch.\nfunc TestSecondLookDecodePointerFields(t *testing.T) {\n\ttype Object struct {\n\t\tType        string\n\t\tDescription string\n\t}\n\ttype Dict struct {\n\t\tStrptr     *string\n\t\tNamedObj   map[string]*Object\n\t\tBaseObject *Object\n\t}\n\n\tinput := `\nStrptr = \"blah\"\n\n[NamedObj.foo]\nType = \"FOO\"\nDescription = \"fooooo\"\n\n[BaseObject]\nType = \"BASE\"\nDescription = \"da base\"\n`\n\n\tdict := new(Dict)\n\tif _, err := Decode(input, dict); err != nil {\n\t\tt.Fatalf(\"Decode error: %v\", err)\n\t}\n\n\tif dict.Strptr == nil || *dict.Strptr != \"blah\" {\n\t\tt.Fatalf(\"Strptr not decoded: %#v\", dict.Strptr)\n\t}\n\tif dict.BaseObject == nil || dict.BaseObject.Type != \"BASE\" {\n\t\tt.Fatalf(\"BaseObject not decoded: %#v\", dict.BaseObject)\n\t}\n\tobj, ok := dict.NamedObj[\"foo\"]\n\tif !ok || obj == nil || obj.Type != \"FOO\" {\n\t\tt.Fatalf(\"NamedObj not decoded: %#v\", dict.NamedObj)\n\t}\n\n\twant := &Dict{\n\t\tStrptr: func() *string { s := \"blah\"; return &s }(),\n\t\tBaseObject: &Object{\"BASE\", \"da base\"},\n\t\tNamedObj: map[string]*Object{\"foo\": {\"FOO\", \"fooooo\"}},\n\t}\n\tif !reflect.DeepEqual(want, dict) {\n\t\tt.Fatalf(\"\\n%#v\\n!=\\n%#v\\n\", want, dict)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./.",
+  "bug_manifestation": "Decode into struct with pointer fields fails with 'Unsupported type ptr' instead of decoding the pointed-to values and setting the pointers."
+ }
+}

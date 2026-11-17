@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2781,
+  "output_tokens": 2478,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 26212,
+  "cost_override": 0.00075406518,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous failure was module-cache setup, not the test. The suspected bug is real: `Require()`/`Assert()` before `Run`/`SetT` now bind assertions to a nil `*testing.T`. The rewritten test asserts the correct behaviour: either the documented panic occurs, or a subsequent failing assertion must actually panic/fail \u2014 never return silently. It exercises only the public `Suite` API.",
+  "test_path": "suite/secondlook_require_before_run_test.go",
+  "test_code": "package suite\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n)\n\n// capturePanic runs f and reports whether it panicked (and with what).\nfunc capturePanic(f func()) (panicked bool, msg string) {\n\tdefer func() {\n\t\tif r := recover(); r != nil {\n\t\t\tpanicked = true\n\t\t\tmsg = fmt.Sprint(r)\n\t\t}\n\t}()\n\tf()\n\treturn false, \"\"\n}\n\n// Correct behaviour: calling Require() before Run/SetT either panics with the\n// documented message, or returns assertions that actually report failures.\n// Under the buggy change, Require() returns assertions bound to a nil\n// *testing.T, so a failing assertion neither fails the test nor panics with\n// the documented message \u2014 it either silently passes or nil-derefs inside\n// Fail. Either way this test fails on the buggy code.\nfunc TestSecondLookRequireBeforeRunReports(t *testing.T) {\n\ts := new(Suite)\n\n\tpanicked, msg := capturePanic(func() {\n\t\ts.Require().Equal(1, 2)\n\t})\n\n\tif !panicked {\n\t\tt.Fatalf(\"Require().Equal(1, 2) before Run/SetT returned silently; failures are being swallowed\")\n\t}\n\tconst want = \"'Require' must not be called before 'Run' or 'SetT'\"\n\tif msg != want {\n\t\tt.Fatalf(\"expected documented panic %q, got: %v\", want, msg)\n\t}\n}\n\n// Same contract for Assert().\nfunc TestSecondLookAssertBeforeRunReports(t *testing.T) {\n\ts := new(Suite)\n\n\tpanicked, msg := capturePanic(func() {\n\t\ts.Assert().Equal(1, 2)\n\t})\n\n\tif !panicked {\n\t\tt.Fatalf(\"Assert().Equal(1, 2) before Run/SetT returned silently; failures are being swallowed\")\n\t}\n\tconst want = \"'Assert' must not be called before 'Run' or 'SetT'\"\n\tif msg != want {\n\t\tt.Fatalf(\"expected documented panic %q, got: %v\", want, msg)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' -timeout 60s ./suite/",
+  "bug_manifestation": "`Require()`/`Assert()` called before `Run`/`SetT` return assertions constructed with a nil `*testing.T`. A failing assertion then either panics with a nil-pointer dereference inside `Fail` (masking the real failure) or is silently swallowed \u2014 a suite that always passes."
+ }
+}

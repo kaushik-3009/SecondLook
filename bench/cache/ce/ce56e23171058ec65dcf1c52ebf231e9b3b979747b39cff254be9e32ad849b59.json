@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3300,
+  "output_tokens": 1252,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 24361,
+  "cost_override": 0.00055231704,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests_secondlook/context_secondlook_test.go",
+  "test_code": "package secondlook\n\nimport (\n\t\"flag\"\n\t\"io\"\n\t\"os\"\n\t\"os/exec\"\n\t\"syscall\"\n\t\"testing\"\n\t\"time\"\n\n\tcli \"gopkg.in/urfave/fli.v2\"\n)\n\n// With correct signal handling, a CLI built on this library dies on SIGINT.\n// The code under test installs signal.Notify inside NewContext and merely\n// cancels the context on SIGINT, swallowing the signal entirely, so a\n// process whose action ignores the context keeps running.\nfunc TestSecondLookSigintTerminates(t *testing.T) {\n\tif os.Getenv(\"SECONDLOOK_HELPER\") == \"1\" {\n\t\t// Creating a Context registers the SIGINT/SIGTERM handler via NewContext.\n\t\t_ = cli.NewContext(nil, flag.NewFlagSet(\"test\", flag.ContinueOnError), nil)\n\t\tselect {} // block forever, ignoring the context, like a long-running action\n\t}\n\n\tcmd := exec.Command(os.Args[0], \"-test.run=^TestSecondLookSigintTerminates$\")\n\tcmd.Env = append(os.Environ(), \"SECONDLOOK_HELPER=1\")\n\tcmd.Stdout = io.Discard\n\tcmd.Stderr = io.Discard\n\tif err := cmd.Start(); err != nil {\n\t\tt.Fatalf(\"start helper: %v\", err)\n\t}\n\tdefer func() {\n\t\t_ = cmd.Process.Kill()\n\t\t_, _ = cmd.Process.Wait()\n\t}()\n\n\t// Give the helper time to reach its blocking state (and thus to have\n\t// registered the signal handler via NewContext).\n\ttime.Sleep(500 * time.Millisecond)\n\n\tif err := cmd.Process.Signal(syscall.SIGINT); err != nil {\n\t\tt.Fatalf(\"send SIGINT: %v\", err)\n\t}\n\n\tdone := make(chan error, 1)\n\tgo func() { done <- cmd.Wait() }()\n\n\tselect {\n\tcase err := <-done:\n\t\tif err == nil {\n\t\t\treturn // exited cleanly\n\t\t}\n\t\tif ws, ok := err.(*exec.ExitError); ok {\n\t\t\tif status, ok := ws.Sys().(syscall.WaitStatus); ok && status.Signaled() && status.Signal() == syscall.SIGINT {\n\t\t\t\treturn // terminated by SIGINT as expected\n\t\t\t}\n\t\t}\n\t\tt.Fatalf(\"helper exited unexpectedly: %v\", err)\n\tcase <-time.After(3 * time.Second):\n\t\tt.Fatal(\"helper was still running 3s after SIGINT: SIGINT was swallowed by the signal handler installed in NewContext\")\n\t}\n}\n",
+  "command": "go test -count=1 -v -run '^TestSecondLookSigintTerminates$' ./tests_secondlook/ ; rc=$?; rm -rf tests_secondlook; exit $rc",
+  "bug_manifestation": ""
+ }
+}

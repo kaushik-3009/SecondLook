@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8252,
+  "output_tokens": 311,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3368,
+  "cost_override": 0.00039976992,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "mux_secondlook_test.go",
+  "test_code": "package chi\n\nimport \"testing\"\n\n// SecondLook: Find (and Match) must not panic when the routing tree matches a\n// path but has no endpoint registered for the requested method.\nfunc TestSecondLookFindMethodMismatch(t *testing.T) {\n\tdefer func() {\n\t\tif r := recover(); r != nil {\n\t\t\tt.Fatalf(\"Find panicked on method mismatch: %v\", r)\n\t\t}\n\t}()\n\n\tr := NewMux()\n\tr.Post(\"/foo\", func(w http.ResponseWriter, r *http.Request) {})\n\n\trctx := NewRouteContext()\n\tif pattern := r.Find(rctx, \"GET\", \"/foo\"); pattern != \"\" {\n\t\tt.Fatalf(\"expected empty pattern for unregistered method, got %q\", pattern)\n\t}\n\tif r.Match(NewRouteContext(), \"GET\", \"/foo\") {\n\t\tt.Fatal(\"expected Match to return false for GET on POST-only route\")\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Calling Find/Match with a method that is not registered on a matching path panics with a nil pointer dereference instead of returning an empty string / false."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10402,
+  "output_tokens": 695,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 53442,
+  "cost_override": 0.00065263572,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "secondlook_nooptdefval_test.go",
+  "test_code": "package pflag\n\nimport (\n\t\"strconv\"\n\t\"testing\"\n)\n\n// noOptTestValue is a user-defined Value that behaves like a bool flag.\ntype noOptTestValue bool\n\nfunc (v *noOptTestValue) IsBoolFlag() bool { return true }\nfunc (v *noOptTestValue) String() string   { return strconv.FormatBool(bool(*v)) }\nfunc (v *noOptTestValue) Type() string     { return \"bool\" }\nfunc (v *noOptTestValue) Set(s string) error {\n\tb, err := strconv.ParseBool(s)\n\tif err != nil {\n\t\treturn err\n\t}\n\t*v = noOptTestValue(b)\n\treturn nil\n}\nfunc (v *noOptTestValue) Get() interface{} { return bool(*v) }\n\n// Regression test: flags whose Value implements IsBoolFlag() == true, registered\n// via Var/VarP (not the built-in Bool helpers), must default NoOptDefVal to\n// \"true\" so they can be invoked without an explicit value (\"--flagname\").\nfunc TestSecondLookVarNoOptDefValForBoolFlag(t *testing.T) {\n\tvar v noOptTestValue\n\tfs := NewFlagSet(\"test\", ContinueOnError)\n\tfs.Var(&v, \"verbose\", \"verbose output\")\n\n\t// The flag must be invocable without a value.\n\tif err := fs.Parse([]string{\"--verbose\"}); err != nil {\n\t\tt.Fatalf(\"expected no error parsing '--verbose'; got %v\", err)\n\t}\n\tif !bool(v) {\n\t\tt.Fatalf(\"expected verbose=true after '--verbose'; got %v\", bool(v))\n\t}\n\n\t// Parsing with an explicit value must still work.\n\tvar v2 noOptTestValue\n\tfs2 := NewFlagSet(\"test\", ContinueOnError)\n\tfs2.Var(&v2, \"verbose\", \"verbose output\")\n\tif err := fs2.Parse([]string{\"--verbose=false\"}); err != nil {\n\t\tt.Fatalf(\"expected no error parsing '--verbose=false'; got %v\", err)\n\t}\n\tif bool(v2) {\n\t\tt.Fatalf(\"expected verbose=false after '--verbose=false'; got %v\", bool(v2))\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "After the change, a user-defined Value implementing IsBoolFlag()==true registered via FlagSet.Var gets flag.NoOptDefVal left empty (the AddFlag defaulting was removed). Parsing \"--verbose\" without a value then hits the 'arg was required' branch and fails with ValueRequiredError ('flag needs an argument: --verbose') instead of applying the implicit \"true\"."
+ }
+}

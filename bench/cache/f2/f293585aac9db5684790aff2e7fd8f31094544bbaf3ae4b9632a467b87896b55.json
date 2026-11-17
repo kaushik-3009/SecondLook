@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6394,
+  "output_tokens": 895,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9531,
+  "cost_override": 0.00042889572,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "command_secondlook_test.go",
+  "test_code": "package cobra\n\nimport (\n\t\"testing\"\n\n\tflag \"github.com/spf13/pflag\"\n)\n\n// Regression test: mergePersistentFlags (triggered via the public LocalFlags()\n// API on a subcommand) must not permanently inject flags from\n// pflag.CommandLine into the root command's PersistentFlags.  Doing so makes a\n// later legitimate registration of a same-named persistent flag on the root\n// panic with \"flag redefined\".\nfunc TestSecondLookMergePersistentFlagsDoesNotPolluteRoot(t *testing.T) {\n\tconst name = \"secondlook-verbose\"\n\n\t// Simulate an application-level global flag registered on pflag.CommandLine.\n\tif flag.CommandLine.Lookup(name) == nil {\n\t\tflag.CommandLine.Bool(name, false, \"global flag\")\n\t}\n\n\troot := &Command{Use: \"root\"}\n\tsub := &Command{Use: \"sub\"}\n\troot.AddCommand(sub)\n\n\t// Trigger mergePersistentFlags on the subcommand through a public API.\n\tsub.LocalFlags()\n\n\t// Root's PersistentFlags must be unpolluted; registering the flag must\n\t// not panic.\n\tdefer func() {\n\t\tif r := recover(); r != nil {\n\t\t\tt.Fatalf(\"registering persistent flag on root panicked after merge: %v\", r)\n\t\t}\n\t}()\n\troot.PersistentFlags().Bool(name, false, \"app persistent flag\")\n\n\t// Also assert the flag was not injected as a side effect.\n\tif f := root.PersistentFlags().Lookup(name); f != nil && f.Usage == \"global flag\" {\n\t\tt.Fatalf(\"pflag.CommandLine flag %q was injected into root PersistentFlags\", name)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "mergePersistentFlags injects flag.CommandLine flags into the root command's PersistentFlags, so a later PersistentFlags().Bool() registration of the same name panics with 'flag redefined' instead of working."
+ }
+}

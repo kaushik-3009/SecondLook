@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1480,
+  "output_tokens": 541,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 4565,
+  "cost_override": 0.00025360632,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous failure was an infrastructure issue: the module depends on the global `Class` helper, which is installed by loading the package's entry point. The fix is to require the repository root (which resolves via package.json `main`) before the cache plugin.",
+  "test_path": "tests/test_secondlook_cache_miss.js",
+  "test_code": "// SecondLook test: Store.Memory#get on a missing key must return undefined (not null).\n// The cache plugin relies on the global `Class` helper installed by the package's\n// entry point, so load that first (resolves via package.json \"main\").\nvar assert = require('assert');\nvar path = require('path');\n\nrequire(process.cwd());\n\nvar cache = require(path.join(process.cwd(), 'lib', 'express', 'plugins', 'cache'));\n\nvar store = new cache.Store.Memory;\n\n// Missing key: the pre-change code returned undefined for a cache miss.\n// The suspected regression makes it return null instead.\nassert.strictEqual(store.get('page:missing'), undefined,\n  'get() on an unset key must return undefined, got: ' + JSON.stringify(store.get('page:missing')));\n\n// Sanity: set/get round trip still works.\nstore.set('page:front', 'hello');\nassert.strictEqual(store.get('page:front'), 'hello');\n\nconsole.log('ok');",
+  "command": "node tests/test_secondlook_cache_miss.js",
+  "bug_manifestation": "`Store.Memory#get('missing')` returns `null` instead of `undefined` for a key that was never set, so cache-miss detection via `get(key) === undefined` breaks."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1607,
+  "output_tokens": 371,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5277,
+  "cost_override": 0.00013440042,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "no",
+  "explanation": "The test's expectation contradicts the documented semantics of MutuallyExclusiveFlags. The Flags field is [][]Flag, where each inner slice represents one alternative option path; the doc comment example `[ --foo | [ --bar something --darth somethingelse ] ]` explicitly shows two flags within one inner slice being set together as a valid path. Only flags across different paths (different inner slices) are mutually exclusive. So `--i 10 --s x`, both in the same inner slice, is valid input and nil is the correct result \u2014 the new code's behavior is intentional. Moreover, the BASE run also fails identically (returns nil), confirming the old code never rejected this scenario either, so nothing was regressed by this PR."
+ }
+}

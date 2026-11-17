@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 15796,
+  "output_tokens": 3096,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 28507,
+  "cost_override": 0.00122076504,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "flag.go",
+    "line": 943,
+    "end_line": 943,
+    "severity": "high",
+    "category": "logic",
+    "title": "Bool-like flags registered via Var/VarP lose their NoOptDefVal, breaking value-less invocation",
+    "explanation": "The diff removes the AddFlag logic that defaulted flag.NoOptDefVal to \"true\" when flag.Value implements boolFlag (IsBoolFlag() == true). Built-in bool/boolfunc/count flags set NoOptDefVal themselves, but any user-defined Value type that implements boolFlag (like the triStateValue in bool_test.go) relied on AddFlag to set this. Failing scenario: fs := NewFlagSet(...); fs.Var(&myBoolValue{}, \"v\", \"...\") where myBoolValue implements IsBoolFlag() bool { return true }; fs.Parse([]string{\"--v\"}) now returns an error (\"flag needs an argument: --v\") whereas before this change it parsed successfully with the value defaulting to true.",
+    "failing_scenario": "Custom Value with IsBoolFlag()==true registered via VarP; parse argument \"--v\" without an =value.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 943,
+     "end_line": 943,
+     "replacement": "  \tflag.Name = string(normalizedFlagName)\n+ \tif flag.NoOptDefVal == \"\" && isNoOptBoolValue(flag.Value) {\n+ \t\tflag.NoOptDefVal = \"true\"\n+ \t}"
+    },
+    "rule_id": "pflag-noopt-defval-removed"
+   },
+   {
+    "path": "flag.go",
+    "line": 667,
+    "end_line": 670,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Usage output for noopt bool-like flags with custom Type() now shows a bogus placeholder",
+    "explanation": "UnquoteUsage previously blanked `name` for any Value whose IsBoolFlag() returned true, so such flags rendered without a value placeholder. The removal means a custom bool-like flag whose Type() is e.g. \"tristate\" or \"version\" (see triStateValue in bool_test.go) now produces usage like `      --tristate tristate   usage` instead of `      --tristate   usage`. Additionally, in FlagUsagesWrapped the guard at new line 782 (`flag.Value.Type() == \"bool\"`) no longer matches such flags, so `line += \" \" + varname` (line 785) emits the placeholder where none was shown before.",
+    "failing_scenario": "Register fs.Var(tristate, \"tristate\", \"...\") with Type() \"version\" and IsBoolFlag() true; f.FlagUsagesWrapped(80) now contains `--tristate version` instead of `--tristate`.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "pflag-unquoteusage-noopt"
+   },
+   {
+    "path": "flag.go",
+    "line": 618,
+    "end_line": 619,
+    "severity": "low",
+    "category": "logic",
+    "title": "defaultIsZeroValue type switch matches boolFlag regardless of IsBoolFlag() return value",
+    "explanation": "The old isNoOptBoolValue() checked the actual return value of IsBoolFlag(). The new `case boolFlag:` in the type switch matches any Value type that merely implements the interface, even if IsBoolFlag() returns false. A Value type with IsBoolFlag() false and a DefValue of e.g. \"maybe\" previously fell to the default switch (returning false); it now matches the boolFlag case and only gets zero-value treatment for \"false\"/\"\". For most DefValues the result coincides, so impact is narrow, but it is a semantic change for such custom types.",
+    "failing_scenario": "Custom Value, IsBoolFlag() false, Type() \"custom\", DefValue \"false\" and a non-standard zero representation; default shown/hidden in usage changes vs. before.",
+    "confidence": 0.3,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "pflag-boolflag-typeswitch"
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 891,
+  "output_tokens": 5066,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 45320,
+  "cost_override": 0.00114690906,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "static_fs_listing_secondlook_test.go",
+  "test_code": "// Copyright 2014 Manu Martinez-Almeida.  All rights reserved.\n// Use of this source code is governed by a MIT style\n// license that can be found in the LICENSE file.\n\npackage gin\n\nimport (\n\t\"io/ioutil\"\n\t\"net/http\"\n\t\"os\"\n\t\"path/filepath\"\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/assert\"\n)\n\n// TestSecondLookStaticFSNoDirectoryListing asserts that static routes built\n// with gin.Dir(root, false) (i.e. router.Static) never serve directory\n// listings, while real files are still served correctly.\nfunc TestSecondLookStaticFSNoDirectoryListing(t *testing.T) {\n\troot, err := ioutil.TempDir(\"\", \"gin-secondlook-static\")\n\tassert.NoError(t, err)\n\tdefer os.RemoveAll(root)\n\n\tassert.NoError(t, ioutil.WriteFile(filepath.Join(root, \"a.txt\"), []byte(\"AAA\"), 0644))\n\tassert.NoError(t, ioutil.WriteFile(filepath.Join(root, \"b.txt\"), []byte(\"BBB\"), 0644))\n\n\trouter := New()\n\trouter.Static(\"/static\", root)\n\n\t// Serving an actual file must still work.\n\tw := performRequest(router, \"GET\", \"/static/a.txt\")\n\tassert.Equal(t, http.StatusOK, w.Code)\n\tassert.Contains(t, w.Body.String(), \"AAA\")\n\n\t// Requesting the directory itself must never expose a listing of its\n\t// contents (this is what the removed onlyfilesFS/nolisting handling\n\t// existed to prevent).\n\tw = performRequest(router, \"GET\", \"/static/\")\n\tassert.NotContains(t, w.Body.String(), \"a.txt\")\n\tassert.NotContains(t, w.Body.String(), \"b.txt\")\n\tassert.NotContains(t, w.Body.String(), \"href=\\\"/static/\")\n\n\t// Same check for a subpath prefix of the directory.\n\tw = performRequest(router, \"GET\", \"/static\")\n\tassert.NotContains(t, w.Body.String(), \"a.txt\")\n\tassert.NotContains(t, w.Body.String(), \"b.txt\")\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "The previous run failed during module setup, not because of the test itself: the toolchain tried to resolve the `github.com/campoy/embedmd` tools dependency (referenced only from a build-tagged tools file) and could not read it from the offline module cache. Building/loading only the root `gin` package (`go test ... .` instead of `./...` or a full `go mod download`) avoids pulling in that tools-only dependency, so this run targets exactly the package under test and should compile and execute. If the suspected bug is real, the new handler in `routergroup.go` falls through to `fileServer.ServeHTTP` for directory requests (since `fs.Open` succeeds for directories), causing `GET /static/` to return a directory listing containing the file names, which the assertions above reject."
+ }
+}

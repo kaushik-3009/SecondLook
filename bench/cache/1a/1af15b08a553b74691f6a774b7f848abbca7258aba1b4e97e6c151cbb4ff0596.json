@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4864,
+  "output_tokens": 9883,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 107518,
+  "cost_override": 0.0020025324,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The PR deletes the `nolisting`/`onlyfilesFS` guard whose sole purpose was to prevent `http.FileServer` from rendering directory listings. With the PR's code, `gin.Dir(root, false)`'s `fs.Open` on a directory path succeeds, so `GET /static/` falls through to `fileServer.ServeHTTP` and exposes the directory contents instead of returning 404. A deterministic `go test` can reproduce this fully offline by creating a temp directory with two files and asserting that `GET /static/` returns 404 without the filenames, while a real file is still served.",
+  "test_path": "static_fs_secondlook_test.go",
+  "test_code": "// Copyright 2014 Manu Martinez-Almeida.  All rights reserved.\n// Use of this source code is governed by a MIT style\n// license that can be found in the LICENSE file.\n\npackage gin\n\nimport (\n\t\"io/ioutil\"\n\t\"net/http\"\n\t\"os\"\n\t\"path/filepath\"\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/assert\"\n)\n\n// TestSecondLookStaticFSDirectoryListing asserts that a static route created\n// with gin.Dir(root, false) (i.e. via router.Static) does not serve directory\n// listings, while real files are still served correctly.\nfunc TestSecondLookStaticFSDirectoryListing(t *testing.T) {\n\troot, err := ioutil.TempDir(\"\", \"gin-secondlook-static\")\n\tassert.NoError(t, err)\n\tdefer os.RemoveAll(root)\n\n\tassert.NoError(t, ioutil.WriteFile(filepath.Join(root, \"a.txt\"), []byte(\"AAA\"), 0644))\n\tassert.NoError(t, ioutil.WriteFile(filepath.Join(root, \"b.txt\"), []byte(\"BBB\"), 0644))\n\n\trouter := New()\n\trouter.Static(\"/static\", root)\n\n\t// Serving an actual file must still work.\n\tw := performRequest(router, \"GET\", \"/static/a.txt\")\n\tassert.Equal(t, http.StatusOK, w.Code)\n\tassert.Contains(t, w.Body.String(), \"AAA\")\n\n\t// Requesting the directory itself must not expose a listing.\n\tw = performRequest(router, \"GET\", \"/static/\")\n\tassert.Equal(t, http.StatusNotFound, w.Code)\n\tassert.NotContains(t, w.Body.String(), \"a.txt\")\n\tassert.NotContains(t, w.Body.String(), \"b.txt\")\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLookStaticFSDirectoryListing$' .",
+  "bug_manifestation": "With the PR applied, GET /static/ on a directory served via router.Static returns a rendered directory listing (the http.FileServer output) instead of 404, exposing the names of all files in the directory. The test fails at the `assert.Equal(t, http.StatusNotFound, w.Code)` line because the handler only 404s when `fs.Open(file)` errors, and opening a directory succeeds."
+ }
+}

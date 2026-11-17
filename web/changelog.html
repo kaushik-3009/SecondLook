@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Changelog — Second Look</title>
+<meta name="description" content="What's new in Second Look.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap top">
+    <a class="brand" href="/" aria-label="Second Look home">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><circle cx="14" cy="14.5" r="6.2" fill="none" stroke="var(--accent-ink)" stroke-width="2.4"/><path d="M18.8 19.3l5.4 5.4" stroke="var(--accent-ink)" stroke-width="2.8" stroke-linecap="round"/></svg>
+      Second Look
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/#how">How it works</a>
+      <a href="/benchmarks">Benchmarks</a>
+      <a href="/docs">Docs</a>
+      <a href="/changelog" aria-current="page">Changelog</a>
+      <a class="btn primary" href="/docs#install">Get started</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap narrow" style="padding-block:48px 96px">
+  <div class="head" style="margin-bottom:24px">
+    <p class="eyebrow">Changelog</p>
+    <h1 style="font-size:2.6rem">What's new</h1>
+  </div>
+
+  <section class="release">
+    <div><div class="ver">0.4.0</div><div class="date">November 17, 2026</div></div>
+    <div class="prose">
+      <h3>Open models, new website</h3>
+      <ul>
+        <li><b>Any model through OpenRouter</b>, with a provider order you choose. Second Look moves down the list when a provider is rate-limited or down, and validates every answer.</li>
+        <li><b>GLM-5.3-Flash is the new default</b>: a full review costs around a fifth of a cent.</li>
+        <li><b>Spend controls</b>: a hard budget per process and a monthly budget per installation.</li>
+        <li><b>Benchmarks</b> of GLM-5.3-Flash on real pull requests, published on the benchmarks page and updated as runs complete.</li>
+        <li><code>/version</code> endpoint and versioned container images.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="release">
+    <div><div class="ver">0.3.0</div><div class="date">November 17, 2026</div></div>
+    <div class="prose">
+      <h3>Open model support</h3>
+      <ul>
+        <li>OpenRouter models alongside Claude, with per-call cost tracking.</li>
+        <li>Request rate limiting shared across all workers.</li>
+        <li><b>Fixed</b>: some reasoning models could spend their whole output budget thinking and return no findings. Thinking now has its own budget.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="release">
+    <div><div class="ver">0.2.0</div><div class="date">November 16, 2026</div></div>
+    <div class="prose">
+      <h3>Hardening</h3>
+      <ul>
+        <li>Workers that lose a job's lease can no longer post or finish it, so a slow worker can't cause duplicate comments.</li>
+        <li>Deploys hand in-flight reviews back to the queue instead of abandoning them.</li>
+        <li>Large pull requests are diffed locally, with no size limit.</li>
+        <li>Organization-wide defaults from the <code>.github</code> repository, and a monthly spend cap.</li>
+        <li><b>Fixed</b>: files in a pull request are never read through symbolic links; diff positions stay correct with form feeds and non-ASCII file names; checks no longer stay "in progress" after a cancelled review; a sandbox infrastructure failure can never be mistaken for a failing test.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="release">
+    <div><div class="ver">0.1.0</div><div class="date">November 16, 2026</div></div>
+    <div class="prose">
+      <h3>First release</h3>
+      <ul>
+        <li>The three-stage review: suspect, prove with a sandboxed test on both branches, then comment.</li>
+        <li>Inline comments with one-click suggested fixes that update in place and resolve themselves.</li>
+        <li>Per-repository configuration, a dashboard, and feedback from 👍/👎 reactions.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 Second Look · v<span data-metric="version">0.4.0</span></span>
+    <nav aria-label="Footer"><a href="/docs">Docs</a><a href="/benchmarks">Benchmarks</a><a href="/changelog">Changelog</a><a href="/docs#security">Security</a></nav>
+  </div>
+</footer>
+<script src="/site.js" defer></script>
+</body>
+</html>

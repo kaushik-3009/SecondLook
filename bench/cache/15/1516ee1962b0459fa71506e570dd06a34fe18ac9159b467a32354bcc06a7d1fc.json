@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1550,
+  "output_tokens": 4393,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 45313,
+  "cost_override": 0.0010517166,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous runs died in Go module setup because the repo's (old-style) go.mod requires `github.com/campoy/embedmd`, whose .mod file is missing from the offline cache \u2014 go loads the full (unpruned) module graph before compiling anything. This is avoided by handing `go test` a filtered module file via `-modfile` that drops the unneeded embedmd requirement, without touching the repo's go.mod. The test itself exercises `router.Static`/`StaticFS` through the public engine API and asserts the correct behaviour: directory requests must NOT return a listing (the removed nolisting/onlyfilesFS protection).",
+  "test_path": "routergroup_secondlook_test.go",
+  "test_code": "// Copyright 2014 Manu Martinez-Almeida.  All rights reserved.\n// Use of this source code is governed by a MIT style\n// license that can be found in the LICENSE file.\n\npackage gin\n\nimport (\n\t\"io/ioutil\"\n\t\"net/http\"\n\t\"os\"\n\t\"path/filepath\"\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/assert\"\n)\n\n// TestSecondLookStaticFSNoDirectoryListing asserts that static routes created\n// with gin.Dir(root, false) (i.e. via router.Static) never serve directory\n// listings, while real files are still served correctly.\nfunc TestSecondLookStaticFSNoDirectoryListing(t *testing.T) {\n\troot, err := ioutil.TempDir(\"\", \"gin-secondlook-static\")\n\tassert.NoError(t, err)\n\tdefer os.RemoveAll(root)\n\n\tassert.NoError(t, ioutil.WriteFile(filepath.Join(root, \"a.txt\"), []byte(\"AAA\"), 0644))\n\tassert.NoError(t, ioutil.WriteFile(filepath.Join(root, \"b.txt\"), []byte(\"BBB\"), 0644))\n\n\trouter := New()\n\trouter.Static(\"/static\", root)\n\n\t// Serving an actual file must still work.\n\tw := performRequest(router, \"GET\", \"/static/a.txt\")\n\tassert.Equal(t, http.StatusOK, w.Code)\n\tassert.Contains(t, w.Body.String(), \"AAA\")\n\n\t// Requesting the directory itself must never expose a listing of its\n\t// contents (this is what the removed onlyfilesFS/nolisting handling\n\t// existed to prevent).\n\tw = performRequest(router, \"GET\", \"/static/\")\n\tassert.NotEqual(t, http.StatusOK, w.Code)\n\tassert.NotContains(t, w.Body.String(), \"a.txt\")\n\tassert.NotContains(t, w.Body.String(), \"b.txt\")\n\tassert.NotContains(t, w.Body.String(), \"href=\\\"/static/\")\n\n\t// Same check for a request without the trailing slash (whatever the\n\t// status code, no listing may be exposed).\n\tw = performRequest(router, \"GET\", \"/static\")\n\tassert.NotContains(t, w.Body.String(), \"a.txt\")\n\tassert.NotContains(t, w.Body.String(), \"b.txt\")\n}\n",
+  "command": "sed '/campoy\\/embedmd/d' go.mod > secondlook.mod && cp go.sum secondlook.sum && go test -modfile=secondlook.mod -count=1 -run '^TestSecondLook' -v .",
+  "bug_manifestation": "With the PR's code, `router.Static(\"/static\", root)` followed by `GET /static/` no longer returns 404: the removed nolisting/onlyfilesFS guard means the directory request falls through to the http.FileServer, which responds 200 with an HTML listing exposing \"a.txt\"/\"b.txt\". The test asserts the correct behaviour (no 200 listing, no file names in the body), so it fails on the PR's code and passes on the original code."
+ }
+}

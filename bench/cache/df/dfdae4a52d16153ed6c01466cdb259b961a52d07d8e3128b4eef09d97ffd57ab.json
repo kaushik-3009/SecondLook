@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 14933,
+  "output_tokens": 972,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8203,
+  "cost_override": 0.00079797366,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "version.go",
+    "line": 442,
+    "end_line": 442,
+    "severity": "high",
+    "category": "logic",
+    "title": "Version.Scan silently fails on non-string values (e.g. []byte from databases)",
+    "explanation": "`s, _ = value.(string)` ignores whether the type assertion succeeded. Database drivers (e.g. database/sql with Postgres/MySQL varchar columns) commonly pass values as `[]byte`, not `string`. When that happens the assertion silently fails, `s` stays \"\", and `NewVersion(\"\")` returns an \"Invalid Semantic Version\" error \u2014 Scan fails even though the column contains a perfectly valid version string. It also fails to treat SQL NULL (nil) gracefully, which scanners typically do.",
+    "failing_scenario": "Scan a version column via database/sql where the driver yields `[]byte(\"1.2.3\")`. Expected: v parses to 1.2.3. Actual: error `Invalid Semantic Version` because value.(string) failed silently.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 440,
+     "end_line": 442,
+     "replacement": "func (v *Version) Scan(value interface{}) error {\n\tvar s string\n\tswitch val := value.(type) {\n\tcase string:\n\t\ts = val\n\tcase []byte:\n\t\ts = string(val)\n\tcase nil:\n\t\treturn nil\n\tdefault:\n\t\treturn fmt.Errorf(\"cannot scan type %T into Version\", value)\n\t}"
+    },
+    "rule_id": "semver-scan-type"
+   },
+   {
+    "path": "constraints.go",
+    "line": 71,
+    "end_line": 74,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Validate drops the deduplicated prerelease error message",
+    "explanation": "The refactor removed the special-case that, when a prerelease version fails a constraint with no prerelease in it, a single clear message (\"X is a prerelease version and the constraint is only looking for release versions\") was emitted once. Now Validate emits one generic constraint message per failing AND clause instead. Beyond message quality, behavior changes: for a constraint like `>=1.1, <2` and prerelease version `1.1.1-beta`, Validate now returns two errors (one per clause) rather than one, and callers checking the old message (e.g. tools surfacing why a prerelease was rejected) will see different output.",
+    "failing_scenario": "NewConstraint(\">=1.1, <2\").Validate(CoerceNewVersion(\"1.1.1-beta\")): before this PR returned one error \"1.1.1-beta is a prerelease version and the constraint is only looking for release versions\"; now returns two unrelated messages (\"1.1.1-beta is less than 1.1\" and \"1.1.1-beta is greater than or equal to 2\").",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "semver-validate-prerelease-msg"
+   }
+  ]
+ }
+}

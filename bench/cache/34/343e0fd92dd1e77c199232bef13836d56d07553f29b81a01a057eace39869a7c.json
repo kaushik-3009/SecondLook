@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4140,
+  "output_tokens": 294,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2865,
+  "cost_override": 0.00022569624,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "no",
+  "explanation": "The test's expectations are correct per the code's own documentation (lines 309-311: ~2.0 \u2192 >=2.0.0,<2.1.0; ~0.0 should restrict to <0.1.0, not act as match-all like the literal ~0.0.0 special case at line 327). On HEAD, `~0.0` and `~0` parse to con=0.0.0 with dirty flags, so the all-zero special case fires unconditionally, making 1.2.3 pass \u2014 exactly the claimed defect. However, the identical failures appear on BASE too, so the bug was NOT introduced by this PR; it pre-existed. The PR may have simply touched/refactored the guard without changing behaviour for these cases."
+ }
+}

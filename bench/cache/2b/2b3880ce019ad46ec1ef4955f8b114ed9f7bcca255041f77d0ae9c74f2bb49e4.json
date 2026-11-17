@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2453,
+  "output_tokens": 711,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8635,
+  "cost_override": 0.0002315115,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/mergeParam_secondlook_test.js",
+  "test_code": "// Verifies helpers.mergeParam correctly nests query-string keys.\n// Uses CommonJS to match this package's module format.\n\nvar assert = require('assert');\nvar helpers = require('../lib/express/helpers');\n\nmodule.exports = function mergeParamSecondLookTest() {\n  // Nested key must be grouped under 'user', not flattened.\n  var params = {};\n  helpers.mergeParam('user[name]', 'tj', params);\n  assert.deepStrictEqual(\n    params,\n    { user: { name: 'tj' } },\n    \"mergeParam('user[name]', 'tj', {}) should produce { user: { name: 'tj' } }\"\n  );\n\n  // Deeply nested keys must keep every grouping level.\n  var deep = {};\n  helpers.mergeParam('user[address][city]', 'vancouver', deep);\n  assert.deepStrictEqual(\n    deep,\n    { user: { address: { city: 'vancouver' } } },\n    \"mergeParam should preserve every nesting level\"\n  );\n\n  // Merge into the same group without clobbering siblings.\n  var merged = {};\n  helpers.mergeParam('user[name]', 'tj', merged);\n  helpers.mergeParam('user[age]', '27', merged);\n  assert.deepStrictEqual(\n    merged,\n    { user: { name: 'tj', age: '27' } },\n    'mergeParam should merge sibling keys under the same group'\n  );\n};\n",
+  "command": "node --test test/mergeParam_secondlook_test.js",
+  "bug_manifestation": "mergeParam('user[name]', 'tj', {}) yields {name: 'tj'} \u2014 the top-level 'user' grouping is dropped because the new regex drops all but the first bracket group and the loop starts at i=1, leaving keys.length==2 so the last (and only) group is assigned directly on params."
+ }
+}

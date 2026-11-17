@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6552,
+  "output_tokens": 487,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 3116,
+  "cost_override": 0.0005481828,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "constraints_secondlook_test.go",
+  "test_code": "package semver\n\nimport \"testing\"\n\n// A major-wildcard constraint like !=4.x coerces its version to 0.0.0 (dirty).\n// Versions with a different major (like 0.0.5 vs 4) must NOT satisfy the\n// \"not equal\" constraint, i.e. Check should return true.\nfunc TestSecondLookNotEqualWildcardZeroMajor(t *testing.T) {\n\ttests := []struct {\n\t\tconstraint string\n\t\tversion    string\n\t\tcheck      bool\n\t}{\n\t\t{\"!=4.x\", \"0.0.5\", true},\n\t\t{\"!=4.x\", \"0.1.2\", true},\n\t\t{\"!=4.1.x\", \"4.2.0\", true},\n\t\t{\"!=4.x\", \"4.1.0\", false},\n\t}\n\n\tfor _, tc := range tests {\n\t\tc, err := NewConstraint(tc.constraint)\n\t\tif err != nil {\n\t\t\tt.Errorf(\"err: %s\", err)\n\t\t\tcontinue\n\t\t}\n\n\t\tv, err := CoerceNewVersion(tc.version)\n\t\tif err != nil {\n\t\t\tt.Errorf(\"err: %s\", err)\n\t\t\tcontinue\n\t\t}\n\n\t\tif a := c.Check(v); a != tc.check {\n\t\t\tt.Errorf(\"Constraint '%s' check with '%s': got %v, want %v\",\n\t\t\t\ttc.constraint, tc.version, a, tc.check)\n\t\t}\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "NewConstraint(\"!=4.x\").Check(CoerceNewVersion(\"0.0.5\")) returns false, wrongly excluding 0.0.5 from the constraint; it should return true."
+ }
+}

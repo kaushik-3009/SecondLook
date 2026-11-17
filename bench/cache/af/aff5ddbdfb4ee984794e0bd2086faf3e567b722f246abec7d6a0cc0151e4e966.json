@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2194,
+  "output_tokens": 146,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2397,
+  "cost_override": 0.00011782188,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test correctly asserts the encoder must not emit invalid TOML: an empty key name should be rejected (previously via the removed `len(s)==0` check in `isValidKeyName`, which produced the 'Key '' is not a name' panic). On HEAD, `panicIfInvalidKey` no longer rejects the empty key, so `keyEqElement` writes ` = 1`, which fails to decode. BASE passes, so the regression was introduced by this PR."
+ }
+}

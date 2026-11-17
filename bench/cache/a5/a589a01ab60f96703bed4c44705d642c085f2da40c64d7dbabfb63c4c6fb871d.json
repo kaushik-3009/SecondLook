@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2213,
+  "output_tokens": 469,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 3493,
+  "cost_override": 0.00027096894,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/add_years/secondlook_test.js",
+  "test_code": "var assert = require('assert')\nvar addYears = require('./index.js')\n\n// Correct behaviour: Feb 29 2016 + 1 year should clamp to Feb 28 2017,\n// not roll over to Mar 1 2017 (the old addMonths-based implementation did this).\nvar result = addYears(new Date(2016, 1, 29), 1)\n\nassert.strictEqual(result.getFullYear(), 2017, 'expected year 2017, got ' + result.getFullYear())\nassert.strictEqual(result.getMonth(), 1, 'expected month February (1), got ' + result.getMonth())\nassert.strictEqual(result.getDate(), 28, 'expected day 28 (Feb), got ' + result.getDate())\n\n// Sanity: regular dates are unaffected.\nvar normal = addYears(new Date(2014, 8, 1), 5)\nassert.strictEqual(normal.getFullYear(), 2019)\nassert.strictEqual(normal.getMonth(), 8)\nassert.strictEqual(normal.getDate(), 1)\n\nconsole.log('secondlook: add_years Feb-29 handling OK')\n",
+  "command": "node src/add_years/secondlook_test.js",
+  "bug_manifestation": "The prior run actually surfaced the bug correctly (Feb month became March). The mocha attempt failed only because chai is missing in this repo. This version uses only Node's built-in `assert`, so any failure is a real behaviour failure. On the PR's code, the assertion on `getMonth() === 1` fails because `setFullYear` rolls Feb 29 2016 to Mar 1 2017; with the old `addMonths(d, 12)` implementation it passes."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8785,
+  "output_tokens": 278,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2621,
+  "cost_override": 0.00041592078,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "error_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"strings\"\n\t\"testing\"\n)\n\n// Inline tables must be on a single line; the parser must reject a newline\n// inside an inline table and provide usage guidance for it.\nfunc TestSecondLookInlineTableNewline(t *testing.T) {\n\t_, err := Decode(\"x = [{ key = 42 #\", nil)\n\tif err == nil {\n\t\tt.Fatal(\"expected error for newline in inline table, got nil\")\n\t}\n\tif !strings.Contains(err.Error(), \"newlines not allowed within inline tables\") {\n\t\tt.Fatalf(\"unexpected error message: %v\", err)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "The PR removes the `errLexInlineTableNL` type and its `usageInlineNewline` constant while the lexer still references them, so the package fails to compile \u2014 `go test` fails with `undefined: errLexInlineTableNL` / `undefined: usageInlineNewline` at build time."
+ }
+}

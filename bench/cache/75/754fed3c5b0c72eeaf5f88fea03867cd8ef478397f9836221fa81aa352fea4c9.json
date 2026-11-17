@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2254,
+  "output_tokens": 1152,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 12068,
+  "cost_override": 0.00030356964,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": false,
+  "reason": "The suspected bug is hypothetical: the removed `fmt` import is only 'needed' if the deleted nil-check is manually restored, in which case the package wouldn't compile \u2014 but the PR's code as-is compiles and there is no public-API behaviour change to assert. A test cannot fail due to a source edit that was never made, and asserting on source text is forbidden. Additionally, the sandbox cannot run `go test` at all for this module: the module cache is missing `github.com/campoy/embedmd@v0.0.0-.../.mod`, which the root go.mod graph requires, so any Go test invocation (including a previous nil-request panic test) dies at module-load with a cache error rather than reaching the test. A deterministic offline unit test cannot demonstrate this finding.",
+  "test_path": "",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": ""
+ }
+}

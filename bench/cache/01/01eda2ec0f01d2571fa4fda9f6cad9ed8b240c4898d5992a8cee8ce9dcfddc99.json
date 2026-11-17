@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2810,
+  "output_tokens": 475,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 22986,
+  "cost_override": 0.0002654685,
+  "provider": "Darkbloom"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never reached the assertion it was meant to check: it killed the whole test binary with 'signal: interrupt' within 2ms, i.e. the SIGINT was delivered before/around the library's signal.Notify registration completed (the test even acknowledges a startup race by retrying, but a signal arriving before registration terminates the process, so retrying cannot help). The child-inheritance behaviour was never actually exercised. The expectation itself (child derives from parent) is consistent with the Context API intent, but this run's failure is a test-harness/self-signal issue, not a demonstration of the claimed defect. BASE did not build (Context lacks Done/Err before the PR), so whether the PR introduced the change cannot be determined."
+ }
+}

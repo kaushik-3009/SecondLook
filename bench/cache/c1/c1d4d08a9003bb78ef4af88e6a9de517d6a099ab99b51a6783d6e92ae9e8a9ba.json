@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2044,
+  "output_tokens": 1062,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 9649,
+  "cost_override": 0.00046548216,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/secondlook_map_test.go",
+  "test_code": "// Package tests exercises the public API of github.com/urfave/cli/v3 from a\n// separate package so it does not interfere with the root package's test files.\npackage tests\n\nimport (\n\t\"context\"\n\t\"testing\"\n\n\t\"github.com/urfave/cli/v3\"\n)\n\n// When TrimSpace is enabled on a map flag, both the key and the value of\n// each \"key=value\" entry must be trimmed. If the key-trimming logic fails\n// to detect the string config, the value gets trimmed but the key keeps\n// its surrounding spaces, so `--m \"foo = bar\"` stores the key \"foo \" and\n// lookups by \"foo\" miss.\nfunc TestSecondLookMapFlagTrimSpaceKey(t *testing.T) {\n\tcmd := &cli.Command{\n\t\tName: \"prog\",\n\t\tFlags: []cli.Flag{\n\t\t\t&cli.StringMapFlag{\n\t\t\t\tName:   \"m\",\n\t\t\t\tConfig: cli.StringConfig{TrimSpace: true},\n\t\t\t},\n\t\t},\n\t}\n\n\terr := cmd.Run(context.Background(), []string{\"prog\", \"--m\", \"foo = bar\"})\n\tif err != nil {\n\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t}\n\n\tm := cmd.StringMap(\"m\")\n\tif len(m) != 1 {\n\t\tt.Fatalf(\"expected exactly one entry in map, got %v\", m)\n\t}\n\tif _, ok := m[\"foo\"]; !ok {\n\t\tt.Fatalf(\"map flag should store the trimmed key \\\"foo\\\"; got keys: %v\", m)\n\t}\n\tif got := m[\"foo\"]; got != \"bar\" {\n\t\tt.Fatalf(\"expected value %q for key \\\"foo\\\", got %q\", \"bar\", got)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./tests/",
+  "bug_manifestation": "With StringConfig{TrimSpace: true} on a StringMapFlag, parsing \"foo = bar\" must trim the key too. The PR's type assertion any(c).(StringConfig) may fail for the map flag's config, leaving trimKeySpace false; the value side still trims (value.Set), so the map stores key \"foo \" instead of \"foo\" and the lookup m[\"foo\"] misses."
+ }
+}

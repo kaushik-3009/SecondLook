@@ -219,3 +219,16 @@ def _json_copy(o):
     import json as _j
 
     return _j.loads(_j.dumps(o))
+
+
+def test_spend_guard_blocks_after_budget():
+    from secondlook.llm import LLMError, SpendGuard
+
+    g = SpendGuard(0.01)
+    g.check()
+    g.add(0.006)
+    g.check()
+    g.add(0.005)
+    with pytest.raises(LLMError, match="spend cap"):
+        g.check()
+    SpendGuard(None).check()  # no budget: never blocks

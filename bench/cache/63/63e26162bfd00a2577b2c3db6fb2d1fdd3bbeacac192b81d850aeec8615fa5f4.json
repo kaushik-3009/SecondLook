@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 430,
+  "output_tokens": 544,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 4322,
+  "cost_override": 0.0002104938,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/isMailtoURI.secondlook.js",
+  "test_code": "const assert = require('assert');\n\nrequire('@babel/register');\n\nconst validator = require('../src/index');\n\ndescribe('SecondLook: isMailtoURI', () => {\n  it('should accept a percent-encoded cc address in a mailto URI', () => {\n    assert.strictEqual(\n      validator.isMailtoURI('mailto:foo@bar.com?cc=bar%40baz.com'),\n      true\n    );\n  });\n});",
+  "command": "node test/isMailtoURI.secondlook.js || node --require mocha/bin/with-mocha test/isMailtoURI.secondlook.js 2>/dev/null || node node_modules/mocha/bin/mocha --require @babel/register --reporter dot test/isMailtoURI.secondlook.js",
+  "bug_manifestation": "validator.isMailtoURI('mailto:foo@bar.com?cc=bar%40baz.com') returns false instead of true because the cc value 'bar%40baz.com' is not URL-decoded before isEmail validation."
+ }
+}

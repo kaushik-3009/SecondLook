@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2556,
+  "output_tokens": 205,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2322,
+  "cost_override": 0.00014362128,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE executions failed with an infrastructure error (module cache: `github.com/gin-contrib/sse@v0.1.0.mod: no such file or directory`), so the test never actually compiled or ran on either revision. There is no observed test failure or pass attributable to the code change \u2014 the outcome is purely an environment/tooling failure. Even though the code path analysis (new map fast-path intercepting `map[string]interface{}` before `mappingByPtr`, then failing the `map[string]string` assertion in `setFormMap`) looks plausible and the test's expectation seems consistent with prior behaviour, this cannot be confirmed without a real run. Setup must be fixed (vendoring/module cache) and the test re-run on both HEAD and BASE."
+ }
+}

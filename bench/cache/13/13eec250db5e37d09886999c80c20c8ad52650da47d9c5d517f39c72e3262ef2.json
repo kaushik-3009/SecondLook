@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6443,
+  "output_tokens": 578,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 8213,
+  "cost_override": 0.00056022714,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "version_secondlook_test.go",
+  "test_code": "package semver\n\nimport \"testing\"\n\n// A prerelease identifier with a leading hyphen (e.g. \"-99\" in 1.0.0--99)\n// is an alphanumeric identifier per the semver spec. Alphanumeric\n// identifiers always have higher precedence than numeric identifiers, so\n// \"-99\" must compare greater than the numeric identifier \"0\". The original\n// implementation used ParseUint for this reason; parsing as a signed int\n// makes \"-99\" a negative number and misorders the comparison.\nfunc TestSecondLookPrereleaseLeadingHyphen(t *testing.T) {\n\thigh, err := CoerceNewVersion(\"1.0.0--99\")\n\tif err != nil {\n\t\tt.Fatalf(\"err: %s\", err)\n\t}\n\tlow, err := CoerceNewVersion(\"1.0.0-0\")\n\tif err != nil {\n\t\tt.Fatalf(\"err: %s\", err)\n\t}\n\n\tif d := high.Compare(low); d != 1 {\n\t\tt.Errorf(\"expected 1.0.0--99 > 1.0.0-0 (got %d): leading-hyphen prerelease identifiers must be treated as alphanumeric\", d)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "Compare(CoerceNewVersion(\"1.0.0-0\")) on version 1.0.0--99 returns -1 instead of 1: ParseInt parses \"-99\" as a negative number so it is compared numerically against \"0\" instead of being treated as an alphanumeric identifier that outranks numerics."
+ }
+}

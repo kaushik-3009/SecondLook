@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7000,
+  "output_tokens": 1112,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 13545,
+  "cost_override": 0.00058714128,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "mux_secondlook_test.go",
+  "test_code": "// Copyright 2012 The Gorilla Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage mux\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// errCustom is a sentinel error a custom matcher might set on RouteMatch\n// before returning false.\nvar errCustom = errors.New(\"custom matcher failure\")\n\ntype customFailingMatcher struct{}\n\nfunc (customFailingMatcher) Match(r *http.Request, match *RouteMatch) bool {\n\tmatch.MatchErr = errCustom\n\treturn false\n}\n\n// TestMatchClearsStaleMatchErrOnSuccessfulMatch verifies that when an earlier\n// route's custom matcher sets MatchErr and fails, but a later route matches\n// successfully (with a handler), the stale MatchErr is cleared on the\n// successful match. Previously any non-nil MatchErr was cleared when a route\n// with a handler matched; it must not leak into a successful match.\nfunc TestMatchClearsStaleMatchErrOnSuccessfulMatch(t *testing.T) {\n\tr := NewRouter()\n\t// Route 1: custom matcher that fails and sets MatchErr.\n\tr.NewRoute().MatcherFunc(MatcherFunc(func(req *http.Request, match *RouteMatch) bool {\n\t\tmatch.MatchErr = errCustom\n\t\treturn false\n\t})).HandlerFunc(func(http.ResponseWriter, *http.Request) {})\n\n\thit := false\n\t// Route 2: a plain path route that matches the request and has a handler.\n\tr.HandleFunc(\"/ok\", func(http.ResponseWriter, *http.Request) { hit = true })\n\n\treq := httptest.NewRequest(\"GET\", \"http://example.com/ok\", nil)\n\tmatch := new(RouteMatch)\n\n\tif !r.Match(req, match) {\n\t\tt.Fatalf(\"expected successful match for /ok, got failure (MatchErr=%v)\", match.MatchErr)\n\t}\n\tif !hit {\n\t\tt.Fatal(\"expected handler to be invoked\")\n\t}\n\tif match.MatchErr != nil {\n\t\tt.Fatalf(\"expected MatchErr to be cleared on successful match, got %v\", match.MatchErr)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestMatchClearsStaleMatchErrOnSuccessfulMatch$' ./",
+  "bug_manifestation": "A custom matcher on an earlier route sets RouteMatch.MatchErr and returns false; a later route matches the request and has a handler. Because Route.Match now only clears MatchErr when it equals ErrMethodMismatch, the stale custom error survives on the successful match, causing consumers of MatchErr to treat a successfully-served request as failed."
+ }
+}

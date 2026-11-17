@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1013,
+  "output_tokens": 675,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9315,
+  "cost_override": 0.00016507854,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "lib/ejs.js",
+    "line": 292,
+    "end_line": 292,
+    "severity": "high",
+    "category": "api-misuse",
+    "title": "`includeSource` is deleted but is still exported from `module.exports`",
+    "explanation": "The PR removes the `includeSource` function definition, but `module.exports.includeSource = includeSource` remains in the exports block later in the file. Any call to `ejs.includeSource(path, options)` (used by downstream tools such as ejs-lint, and exercised by the repo's own API tests) now throws `ReferenceError: includeSource is not defined` instead of returning the source object.",
+    "failing_scenario": "`var ejs = require('ejs'); ejs.includeSource('foo.ejs', {})` \u2014 previously returned `{source, filename, template}`; now throws `ReferenceError: includeSource is not defined`. The existing test file tests the exported API and will fail.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 292,
+     "end_line": 292,
+     "replacement": "  return handleCache(opts);\n}\n\nfunction includeSource(path, options) {\n  var opts = utils.shallowCopy({}, options);\n  var includePath;\n  var template;\n  includePath = getIncludePath(path, opts);\n  template = fileLoader(includePath).toString().replace(_BOM, '');\n  opts.filename = includePath;\n  var templ = new Template(template, opts);\n  templ.generateSource();\n  return {\n    source: templ.source,\n    filename: includePath,\n    template: template\n  };\n}"
+    },
+    "rule_id": "dead-code-removal-breaks-public-api"
+   }
+  ]
+ }
+}

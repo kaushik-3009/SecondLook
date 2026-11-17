@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1173,
+  "output_tokens": 9097,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 85442,
+  "cost_override": 0.00189292158,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "flag_map_secondlook_test.go",
+  "test_code": "package cli\n\nimport (\n\t\"strings\"\n\t\"testing\"\n)\n\n// nilValue is a Value whose Get() deliberately returns nil, simulating a\n// custom ValueCreator whose underlying value cannot be cast to T.\ntype nilValue struct{}\n\nfunc (*nilValue) Set(s string) error { return nil }\nfunc (*nilValue) Get() any           { return nil }\nfunc (*nilValue) String() string     { return \"nilValue\" }\n\n// nilVC satisfies ValueCreator[int, struct{}] but hands out nilValue.\ntype nilVC struct{}\n\nfunc (nilVC) Create(val int, p *int, c struct{}) Value { return &nilValue{} }\nfunc (nilVC) ToString(t int) string                    { return \"\" }\n\n// TestSecondLookMapBaseNonCastableGet verifies that MapBase.Set returns an\n// error (rather than panicking) when the underlying value's Get() does not\n// yield the expected type T.\nfunc TestSecondLookMapBaseNonCastableGet(t *testing.T) {\n\tdict := map[string]int{}\n\tmb := &MapBase[int, struct{}, nilVC]{\n\t\tdict:  &dict,\n\t\tvalue: &nilValue{},\n\t}\n\n\tdefer func() {\n\t\tif r := recover(); r != nil {\n\t\t\tt.Fatalf(\"MapBase.Set panicked instead of returning an error: %v\", r)\n\t\t}\n\t}()\n\n\terr := mb.Set(\"a=b\")\n\tif err == nil {\n\t\tt.Fatal(\"expected an error when the value's Get() result cannot be cast to T, got nil\")\n\t}\n\tif !strings.Contains(err.Error(), \"unable to cast\") {\n\t\tt.Fatalf(\"expected 'unable to cast' error, got: %v\", err)\n\t}\n}\n",
+  "command": "set -eu\nSRC=$(pwd)\nDST=/tmp/slrepo\nSTUB=/tmp/slstubs\nrm -rf \"$DST\" \"$STUB\"\nmkdir -p \"$DST\" \"$STUB/smetrics\" \"$STUB/md2man/md2man\"\ntar --exclude=./.git -cf - . | tar -C \"$DST\" -xf -\n\ncat > \"$STUB/smetrics/go.mod\" <<'EOF'\nmodule github.com/xrash/smetrics\n\ngo 1.16\nEOF\ncat > \"$STUB/smetrics/smetrics.go\" <<'EOF'\npackage smetrics\n\n// Permissive offline stub: variadic interface{} accepts any call shape.\nfunc JaroWinkler(args ...interface{}) float64 { return 0 }\nfunc Jaro(args ...interface{}) float64        { return 0 }\nfunc Hamming(args ...interface{}) float64     { return 0 }\nEOF\n\ncat > \"$STUB/md2man/go.mod\" <<'EOF'\nmodule github.com/cpuguy83/go-md2man/v2\n\ngo 1.16\nEOF\ncat > \"$STUB/md2man/md2man/md2man.go\" <<'EOF'\npackage md2man\n\n// Permissive offline stub: variadic interface{} accepts any call shape.\nfunc Render(args ...interface{}) []byte { return nil }\nvar RoffRender interface{}\nEOF\n\nprintf '\\nreplace github.com/xrash/smetrics => %s/smetrics\\nreplace github.com/cpuguy83/go-md2man/v2 => %s/md2man\\n' \"$STUB\" \"$STUB\" >> \"$DST/go.mod\"\n\ncd \"$DST\" && go test -count=1 -run '^TestSecondLookMapBaseNonCastableGet$' ./\n",
+  "bug_manifestation": "MapBase.Set performs an unchecked type assertion i.value.Get().(T). With a custom ValueCreator whose Value.Get() returns a non-T value (e.g. nil), Set panics with 'interface conversion: interface {} is nil, not int' instead of returning an 'unable to cast' error, so the test's recover() triggers and the test fails."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2096,
+  "output_tokens": 252,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 2064,
+  "cost_override": 0.00022657536,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-default-camelcase.js",
+  "test_code": "var assert = require('assert');\n\nvar argv = require('yargs')([])\n    .option('i', { alias: 'index', default: 5 })\n    .argv;\n\nassert.strictEqual(argv.i, 5, 'default should be visible through the primary key');\nassert.strictEqual(argv.index, 5, 'default should be mirrored through the alias');\nassert.strictEqual(argv.index, argv.i, 'key and alias should be equal');",
+  "command": "node test/secondlook-default-camelcase.js",
+  "bug_manifestation": "argv.index (or argv.i) is undefined instead of 5, since minimist no longer propagates defaults to alias keys."
+ }
+}

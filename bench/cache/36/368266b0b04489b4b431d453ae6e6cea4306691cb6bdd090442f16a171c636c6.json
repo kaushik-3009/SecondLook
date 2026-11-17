@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1405,
+  "output_tokens": 2004,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 25503,
+  "cost_override": 0.00061050726,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "cobra/cmd/secondlook_initconfig_test.go",
+  "test_code": "package cmd\n\nimport (\n\t\"io/ioutil\"\n\t\"os\"\n\t\"path/filepath\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// TestSecondLookInitConfigPrintsError verifies that the initConfig function\n// generated into root.go prints the actual error (err) when homedir.Dir()\n// fails, rather than the empty `home` variable.\nfunc TestSecondLookInitConfigPrintsError(t *testing.T) {\n\ttmp, err := ioutil.TempDir(\"\", \"secondlook\")\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tdefer os.RemoveAll(tmp)\n\n\tproject := NewProjectFromPath(tmp)\n\tif err := os.MkdirAll(project.CmdPath(), 0755); err != nil {\n\t\tt.Fatal(err)\n\t}\n\n\tcreateRootCmdFile(project)\n\n\tb, err := ioutil.ReadFile(filepath.Join(project.CmdPath(), \"root.go\"))\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tcontent := string(b)\n\n\t// Isolate the error-handling branch of initConfig.\n\tstart := strings.Index(content, \"homedir.Dir()\")\n\tif start < 0 {\n\t\tt.Fatalf(\"generated root.go does not call homedir.Dir():\\n%s\", content)\n\t}\n\tend := strings.Index(content[start:], \"viper.AutomaticEnv\")\n\tif end < 0 {\n\t\tt.Fatalf(\"generated root.go does not contain initConfig body:\\n%s\", content)\n\t}\n\tbranch := content[start : start+end]\n\n\tif strings.Contains(branch, \"fmt.Println(home)\") {\n\t\tt.Errorf(\"initConfig error branch prints empty `home` variable instead of the error:\\n%s\", branch)\n\t}\n\tif !strings.Contains(branch, \"fmt.Println(err)\") {\n\t\tt.Errorf(\"initConfig error branch should print the error (fmt.Println(err)), got:\\n%s\", branch)\n\t}\n}\n",
+  "command": "GOFLAGS=-mod=vendor GOPROXY=off go test -count=1 -run 'TestSecondLook' ./cobra/cmd/",
+  "bug_manifestation": "The generated initConfig prints an empty line (fmt.Println(home)) instead of the actual error when homedir.Dir() fails, producing no diagnostic before os.Exit(1)."
+ }
+}

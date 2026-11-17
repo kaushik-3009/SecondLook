@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2745,
+  "output_tokens": 619,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4191,
+  "cost_override": 0.00022689414,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The bug is a module-resolution failure that only manifests in the repo's test harness (karma with plain CommonJS, which does not map directory imports to index.js). Requiring the real `add_years` module is enough: under the karma harness, `require('../parse')` throws 'Cannot find module ../parse' and the test fails on the PR's code; if the resolution works, the test just passes (the implementation is otherwise correct).",
+  "test_path": "src/add_years/secondlook_test.js",
+  "test_code": "var assert = require('assert')\nvar addYears = require('../add_years')\n\n// Sanity-check that the real add_years module loads and behaves correctly.\n// If require('../parse') cannot be resolved by the test harness, this file\n// fails to load and the test suite reports a failure.\nit('adds years to the given date', function() {\n  var result = addYears(new Date(2014, 8, 1), 5)\n  assert(result.getFullYear() === 2019)\n})\n\nit('supports negative amounts', function() {\n  var result = addYears(new Date(2014, 8, 1), -1)\n  assert(result.getFullYear() === 2013)\n})",
+  "command": "karma start config/karma.js",
+  "bug_manifestation": "Loading src/add_years/index.js under karma throws: Error: Cannot find module '../parse'"
+ }
+}

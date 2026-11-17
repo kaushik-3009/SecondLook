@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6535,
+  "output_tokens": 558,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 14843,
+  "cost_override": 0.00037337058,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "cobra/cmd/project.go",
+    "line": 74,
+    "end_line": 80,
+    "severity": "medium",
+    "category": "resource-leak",
+    "title": "LICENSE file handle is never closed",
+    "explanation": "The PR removes `defer licenseFile.Close()` but nothing else closes the file. Every call to `createLicenseFile` now leaks a file descriptor: even on the success path the *os.File is never closed, and on error paths (template parse/execute failure) the fd leaks too. Repeated `Create` calls or a failed template will accumulate open handles until the process hits the fd limit, and on success the OS may not have flushed/written the data referenced by other code before the file is closed later (or never). A test that calls Project.Create() repeatedly, or an Execute error triggered by an invalid Legal.Text template, will exhibit the leak.",
+    "failing_scenario": "Call p.createLicenseFile() where p.Legal.Text contains an invalid template directive like `{{` \u2014 template.Must panics/Execute returns error and the opened LICENSE fd is never closed; or call createLicenseFile in a loop and observe /proc/<pid>/fd growing until 'too many open files'.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 74,
+     "end_line": 80,
+     "replacement": "\tlicenseFile, err := os.Create(fmt.Sprintf(\"%s/LICENSE\", p.AbsolutePath))\n\tif err != nil {\n\t\treturn err\n\t}\n\tdefer licenseFile.Close()\n\n\tlicenseTemplate := template.Must(template.New(\"license\").Parse(p.Legal.Text))\n\treturn licenseTemplate.Execute(licenseFile, data)"
+    },
+    "rule_id": "cobra-go-basic/defer-close"
+   },
+   {
+    "path": "args.go",
+    "line": 104,
+    "end_line": 113,
+    "severity": "low",
+    "category": "api-misuse",
+    "title": "MatchAll with zero pargs accepts any args (nil validator)",
+    "explanation": "MatchAll() with no arguments returns a validator that always succeeds, silently disabling arg validation if used as cmd.Args = MatchAll() by mistake. This is arguably by design (combinator semantics), and there is no concrete failing scenario for current code, so this is informational only \u2014 no fix proposed.",
+    "failing_scenario": "No concrete failing scenario with existing code; flagged as low-confidence edge only.",
+    "confidence": 0.2,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "cobra-go-args/match-all-empty"
+   }
+  ]
+ }
+}

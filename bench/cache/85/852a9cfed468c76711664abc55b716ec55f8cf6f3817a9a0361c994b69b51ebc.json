@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 16408,
+  "output_tokens": 925,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 10281,
+  "cost_override": 0.00085074264,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "cobra/cmd/root.go",
+    "line": 69,
+    "end_line": 70,
+    "severity": "high",
+    "category": "logic",
+    "title": "Removed SetConfigType breaks discovery of the extension-less .cobra config file",
+    "explanation": "viper's config search only finds files that match the config name AND have a supported extension (or the type set via SetConfigType). The file this code looks for is named `.cobra` \u2014 a dotfile with no extension. Before this PR, `viper.SetConfigType(\"yaml\")` told viper to treat the found file as YAML, allowing it to be located. With that line removed, `viper.ReadInConfig()` at line 75 silently fails (ConfigFileNotFound), so a user's `~/.cobra` config is ignored and `Using config file:` is never printed. Failing scenario: create `~/.cobra` containing `foo: bar`, run the generated CLI with `--config` unset; previously viper found and read it, now it doesn't.",
+    "failing_scenario": "Write a valid YAML file to `~/.cobra`, run the app without `--config`. Expected: viper finds the file and prints 'Using config file: /home/user/.cobra'. Actual: config is not found/read at all.",
+    "confidence": 0.82,
+    "suggested_fix": {
+     "start_line": 69,
+     "end_line": 70,
+     "replacement": "\t\thome, err := homedir.Dir()\n\t\tcobra.CheckErr(err)\n\n\t\t// Search config in home directory with name \".cobra\" (without extension).\n\t\tviper.AddConfigPath(home)\n\t\tviper.SetConfigType(\"yaml\")\n\t\tviper.SetConfigName(\".cobra\")"
+    },
+    "rule_id": "viper-dotfile-config-type"
+   },
+   {
+    "path": "cobra/tpl/main.go",
+    "line": 88,
+    "end_line": 89,
+    "severity": "high",
+    "category": "logic",
+    "title": "Same removed SetConfigType breaks generated projects' extension-less config discovery",
+    "explanation": "Identical to the root.go case: the codegen template's initConfig searches for `~/.{{ .AppName }}`, a dotfile with no extension. Viper requires either a matching file extension or an explicit config type to locate a config; removing `viper.SetConfigType(\"yaml\")` means every project generated from this template silently stops reading its `~/.<AppName>` config file. Failing scenario: create a project via `cobra init`, create `~/.myapp` (YAML), run the binary without `--config`; previously the config was read, now it is ignored.",
+    "failing_scenario": "Generated app named `myapp`; create `~/.myapp` with valid YAML; run `myapp` without --config. Expected: config read. Actual: ReadInConfig returns ConfigFileNotFoundError and config values are unset.",
+    "confidence": 0.82,
+    "suggested_fix": {
+     "start_line": 88,
+     "end_line": 89,
+     "replacement": "\t\tviper.AddConfigPath(home)\n\t\tviper.SetConfigType(\"yaml\")\n\t\tviper.SetConfigName(\".{{ .AppName }}\")"
+    },
+    "rule_id": "viper-dotfile-config-type"
+   }
+  ]
+ }
+}

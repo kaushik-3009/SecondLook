@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5162,
+  "output_tokens": 422,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2564,
+  "cost_override": 0.00029150748,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "cmd/toml-test-decoder/main_secondlook_test.go",
+  "test_code": "package main\n\nimport (\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestSecondLookTranslatePreservesOffset(t *testing.T) {\n\ttz := time.FixedZone(\"CST\", 8*3600)\n\twhen := time.Date(2017, 6, 22, 16, 15, 21, 0, tz)\n\n\ttagged, ok := translate(when).(map[string]interface{})\n\tif !ok {\n\t\tt.Fatalf(\"translate returned %T, want map[string]interface{}\", translate(when))\n\t}\n\tgot, _ := tagged[\"value\"].(string)\n\n\t// The value must preserve the offset so it represents the same instant.\n\twant := \"2017-06-22T16:15:21+08:00\"\n\tif got != want {\n\t\tt.Errorf(\"datetime value = %q, want %q (offset must not be dropped or replaced with a literal Z)\", got, want)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./cmd/toml-test-decoder/",
+  "bug_manifestation": "The old code formats with \"Z07:00\", producing \"2017-06-22T16:15:21+08:00\", so the test passes. The PR's code formats with a literal \"Z\", producing \"2017-06-22T16:15:21Z\", which fails the string comparison (and silently changes the instant the datetime represents)."
+ }
+}

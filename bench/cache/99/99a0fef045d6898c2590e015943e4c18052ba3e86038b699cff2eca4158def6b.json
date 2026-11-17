@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5375,
+  "output_tokens": 385,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 5161,
+  "cost_override": 0.00038714346,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "parse_inline_table_secondlook_test.go",
+  "test_code": "package toml\n\nimport \"testing\"\n\n// A legal TOML document with a multi-key inline table must parse without\n// panicking/aborting. The inline-table parser is suspected of not consuming\n// the comma separators between key/value pairs, which makes it hit the\n// \"Expected key start\" bug path for `{b = 1, c = 2}`.\nfunc TestSecondLookInlineTableCommas(t *testing.T) {\n\t// Should parse without log.Fatalf (which would kill the test run).\n\tif _, err := Parse(\"a = {b = 1, c = 2}\"); err != nil {\n\t\tt.Fatalf(\"expected valid multi-key inline table to parse, got error: %v\", err)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./parse_inline_table_secondlook_test.go",
+  "bug_manifestation": "Parsing `a = {b = 1, c = 2}` hits the p.bug path ('Expected key start but instead found \",\"'), which calls log.Fatalf and aborts the process \u2014 so the test run fails. On fixed code, Parse returns (map, nil) and the test passes."
+ }
+}

@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9404,
+  "output_tokens": 471,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5799,
+  "cost_override": 0.00047681568,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "command.go",
+    "line": 312,
+    "end_line": 312,
+    "severity": "medium",
+    "category": "logic",
+    "title": "VisibleFlagCategories may now include hidden flags / drop empty-category filtering, depending on helper behaviour",
+    "explanation": "The old inline code only added flags whose GetCategory() was non-empty, but it added them regardless of whether the flag is hidden. The replacement newFlagCategoriesFromFlags is not shown in the diff; if its behaviour differs (e.g. it skips hidden flags, applies a DefaultCategory, or orders categories differently), VisibleFlagCategories output changes and templates consuming it (template.go:14/49/72) render different help output. Failing scenario: a Command with a hidden flag carrying a category, plus a test asserting the category absent from VisibleFlagCategories, fails if the helper keeps hidden flags \u2014 or vice versa a help-output golden test fails if it drops them. Without the helper's source visible in this diff, this cannot be confirmed, so it is proposed at low confidence and may be noise.",
+    "failing_scenario": "Command{Flags: []Flag{&StringFlag{Name: \"cfg\", Category: \"Configuration\", Hidden: true}}}; call VisibleFlagCategories and compare output with the pre-change implementation.",
+    "confidence": 0.05,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "SUGGESTED"
+   }
+  ]
+ }
+}

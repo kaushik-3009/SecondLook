@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2766,
+  "output_tokens": 221,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2383,
+  "cost_override": 0.00015526764,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed with exit=2 before executing any test: the go test invocation was malformed (`invalid value \"no:cacheprovider\" for flag -p: parse error`). This is an infrastructure/setup failure, not a test exercising the code. Since the test never ran, we cannot confirm the claimed defect, and the identical BASE failure gives no signal about whether the bug was introduced by this PR. (Note: the described collision logic at lines 946-948, which only checks PersistentFlags and not local flags when copying flag.CommandLine flags, is plausibly a real defect, but this run does not demonstrate it.)"
+ }
+}

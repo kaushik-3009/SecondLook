@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11526,
+  "output_tokens": 1433,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 14731,
+  "cost_override": 0.00074028636,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "command.go",
+    "line": 688,
+    "end_line": 689,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Moving the !Runnable() check before the version block breaks --version on non-runnable commands",
+    "explanation": "Previously the code checked the `--version` flag before returning flag.ErrHelp for non-runnable commands, so a group command with `Version` set and no Run function correctly printed the version template for `prog --version`. With the check moved to line 688, the command now returns flag.ErrHelp immediately whenever it is not runnable, so `prog --version` prints help/usage instead of the version, and the version handling at lines 693-706 becomes unreachable for such commands.",
+    "failing_scenario": "Build a root command: `root := &Command{Use: \"prog\", Version: \"1.2.3\"}` (no Run). Execute with args `--version`. Before this change output was \"prog version 1.2.3\"; after this change flag.ErrHelp is returned at line 688 and the help/usage is printed instead of the version string.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 688,
+     "end_line": 689,
+     "replacement": "\tif helpVal {\n\t\treturn flag.ErrHelp\n\t}"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "powershell_completions.go",
+    "line": 76,
+    "end_line": 76,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "escapeStringForPowerShell does not escape single-quoted-string-breaking characters other than quotes (newlines)",
+    "explanation": "Flag usage strings and command Short strings are interpolated inside single-quoted PowerShell string literals (lines 58, 60, 65). The escape function only doubles single quotes. If a flag usage or command description contains a newline, the generated CompletionResult string literal spans lines and produces an invalid/broken PowerShell script. Bash completions strip such content; here nothing does.",
+    "failing_scenario": "A command registers a flag with `Usage: \"do it\\nnow\"`. GenPowerShellCompletion emits `[CompletionResult]::new('--f', 'f', [CompletionResultType]::ParameterName, 'do it\nnow')` where the literal contains a raw newline; the generated script fails to parse when dot-sourced in PowerShell.",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "powershell_completions.go",
+    "line": 97,
+    "end_line": 99,
+    "severity": "low",
+    "category": "resource-leak",
+    "title": "GenPowerShellCompletionFile ignores error returned by deferred Close",
+    "explanation": "`defer outFile.Close()` discards the close error, and the write is buffered through GenPowerShellCompletion's internal buf plus the OS file handle. On some platforms (notably Windows file systems used by cobra's users), Close can fail and data can be silently lost while the function reports success.",
+    "failing_scenario": "Create the completion file on a filesystem that fails on close (or hit a disk-full condition flush at close); the function returns nil even though the file content is incomplete.",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

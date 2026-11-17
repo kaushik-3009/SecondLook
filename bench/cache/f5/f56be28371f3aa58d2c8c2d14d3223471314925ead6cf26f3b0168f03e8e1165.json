@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3159,
+  "output_tokens": 392,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 11246,
+  "cost_override": 0.00020275794,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "cobra/cmd/secondlook_tpl_config_type_test.go",
+  "test_code": "package cmd\n\nimport (\n\t\"strings\"\n\t\"testing\"\n)\n\nfunc TestSecondLookRootTemplateSetConfigType(t *testing.T) {\n\ttpl := string(RootTemplate())\n\n\t// The generated initConfig searches for a dotfile without extension\n\t// (\".{{ .AppName }}\"). Viper can only discover such a file when an\n\t// explicit config type is set, so the template must keep calling\n\t// viper.SetConfigType(\"yaml\") before SetConfigName.\n\tinitIdx := strings.Index(tpl, \"viper.AddConfigPath(home)\")\n\tif initIdx < 0 {\n\t\tt.Fatal(\"RootTemplate does not contain viper.AddConfigPath(home)\")\n\t}\n\twindow := tpl[max(0, initIdx-300):initIdx]\n\tif !strings.Contains(window, \"viper.SetConfigType(\\\"yaml\\\")\") {\n\t\tt.Fatalf(\"RootTemplate initConfig no longer calls viper.SetConfigType(\\\"yaml\\\") before AddConfigPath; extension-less config discovery of ~/.<AppName> will silently fail\\nwindow:\\n%s\", window)\n\t}\n}\n\nt func init() { }",
+  "command": "go test -count=1 -run '^TestSecondLook' ./cobra/cmd/",
+  "bug_manifestation": "Projects generated with `cobra init --viper` will no longer load their `~/.<AppName>` (extension-less) config file because the generated `initConfig` template is missing `viper.SetConfigType(\"yaml\")`, causing viper's search to find no file whose extension matches."
+ }
+}

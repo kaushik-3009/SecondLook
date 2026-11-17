@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3397,
+  "output_tokens": 433,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4356,
+  "cost_override": 0.00022012254,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises the real isEmpty/Empty code (no mocking), fails on HEAD at exactly the claimed lines (the Map case was removed from the switch, so a zero-length map falls through to `return false`), and passes on BASE, showing the PR introduced the regression. Although the Empty doc comment only mentions nil, \"\", false, 0 and zero-length slices, treating a zero-length map as empty was the established (and obviously intended) behavior before this PR \u2014 removing it silently changes the public meaning of Empty/NotEmpty for maps with no test coverage, which is a genuine logic regression. The HEAD failure messages match the claimed defect precisely, and the earlier exit-127 was a harness artifact, not the cause of the failure."
+ }
+}

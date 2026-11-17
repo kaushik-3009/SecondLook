@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6382,
+  "output_tokens": 444,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4074,
+  "cost_override": 0.0003462426,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/strict_check_aliases.secondlook.js",
+  "test_code": "var yargs = require('../index');\n\n// The strict-mode block declares `var aliases = {}` which, due to hoisting,\n// shadows the minimist alias map passed to check() functions. With strict\n// enabled, a check() that inspects the canonical->aliases map (e.g. via\n// `option` aliases) sees the wrong data.\ndescribe('secondlook: strict mode should not clobber aliases passed to check()', function () {\n    it('passes the minimist alias map to check functions', function () {\n        var failure = null;\n\n        yargs(['-i', '3'])\n            .option('i', {\n                alias: 'index'\n            })\n            .strict()\n            .check(function (argv, aliases) {\n                // minimist returns canonical -> [aliases]; with the bug the\n                // hoisted strict-mode map (alias -> canonical) is passed\n                // instead, so aliases.i is undefined.\n                if (!aliases || aliases.i === undefined) {\n                    return 'check received wrong aliases map';\n                }\n                return true;\n            })\n            .fail(function (msg) {\n                failure = msg;\n            })\n            .parse(['-i', '3']);\n\n        if (failure) {\n            throw new Error('unexpected failure: ' + failure);\n        }\n    });\n});",
+  "command": "mocha -R nyan test/strict_check_aliases.secondlook.js",
+  "bug_manifestation": "With strict() enabled, the hoisted `var aliases = {}` shadows the minimist alias map, so check() receives the strict-mode alias->canonical subset instead of canonical->aliases; checks relying on the second argument see undefined/incorrect data and spuriously fail."
+ }
+}

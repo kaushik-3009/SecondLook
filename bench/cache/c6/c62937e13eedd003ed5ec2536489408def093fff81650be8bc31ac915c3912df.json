@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 865,
+  "output_tokens": 903,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 7636,
+  "cost_override": 0.00029397654,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Previously the test failed on infrastructure: re-running the test binary as a child with a faked HOME broke Go module resolution (go-md2man cache path). The fix runs everything in-process: set a temp HOME containing an extensionless `.cobra` file, call the real `initConfig()`, and assert that viper discovered/read that file.",
+  "test_path": "cobra/cmd/root_secondlook_test.go",
+  "test_code": "package cmd\n\nimport (\n\t\"os\"\n\t\"path/filepath\"\n\t\"testing\"\n)\n\n// A config file named \".cobra\" (no extension) in the home directory must be\n// discovered and read by initConfig(). Viper only finds extensionless files\n// when a config type is set, so the \"yaml\" type must be configured; without it\n// ReadInConfig() fails with ConfigFileNotFound and ConfigFileUsed() stays empty.\nfunc TestSecondLookInitConfigFindsExtensionlessHomeConfig(t *testing.T) {\n\thome, err := os.MkdirTemp(\"\", \"cobrahome\")\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tdefer os.RemoveAll(home)\n\n\tcfgPath := filepath.Join(home, \".cobra\")\n\tif err := os.WriteFile(cfgPath, []byte(\"foo: bar\\n\"), 0644); err != nil {\n\t\tt.Fatal(err)\n\t}\n\n\toldHome, hadHome := os.LookupEnv(\"HOME\")\n\toldCfgFile := cfgFile\n\toldConfigFileUsed := viper.ConfigFileUsed()\n\tdefer func() {\n\t\tif hadHome {\n\t\t\tos.Setenv(\"HOME\", oldHome)\n\t\t} else {\n\t\t\tos.Unsetenv(\"HOME\")\n\t\t}\n\t\tcfgFile = oldCfgFile\n\t\tviper.SetConfigFile(oldConfigFileUsed)\n\t}()\n\n\tif err := os.Setenv(\"HOME\", home); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tcfgFile = \"\" // no --config flag; fall back to the home-directory search\n\n\tinitConfig() // real code under test\n\n\tused := viper.ConfigFileUsed()\n\tif used == \"\" {\n\t\tt.Fatalf(\"expected initConfig to discover and read the extensionless config file %s, but viper did not find any config file\", cfgPath)\n\t}\n\tif used != cfgPath {\n\t\tt.Fatalf(\"expected viper to use %s, got %q\", cfgPath, used)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLookInitConfigFindsExtensionlessHomeConfig$' ./cobra/cmd/",
+  "bug_manifestation": "Baseline: `viper.SetConfigType(\"yaml\")` present \u2192 `.cobra` file is discovered, `ConfigFileUsed()` returns the path. PR head: without the type set, `viper.ReadInConfig()` cannot locate extensionless `.cobra`, `ConfigFileUsed()` is empty \u2192 test fails."
+ }
+}

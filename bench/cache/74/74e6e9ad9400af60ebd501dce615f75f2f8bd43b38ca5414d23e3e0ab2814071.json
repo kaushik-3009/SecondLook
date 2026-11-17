@@ -1,0 +1,18 @@
+{
+ "stage": "skeptic",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10397,
+  "output_tokens": 513,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9285,
+  "cost_override": 0.00052575534,
+  "provider": "Wafer"
+ },
+ "output": {
+  "upheld": false,
+  "confidence": 0.95,
+  "explanation": "The claim is refuted by tracing the code. `split` uses `strings.SplitN(str, sep, 2)`, which finds the separator *anywhere* in the string, not only at a parameter boundary. For `multipart/form-data; boundary=xyz; charset=utf-8`:\n\n- Line 29: `split(ce, \";\")` \u2192 `ce = \"boundary=xyz; charset=utf-8\"` (everything after the first semicolon).\n- Line 30: `split(ce, \"charset=\")` \u2192 the separator `charset=` IS present (after `boundary=xyz; `), so `ce = \"utf-8\"`. The claimed failure 'split finds nothing so ce becomes \"\"' is wrong \u2014 SplitN locates `charset=` regardless of preceding parameters.\n- Line 31: `split(ce, \";\")` \u2192 no `;` remains, so `ce = \"utf-8\"`.\n\nResult: `utf-8` matches, the request passes through to the next handler \u2014 exactly the expected behavior. Line 29's first split only discards the media type (`multipart/form-data`); all remaining parameters, including ones before `charset=`, stay in `ce` and are correctly searched.\n\nThe only mild imperfection is the second line dropping everything before `charset=`'s value if `charset=` appears mid-value of another parameter (e.g., `boundary=charset=x`), which would leave `ce = \"x\"` \u2014 an obscure edge case, not the scenario claimed, and the function is best-effort parsing rather than a strict RFC parser. A maintainer would not treat the reported scenario as a real defect since the described input behaves correctly."
+ }
+}

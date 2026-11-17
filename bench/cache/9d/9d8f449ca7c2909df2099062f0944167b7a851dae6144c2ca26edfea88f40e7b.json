@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 15974,
+  "output_tokens": 1494,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 17039,
+  "cost_override": 0.00093634596,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "meta.go",
+    "line": 139,
+    "end_line": 140,
+    "severity": "high",
+    "category": "data-loss",
+    "title": "Key.add aliasing: append writes into a backing array shared with other Keys",
+    "explanation": "The original code always allocated a fresh slice, so the Key returned by add() never shared storage with its input. The new fast path `return append(k, piece)` mutates the input's backing array whenever it has spare capacity. Keys are passed around and stored (e.g. md.context, MetaData.Keys(), encoder key chains), so a later add() on a sibling/parent Key can overwrite the piece written here, producing wrong keys.",
+    "failing_scenario": "Take k := Key{\"a\", \"b\"} with a backing array of cap 3 (e.g. built via append from an empty Key, or obtained from MetaData.Keys() where two keys share a truncated backing array). Call k1 := k.add(\"c\") -> k1 = [a b c]. Then call k2 := k[:2].add(\"d\") (same backing array) -> this overwrites index 2, so k1 becomes [a b d] instead of [a b c]. Any decoder/encoder path that builds sibling keys from a shared parent context yields wrong md.decoded entries or wrong encoder output.",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 138,
+     "end_line": 140,
+     "replacement": "\tif cap(k) > len(k) {\n\t\tnewKey := make(Key, len(k)+1, cap(k))\n\t\tcopy(newKey, k)\n\t\tnewKey[len(k)] = piece\n\t\treturn newKey\n\t}"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "error.go",
+    "line": 189,
+    "end_line": 195,
+    "severity": "high",
+    "category": "other",
+    "title": "errLexInlineTableNL type and usageInlineNewline removed but still referenced by the lexer",
+    "explanation": "The PR deletes the errLexInlineTableNL type (removed from the type block at lines 189-195) and the usageInlineNewline constant (removed at lines 243+), along with its Error()/Usage() methods. If the lexer (lex.go) still constructs errLexInlineTableNL{} for newlines inside inline tables \u2014 which it does in this repo, since there is no lexer change in this diff \u2014 the package no longer compiles, or the inline-table-newline error path loses its usage text.",
+    "failing_scenario": "Run `go build ./...` (or `go test ./...`): if lex.go contains `errLexInlineTableNL{}`, compilation fails with 'undefined: errLexInlineTableNL' / 'undefined: usageInlineNewline'. If compile succeeds, the removal is inconsistent and the inline-table newline diagnostic silently degrades.",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "error.go",
+    "line": 319,
+    "end_line": 324,
+    "severity": "low",
+    "category": "other",
+    "title": "TOML 1.1 note moved inside usageDate string",
+    "explanation": "Lines 319-324 remove the closing backtick at the old position and the `// TOML 1.1:` comment, moving 'The seconds part in times is optional...' plus its examples inside the usageDate raw string. This changes the output of ParseError.ErrorWithUsage() for every invalid-datetime error: the TOML 1.1 (experimental) hint is now printed unconditionally as if it were part of the standard usage text, and the '15:04:05.856018510' list is followed by extra lines not present before.",
+    "failing_scenario": "Decode `D = 2006-01-99` into a struct and call ErrorWithUsage(): output now ends with the extra block 'The seconds part in times is optional...' instead of ending after the fractional-seconds examples. Any test or tooling comparing exact usage output (e.g. TestParseError's datetime case) that checks the tail of the message fails.",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

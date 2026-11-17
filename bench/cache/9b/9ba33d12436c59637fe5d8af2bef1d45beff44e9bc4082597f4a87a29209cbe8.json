@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 18057,
+  "output_tokens": 772,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 11562,
+  "cost_override": 0.00089143758,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "command.go",
+    "line": 1508,
+    "end_line": 1508,
+    "severity": "high",
+    "category": "logic",
+    "title": "LocalFlags no longer includes flags that shadow a parent persistent flag",
+    "explanation": "The original condition deliberately added a local flag when it shadows a parent PFlag (`f != c.parentsPflags.Lookup(f.Name)` compares flag pointers). The new condition (`c.parentsPflags.Lookup(f.Name) == nil`) drops any local flag whose *name* matches a parent persistent flag. Scenario: root has PersistentFlags().String(\"verbose\", ...) and child defines its own Flags().String(\"verbose\", ...) with a different default/description. Child.LocalFlags() now excludes the child's flag: `{{.LocalFlags.FlagUsages}}` in help templates (command.go:517) no longer shows the child's local definition, InheritedFlags (which is parentsPflags minus LocalFlags, line 1483) incorrectly lists \"verbose\" as inherited even though the child overrides it, and HasAvailableLocalFlags (line 1607) may report the child as having no local flags. This regresses the documented shadowing behavior the old comment described.",
+    "failing_scenario": "root := &Command{Use: \"root\", Run: emptyRun}; root.PersistentFlags().Bool(\"verbose\", false, \"root\"); child := &Command{Use: \"child\", Run: emptyRun}; child.Flags().Bool(\"verbose\", true, \"child\"); root.AddCommand(child); then assert child.LocalFlags().Lookup(\"verbose\") is the child's flag \u2014 with this PR it is not present in LocalFlags (Lookup returns the... actually it returns nil since the flag was never added), while help output shows the parent's flag instead of the child's.",
+    "confidence": 0.92,
+    "suggested_fix": {
+     "start_line": 1507,
+     "end_line": 1511,
+     "replacement": "\taddToLocal := func(f *flag.Flag) {\n\t\t// Add the flag if it is not a parent PFlag, or it shadows a parent PFlag\n\t\tif c.lflags.Lookup(f.Name) == nil && f != c.parentsPflags.Lookup(f.Name) {\n\t\t\tc.lflags.AddFlag(f)\n\t\t}\n\t}"
+    },
+    "rule_id": "user_rule_1"
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1904,
+  "output_tokens": 2592,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 17510,
+  "cost_override": 0.00092540448,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Bug is real and testable at the public API level: `attr.make_class` with a non-identifier class name must work, but the PR's `_make_attr_tuple_class` compiles generated source containing that name and crashes. The previous attempts did trigger it, but the failure surfaced as a bare `SyntaxError` which was classified as an infrastructure/collection error rather than a meaningful test failure; the test below catches that internal crash and converts it into an explicit `pytest.fail` with an explanatory message, then asserts the full correct behaviour (creation, instantiation, `attr.fields` and its name-properties).",
+  "test_path": "tests/test_secondlook_make_class_invalid_name.py",
+  "test_code": "from __future__ import absolute_import, division, print_function\n\nimport pytest\n\nimport attr\n\n\ndef _make_class(name, attr_names):\n    \"\"\"\n    Create an attrs class, reporting any internal crash as a test failure.\n    \"\"\"\n    try:\n        return attr.make_class(name, attr_names)\n    except Exception as e:\n        pytest.fail(\n            \"attr.make_class({name!r}, {attr_names!r}) raised {type}: {msg}. \"\n            \"make_class accepts arbitrary name strings (it uses type() \"\n            \"under the hood), so attrs must not crash on them.\".format(\n                name=name,\n                attr_names=attr_names,\n                type=type(e).__name__,\n                msg=e,\n            )\n        )\n\n\ndef test_make_class_with_non_identifier_name():\n    \"\"\"\n    `attr.make_class` must accept class names that are not valid Python\n    identifiers (e.g. \"my-class\"), since it creates the class via `type`.\n    \"\"\"\n    C = _make_class(\"my-class\", [\"x\"])\n    instance = C(1)\n    assert instance.x == 1\n    assert [a.name for a in attr.fields(C)] == [\"x\"]\n\n\ndef test_make_class_with_dotted_name():\n    \"\"\"\n    Names containing dots (typical for programmatic/nested class names)\n    must also work.\n    \"\"\"\n    C = _make_class(\"pkg.sub.MyClass\", [\"y\"])\n    assert C(2).y == 2\n\n\ndef test_fields_properties_with_non_identifier_name():\n    \"\"\"\n    `attr.fields` must return a tuple subclass with a property per attribute\n    name, also for classes with non-identifier names.\n    \"\"\"\n    C = _make_class(\"my-class\", [\"a\", \"b\"])\n    attrs = attr.fields(C)\n    assert attrs.a is attrs[0]\n    assert attrs.b is attrs[1]\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_make_class_invalid_name.py",
+  "bug_manifestation": "On the PR code, `attr.make_class(\"my-class\", [\"x\"])` crashes with `SyntaxError: invalid syntax` inside `_make_attr_tuple_class` (src/attr/_make.py line 132), because the generated class-body source `class my-classAttributes(tuple):` is not valid Python. The test asserts the correct behaviour (class creation, instantiation, and attribute-name properties on `attr.fields` all work) and fails via `pytest.fail` with an explanatory message instead of an opaque internal SyntaxError."
+ }
+}

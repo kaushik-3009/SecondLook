@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12378,
+  "output_tokens": 1017,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 11006,
+  "cost_override": 0.00069993396,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tree_secondlook_test.go",
+  "test_code": "// Copyright 2013 Julien Schmidt. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage gin\n\nimport (\n\t\"strings\"\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/assert\"\n)\n\n// TestSecondLookCatchAllConflictNoChildren asserts that registering a catch-all\n// route that conflicts with an existing leaf route ending in '/' raises the\n// informative conflict panic (not an index-out-of-range runtime panic), even\n// when the conflicting node has no children.\nfunc TestSecondLookCatchAllConflictNoChildren(t *testing.T) {\n\troot := &node{}\n\t// Existing route is a leaf whose path ends with '/': node has no children.\n\troot.addRoute(\"/foo/\", nil)\n\n\tdefer func() {\n\t\tr := recover()\n\t\tif r == nil {\n\t\t\tt.Fatal(\"expected a panic when registering conflicting catch-all\")\n\t\t}\n\t\tpanicMsg, ok := r.(string)\n\t\tassert.True(t, ok, \"expected string panic, got %v\", r)\n\t\tassert.True(t, strings.Contains(panicMsg, \"conflicts with existing path segment\"),\n\t\t\t\"expected conflict panic message, got: %v\", panicMsg)\n\t}()\n\n\troot.addRoute(\"/foo/*all\", nil)\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "With the guard removed, root.addRoute(\"/foo/*all\", nil) reaches insertChild where n.path == \"/foo/\" ends in '/' and n.children is empty, so n.children[0] triggers a runtime index-out-of-range panic instead of the intended 'catch-all wildcard ... conflicts with existing path segment' panic. The test recovers the panic and asserts it is the informative conflict panic with the expected message; it fails on buggy code because the panic is not a string with that message."
+ }
+}

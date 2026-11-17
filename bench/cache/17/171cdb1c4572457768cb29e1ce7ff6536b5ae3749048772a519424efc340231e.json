@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1913,
+  "output_tokens": 1375,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 10181,
+  "cost_override": 0.00051705126,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Double rounding: `minutes` is rounded once at line 216, then `hours = roundingMethodFn(minutes / 60)` rounds again at line 247. With roundingMethod 'round', an elapsed time of 1h 29m 40s (5380 s \u2248 1.494 h) should yield '1 hour' (round once from the raw elapsed time), but the buggy code rounds minutes up to 90 and then rounds 90/60 = 1.5 \u2192 2, yielding '2 hours'. The previous run failed only because `npx jest` tried to hit the network; the repo is a karma/mocha package, so the test uses mocha-style globals and runs with local mocha + @babel/register (no network access needed).",
+  "test_path": "src/formatDistanceStrict/secondlook.test.js",
+  "test_code": "import assert from 'assert'\nimport formatDistanceStrict from './index'\n\n// Correct behaviour: the rounding method must be applied once, to the raw\n// elapsed time. The buggy code rounds to minutes first (line 216) and then\n// rounds minutes/60 again (line 247). For an elapsed time of 1h 29m 40s\n// (5380 s \u2248 1.494 h) a single round gives '1 hour'; double rounding gives\n// round(round(89.67) / 60) = round(1.5) = 2 \u2192 '2 hours'.\n\ndescribe('formatDistanceStrict double rounding', function () {\n  it('rounds the hour unit once from the raw elapsed time', function () {\n    var earlier = new Date(2020, 0, 1, 0, 0, 0)\n    var later = new Date(2020, 0, 1, 1, 29, 40) // 5380 seconds elapsed\n\n    var result = formatDistanceStrict(later, earlier, {\n      unit: 'hour',\n      roundingMethod: 'round'\n    })\n\n    // 5380 / 3600 \u2248 1.494 \u2192 '1 hour'\n    assert.strictEqual(result, '1 hour')\n  })\n})\n",
+  "command": "npx mocha --require @babel/register src/formatDistanceStrict/secondlook.test.js --reporter spec --bail --timeout 5000 2>&1 | tail -n 40; exit ${PIPESTATUS[0]}",
+  "bug_manifestation": "`hours` is computed by rounding the already-rounded `minutes` (line 247), instead of rounding the raw elapsed time once. For unit 'hour' with roundingMethod 'round', elapsed 5380 s should give '1 hour' (1.494 h), but the code yields '2 hours' because minutes is rounded to 90 and 90/60 = 1.5 rounds up to 2."
+ }
+}

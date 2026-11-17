@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9182,
+  "output_tokens": 301,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2724,
+  "cost_override": 0.00043661772,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_make_class_invalid_name.py",
+  "test_code": "from __future__ import absolute_import, division, print_function\n\nimport attr\n\n\ndef test_make_class_with_non_identifier_name():\n    \"\"\"\n    `attr.make_class` accepts arbitrary class name strings (it uses `type`\n    under the hood), so names that aren't valid Python identifiers, like\n    \"my-class\", must not break class creation.\n    \"\"\"\n    C = attr.make_class(\"my-class\", [\"x\"])\n    instance = C(1)\n    assert instance.x == 1\n    assert [a.name for a in attr.fields(C)] == [\"x\"]\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_make_class_invalid_name.py",
+  "bug_manifestation": "attr.make_class with a name that isn't a valid Python identifier (e.g. \"my-class\") raises SyntaxError inside _make_attr_tuple_class when compiling the generated class source, whereas type(name, ...) would previously accept any name string."
+ }
+}

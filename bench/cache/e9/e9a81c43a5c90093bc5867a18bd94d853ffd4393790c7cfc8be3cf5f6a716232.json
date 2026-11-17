@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4064,
+  "output_tokens": 531,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7905,
+  "cost_override": 0.00026570808,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "On HEAD, NewCompressor(5, \"/*\") passes validation: strings.CutSuffix(\"/*\", \"/*\") yields before=\"\", so it registers allowedWildcards[\"\"], which isCompressible can never match. The test fails on HEAD exactly as claimed: no Content-Encoding header and a non-gzip body. On BASE, NewCompressor panics on '/*' (Unsupported content-type wildcard pattern '/*'), so this silent no-op behavior was introduced by this PR's relaxed validation. The expectation is reasonable: the panic message itself advertises '<type>/*' wildcard support, so if '/*' is now accepted rather than rejected, it must act as a catch-all; silently compressing nothing is a genuine defect."
+ }
+}

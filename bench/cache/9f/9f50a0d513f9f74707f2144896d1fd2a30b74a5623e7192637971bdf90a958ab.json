@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1018,
+  "output_tokens": 923,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 5923,
+  "cost_override": 0.00030398148,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The suspected bug is real: addYears using setFullYear rolls Feb 29 to Mar 1 instead of clamping to Feb 28. The previous run actually reached the assertion, but the test did not follow the repo's test conventions (it ran as a plain script with process-level asserts instead of the repo's mocha-based `*_test.js` convention), which can mask results. The rewritten test uses mocha's describe/it style, matching the repo's other tests (e.g. `index_test.js`).",
+  "test_path": "src/add_years/secondlook_test.js",
+  "test_code": "var expect = require('chai').expect\nvar addYears = require('./index.js')\n\nvar oldDate\n\ndescribe('addYears (secondlook)', function() {\n  beforeEach(function() {\n    oldDate = new Date(2016, 1 /* Feb */, 29)\n  })\n\n  it('adds a year to Feb 29 of a leap year, clamping to Feb 28 of the non-leap year', function() {\n    var result = addYears(oldDate, 1)\n    expect(result.getFullYear()).to.equal(2017)\n    expect(result.getMonth()).to.equal(1)\n    expect(result.getDate()).to.equal(28)\n    expect(result).to.equalTime(new Date(2017, 1, 28))\n  })\n\n  it('adds a year to Feb 28 of a non-leap year unchanged', function() {\n    var result = addYears(new Date(2015, 1, 28), 1)\n    expect(result).to.equalTime(new Date(2016, 1, 28))\n  })\n\n  it('adds years to a regular date', function() {\n    var result = addYears(new Date(2014, 8, 1), 5)\n    expect(result).to.equalTime(new Date(2019, 8, 1))\n  })\n})\n",
+  "command": "node_modules/.bin/mocha src/add_years/secondlook_test.js --timeout 5000 2>&1 || npx mocha src/add_years/secondlook_test.js --timeout 5000\n",
+  "bug_manifestation": "addYears(new Date(2016, 1, 29), 1) returns Mar 1 2017 (month index 2) instead of Feb 28 2017 (month index 1), because setFullYear(year+amount) rolls over Feb 29 rather than clamping to Feb 28."
+ }
+}

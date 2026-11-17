@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2877,
+  "output_tokens": 1837,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 23258,
+  "cost_override": 0.00045425358,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous failure was purely module-load setup: this vintage codebase expects globals (Class/Plugin, and process.mixin) to exist before the session plugin file is evaluated. The test now loads the repo's own core first (falling back to a tiny loader shim if absent), shims process.mixin if missing, and then calls the real Session.init through the public API, asserting a pre-built store instance is adopted as-is.",
+  "test_path": "test/session.secondlook.test.js",
+  "test_code": "// Verifies that Session.init({ store: <instance> }) adopts the given store\n// instance as-is instead of attempting to `new` it (which would throw).\n\nvar assert = require('assert')\n\n// --- Load-time setup: this old codebase expects certain globals. Prefer the\n// --- repo's own core definitions; only fall back to a minimal loader shim.\nvar g = global\nif (typeof g.Class !== 'function') {\n  try {\n    var core = require(__dirname + '/../lib/express')\n    ;['Class', 'Plugin', 'Extensible', 'set', 'uid'].forEach(function (k) {\n      if (core[k] && !g[k]) g[k] = core[k]\n    })\n  } catch (e) {\n    try {\n      var c2 = require(__dirname + '/../lib/express/core')\n      ;['Class', 'Plugin', 'Extensible', 'set', 'uid'].forEach(function (k) {\n        if (c2[k] && !g[k]) g[k] = c2[k]\n      })\n    } catch (e2) {}\n  }\n}\nif (typeof g.Class !== 'function') {\n  // Minimal loader shim so the plugin module itself can be evaluated.\n  g.Class = function (methods) {\n    var C = function () { if (C.prototype.init) C.prototype.init.apply(this, arguments) }\n    C.prototype = methods\n    C.extend = function (ext) {\n      var D = function () { if (D.prototype.init) D.prototype.init.apply(this, arguments) }\n      D.prototype = Object.create(C.prototype)\n      for (var k in ext) {\n        if (k === 'extend') continue\n        if (C[k] === undefined) D[k] = ext[k] // static\n        D.prototype[k] = ext[k]\n      }\n      D.extend = C.extend\n      return D\n    }\n    return C\n  }\n}\nif (typeof g.Plugin !== 'function') g.Plugin = g.Class\nif (!process.mixin) {\n  process.mixin = function (obj, src) {\n    for (var k in src) obj[k] = src[k]\n    return obj\n  }\n}\n\n// --- Code under test\nvar session = require(__dirname + '/../lib/express/plugins/session')\n\nvar store = new session.MemoryStore()\nstore.store['shared'] = 'marker'\n\n// Correct behaviour: a pre-built store instance is used directly.\n// If the suspected bug is real, `new (this.store || MemoryStore)(options)`\n// throws `TypeError: not a constructor` here and the test fails.\nassert.doesNotThrow(function () {\n  session.Session.init({ store: store, reapInterval: 3600000 })\n}, 'Session.init should accept a pre-built store instance')\n\nassert.strictEqual(session.Session.store, store,\n  'Session should use the provided store instance directly')\nassert.strictEqual(session.Session.store.store['shared'], 'marker',\n  'the store instance should be adopted, not re-created')\nassert.strictEqual(typeof session.Session.store.fetch, 'function',\n  'adopted store should expose fetch()')\n\nconsole.log('ok: Session.init({ store: <instance> }) uses the given store')\nprocess.exit(0)\n",
+  "command": "node test/session.secondlook.test.js",
+  "bug_manifestation": "With the PR's line `this.store = new (this.store || exports.MemoryStore)(options)`, calling `session.Session.init({ store: new MemoryStore() })` throws `TypeError: not a constructor`, so the test's `assert.doesNotThrow` and store-identity assertions fail. On fixed code (accepting an instance as-is, e.g. via `dataStore` constructor form or instance detection), init succeeds and `Session.store === providedStore`. Note: process.mixin on Node 22 also needs a shim, and Class/Plugin must be defined before the plugin module loads \u2014 the test handles both so failures reflect the actual bug."
+ }
+}

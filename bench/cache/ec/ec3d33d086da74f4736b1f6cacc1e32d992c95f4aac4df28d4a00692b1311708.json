@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3847,
+  "output_tokens": 276,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2132,
+  "cost_override": 0.00021023442,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "no",
+  "explanation": "The test exercises real code with a reasonable expectation: a wildcard major in '!=' (e.g. '!=x', '!=*') should exclude every version, since no version matches 'any'. parseConstraint maps the wildcard major to 0.0.0 with dirty=true, and constraintNotEqual (lines 158-170) only tracks minorDirty, so for version 5.1.0 it compares Major()!=0 and returns true \u2014 the bug exactly as claimed. The test fails on HEAD with precisely the reported outputs. However, the same test also fails on BASE with identical output, so the defect predates this PR; the PR does not introduce it (likely the PR touched nearby wildcard handling, e.g. minorDirty logic, without fixing the missing majorDirty case). Note the expectation that '!=x' excludes all versions is an interpretation \u2014 one could argue such a constraint should be rejected at parse time \u2014 but either way returning true for 5.1.0 is wrong, so the test is valid."
+ }
+}

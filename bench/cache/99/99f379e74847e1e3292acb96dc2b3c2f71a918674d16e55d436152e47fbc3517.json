@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2055,
+  "output_tokens": 1008,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 8959,
+  "cost_override": 0.00054962226,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_rmws.test.js",
+  "test_code": "var assert = require('assert');\nvar ejs = require('../lib/ejs');\n\ndescribe('rmWhitespace (second look)', function () {\n  // The pre-change code preserved the newline following a raw output tag\n  // (it was part of the literal text chunk and not consumed by anything).\n  // The PR adds an rmWhitespace else-if branch in _addOutput that strips a\n  // leading \\n from every literal chunk, even when that newline was\n  // legitimate output (e.g. it follows a <%- ... %> tag), dropping it.\n  it('preserves the newline following a raw output tag', function () {\n    var out = ejs.render('x<%- \"a\" %>\\ny', null, {rmWhitespace: true});\n    assert.strictEqual(out, 'xa\\ny');\n  });\n\n  // Guard: whitespace-control via -%> must still consume exactly one newline.\n  it('still consumes the newline after a -%> tag', function () {\n    var out = ejs.render('<%= a -%>\\n<%= b %>', {a: '1', b: '2'}, {rmWhitespace: true});\n    assert.strictEqual(out, '12');\n  });\n});",
+  "command": "node_modules/.bin/mocha -R spec test/secondlook_rmws.test.js",
+  "bug_manifestation": "Rendering 'x<%- \"a\" %>\\ny' with rmWhitespace:true must produce 'xa\\ny' (the newline after the raw tag is literal output). The PR's new else-if branch in Template.prototype._addOutput strips a leading \\n from every literal chunk whenever rmWhitespace is on, unconditionally removing that newline and yielding 'xay'."
+ }
+}

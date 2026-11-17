@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2908,
+  "output_tokens": 219,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8293,
+  "cost_override": 0.00016080768,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never actually ran on HEAD (or BASE): both executions failed with a Go module resolution infrastructure error (`github.com/campoy/embedmd@...reading file:///work/.slgo/mod/cache/... no such file or directory`, exit=1). This is an environment/setup failure, not a test failure demonstrating the defect. Note that the claimed bug itself is plausible \u2014 the code at lines 193-198 writes the 404 and then swaps in `engine.allNoRoute` with `c.index = -1`, which would re-run global middleware and let NoRoute handlers write on a committed response \u2014 but the failing scenario as described (404 status + \"fallback\" body) depends on Go's http test recorder/real server semantics that were never observed here. Without a genuine test failure on HEAD, the bug is not demonstrated by this run."
+ }
+}

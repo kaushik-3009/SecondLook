@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 16398,
+  "output_tokens": 2981,
+  "cache_read_tokens": 320,
+  "cache_write_tokens": 0,
+  "latency_ms": 40051,
+  "cost_override": 0.0012378366,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "lodash.src.js",
+    "line": 3941,
+    "end_line": 3941,
+    "severity": "high",
+    "category": "logic",
+    "title": "equalArrays ignores a truthy customizer result and still requires a deep match",
+    "explanation": "In the old code, when `customizer` returned a non-undefined result, that result was the verdict (`result = customizer(...); if (result === undefined) { ...base compare... }`), so a truthy return made the elements (and thus the arrays) equal. In the rewritten loop the customizer result is only used to short-circuit a false (`if (result !== undefined && !result) return false;` at line 3931), and the code then *unconditionally* performs the strict/deep comparison at line 3941. If the customizer returns a truthy value for values that are not deeply equal, the deep comparison now overrides it and `isEqual` incorrectly returns false.",
+    "failing_scenario": "`_.isEqual(['a'], ['b'], function(a, b) { return a.length === b.length; })`. Old code: customizer returns `true` for index 0, result is used \u2192 `isEqual` returns `true`. New code: result is `true` so line 3931 doesn't fire, then `arrValue === othValue` is false and `equalFunc('a', 'b', customizer, ...)` compares the primitives strictly and returns `false`, so `isEqual` returns `false`. The same applies to the isLoose branch at line 3936, where a truthy customizer result no longer satisfies the element match.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 3931,
+     "end_line": 3943,
+     "replacement": "        if (result !== undefined) {\n          if (!result) {\n            return false;\n          }\n        }\n        // Recursively compare arrays (susceptible to call stack limits).\n        else if (isLoose) {\n          if (!arraySome(other, function(othValue) {\n                return arrValue === othValue || equalFunc(arrValue, othValue, customizer, isLoose, stackA, stackB);\n              })) {\n            return false;\n          }\n        } else if (!(arrValue === othValue || equalFunc(arrValue, othValue, customizer, isLoose, stackA, stackB))) {\n          return false;\n        }"
+    },
+    "rule_id": "incorrect-result"
+   },
+   {
+    "path": "lodash.src.js",
+    "line": 3936,
+    "end_line": 3937,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Loose array comparison breaks for sparse arrays because arraySome skips holes",
+    "explanation": "The old loose-mode inner loop iterated `other` with `while (othIndex--) { othValue = other[othIndex]; ... }`, so a hole in `other` yielded `undefined` and was compared directly (`arrValue && arrValue === othValue || equalFunc(...)`). The new code uses `arraySome(other, ...)`, which skips sparse indices, so a hole in `other` is never offered as a match. As a result, a loose comparison of an array containing `undefined` against a sparse array now returns `false` even though the strict (non-loose) path at line 3941 considers them equal (`undefined === undefined`), an inconsistency that also changes `isEqual` results for arrays compared as part of loose object comparison.",
+    "failing_scenario": "`_.isEqual({ 'a': [undefined] }, { 'a': new Array(1) })` \u2014 with `isLoose` the comparison goes through `arraySome`, which skips the hole in `new Array(1)`, so `arraySome` returns `false` and `isEqual` returns `false`. With the previous index-decrement loop, `other[0]` was `undefined`, `equalFunc(undefined, undefined, ...)` matched, and `isEqual` returned `true`. (Meanwhile `_.isEqual([undefined], new Array(1))` via the strict path still returns `true`, showing the inconsistency.)",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 3935,
+     "end_line": 3940,
+     "replacement": "        if (isLoose) {\n          var othIndex = othLength;\n          while (othIndex--) {\n            var looseOthValue = other[othIndex];\n            if (arrValue === looseOthValue || equalFunc(arrValue, looseOthValue, customizer, isLoose, stackA, stackB)) {\n              break;\n            }\n          }\n          if (othIndex == -1) {\n            return false;\n          }\n        } else if (!(arrValue === othValue || equalFunc(arrValue, othValue, customizer, isLoose, stackA, stackB))) {\n          return false;\n        }"
+    },
+    "rule_id": "incorrect-result"
+   }
+  ]
+ }
+}

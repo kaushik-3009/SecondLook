@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3571,
+  "output_tokens": 173,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 15490,
+  "cost_override": 0.00017999586,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE runs failed before the test body executed \u2014 with 'flag provided but not defined: -test.paniconexit0'. The TestMain workaround stripped only '-test.paniconexit0' but the flag arrived with a value ('-test.paniconexit0' plus boolean handling), so os.Args mangling failed and the testing framework bailed out on both revisions. The test never ran, so the claimed SetInt panic is not exercised. The test is invalid due to harness/infrastructure failure, not because of the code under test."
+ }
+}

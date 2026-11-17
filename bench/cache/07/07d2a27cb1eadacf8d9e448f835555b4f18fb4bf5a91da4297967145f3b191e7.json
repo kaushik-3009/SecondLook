@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1179,
+  "output_tokens": 195,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2656,
+  "cost_override": 8.454402e-05,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test fails identically on HEAD and BASE due to an infrastructure error (module cache: embedmd .mod file missing), so the test never even runs \u2014 the failure is setup/infrastructure, not the claimed defect. Nothing about the nil-request guard or the fmt import removal can be demonstrated from these results. (Note also that the actual claim targets the fmt import removal; the test exercises the panic, which is a separate finding \u2014 and here neither could be observed at all.)"
+ }
+}

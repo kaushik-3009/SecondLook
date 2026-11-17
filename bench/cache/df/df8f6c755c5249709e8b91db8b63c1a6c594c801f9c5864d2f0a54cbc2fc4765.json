@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13993,
+  "output_tokens": 1387,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9287,
+  "cost_override": 0.00083448486,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "decode.go",
+    "line": 229,
+    "end_line": 249,
+    "severity": "high",
+    "category": "logic",
+    "title": "Decoding into pointer fields/types no longer works",
+    "explanation": "The `case reflect.Ptr` branch was removed from `unify`. Any destination that is a pointer (e.g. `*int`, `*string`, `*Struct`, or slice-of-pointers like `[]*T`) now falls through the switch and returns `unsupported type ptr`. Previously the code allocated a new element, unified into it, and set the pointer. This is exercised directly by the existing `TestDecodePointers`, which decodes `Strptr *string`, `Strptrs []*string`, `BaseObject *Object`, and `map[string]*Object` \u2014 all of which will now fail.",
+    "failing_scenario": "Decode `Strptr = \"blah\"` into `struct{ Strptr *string }` (or run the existing TestDecodePointers). Before: `*Strptr == \"blah\"`. Now: error `toml: line 1 (last key \"Strptr\"): unsupported type ptr`.",
+    "confidence": 0.99,
+    "suggested_fix": {
+     "start_line": 229,
+     "end_line": 249,
+     "replacement": "\tswitch k {\n\tcase reflect.Ptr:\n\t\telem := reflect.New(rv.Type().Elem())\n\t\terr := md.unify(data, reflect.Indirect(elem))\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t\trv.Set(elem)\n\t\treturn nil\n\tcase reflect.Struct:\n\t\treturn md.unifyStruct(data, rv)\n\tcase reflect.Map:\n\t\treturn md.unifyMap(data, rv)\n\tcase reflect.Array:\n\t\treturn md.unifyArray(data, rv)\n\tcase reflect.Slice:\n\t\treturn md.unifySlice(data, rv)\n\tcase reflect.String:\n\t\treturn md.unifyString(data, rv)\n\tcase reflect.Bool:\n\t\treturn md.unifyBool(data, rv)\n\tcase reflect.Interface:\n\t\tif rv.NumMethod() > 0 { // Only support empty interfaces are supported.\n\t\t\treturn md.e(\"unsupported type %s\", rv.Type())\n\t\t}\n\t\treturn md.unifyAnything(data, rv)\n\tcase reflect.Float32, reflect.Float64:\n\t\treturn md.unifyFloat64(data, rv)\n\t}"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "encode.go",
+    "line": 614,
+    "end_line": 624,
+    "severity": "high",
+    "category": "logic",
+    "title": "tomlArrayType no longer verifies element types are homogeneous",
+    "explanation": "The old `isTableArray` checked that *every* element's type equals `tomlHash`. The replacement `tomlArrayType` only checks that elements 1..n-1 are non-nil and returns the type of element 0 \u2014 it never compares element types against `firstType`. The only caller, `tomlTypeOfGo` (line 554), uses the result to decide array-of-tables vs. plain array, so heterogeneous arrays are now silently accepted/encoded as whatever type element 0 has. For example `[]interface{}{1, \"a\"}` is classified as an integer array and encoded without error, where before the type-equality check would have caught it (toml-test invalid cases such as \"array mixed types\"). A heterogeneous array whose first element is a table (e.g. `[]interface{}{map[string]interface{}{}, 1}`) is classified as `tomlArrayHash` and encoded as a table array with a non-table second element, producing invalid TOML.",
+    "failing_scenario": "Encode `[]interface{}{map[string]interface{}{\"a\": 1}, 2}`. Result: it is treated as an array of tables (`tomlArrayHash`), and encoding emits `[[x]]`-style syntax around the integer 2, producing invalid TOML (or a confusing panic deeper in the encoder) instead of an error about the mismatched type.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 612,
+     "end_line": 624,
+     "replacement": "\t/// Don't allow nil.\n\trvlen := rv.Len()\n\tfirstType := tomlTypeOfGo(rv.Index(0))\n\tif firstType == nil {\n\t\tencPanic(errArrayNilElement)\n\t}\n\tfor i := 1; i < rvlen; i++ {\n\t\tcurType := tomlTypeOfGo(rv.Index(i))\n\t\tif curType == nil {\n\t\t\tencPanic(errArrayNilElement)\n\t\t}\n\t\tif !typeEqual(firstType, curType) {\n\t\t\tencPanic(errors.New(\"Array contains values of type \" + firstType.name() + \" and \" + curType.name()))\n\t\t}\n\t}\n\treturn firstType"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

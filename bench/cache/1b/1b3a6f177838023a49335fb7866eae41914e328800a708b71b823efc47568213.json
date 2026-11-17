@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1957,
+  "output_tokens": 1962,
+  "cache_read_tokens": 13824,
+  "cache_write_tokens": 0,
+  "latency_ms": 20425,
+  "cost_override": 0.00099988614,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": false,
+  "reason": "Cannot be demonstrated in this sandbox: on both HEAD and BASE, `go test` fails before compiling any test code. Two independent build modes were tried: (1) default/module mode, where the local file:// module proxy at file:///work/.slgo/mod/cache/download is missing the module zips for versions pinned in go.mod (github.com/gin-contrib/sse v1.1.0, validator v10.30.1, go-yaml v1.19.2, quic-go v0.59.0, etc. \u2014 'no such file or directory'); and (2) `-mod=vendor`, where the vendor tree fails Go's consistency check ('module X is explicitly required in go.mod, but not marked as explicit in vendor/modules.txt' for a dozen modules). Since the package `github.com/gin-gonic/gin` itself imports the missing/unvendored modules, no in-package test (even a pure stdlib one) can be compiled, and `go mod vendor` cannot repair it offline. The Scheme() bug itself (raw header values like 'HTTPS' or 'https, http' returned verbatim instead of the documented 'http'/'https') is deterministic and unit-testable \u2014 the intended test was CreateTestContext + X-Forwarded-Proto: HTTPS asserting Scheme() == 'https' \u2014 but the environment cannot build the code under test at all.",
+  "test_path": "",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": "Context.Scheme() returns the raw X-Forwarded-Proto / X-Forwarded-Protocol / X-Url-Scheme / URL.Scheme value without case-normalising or trimming, so a 'HTTPS' or 'https, http' header yields a value that violates the documented 'http'/'https' contract and breaks `c.Scheme() == \"https\"` comparisons."
+ }
+}

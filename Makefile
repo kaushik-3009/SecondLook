@@ -7,7 +7,7 @@ SAMPLE_ARG = $(if $(SAMPLE),--sample $(SAMPLE),)
 
 VERSION ?=
 
-.PHONY: release help install test bench bench-replay bench-run bench-all oracle oracle-proxy mine dilute label dev web worker migrate docker
+.PHONY: release help install test bench bench-glm bench-replay bench-run bench-all oracle oracle-proxy mine dilute label dev web worker migrate docker
 
 help:
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -42,6 +42,22 @@ oracle: ## run the fixes' own regression tests in the sandbox (validates benchma
 oracle-proxy: ## oracle via this host's egress proxy (dev only: dependency installs get host networking)
 	SANDBOX_SETUP_NETWORK=host SANDBOX_FORWARD_PROXY=1 SANDBOX_CA_BUNDLE=/root/.ccr/ca-bundle.crt \
 	  $(PY) -m bench.oracle --jobs $(JOBS) $(SAMPLE_ARG)
+
+GLM_MODEL ?= z-ai/glm-5.3-flash
+# Providers that enforce JSON-schema output, ordered by measured cost per call (scripts/provider_probe.py).
+GLM_CHAIN ?= wafer/us,tenstorrent/fp8,darkbloom/fp4,wafer/nvfp4,makora/fp4,novita/fp8,reka,streamlake/fp8,morph/fp8
+# Hard per-process spend caps (USD) for `make bench-glm`; a resumed run only counts its own spend.
+GLM_BUDGET ?= 0.60
+NOVERIFY_BUDGET ?= 0.10
+NOCTX_BUDGET ?= 0.22
+NOCTX_SAMPLE ?= 100
+GLM_ENV = OPENROUTER_PROVIDERS=$(GLM_CHAIN) OPENROUTER_RPM=20 SANDBOX_SETUP_TIMEOUT=$${SANDBOX_SETUP_TIMEOUT:-300}
+
+bench-glm: ## GLM-5.3-Flash: main run + no-verify + no-context ablations, each under a hard $ cap
+	$(GLM_ENV) OPENROUTER_BUDGET_USD=$(GLM_BUDGET) $(PY) -m bench.run --name glm --model $(GLM_MODEL) --jobs 4 --verify-parallelism 2 $(SAMPLE_ARG)
+	$(GLM_ENV) OPENROUTER_BUDGET_USD=$(NOVERIFY_BUDGET) $(PY) -m bench.run --name glm-no-verify --no-verify --model $(GLM_MODEL) --jobs 4 $(SAMPLE_ARG)
+	$(GLM_ENV) OPENROUTER_BUDGET_USD=$(NOCTX_BUDGET) $(PY) -m bench.run --name glm-no-context --no-context --model $(GLM_MODEL) --jobs 4 --verify-parallelism 2 --sample $(NOCTX_SAMPLE)
+	$(PY) -m bench.score
 
 mine: ## re-mine the benchmark from git history (bench/data/instances.jsonl)
 	$(PY) bench/mine.py

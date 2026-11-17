@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6499,
+  "output_tokens": 1077,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 27250,
+  "cost_override": 0.0005599341,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "error_secondlook_test.go",
+  "test_code": "package toml_test\n\nimport (\n\t\"errors\"\n\t\"strings\"\n\t\"testing\"\n\t\"time\"\n\n\t\"github.com/BurntSushi/toml\"\n)\n\n// The TOML 1.1 note (\"The seconds part in times is optional...\") used to be a\n// Go comment after the usageDate constant, not part of the usage text. It must\n// not appear in ParseError.ErrorWithUsage() output.\nfunc TestSecondLookDateUsageNoTOML11Note(t *testing.T) {\n\tvar v struct{ D time.Time }\n\t_, err := toml.Decode(\"D = 2006-01-99\", &v)\n\tif err == nil {\n\t\tt.Fatal(\"err is nil\")\n\t}\n\n\tvar pErr toml.ParseError\n\tif !errors.As(err, &pErr) {\n\t\tt.Fatalf(\"err is not a ParseError: %T\", err)\n\t}\n\n\tusage := pErr.ErrorWithUsage()\n\tif strings.Contains(usage, \"The seconds part in times is optional\") {\n\t\tt.Fatalf(\"usage output contains the TOML 1.1 note, which should not be part of the usage text:\\n%s\", usage)\n\t}\n\t// The usage text should end after the fractional-seconds examples.\n\twantTail := \"    15:04:05.856018510\"\n\tif !strings.Contains(usage, wantTail) {\n\t\tt.Fatalf(\"usage output does not contain %q:\\n%s\", wantTail, usage)\n\t}\n\tlines := strings.Split(strings.TrimRight(usage, \"\\n\"), \"\\n\")\n\tlast := lines[len(lines)-1]\n\tif last != wantTail {\n\t\tt.Fatalf(\"usage output does not end with %q; last line is %q\", wantTail, last)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./ -v 2>&1 | head -100",
+  "bug_manifestation": "ErrorWithUsage() for invalid-datetime errors now includes the TOML 1.1 note ('The seconds part in times is optional...') as part of the usageDate usage text, because the PR moved those lines from a Go comment into the raw string constant, changing the tail of the message."
+ }
+}

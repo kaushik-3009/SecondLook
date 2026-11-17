@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1950,
+  "output_tokens": 258,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2318,
+  "cost_override": 0.00012807828,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never actually ran: on both HEAD and BASE it exits with \"flag provided but not defined: -test.paniconexit0\". The init() trick in the test file (trimming os.Args so flag.Parse() succeeds) failed because the Go test framework passes newer flags before that init runs (or main.go's init overrode the args), so the binary treats test flags as invalid usage and os.Exit(1)s. This is a setup/infrastructure failure, not a manifestation of the datetime-layout bug \u2014 no assertion about the datetime formatting was ever executed."
+ }
+}

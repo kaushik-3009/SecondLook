@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4188,
+  "output_tokens": 193,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3726,
+  "cost_override": 0.00020929392,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never ran: both HEAD and BASE failed with a Go module cache error ('reading ...go-spew/@v/v1.1.1.mod: no such file or directory'), an infrastructure/setup failure identical before and after the PR. There is no test output showing a data race on HEAD, so the bug is not demonstrated. Note the test itself never asserts a failure condition it can check \u2014 it merely runs concurrent calls and relies on the race detector flagging the unsynchronized read of the requirement's parent mock state at line 490 (m1's mutex is never held by the NotBefore check), which is plausible as a real bug, but the missing race-detector evidence means it cannot be confirmed here."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3160,
+  "output_tokens": 197,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1933,
+  "cost_override": 0.00016727832,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test directly exercises the claimed defect: with HEAD, decorateFuncCallLine(\"somepkg/(\") reaches the else branch where strings.Index(method, \".\") == -1 and line 136 computes method[0:-1], panicking with 'slice bounds out of range [:-1]' (visible in the HEAD stack trace at recoverer.go:136). The same test passes on BASE, confirming the `idx > 0` guard (or equivalent) was removed by this PR. The expectation is valid: decorateFuncCallLine is used while formatting a panic stack trace inside Recoverer, so it must never panic; returning a non-empty decorated line without an error is the correct behaviour."
+ }
+}

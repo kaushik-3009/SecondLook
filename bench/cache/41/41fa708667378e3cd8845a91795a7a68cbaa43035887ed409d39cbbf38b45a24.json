@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2514,
+  "output_tokens": 853,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 10216,
+  "cost_override": 0.00044695332,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "context_secondlook_test.go",
+  "test_code": "package cli\n\nimport (\n\t\"context\"\n\t\"flag\"\n\t\"testing\"\n)\n\n// Regression test: a child Context created via NewContext must derive its\n// embedded context.Context from the parent Context, so cancellation of the\n// parent propagates to children. The PR's implementation discards the parent's\n// context and creates a fresh context.Background()-derived cancellation for\n// every Context, so a canceled parent leaves the child alive.\nfunc TestSecondLookContextChildInheritsCancellation(t *testing.T) {\n\t// Build a parent whose embedded context.Context is cancelable, without\n\t// relying on process signals (signal delivery is racy and kills the test\n\t// binary if it wins the registration race).\n\tctx, cancel := context.WithCancel(context.Background())\n\tdefer cancel()\n\tparent := &Context{}\n\tparent.Context = ctx\n\n\tchild := NewContext(nil, flag.NewFlagSet(\"child\", 0), parent)\n\n\t// Sanity: cancellation should NOT propagate before the parent is canceled.\n\tif err := child.Err(); err != nil {\n\t\tt.Fatalf(\"child context canceled before parent: %v\", err)\n\t}\n\n\t// Cancel the parent context.\n\tcancel()\n\n\tselect {\n\tcase <-child.Done():\n\t\t// expected: cancellation propagated to the child\n\tdefault:\n\t\tt.Fatalf(\"child context not canceled though parent was: child.Err=%v\",\n\t\t\tchild.Err())\n\t}\n\n\tif child.Err() == nil {\n\t\tt.Fatal(\"child.Err() is nil though parent context was canceled\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "NewContext ignores parentCtx.Context and assigns a fresh context.Background()-derived cancelable context to the child, so cancellation of the parent never propagates to children."
+ }
+}

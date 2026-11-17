@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8949,
+  "output_tokens": 457,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3764,
+  "cost_override": 0.00045534654,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_includeSource.js",
+  "test_code": "var fs = require('fs');\nvar path = require('path');\nvar os = require('os');\nvar ejs = require('../lib/ejs.js');\nvar assert = require('assert');\n\ndescribe('ejs.includeSource', function () {\n  var tmpdir, filePath;\n\n  before(function () {\n    tmpdir = fs.mkdtempSync(path.join(os.tmpdir(), 'ejs-secondlook-'));\n    filePath = path.join(tmpdir, 'hello.ejs');\n    fs.writeFileSync(filePath, 'Hello <%= name %>!');\n  });\n\n  after(function () {\n    try {\n      fs.unlinkSync(filePath);\n      fs.rmdirSync(tmpdir);\n    } catch (e) { /* ignore */ }\n  });\n\n  it('returns the generated source, filename, and template for a template file', function () {\n    // `includeSource` is a documented API used by downstream tooling such as\n    // ejs-lint; as long as it is exported it must not throw when called.\n    var obj = ejs.includeSource('hello.ejs', { root: tmpdir });\n    assert.strictEqual(obj.filename, filePath);\n    assert.strictEqual(obj.template, 'Hello <%= name %>!');\n    assert(typeof obj.source === 'string' && obj.source.length > 0,\n      'source should be a non-empty string');\n  });\n});",
+  "command": "npx mocha test/secondlook_includeSource.js --reporter spec --exit",
+  "bug_manifestation": "ReferenceError: includeSource is not defined"
+ }
+}

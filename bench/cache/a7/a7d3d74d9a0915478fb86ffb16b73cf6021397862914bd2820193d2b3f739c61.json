@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2527,
+  "output_tokens": 293,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3709,
+  "cost_override": 0.00015844554,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test sets RoutePatterns to [\"/ping/\"] and [\"/\"], expecting RoutePattern() to return the patterns as registered. On HEAD the new unconditional `strings.TrimSuffix(routePattern, \"/\")` (line 126) strips legitimate trailing slashes: it returns \"/ping\" (and \"\" for \"/\"). The BASE run (which lacks this line \u2014 it only trims \"//\") passes, so the behavior change is introduced by this PR. The test's expectation is reasonable: RoutePattern() is documented to build the routing pattern that matched, so it should preserve the pattern a route was registered with except for wildcard artifacts like the trailing \"/\" left by mounted \"/*\" sub-routers. The added trim is too broad, matching the suspected bug exactly."
+ }
+}

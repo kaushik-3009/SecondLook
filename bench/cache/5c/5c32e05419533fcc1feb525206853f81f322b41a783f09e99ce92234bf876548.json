@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13294,
+  "output_tokens": 1542,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 12154,
+  "cost_override": 0.00083365524,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "flag_secondlook_defaultIsZeroValue_test.go",
+  "test_code": "package pflag\n\nimport (\n\t\"strconv\"\n\t\"testing\"\n)\n\n// notBoolValue implements Value and boolFlag, but IsBoolFlag() returns false.\n// It must NOT be treated as a no-opt boolean by defaultIsZeroValue.\ntype notBoolValue int\n\nfunc (v *notBoolValue) IsBoolFlag() bool { return false }\nfunc (v *notBoolValue) String() string   { return strconv.Itoa(int(*v)) }\nfunc (v *notBoolValue) Set(s string) error {\n\ti, err := strconv.Atoi(s)\n\tif err != nil {\n\t\treturn err\n\t}\n\t*v = notBoolValue(i)\n\treturn nil\n}\nfunc (v *notBoolValue) Type() string { return \"custom\" }\n\n// A custom Value that implements boolFlag but reports IsBoolFlag() == false,\n// with a default of \"0\", must fall through to the default case of\n// defaultIsZeroValue, which treats \"0\" as a zero value. The regression makes\n// the boolFlag type switch match regardless of IsBoolFlag()'s return value,\n// so \"0\" is no longer considered a zero value and \"(default 0)\" leaks into\n// the usage output.\nfunc TestSecondLookBoolFlagTypeSwitchIgnoresIsBoolFlag(t *testing.T) {\n\tv := notBoolValue(0)\n\tf := NewFlagSet(\"test\", ContinueOnError)\n\tf.VarPF(&v, \"custom\", \"\", \"custom value\")\n\n\tusage := f.FlagUsages()\n\tif containsDefault(usage) {\n\t\tt.Fatalf(\"default value 0 should be treated as a zero value and omitted from usage; got:\\n%s\", usage)\n\t}\n}\n\nfunc containsDefault(s string) bool {\n\tfor i := 0; i+8 <= len(s); i++ {\n\t\tif s[i:i+8] == \"(default\" {\n\t\t\treturn true\n\t\t}\n\t}\n\treturn false\n}\n\n// AddFlag used to auto-set NoOptDefVal=\"true\" for values whose IsBoolFlag()\n// returns true; the regression dropped that, so \"--flag value\" would consume\n// the following argument as the flag's value instead of leaving it as a\n// positional argument.\ntype yesBoolValue int\n\nfunc (v *yesBoolValue) IsBoolFlag() bool { return true }\nfunc (v *yesBoolValue) String() string   { return strconv.FormatBool(*v == 1) }\nfunc (v *yesBoolValue) Set(s string) error {\n\tb, err := strconv.ParseBool(s)\n\tif err != nil {\n\t\treturn err\n\t}\n\tif b {\n\t\t*v = 1\n\t} else {\n\t\t*v = 0\n\t}\n\treturn nil\n}\nfunc (v *yesBoolValue) Type() string { return \"yesbool\" }\n\nfunc TestSecondLookAddFlagSetsNoOptDefVal(t *testing.T) {\n\tv := yesBoolValue(0)\n\tf := NewFlagSet(\"test\", ContinueOnError)\n\tf.VarPF(&v, \"yflag\", \"\", \"bool-like value\")\n\n\tif err := f.Parse([]string{\"--yflag\", \"positional\"}); err != nil {\n\t\tt.Fatal(err)\n\t}\n\targs := f.Args()\n\tif v != 1 {\n\t\tt.Fatalf(\"expected --yflag to default to true with no value, got %v\", v.String())\n\t}\n\tif len(args) != 1 || args[0] != \"positional\" {\n\t\tt.Fatalf(\"expected 'positional' to remain as an argument, got %v\", args)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./ -v -p no:cacheprovider -run 'TestSecondLook' 2>/dev/null || go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Usage output shows '(default 0)' for custom boolFlag-implementing values with IsBoolFlag()=false; also NoOptDefVal no longer auto-set, causing '--flag arg' to swallow the next argument."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3682,
+  "output_tokens": 192,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2989,
+  "cost_override": 0.00018807228,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "On HEAD, patNextSegment treats any pattern whose '*' isn't followed by '{' as a pure catch-all, silently discarding trailing text ('/detail'), so /admin/123/other is routed to the handler (200). The test's expectation is correct: the removed sanity check made such patterns a fail-fast panic, and without a panic, a route registered as /admin/*/detail must not match /admin/123/other. The test fails on HEAD exactly because of the claimed defect. On BASE the old panic triggers, the test recovers it and logs, so it passes \u2014 showing the behavior change was introduced by this PR."
+ }
+}

@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6868,
+  "output_tokens": 5319,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 51859,
+  "cost_override": 0.00125448048,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "constraints.go",
+    "line": 160,
+    "end_line": 169,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Major-wildcard constraints (\"!=x\", \"!=*\") are not detected, so they pass versions with a non-zero major",
+    "explanation": "The new dirty-branch of constraintNotEqual can detect wildcard minors (via c.minorDirty) but has no way to detect a wildcard major. parseConstraint turns an \"x\"/\"*\" major into the value 0, so for a constraint like \"!=x\" or \"!=*\" the code compares v.Major() against 0. Failing scenario: NewConstraint(\"!=x\") (or \"!=*\", which the parser accepts \u2014 the existing test uses \"~*\"), then Check on version 5.1.0: c.con.Major()==0 != 5, so line 161 returns true, i.e. 5.1.0 satisfies \"not equal to any version\". Expected: since the wildcard major excludes every version, Check should return false for 5.1.0. (Conversely for 0.1.0 it returns false only by coincidence of the zero value.) The constraint should either be rejected or handled with a majorDirty flag like minorDirty.",
+    "failing_scenario": "c, _ := NewConstraint(\"!=x\"); v, _ := NewVersion(\"5.1.0\"); c.Check(v) currently returns true; a wildcard major should exclude all versions, so it should return false.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "logic-major-wildcard"
+   }
+  ]
+ }
+}

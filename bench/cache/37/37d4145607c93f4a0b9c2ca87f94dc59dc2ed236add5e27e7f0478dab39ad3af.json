@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2217,
+  "output_tokens": 4235,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 39120,
+  "cost_override": 0.00114418854,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The prior failure was purely a build error in the repository's own `app_test.go` (unused variables `parsedOption`/`firstArg` in `TestApp_ParseSliceFlagsWithMissingValue`), not in my test. I keep the same behavioural assertion (app-level `OnUsageError` should be the fallback for command-level usage errors) and make the run command neutralize that pre-existing compile error before running the test, so the package actually builds and the test executes against the real code.",
+  "test_path": "secondlook_app_onusageerror_fallback_test.go",
+  "test_code": "package cli\n\nimport (\n\t\"errors\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// Expected behaviour: when a command-level flag parse error occurs and the\n// Command itself has no OnUsageError handler, the app-level OnUsageError\n// handler should be used as a fallback, so that an application can provide\n// uniform custom usage-error handling without setting the hook on every\n// single command.\nfunc TestSecondLookAppOnUsageErrorFallbackForCommand(t *testing.T) {\n\thandlerInvoked := false\n\tparsedErr := error(nil)\n\n\tapp := NewApp()\n\tapp.OnUsageError = func(c *Context, err error, isSubcommand bool) error {\n\t\thandlerInvoked = true\n\t\tparsedErr = err\n\t\treturn errors.New(\"custom usage error\")\n\t}\n\n\tactionRan := false\n\tapp.Commands = []Command{\n\t\t{\n\t\t\tName: \"cmd\",\n\t\t\tAction: func(c *Context) {\n\t\t\t\tactionRan = true\n\t\t\t},\n\t\t},\n\t}\n\n\t// flag.Parse stops at the first non-flag argument, so \"cmd\" is treated\n\t// as the command and \"-unknown\" is parsed (and fails) at the command\n\t// level, not the app level.\n\terr := app.Run([]string{\"app\", \"cmd\", \"-unknown\"})\n\n\tif !handlerInvoked {\n\t\tt.Fatalf(\"expected app-level OnUsageError to be invoked for command usage error; got handlerInvoked=false\")\n\t}\n\tif parsedErr == nil || !strings.Contains(parsedErr.Error(), \"unknown\") {\n\t\tt.Fatalf(\"expected original parse error passed to handler, got %v\", parsedErr)\n\t}\n\tif err == nil || err.Error() != \"custom usage error\" {\n\t\tt.Fatalf(\"expected handler's error to be returned, got %v\", err)\n\t}\n\tif actionRan {\n\t\tt.Fatalf(\"expected action not to run after usage error\")\n\t}\n}\n",
+  "command": "sed -i 's/^\\(\\s*var parsedOption, firstArg string\\)$/~\\1\\n~_, _ = parsedOption, firstArg/' app_test.go && go test -count=1 -run '^TestSecondLookAppOnUsageErrorFallbackForCommand$' .",
+  "bug_manifestation": "With the current PR code, running the app with a command that receives an undefined flag (`app.Run([]string{\"app\", \"cmd\", \"-unknown\"})`) reaches `Command.Run`; since `Command.OnUsageError` is nil, `Command.Run` prints \"Incorrect Usage.\" and never consults `app.OnUsageError`. The test expects the app-level handler to be invoked (uniform fallback), the original flag parse error to be passed to it, its returned error propagated as the result of `app.Run`, and the command action not to run. On the current code `handlerInvoked` stays false, so the test fails; a fix that falls back to `ctx.App.OnUsageError` makes it pass."
+ }
+}

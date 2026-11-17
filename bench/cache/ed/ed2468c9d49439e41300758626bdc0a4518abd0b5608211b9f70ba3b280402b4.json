@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5286,
+  "output_tokens": 6055,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 83552,
+  "cost_override": 0.00132277068,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "command.go",
+    "line": 947,
+    "end_line": 950,
+    "severity": "high",
+    "category": "other",
+    "title": "Injecting pflag.CommandLine flags into root PersistentFlags can later cause a panic when a same-named flag is registered",
+    "explanation": "The new code copies every flag from pflag.CommandLine into the root command's PersistentFlags (as a side effect of merging a subcommand). Since the root command's PersistentFlags are permanent global state of the command tree, this can poison the tree: if the application later registers a persistent flag whose name collides with one of the global flags, pflag's AddFlag panics with \"flag redefined\". Concrete scenario: a program registers `pflag.Bool(\"verbose\", ...)` on pflag.CommandLine; the first Execute/mergePersistentFlags call injects it into rootCmd.PersistentFlags(); afterwards `rootCmd.PersistentFlags().Bool(\"verbose\", ...)` (or a VarP registration) panics instead of working.",
+    "failing_scenario": "1) `pflag.BoolVar(&v, \"verbose\", false, \"\")` on pflag.CommandLine. 2) Create root with a subcommand and call root.Execute() (or otherwise trigger mergePersistentFlags on the subcommand) \u2014 global flag lands in root.PersistentFlags(). 3) Call `rootCmd.PersistentFlags().BoolVarP(&b, \"verbose\", \"v\", false, \"\")` \u2014 AddFlag panics \"verbose flag redefined\", crashing the program. Expected: no panic; the merge should not permanently pollute the root's PersistentFlags.",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 945,
+     "end_line": 950,
+     "replacement": ""
+    },
+    "rule_id": "f1a2"
+   },
+   {
+    "path": "command.go",
+    "line": 947,
+    "end_line": 948,
+    "severity": "medium",
+    "category": "other",
+    "title": "Collision check only looks at PersistentFlags, ignoring local flags of the root command",
+    "explanation": "The guard `x.PersistentFlags().Lookup(f.Name) == nil` does not check whether the root command already defines a *local* flag with the same name. A global pflag.CommandLine flag with the same name as a root local flag is still added to PersistentFlags. Consequence: parsing the root uses the local flag's variable (persistent copy is skipped when merging into c.Flags(), since Lookup finds the local one), but every subcommand \u2014 which has no local flag of that name \u2014 gets the global flag's variable bound instead. The same `--name` invocation writes to different variables depending on which command is executed.",
+    "failing_scenario": "1) `pflag.StringVar(&globalCfg, \"config\", \"\", \"\")` on pflag.CommandLine. 2) `rootCmd.Flags().StringVar(&localCfg, \"config\", \"\", \"\")`; root has a subcommand `sub` with no \"config\" flag. 3) `rootCmd \"--config=a\"` writes localCfg; `rootCmd sub --config=b` writes globalCfg (and the sub's usage/help shows the global flag). Expected: consistent binding (or an error), not silently different variables for the same flag on parent vs child.",
+    "confidence": 0.3,
+    "suggested_fix": {
+     "start_line": 945,
+     "end_line": 950,
+     "replacement": ""
+    },
+    "rule_id": "b7e3"
+   }
+  ]
+ }
+}

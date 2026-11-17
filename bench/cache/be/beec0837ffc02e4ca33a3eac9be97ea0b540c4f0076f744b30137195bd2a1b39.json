@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10055,
+  "output_tokens": 548,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5312,
+  "cost_override": 0.00051791058,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The template line 274 contains a stray literal `}` after `{{end}}` in the 'Additional help topics' section, which Go templates emit as plain text.",
+  "test_path": "command_secondlook_test.go",
+  "test_code": "package cobra\n\nimport (\n\t\"bytes\"\n\t\"strings\"\n\t\"testing\"\n)\n\nfunc TestSecondLookAdditionalHelpTopicsNoStrayBrace(t *testing.T) {\n\troot := &Command{\n\t\tUse:   \"root\",\n\t\tShort: \"root\",\n\t\tRun:   func(cmd *Command, args []string) {},\n\t}\n\tsub := &Command{\n\t\tUse:   \"subnorun\",\n\t\tShort: \"A subcommand without a Run function\",\n\t}\n\troot.AddCommand(sub)\n\n\tbuf := new(bytes.Buffer)\n\troot.SetOutput(buf)\n\tif err := root.Usage(); err != nil {\n\t\tt.Fatalf(\"Usage() error: %v\", err)\n\t}\n\n\tout := buf.String()\n\tif i := strings.Index(out, \"Additional help topics\"); i >= 0 {\n\t\tline := out[i:]\n\t\tif j := strings.Index(line, \"subnorun\"); j >= 0 {\n\t\t\tseg := line[j:]\n\t\t\tif k := strings.Index(seg, \"\\n\"); k >= 0 {\n\t\t\t\tseg = seg[:k]\n\t\t\t}\n\t\t\tif strings.HasSuffix(seg, \"}\") {\n\t\t\t\tt.Errorf(\"stray trailing '}' in help topic line: %q\", seg)\n\t\t\t}\n\t\t}\n\t}\n\tif strings.Contains(out, \"\\n}}\") || strings.Contains(out, \"A subcommand without a Run function}\") {\n\t\tt.Errorf(\"stray '}' found in usage output:\\n%s\", out)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' . 2>&1 | cat",
+  "bug_manifestation": "Usage/help output for 'Additional help topics' lines ends with an extra `}` because the template has a stray literal brace after `{{end}}`. The test renders the default usage template for a root command with a non-runnable subcommand and asserts no stray `}` appears."
+ }
+}

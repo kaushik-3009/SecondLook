@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3100,
+  "output_tokens": 633,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5175,
+  "cost_override": 0.00024420528,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "regexp.go",
+    "line": 38,
+    "end_line": 38,
+    "severity": "high",
+    "category": "logic",
+    "title": "Query variable default pattern `[^?&]*` rejects decoded values containing & or ?",
+    "explanation": "In gorilla/mux, query routes (built with matchQuery) match variables against the *parsed* query values from r.URL.Query(), not the raw query string. A value that is percent-encoded in the URL but decodes to a string containing '&' or '?' \u2014 e.g. `?v=a%26b` which parses to `v=a&b` \u2014 previously matched the default pattern `.*` and was captured. With `[^?&]*` the regex fails to match `a&b`, so the route returns no match and the variable is never captured. The old `.*` was correct because the value is a parsed (already decoded) component, so literal `&`/`?` inside it are legitimate.",
+    "failing_scenario": "Create a route `r.NewRoute().Queries(\"v\", \"\")` (or `{v}` with default pattern) and send a request to `/path?v=a%26b`. `r.URL.Query()[\"v\"]` is `[\"a&b\"]`. Under the new pattern, the routeRegexp for the query tries to match `a&b` against `[^?&]*` and fails, so the route does not match and the handler is never invoked. Expected: the route matches and `Vars(r)[\"v\"] == \"a&b\"` (previous behaviour with `.*`).",
+    "confidence": 0.82,
+    "suggested_fix": {
+     "start_line": 38,
+     "end_line": 38,
+     "replacement": "\t\tdefaultPattern = \".*\""
+    },
+    "rule_id": "2"
+   }
+  ]
+ }
+}

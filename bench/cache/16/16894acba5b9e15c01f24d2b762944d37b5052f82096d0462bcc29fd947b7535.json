@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4318,
+  "output_tokens": 1334,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8390,
+  "cost_override": 0.00042254388,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/attr/_make.py",
+    "line": 125,
+    "end_line": 128,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Attribute named `count` or `index` shadows tuple methods on `__attrs_attrs__`",
+    "explanation": "The generated tuple subclass adds a property for every attribute name. If an attrs class has an attribute named `count` or `index`, the property overrides the inherited `tuple.count`/`tuple.index` methods, so `attr.fields(C).count` returns an `Attribute` instead of a bound method. e.g. `attr.make_class(\"C\", [\"count\"])`; `fields(C).count` should be the tuple method `<built-in method count>` but is now the `x`-like property, breaking any caller (including attrs internals or user code) that relies on tuple methods of `__attrs_attrs__`.",
+    "failing_scenario": "Define `@attr.s class C: count = attr.ib()`. `attr.fields(C).count` now evaluates to the Attribute (property via itemgetter) rather than the inherited tuple.count method. Any code doing `fields(C).count(x)` raises TypeError. Should not shadow tuple API.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 123,
+     "end_line": 128,
+     "replacement": "        for i, attr_name in enumerate(attr_names):\n            if attr_name in (\"count\", \"index\"):\n                continue  # don't shadow tuple methods\n            attr_class_template.append(_tuple_property_pat.format(\n                index=i,\n                attr_name=attr_name,\n            ))"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/attr/_make.py",
+    "line": 132,
+    "end_line": 132,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "`eval` of class body breaks when class name is not a valid identifier",
+    "explanation": "`attrs.make_class` accepts arbitrary name strings via `type(name, ...)` (e.g. `\"my-class\"` or names with dots for programmatic class creation). The generated source `\"class my-classAttributes(tuple):\"` is a SyntaxError when compiled at line 132, so class creation crashes with SyntaxError instead of working.",
+    "failing_scenario": "`attr.make_class(\"my-class\", [\"x\"])` previously worked (type() accepts any string); now `_transform_attrs` \u2192 `_make_attr_tuple_class` raises `SyntaxError: invalid syntax` while compiling the template.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/attr/_make.py",
+    "line": 167,
+    "end_line": 171,
+    "severity": "low",
+    "category": "api-misuse",
+    "title": "Superclass attributes beyond the first class hierarchy get duplicate property names on deep hierarchies",
+    "explanation": "Not a distinct failure beyond candidate 1's shadowing; properties for inherited names are consistent with the concatenated tuple, so no incorrect behavior. Withdrawing.",
+    "failing_scenario": "None \u2014 behavior matches previous tuple semantics for non-`count`/`index` names.",
+    "confidence": 0.05,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

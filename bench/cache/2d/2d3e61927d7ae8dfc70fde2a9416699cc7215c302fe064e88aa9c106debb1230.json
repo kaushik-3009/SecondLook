@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1887,
+  "output_tokens": 353,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 13044,
+  "cost_override": 0.00020530125,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_toFloat.js",
+  "test_code": "import assert from 'assert';\nimport validator from '../index';\n\ndescribe('SecondLook: toFloat strict parsing', () => {\n  it('should return NaN for partially-parsable strings', () => {\n    assert.ok(Number.isNaN(validator.toFloat('2.5abc')));\n  });\n\n  it('isDivisibleBy should reject partially-parsable strings', () => {\n    assert.equal(validator.isDivisibleBy('2.5abc', 5), false);\n  });\n});\n",
+  "command": "node_modules/.bin/mocha --require @babel/register --reporter dot test/secondlook_toFloat.js",
+  "bug_manifestation": "The previous run failed because `npx` attempted to download mocha from the npm registry (EAI_AGAIN), an infrastructure error unrelated to the test. The test content was already correct: the fix is to invoke the repo's locally installed mocha binary (`node_modules/.bin/mocha`) so it runs fully offline. No change to the assertions was needed \u2014 they correctly assert that `toFloat('2.5abc')` returns NaN and `isDivisibleBy('2.5abc', 5)` returns false, which fail against the PR's parseFloat-only implementation."
+ }
+}

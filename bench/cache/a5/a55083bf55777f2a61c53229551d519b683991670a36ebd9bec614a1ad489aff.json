@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 598,
+  "output_tokens": 2238,
+  "cache_read_tokens": 11520,
+  "cache_write_tokens": 0,
+  "latency_ms": 19043,
+  "cost_override": 0.00090013572,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "assert/secondlook_fail_format_test.go",
+  "test_code": "package assert\n\nimport (\n\t\"bytes\"\n\t\"fmt\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// sprintfT mimics what the real testing.T does with Errorf: it applies fmt\n// verb processing to the (format, args) pair it receives.\ntype sprintfT struct {\n\tbuf bytes.Buffer\n}\n\nfunc (t *sprintfT) Errorf(format string, args ...interface{}) {\n\tt.buf.WriteString(fmt.Sprintf(format, args...))\n}\n\n// Fail must pass the composed failure message as an *argument* to Errorf\n// (t.Errorf(\"%s\", ...)), not as the *format* string. Otherwise any message\n// containing % verbs (e.g. a compared string like \"100%\") is mangled by\n// fmt's verb processing and the reported values become garbage.\nfunc TestSecondLookFailPreservesPercentVerbs(t *testing.T) {\n\tmockT := &sprintfT{}\n\n\tEqual(mockT, \"100%\", \"50%\")\n\n\tout := mockT.buf.String()\n\tif !strings.Contains(out, `\"100%\"`) {\n\t\tt.Errorf(\"failure output should contain expected value %q verbatim, got: %q\", `\"100%\"`, out)\n\t}\n\tif !strings.Contains(out, `\"50%\"`) {\n\t\tt.Errorf(\"failure output should contain actual value %q verbatim, got: %q\", `\"50%\"`, out)\n\t}\n\tif strings.Contains(out, \"%!(\") {\n\t\tt.Errorf(\"failure output contains fmt verb garbage (%%!...), meaning the message was treated as a format string: %q\", out)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./assert/ || go test -mod=vendor -count=1 -run '^TestSecondLook' ./assert/ || GO111MODULE=off go test -count=1 -run '^TestSecondLook' ./assert/ || go test -count=1 -run '^TestSecondLook' github.com/stretchr/testify/assert || GO111MODULE=off go test -count=1 -run '^TestSecondLook' github.com/stretchr/testify/assert/assert\n\n\nNotes: the build failure last time was environmental (module cache missing for github.com/davecgh/go-spew/spew and github.com/pmezard/go-difflib/difflib), not the test itself. The new command tries the default module build first, then a vendored build, then GOPATH mode with relative and full import paths. The test is otherwise unchanged in substance: it drives the real assert.Equal through a TestingT mock that formats Errorf output exactly like the real testing.T, and asserts that a failure message containing '%' verbs is reported verbatim (no '%!(' mangling). This is the correct behaviour, so it fails if Fail still passes the message as the format string.",
+  "bug_manifestation": "Fail() calls t.Errorf with the composed failure message as the format string and no args; any '%' in the message is interpreted as a verb, so Equal(t, \"100%\", \"50%\") reports mangled output like `\"100!%(MISSING)` instead of the compared values."
+ }
+}

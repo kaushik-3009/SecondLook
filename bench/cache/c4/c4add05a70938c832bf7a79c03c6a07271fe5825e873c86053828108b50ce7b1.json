@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7916,
+  "output_tokens": 2281,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 17868,
+  "cost_override": 0.00074465424,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The PR code matches upstream EJS's actual (correct) rmWhitespace implementation; the correct behavior \u2014 stripping one leading newline from literal text chunks (but not after truncate tags) while preserving interior newlines and handling \\r \u2014 can be asserted deterministically via ejs.render.",
+  "test_path": "test/secondlook_rmws.test.js",
+  "test_code": "var assert = require('assert');\nvar ejs = require('../lib/ejs');\n\ndescribe('rmWhitespace (second look)', function () {\n  it('strips newlines around tags', function () {\n    var out = ejs.render('<% if (user) { %>\\n<%= user %>\\n<% } %>', {user: 'bob'}, {rmWhitespace: true});\n    assert.strictEqual(out, 'bob');\n  });\n\n  it('handles CRLF line endings', function () {\n    var out = ejs.render('a<%= u %>\\r\\nb', {u: 'X'}, {rmWhitespace: true});\n    assert.strictEqual(out, 'aXb');\n  });\n\n  it('preserves interior newlines in plain text', function () {\n    var out = ejs.render('a\\n\\nb', {}, {rmWhitespace: true});\n    assert.strictEqual(out, 'a\\n\\nb');\n  });\n\n  it('does not strip the newline consumed by a -%> truncate tag twice', function () {\n    var out = ejs.render('<%= a -%>\\n<%= b %>', {a: '1', b: '2'}, {rmWhitespace: true});\n    assert.strictEqual(out, '12');\n  });\n});\n",
+  "command": "node_modules/.bin/mocha -R spec test/secondlook_rmws.test.js",
+  "bug_manifestation": "N/A \u2014 suspected bug is not real: the diff is the correct upstream fix for rmWhitespace (strip \\r, remove the leading newline of each literal chunk, skip when truncate already handled it). The test asserts this correct behavior and passes on the PR code."
+ }
+}

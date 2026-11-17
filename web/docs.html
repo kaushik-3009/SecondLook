@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Docs — Second Look</title>
+<meta name="description" content="Install Second Look on your GitHub repositories, configure it per repository, choose a model and run it in production.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap top">
+    <a class="brand" href="/" aria-label="Second Look home">
+      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><circle cx="14" cy="14.5" r="6.2" fill="none" stroke="var(--accent-ink)" stroke-width="2.4"/><path d="M18.8 19.3l5.4 5.4" stroke="var(--accent-ink)" stroke-width="2.8" stroke-linecap="round"/></svg>
+      Second Look
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/#how">How it works</a>
+      <a href="/benchmarks">Benchmarks</a>
+      <a href="/docs" aria-current="page">Docs</a>
+      <a href="/changelog">Changelog</a>
+      <a class="btn primary" href="/docs#install">Get started</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap docs">
+  <nav class="toc" aria-label="On this page">
+    <span class="eyebrow" style="margin-bottom:6px">Documentation</span>
+    <a href="#overview">Overview</a>
+    <a href="#install">Install</a>
+    <a href="#config">Configuration</a>
+    <a href="#models">Models and providers</a>
+    <a href="#operations">Running in production</a>
+    <a href="#security">Security</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+
+  <article class="prose">
+    <h1 id="overview" style="font-size:2.4rem">Documentation</h1>
+    <p class="lede">Second Look is a self-hosted GitHub App. It runs as two processes, a web service that receives GitHub webhooks and serves the dashboard, and workers that review pull requests and run tests in a sandbox. Both share one Postgres database.</p>
+
+    <h2 id="install">Install</h2>
+    <h3>1. Create the GitHub App</h3>
+    <p>In GitHub, open <b>Settings → Developer settings → GitHub Apps → New GitHub App</b> and set:</p>
+    <ul>
+      <li><b>Webhook URL</b>: <code>https://&lt;your-host&gt;/webhooks/github</code>, with a random webhook secret.</li>
+      <li><b>Repository permissions</b>: Contents read, Metadata read, Pull requests read and write, Checks read and write, Issues read.</li>
+      <li><b>Events</b>: Pull request, Issue comment.</li>
+    </ul>
+    <p>Generate a private key and note the App ID.</p>
+
+    <h3>2. Deploy</h3>
+    <p>The same image runs both processes. Workers need Docker for the test sandbox; on Fly.io each machine runs its own Docker daemon automatically.</p>
+    <pre class="code"><span class="c"># Fly.io</span>
+fly launch --no-deploy --name second-look
+fly volumes create secondlook_data --size 30
+fly secrets set DATABASE_URL=… GITHUB_APP_ID=… GITHUB_WEBHOOK_SECRET=… \
+  GITHUB_PRIVATE_KEY="$(cat app.pem)" OPENROUTER_API_KEY=… DASHBOARD_TOKEN=…
+fly deploy
+fly scale count web=1 worker=1
+
+<span class="c"># or any host with Docker</span>
+docker run -d --env-file .env -p 8080:8080 ghcr.io/kaushik-3009/secondlook web
+docker run -d --env-file .env --privileged ghcr.io/kaushik-3009/secondlook worker</pre>
+    <p>Database migrations run automatically when the web process starts.</p>
+
+    <h3>3. Install and try it</h3>
+    <p>Install the app on a repository and open a pull request. A <b>Second Look</b> check appears within seconds and finishes with a summary. Comments appear only if something was confirmed. The dashboard is at <code>https://&lt;your-host&gt;/?token=&lt;DASHBOARD_TOKEN&gt;</code>.</p>
+    <div class="callout">Comment <code>@second-look review</code> on any pull request to request a fresh review. Owners, members and collaborators only.</div>
+
+    <h2 id="config">Configuration</h2>
+    <p>Add <code>.secondlook.yml</code> to the root of a repository. It is read from the pull request's base branch, so a pull request can't change the rules that review it. To set defaults for every repository in an organization, put the file in the organization's <code>.github</code> repository.</p>
+    <pre class="code"><span class="k">enabled:</span> <span class="s">true</span>
+<span class="k">severity_threshold:</span> <span class="s">medium</span>     <span class="c"># low | medium | high | critical</span>
+<span class="k">min_tier:</span> <span class="s">plausible</span>           <span class="c"># confirmed = only post execution-proven bugs</span>
+<span class="k">max_comments:</span> <span class="s">5</span>
+<span class="k">ignore_paths:</span> [<span class="s">"migrations/**"</span>, <span class="s">"**/*_pb2.py"</span>]
+<span class="k">suggestions:</span> <span class="s">true</span>
+<span class="k">skip_drafts:</span> <span class="s">true</span>
+<span class="k">conventions:</span> |
+  <span class="s">Errors are returned, never panicked, outside main packages.</span>
+<span class="k">rules:</span>
+  - <span class="k">id:</span> <span class="s">no-print</span>
+    <span class="k">description:</span> <span class="s">Library code uses logging, never print().</span>
+    <span class="k">severity:</span> <span class="s">low</span>
+    <span class="k">paths:</span> [<span class="s">"src/**"</span>]
+<span class="k">sandbox:</span>
+  <span class="k">setup:</span> <span class="s">"pip install -e .[test]"</span>  <span class="c"># runs with network, cached per lockfile</span>
+  <span class="k">timeout:</span> <span class="s">180</span>                     <span class="c"># seconds per test run, no network</span></pre>
+    <h3>Confidence tiers</h3>
+    <ul>
+      <li><span class="pill pass">confirmed</span>: a generated test fails on the pull request and passes on the base branch.</li>
+      <li><span class="pill warn">plausible</span>: couldn't be executed (for example, it needs an external service) but survived an independent skeptical review.</li>
+      <li><span class="pill dim">unverified</span>: neither. Never posted with the default settings.</li>
+    </ul>
+    <p>Problems in the file never stop a review; they're listed in the review summary instead.</p>
+
+    <h2 id="models">Models and providers</h2>
+    <p>Set <code>SECONDLOOK_MODEL</code> to a Claude model (uses <code>ANTHROPIC_API_KEY</code>) or any OpenRouter model id such as <code>z-ai/glm-5.3-flash</code> (uses <code>OPENROUTER_API_KEY</code>).</p>
+    <h3>Provider order</h3>
+    <p>With OpenRouter you can pin providers in order of preference. Second Look tries them strictly in that order and moves on when one is rate-limited, down or returns an unusable answer. No other provider is used.</p>
+    <pre class="code">OPENROUTER_PROVIDERS=wafer/us,tenstorrent/fp8,darkbloom/fp4,wafer/nvfp4,makora/fp4
+OPENROUTER_RPM=20             <span class="c"># requests per minute, shared by all workers in a process</span>
+OPENROUTER_BUDGET_USD=5       <span class="c"># hard stop for a process</span>
+INSTALLATION_MONTHLY_BUDGET_USD=20</pre>
+    <p>Providers that can't enforce structured output are still usable: their replies are validated against the expected format, and an invalid reply moves on to the next provider.</p>
+
+    <h2 id="operations">Running in production</h2>
+    <ul>
+      <li><b>Health</b>: <code>/healthz</code> (process) and <code>/readyz</code> (database); <code>/version</code> reports the running version.</li>
+      <li><b>Metrics</b>: <code>/metrics</code> exposes queue depth, oldest waiting job, reviews by status and p95 latency in Prometheus format.</li>
+      <li><b>Scaling</b>: add worker machines; jobs are claimed safely across any number of them.</li>
+      <li><b>Deploys</b>: workers hand in-flight reviews back to the queue on shutdown, and another worker picks them up.</li>
+      <li><b>Failures</b>: GitHub and model errors retry with backoff; jobs that keep failing are parked and shown on the dashboard.</li>
+    </ul>
+
+    <h2 id="security">Security</h2>
+    <p>Pull request code is untrusted. It only ever runs inside the sandbox: a throw-away container with no network, all Linux capabilities dropped, no privilege escalation, memory, CPU and process limits and a timeout. Installing dependencies is the only step with network access, and it never sees credentials: GitHub tokens are passed to git as a transient header and are never written to the checkout. Files in a pull request are never read through symbolic links, so a pull request can't make the reviewer read files from the host.</p>
+    <p>Keep the GitHub private key, webhook secret, model keys and database URL in your platform's secret store, and set a dashboard token.</p>
+
+    <h2 id="faq">FAQ</h2>
+    <h3>Does my code leave my infrastructure?</h3>
+    <p>Only the parts of the pull request needed for review are sent to the model provider you choose. Everything else, including test execution, runs on your own machines.</p>
+    <h3>What if my tests need a database or network service?</h3>
+    <p>Then the bug can't be confirmed by execution. It goes through the skeptical review instead and is posted as <i>plausible</i>, or not at all with <code>min_tier: confirmed</code>.</p>
+    <h3>Which languages are supported?</h3>
+    <p>Python, JavaScript, TypeScript and Go have built-in sandbox setups. Other languages are reviewed, and can be executed if you set <code>sandbox.setup</code> and an image.</p>
+    <h3>How much does it cost?</h3>
+    <p>With GLM-5.3-Flash, a typical review costs about <span data-metric="cost_pr3">$0.0024</span> in model fees. Use the monthly budget to cap spend per installation.</p>
+  </article>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>© 2026 Second Look · v<span data-metric="version">0.4.0</span></span>
+    <nav aria-label="Footer"><a href="/docs">Docs</a><a href="/benchmarks">Benchmarks</a><a href="/changelog">Changelog</a><a href="/docs#security">Security</a></nav>
+  </div>
+</footer>
+<script src="/site.js" defer></script>
+</body>
+</html>

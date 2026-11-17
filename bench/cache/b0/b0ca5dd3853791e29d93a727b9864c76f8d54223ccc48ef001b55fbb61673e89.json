@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10480,
+  "output_tokens": 458,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4967,
+  "cost_override": 0.00051918768,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_secondlook_hetero_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"strings\"\n\t\"testing\"\n)\n\n// A heterogeneous array is not valid TOML; the encoder must reject it.\n// Regression test: tomlArrayType no longer compares element types against the\n// first element's type, so mixed arrays are silently encoded.\nfunc TestSecondLookEncodeMixedArray(t *testing.T) {\n\ttype doc struct {\n\t\tX []interface{}\n\t}\n\n\tvar buf strings.Builder\n\tenc := NewEncoder(&buf)\n\terr := enc.Encode(doc{X: []interface{}{1, \"a\"}})\n\tif err == nil {\n\t\tt.Fatalf(\"expected error encoding heterogeneous array, got output: %q\", buf.String())\n\t}\n\tt.Logf(\"got expected error: %v\", err)\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLookEncodeMixedArray$' .",
+  "bug_manifestation": "Encoder silently encodes []interface{}{1, \"a\"} (classified by first element as an integer array) instead of returning an error about mixed array element types."
+ }
+}

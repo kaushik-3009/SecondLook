@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8270,
+  "output_tokens": 309,
+  "cache_read_tokens": 384,
+  "cache_write_tokens": 0,
+  "latency_ms": 2933,
+  "cost_override": 0.0004157406,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"bytes\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// An empty table name must be rejected by the encoder; emitting an empty\n// table header `[]` produces invalid TOML.\nfunc TestSecondLookEncodeEmptyTableName(t *testing.T) {\n\tvar buf bytes.Buffer\n\tenc := NewEncoder(&buf)\n\terr := enc.Encode(map[string]interface{}{\n\t\t\"\": map[string]interface{}{\"a\": 1},\n\t})\n\tif err == nil {\n\t\tt.Fatalf(\"expected error when encoding empty table name, got nil; output:\\n%s\", buf.String())\n\t}\n\tif out := buf.String(); strings.Contains(out, \"[]\") {\n\t\tt.Fatalf(\"encoder wrote invalid empty table header; output:\\n%s\", out)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./.",
+  "bug_manifestation": "Encode succeeds and writes invalid TOML containing `[]` instead of returning an error."
+ }
+}

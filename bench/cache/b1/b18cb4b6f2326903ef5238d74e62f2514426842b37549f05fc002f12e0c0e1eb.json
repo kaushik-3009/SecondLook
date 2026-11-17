@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4892,
+  "output_tokens": 416,
+  "cache_read_tokens": 384,
+  "cache_write_tokens": 0,
+  "latency_ms": 12925,
+  "cost_override": 0.00029477448,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "assert/assertion_order_nil_secondlook_test.go",
+  "test_code": "package assert\n\nimport \"testing\"\n\n// TestSecondLookIsIncreasingNilPanics checks that calling the Is* ordering\n// assertions with a nil object does not panic. Correct behaviour is to return\n// false (via Fail) gracefully. If isOrdered dereferences reflect.TypeOf(nil),\n// this test fails because a panic occurs.\nfunc TestSecondLookIsIncreasingNilPanics(t *testing.T) {\n\tdefer func() {\n\t\tif r := recover(); r != nil {\n\t\t\tt.Errorf(\"IsIncreasing(nil) panicked: %v; expected graceful false return\", r)\n\t\t}\n\t}()\n\n\tmockT := new(testing.T)\n\tif IsIncreasing(mockT, nil) {\n\t\tt.Error(\"IsIncreasing(nil) should return false, got true\")\n\t}\n\tif IsNonIncreasing(mockT, nil) {\n\t\tt.Error(\"IsNonIncreasing(nil) should return false, got true\")\n\t}\n\tif IsDecreasing(mockT, nil) {\n\t\tt.Error(\"IsDecreasing(nil) should return false, got true\")\n\t}\n\tif IsNonDecreasing(mockT, nil) {\n\t\tt.Error(\"IsNonDecreasing(nil) should return false, got true\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLookIsIncreasingNilPanics$' ./assert/",
+  "bug_manifestation": "Calling assert.IsIncreasing(t, nil) panics with a nil pointer dereference because reflect.TypeOf(nil) is nil and .Kind() is called on it, instead of gracefully returning false."
+ }
+}

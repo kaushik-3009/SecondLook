@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3971,
+  "output_tokens": 625,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 4184,
+  "cost_override": 0.0004660029,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "secondlook_app_onusageerror_fallback_test.go",
+  "test_code": "package cli\n\nimport (\n\t\"errors\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// Expected behaviour: when a command-level flag parse error occurs and the\n// Command itself has no OnUsageError handler, the app-level OnUsageError\n// handler should be used as a fallback, so that an application can provide\n// uniform custom usage-error handling without setting the hook on every\n// single command.\nfunc TestSecondLookAppOnUsageErrorFallbackForCommand(t *testing.T) {\n\thandlerInvoked := false\n\tparsedErr := error(nil)\n\n\tapp := NewApp()\n\tapp.OnUsageError = func(c *Context, err error, isSubcommand bool) error {\n\t\thandlerInvoked = true\n\t\tparsedErr = err\n\t\treturn errors.New(\"custom usage error\")\n\t}\n\n\tactionRan := false\n\tapp.Commands = []Command{\n\t\t{\n\t\t\tName: \"cmd\",\n\t\t\tAction: func(c *Context) {\n\t\t\t\tactionRan = true\n\t\t\t},\n\t\t},\n\t}\n\n\t// bad flag on the command should trigger the app-level handler\n\terr := app.Run([]string{\"app\", \"cmd\", \"-unknown\"})\n\n\tif !handlerInvoked {\n\t\tt.Fatalf(\"expected app-level OnUsageError to be invoked for command usage error; got handlerInvoked=false\")\n\t}\n\tif parsedErr == nil || !strings.Contains(parsedErr.Error(), \"unknown\") {\n\t\tt.Fatalf(\"expected original parse error passed to handler, got %v\", parsedErr)\n\t}\n\tif err == nil || err.Error() != \"custom usage error\" {\n\t\tt.Fatalf(\"expected handler's error to be returned, got %v\", err)\n\t}\n\tif actionRan {\n\t\tt.Fatalf(\"expected action not to run after usage error\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLookAppOnUsageErrorFallbackForCommand$' .",
+  "bug_manifestation": "Command.Run (command.go) checks only c.OnUsageError and never falls back to ctx.App.OnUsageError, so with only the app-level hook set, an unknown flag on a command prints \"Incorrect Usage.\" via the default path instead of invoking the app handler; the test expects the fallback invocation and therefore fails on the PR's code."
+ }
+}

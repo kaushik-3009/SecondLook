@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6003,
+  "output_tokens": 788,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6114,
+  "cost_override": 0.00039314682,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The refactored code truncates sub-second durations via differenceInSeconds before unit selection, so a 59.9 s gap now yields '1 minute' instead of '60 seconds' (old behavior).",
+  "test_path": "src/formatDistanceStrict/secondlook.test.js",
+  "test_code": "import formatDistanceStrict from './index'\n\n// The old implementation computed minutes from the raw millisecond delta and\n// kept sub-second precision for unit selection, so a 59.9 s distance was\n// reported as '60 seconds'. The refactor truncates to whole seconds first\n// (differenceInSeconds), making the same duration report '1 minute'.\ndescribe('formatDistanceStrict (secondlook)', function() {\n  it('reports 59.9 seconds as 60 seconds, not 1 minute', function() {\n    var result = formatDistanceStrict(\n      new Date(2020, 0, 1, 0, 0, 59, 900),\n      new Date(2020, 0, 1, 0, 0, 0)\n    )\n    if (result !== '60 seconds') {\n      throw new Error(\n        \"Expected '60 seconds' but got '\" + result + \"'\"\n      )\n    }\n  })\n})",
+  "command": "karma start config/karma.js --single-run -- src/formatDistanceStrict/secondlook.test.js || npx jest src/formatDistanceStrict/secondlook.test.js -c '{",
+  "bug_manifestation": "formatDistanceStrict returns '1 minute' instead of '60 seconds' for a 59.9-second duration (sub-second information lost by differenceInSeconds truncation)."
+ }
+}

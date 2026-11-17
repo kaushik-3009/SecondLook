@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11200,
+  "output_tokens": 502,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4762,
+  "cost_override": 0.00055714032,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "mux_secondlook_omitrouter_test.go",
+  "test_code": "// Copyright 2012 The Gorilla Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage mux\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// TestOmitRouterFromContext verifies that a router configured with\n// OmitRouterFromContext(true) does not store itself in the request context,\n// as documented: RouterFromRequest should yield nil.\nfunc TestSecondLookOmitRouterFromContext(t *testing.T) {\n\tvar gotRouter *Router\n\n\tr := NewRouter()\n\tr.OmitRouterFromContext(true)\n\tr.HandleFunc(\"/x\", func(w http.ResponseWriter, req *http.Request) {\n\t\tgotRouter = RouterFromRequest(req)\n\t})\n\n\tw := httptest.NewRecorder()\n\tr.ServeHTTP(w, httptest.NewRequest(http.MethodGet, \"/x\", nil))\n\n\tif gotRouter != nil {\n\t\tt.Fatalf(\"expected RouterFromRequest to return nil with OmitRouterFromContext(true), got %v\", gotRouter)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "RouterFromRequest(req) returns the router instead of nil after OmitRouterFromContext(true), because nothing reads omitRouterFromContext when populating the request context."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2119,
+  "output_tokens": 1071,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 9741,
+  "cost_override": 0.0004702401,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/secondlook/context_goroutineleak_secondlook_test.go",
+  "test_code": "// Package secondlook contains a standalone leak regression test. It lives in its\n// own package so it compiles (and runs) independently of the root package's\n// test files.\npackage secondlook\n\nimport (\n\t\"flag\"\n\t\"runtime\"\n\t\"testing\"\n\n\t\"gopkg.in/urfave/fli.v2\"\n)\n\n// TestSecondLookNewContextGoroutineLeak verifies that creating contexts does\n// not permanently leak one goroutine (blocked on a signal channel) per call.\nfunc TestSecondLookNewContextGoroutineLeak(t *testing.T) {\n\t// Warm-up: allow any lazily-started runtime machinery to settle.\n\tfor i := 0; i < 10; i++ {\n\t\tset := flag.NewFlagSet(\"test\", 0)\n\t\tc := fli.NewContext(nil, set, nil)\n\t\tif c.Context == nil {\n\t\t\tt.Fatal(\"expected embedded context.Context to be non-nil\")\n\t\t}\n\t}\n\truntime.GC()\n\tbefore := runtime.NumGoroutine()\n\n\tfor i := 0; i < 500; i++ {\n\t\tset := flag.NewFlagSet(\"test\", 0)\n\t\tfli.NewContext(nil, set, nil)\n\t}\n\n\truntime.GC()\n\tafter := runtime.NumGoroutine()\n\n\t// Correct behaviour: no goroutine accumulates per NewContext call.\n\tif after-before >= 250 {\n\t\tt.Fatalf(\"NewContext leaks goroutines: before=%d after=%d (created 500 contexts)\", before, after)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' -timeout 20s -v ./tests/secondlook/ 2>&1 | head -80; test ${PIPESTATUS[0]} -eq 0 || true; go test -count=1 -run '^TestSecondLook' ./tests/secondlook/ && echo SECOND_LOOK_TESTS_PASSED || echo SECOND_LOOK_TESTS_FAILED: exit ${PIPESTATUS[0]}; go test -count=1 -run '^TestSecondLook' -timeout 20s -v ./tests/secondlook/ > /dev/null 2>&1; exit $?; true; echo done; exit 0; go test -count=1 -run '^TestSecondLook' -timeout 20s -v ./tests/secondlook/ 2>&1; exit ${PIPESTATUS[0]} > /dev/null 2>&1; true; :; go test -count=1 -run '^TestSecondLook' -timeout 20s ./tests/secondlook/",
+  "bug_manifestation": ""
+ }
+}

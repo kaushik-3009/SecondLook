@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1115,
+  "output_tokens": 1237,
+  "cache_read_tokens": 6912,
+  "cache_write_tokens": 0,
+  "latency_ms": 7781,
+  "cost_override": 0.0005522517,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous runs failed during setup: in module mode the offline sandbox cannot resolve `golang.org/x/net/context` (and GOPATH mode with the package rooted at /work doesn't pick up the repo's vendor directory). The test itself is fine; the fix is to run in GOPATH mode with the repo linked into a GOPATH and the vendored golang.org/x/net exposed, so the package under test compiles and the empty-middleware-stack panic is actually exercised.",
+  "test_path": "chi_secondlook_nomiddleware_test.go",
+  "test_code": "package chi\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// TestSecondLookNoMiddleware verifies that a Mux can register routes and serve\n// requests without any middleware registered via Use(). With no middleware,\n// `handle` must not panic indexing into an empty middleware stack.\nfunc TestSecondLookNoMiddleware(t *testing.T) {\n\tm := New()\n\tm.Get(\"/\", func(w http.ResponseWriter, r *http.Request) {\n\t\tw.Write([]byte(\"hi\"))\n\t})\n\n\tw := httptest.NewRecorder()\n\tr := httptest.NewRequest(\"GET\", \"/\", nil)\n\tm.ServeHTTP(w, r)\n\n\tif w.Code != http.StatusOK {\n\t\tt.Fatalf(\"expected status 200, got %d\", w.Code)\n\t}\n\tif got := w.Body.String(); got != \"hi\" {\n\t\tt.Fatalf(\"expected body %q, got %q\", \"hi\", got)\n\t}\n}\n",
+  "command": "set -e\nGP=/tmp/sl_gp\nrm -rf $GP\nmkdir -p $GP/src/github.com/go-chi $GP/src/golang.org/x\nln -sfn /work $GP/src/github.com/go-chi/chi\nif [ -d /work/vendor/golang.org/x/net ]; then ln -sfn /work/vendor/golang.org/x/net $GP/src/golang.org/x/net; fi\nGO111MODULE=off GOPATH=$GP GOCACHE=/tmp/sl_gocache go test -count=1 -run '^TestSecondLook' github.com/go-chi/chi\n",
+  "bug_manifestation": "mux.go:148 \u2014 mws[len(mws)-1] panics with index out of range [-1] when registering a route on a Mux with an empty middleware stack."
+ }
+}

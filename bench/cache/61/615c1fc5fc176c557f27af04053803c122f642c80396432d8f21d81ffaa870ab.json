@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3754,
+  "output_tokens": 238,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7491,
+  "cost_override": 0.0001994454,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test creates a BoolFunc flag and asserts FlagUsages() contains no '[=' suffix. It passes on BASE and fails on HEAD with '--myfunc func[=true]'. The expectation is correct: boolean-like flags whose NoOptDefVal is 'true' are supposed to be omitted from the suffix (see the 'bool' case at lines 721-724), and previously boolfuncValue.Type() returned a type handled that way. Since the PR changed the Type() to 'func', the switch falls into the default case which unconditionally appends '[=true]'. The failure is exactly the claimed defect, not a setup or assertion error."
+ }
+}

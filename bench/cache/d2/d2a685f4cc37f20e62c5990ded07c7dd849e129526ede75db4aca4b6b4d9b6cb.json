@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1454,
+  "output_tokens": 11796,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 114334,
+  "cost_override": 0.00230273604,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "cobra/cmd/root_secondlook_test.go",
+  "test_code": "package cmd\n\nimport (\n\t\"io/ioutil\"\n\t\"os\"\n\t\"path/filepath\"\n\t\"testing\"\n\n\t\"github.com/spf13/viper\"\n)\n\n// Regression guard: initConfig() must be able to discover and read the\n// extensionless \"$HOME/.cobra\" config file. Viper only finds extensionless\n// files when a config type has been set, so initConfig must configure the\n// \"yaml\" type before calling ReadInConfig().\nfunc TestSecondLookInitConfigFindsExtensionlessHomeConfig(t *testing.T) {\n\thome, err := ioutil.TempDir(\"\", \"cobrahome\")\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tdefer os.RemoveAll(home)\n\n\tcfgPath := filepath.Join(home, \".cobra\")\n\tif err := ioutil.WriteFile(cfgPath, []byte(\"foo: bar\\n\"), 0o644); err != nil {\n\t\tt.Fatal(err)\n\t}\n\n\toldHome, hadHome := os.LookupEnv(\"HOME\")\n\toldCfgFile := cfgFile\n\tviper.Reset()\n\tdefer func() {\n\t\tif hadHome {\n\t\t\tos.Setenv(\"HOME\", oldHome)\n\t\t} else {\n\t\t\tos.Unsetenv(\"HOME\")\n\t\t}\n\t\tcfgFile = oldCfgFile\n\t}()\n\n\tos.Setenv(\"HOME\", home)\n\tcfgFile = \"\" // no --config flag; fall back to the home-directory search\n\n\tinitConfig() // real code under test\n\n\tif used := viper.ConfigFileUsed(); used != cfgPath {\n\t\tt.Fatalf(\"expected initConfig to discover and read the extensionless config file %s, but viper.ConfigFileUsed() = %q\", cfgPath, used)\n\t}\n\tif got := viper.GetString(\"foo\"); got != \"bar\" {\n\t\tt.Fatalf(\"expected viper to parse the config as YAML and yield foo=%q, got %q\", \"bar\", got)\n\t}\n}\n",
+  "command": "bash -c 'set -e; mkdir -p /tmp/sl_md2man_v2 /tmp/sl_md2man_v1; printf \"module github.com/cpuguy83/go-md2man/v2\\n\\ngo 1.12\\n\" > /tmp/sl_md2man_v2/go.mod; printf \"module github.com/cpuguy83/go-md2man\\n\\ngo 1.12\\n\" > /tmp/sl_md2man_v1/go.mod; cp go.mod /tmp/go.mod.sl.bak; go mod edit -replace github.com/cpuguy83/go-md2man/v2=/tmp/sl_md2man_v2 -replace github.com/cpuguy83/go-md2man=/tmp/sl_md2man_v1 go.mod; set +e; go test -count=1 -run TestSecondLook ./cobra/cmd/; rc=$?; cp /tmp/go.mod.sl.bak go.mod; exit $rc'",
+  "bug_manifestation": "On PR HEAD, `viper.SetConfigType(\"yaml\")` is gone, so viper's config search only looks for `.cobra.<supported-ext>` files and never matches the extensionless `$HOME/.cobra`; `ReadInConfig()` fails with ConfigFileNotFound and `ConfigFileUsed()` stays empty. On BASE (with the type set), viper additionally checks for the bare `.cobra` file, parses it as YAML, and both assertions pass."
+ }
+}

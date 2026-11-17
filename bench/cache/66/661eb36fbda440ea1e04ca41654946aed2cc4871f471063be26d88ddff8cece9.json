@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5907,
+  "output_tokens": 1631,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 15456,
+  "cost_override": 0.00054271602,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The SIGINT/SIGTERM handler installed in NewContext swallows signals: the context is cancelled but nothing restores default handling or exits, so a CLI whose Action ignores the context keeps running after Ctrl-C. A deterministic in-process unit test cannot observe process-death semantics, so the test runs the test binary itself as a subprocess helper (standard Go pattern): the helper builds an app whose Action blocks forever (ignoring the context), the parent sends SIGINT, and asserts the helper process actually terminates. With the buggy code the signal is consumed and the helper survives, so the test fails; with correct behaviour (process terminates on SIGINT) it passes.",
+  "test_path": "context_secondlook_test.go",
+  "test_code": "package cli\n\nimport (\n\t\"io\"\n\t\"os\"\n\t\"os/exec\"\n\t\"syscall\"\n\t\"testing\"\n\t\"time\"\n)\n\n// helper runs a real cli App whose Action ignores the context and blocks\n// forever. With correct signal handling, SIGINT terminates the process.\nfunc TestSecondLookSigintTerminates(t *testing.T) {\n\tif os.Getenv(\"SECONDLOOK_HELPER\") == \"1\" {\n\t\tapp := NewApp()\n\t\tapp.Action = func(c *Context) error {\n\t\t\t// Simulate a long-running operation that does not select on c.Context.\n\t\t\tselect {}\n\t\t}\n\t\t_ = app.Run([]string{\"secondlook-helper\"})\n\t\treturn\n\t}\n\n\tcmd := exec.Command(os.Args[0], \"-test.run=^TestSecondLookSigintTerminates$\")\n\tcmd.Env = append(os.Environ(), \"SECONDLOOK_HELPER=1\")\n\tcmd.Stdout = io.Discard\n\tcmd.Stderr = io.Discard\n\tif err := cmd.Start(); err != nil {\n\t\tt.Fatalf(\"start helper: %v\", err)\n\t}\n\n\t// Give the helper time to reach its blocking Action (and thus to have\n\t// called signal.Notify via NewContext).\n\ttime.Sleep(500 * time.Millisecond)\n\n\tif err := cmd.Process.Signal(syscall.SIGINT); err != nil {\n\t\tt.Fatalf(\"send SIGINT: %v\", err)\n\t}\n\n\tdone := make(chan error, 1)\n\tgo func() { done <- cmd.Wait() }()\n\n\tselect {\n\tcase err := <-done:\n\t\tif err == nil {\n\t\t\t// Process exited on its own; acceptable.\n\t\t\treturn\n\t\t}\n\t\tif ws, ok := err.(*exec.ExitError); ok {\n\t\t\tif status, ok := ws.Sys().(syscall.WaitStatus); ok && status.Signaled() && status.Signal() == syscall.SIGINT {\n\t\t\t\treturn // terminated by SIGINT as expected\n\t\t\t}\n\t\t}\n\t\tt.Fatalf(\"helper exited unexpectedly: %v\", err)\n\tcase <-time.After(3 * time.Second):\n\t\t_ = cmd.Process.Kill()\n\t\t<-done\n\t\tt.Fatal(\"helper was still running 3s after SIGINT: SIGINT was swallowed by the signal handler installed in NewContext\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLookSigintTerminates$' .",
+  "bug_manifestation": "SIGINT/SIGTERM are caught in NewContext's goroutine and only used to cancel the context; no os.Exit or signal reset, so a CLI whose Action does not select on the embedded context keeps running after Ctrl-C."
+ }
+}

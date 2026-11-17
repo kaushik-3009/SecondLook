@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2554,
+  "output_tokens": 4277,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 29589,
+  "cost_override": 0.00107233236,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/formatDistanceStrict/secondlook.test.js",
+  "test_code": "import assert from 'assert'\nimport formatDistanceStrict from './index'\nimport getTimezoneOffsetInMilliseconds from '../_lib/getTimezoneOffsetInMilliseconds/index'\n\n/**\n * Find the first spring-forward DST transition of the runtime timezone in\n * `year`, returning its UTC timestamp, or null if the timezone has no\n * exactly-one-hour spring-forward transition (e.g. UTC).\n */\nfunction findSpringForward(year) {\n  let prev = getTimezoneOffsetInMilliseconds(\n    new Date(Date.UTC(year - 1, 11, 31, 12))\n  )\n  for (let t = Date.UTC(year, 0, 1); t < Date.UTC(year + 1, 0, 1); t += 3600000) {\n    const off = getTimezoneOffsetInMilliseconds(new Date(t))\n    if (off !== prev) {\n      if (off < prev && prev - off === 3600000) {\n        return t\n      }\n      prev = off\n    }\n  }\n  return null\n}\n\ndescribe('formatDistanceStrict (secondlook)', () => {\n  it(\n    'does not apply the DST offset to the hour unit: 24 wall hours spanning a ' +\n      'spring-forward transition are 23 real hours',\n    function () {\n      const transition = findSpringForward(2020)\n      if (!transition) {\n        this.skip()\n        return\n      }\n\n      const right = new Date(transition)\n      // Same wall-clock time one local day earlier. Because the clocks were\n      // moved forward one hour in between, the real elapsed time is only\n      // 23 hours.\n      const left = new Date(\n        right.getFullYear(),\n        right.getMonth(),\n        right.getDate() - 1,\n        right.getHours(),\n        right.getMinutes(),\n        right.getSeconds()\n      )\n\n      // Correct behaviour: hours are computed from the plain elapsed time,\n      // so this is 23 hours. The PR subtracts the one-hour DST offset\n      // unconditionally, inflating the span to 24 hours.\n      const result = formatDistanceStrict(right, left, { unit: 'hour' })\n      assert.strictEqual(result, '23 hours')\n    }\n  )\n})\n",
+  "command": "npx --no-install mocha --require @babel/register src/formatDistanceStrict/secondlook.test.js || npx --no-install mocha --require babel-register src/formatDistanceStrict/secondlook.test.js",
+  "bug_manifestation": "With the PR's code, `formatDistanceStrict(right, left, { unit: 'hour' })` returns '24 hours' instead of '23 hours' because the one-hour DST offset is subtracted from the elapsed seconds for the hour unit (line 216), inflating the real 23-hour span."
+ }
+}

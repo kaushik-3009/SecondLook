@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4012,
+  "output_tokens": 331,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2536,
+  "cost_override": 0.00022711392,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "middleware/recoverer_secondlook_test.go",
+  "test_code": "package middleware\n\nimport (\n\t\"strings\"\n\t\"testing\"\n)\n\n// TestSecondLookDecorateFuncCallLineNoDot ensures decorateFuncCallLine does not\n// panic when the package part of a func-call line contains no '.' separator\n// (e.g. a symbol like \"testfunc(\" with no package qualifier).\nfunc TestSecondLookDecorateFuncCallLineNoDot(t *testing.T) {\n\tdefer func() {\n\t\tif r := recover(); r != nil {\n\t\t\tt.Fatalf(\"decorateFuncCallLine panicked: %v\", r)\n\t\t}\n\t}()\n\n\tgot, err := prettyStack{}.decorateFuncCallLine(\"testfunc(\", false, 0)\n\tif err != nil {\n\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t}\n\tif !strings.Contains(got, \"testfunc\") {\n\t\tt.Fatalf(\"expected formatted line to contain the symbol, got: %q\", got)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./middleware/ -v\n",
+  "bug_manifestation": "panic (slice bounds out of range [-1:]) inside middleware/recoverer.go decorateFuncCallLine"
+ }
+}

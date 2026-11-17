@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12754,
+  "output_tokens": 508,
+  "cache_read_tokens": 320,
+  "cache_write_tokens": 0,
+  "latency_ms": 5133,
+  "cost_override": 0.0006358374,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "flag.go",
+    "line": 928,
+    "end_line": 928,
+    "severity": "high",
+    "category": "logic",
+    "title": "stripUnknownFlagValue panics on empty string argument",
+    "explanation": "The guard `len(first) > 0` was removed. `stripUnknownFlagValue` is called with the raw remaining args after an unknown flag (flag.go:961, 1017). If the argument following an unknown flag is an empty string (e.g. args = [\"\", \"x\"], which happens when a caller passes `--unknown \"\"` or a shell drops an empty arg), `first[0]` indexes out of range and Parse panics instead of skipping the value. Previously it fell through to the `args[1:]` branch.",
+    "failing_scenario": "f := NewFlagSet(\"t\", ContinueOnError); f.String(\"known\", \"\", \"\"); f.ParseErrorsWhitelist.UnknownFlags = true; f.Parse([]string{\"--unknown\", \"\", \"--known=x\"}) \u2014 old code returned [\"--known=x\"] normally; new code panics with index out of range at flag.go:928.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 928,
+     "end_line": 928,
+     "replacement": "\tif len(first) > 0 && first[0] == '-' {"
+    },
+    "rule_id": ":panic-on-empty-string"
+   }
+  ]
+ }
+}

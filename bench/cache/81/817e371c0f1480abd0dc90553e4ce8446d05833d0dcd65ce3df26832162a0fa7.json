@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2226,
+  "output_tokens": 1629,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 14574,
+  "cost_override": 0.00038929572,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/lib/isMobilePhone.js",
+    "line": 46,
+    "end_line": 46,
+    "severity": "high",
+    "category": "logic",
+    "title": "New en-PK regex accepts any 11-digit number without validating the mobile prefix",
+    "explanation": "The old regex required the number to start with `0` followed by `3[0-6]` (or `+92`/`0092` plus `3[0-6]`). The new `^\\d{11}$` alternative matches any 11 digits with no prefix check at all, so invalid numbers like `12345678901` or `99999999999` are now accepted as valid Pakistani mobile phones.",
+    "failing_scenario": "`validator.isMobilePhone('12345678901', 'en-PK')` returns `true` (matches `^\\d{11}$`) even though it is not a valid Pakistani mobile number (must be `03xx...` local format or `+92-3xx...`). It should return `false`.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 46,
+     "end_line": 46,
+     "replacement": "  'en-PK': /^(\\+92|0092)-{0,1}3[0-6]-{0,1}\\d{3}-{0,1}\\d{4}$|^0?3[0-6]\\d{8}$/"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/lib/isMailtoURI.js",
+    "line": 25,
+    "end_line": 27,
+    "severity": "medium",
+    "category": "logic",
+    "title": "cc/bcc values are not URL-decoded before isEmail validation",
+    "explanation": "Query-string values in a URI are percent-encoded. The code stores `value` raw and passes it to `isEmail`, so any encoded character (including `%40` for `@`) fails validation, while the RFC-valid URI it came from is legitimate.",
+    "failing_scenario": "`validator.isMailtoURI('mailto:foo@bar.com?cc=bar%40baz.com')` \u2014 the cc value is stored as `'bar%40baz.com'`, `isEmail('bar%40baz.com')` returns `false`, so `isMailtoURI` returns `false`. A valid mailto URI containing a properly encoded cc address should return `true`.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/lib/isMailtoURI.js",
+    "line": 20,
+    "end_line": 23,
+    "severity": "low",
+    "category": "logic",
+    "title": "Query parameter with empty key (e.g. `=value`) is silently accepted",
+    "explanation": "For a query segment like `=x`, `q.split('=')` yields `['', 'x']`, so `key` is `''` and the falsy check on line 20 skips the invalid-key rejection; line 29 also skips deleting it from `allowedParams`. The function then returns `query` (truthy) instead of `false`, accepting a mailto URI with an invalid, unnamed query parameter.",
+    "failing_scenario": "`validator.isMailtoURI('mailto:foo@bar.com?=evil@evil.com')` returns `true` because `key` is `''` and never triggers the invalid-key branch, even though an anonymous parameter is not one of the allowed params. It should return `false`.",
+    "confidence": 0.55,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

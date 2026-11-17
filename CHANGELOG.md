@@ -6,6 +6,26 @@ configuration or the database schema (migrations are always additive and run aut
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-17
+
+Checkpoint release: product website and GLM-5.3-Flash support. The GLM benchmark run was still in
+progress when this was cut (165 of 275 pull requests scored); its results here are partial.
+
+### Added
+- **GLM-5.3-Flash as the default model** through OpenRouter, with a provider chain chosen by measured cost per
+  call (`scripts/provider_probe.py`): `wafer/us`, `tenstorrent/fp8`, `darkbloom/fp4`, `wafer/nvfp4`, `makora/fp4`,
+  `novita/fp8`, `reka`, `streamlake/fp8`, `morph/fp8`, all of which enforce JSON-schema output.
+- **Hard spend cap per process** (`OPENROUTER_BUDGET_USD`), from OpenRouter's billed cost, checked before every request.
+- **GLM-5.3-Flash benchmark** (`make bench-glm`): main run on 275 pull requests plus paired ablations without test
+  execution and without repository context. Partial in this release: 165 of 275 scored, ablations pending.
+- **Product website** (`web/`, deployed on Vercel) with landing, benchmarks, docs and changelog pages. The benchmark
+  page and the README results table are generated from scored results (`scripts/build_site.py`).
+- Releases are cut automatically when the package version changes: the workflow tags, tests, publishes the
+  container image to GHCR and creates the GitHub Release.
+
+### Changed
+- CI runs on every branch, and verifies that committed benchmark results reproduce exactly.
+
 ## [0.3.0] - 2026-11-17
 
 ### Added
@@ -68,7 +88,8 @@ configuration or the database schema (migrations are always additive and run aut
 - Benchmark mined from 27 repositories (324 PRs, Python / JS-TS / Go), scorer with bootstrap CIs, hand
   labelling, ablation runner, replay cache; deploy config for Fly.io, docker-compose, CI.
 
-[Unreleased]: https://github.com/kaushik-3009/SecondLook/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/kaushik-3009/SecondLook/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/kaushik-3009/SecondLook/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/kaushik-3009/SecondLook/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kaushik-3009/SecondLook/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/kaushik-3009/SecondLook/releases/tag/v0.1.0

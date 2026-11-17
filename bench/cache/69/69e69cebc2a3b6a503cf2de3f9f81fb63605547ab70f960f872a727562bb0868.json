@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 8411,
+  "output_tokens": 370,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2992,
+  "cost_override": 0.00041712858,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Any() now registers QUERY, so combining QUERY + Any on the same path panics with a duplicate-route error, which previously succeeded.",
+  "test_path": "routergroup_secondlook_test.go",
+  "test_code": "// Copyright 2014 Manu Martinez-Almeida. All rights reserved.\n// Use of this source code is governed by a MIT style\n// license that can be found in the LICENSE file.\n\npackage gin\n\nimport (\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/require\"\n)\n\n// Registering a QUERY handler and then calling Any() on the same path must not\n// panic: Any() historically registered only the nine standard HTTP methods, so\n// an explicit QUERY route did not conflict with it.\nfunc TestSecondLookAnyDoesNotRegisterQuery(t *testing.T) {\n\thandler := func(c *Context) { c.Status(200) }\n\n\trequire.NotPanics(t, func() {\n\t\trouter := New()\n\t\trouter.QUERY(\"/search\", handler)\n\t\trouter.Any(\"/search\", handler)\n\t})\n}",
+  "command": "go test -count=1 -run '^TestSecondLookAnyDoesNotRegisterQuery$' -p no:cacheprovider ./",
+  "bug_manifestation": "With the PR's change, router.QUERY(\"/search\", h) followed by router.Any(\"/search\", h) panics with \"handlers are already registered for path '/search'\" during route registration, so the test's NotPanics assertion fails."
+ }
+}

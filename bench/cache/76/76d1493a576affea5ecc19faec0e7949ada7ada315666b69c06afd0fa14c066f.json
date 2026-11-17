@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1972,
+  "output_tokens": 2800,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 19855,
+  "cost_override": 0.00068556312,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/eachMinuteOfInterval/secondlook.test.ts",
+  "test_code": "import assert from 'assert'\nimport eachMinuteOfInterval from './index'\n\n// Correct behaviour per the documented contract: `options.step` must be a\n// number equal or greater than 1. Non-finite values (Infinity / 'Infinity')\n// must be rejected with a RangeError. The current implementation validates\n// with `step < 1 || isNaN(step)`, which lets Infinity through.\n\nconst interval = {\n  start: new Date(2020, 0, 1, 0, 0),\n  end: new Date(2020, 0, 1, 0, 1),\n}\n\nlet failed = false\n\nfunction run(name: string, fn: () => void) {\n  try {\n    fn()\n    console.log('ok - ' + name)\n  } catch (e) {\n    failed = true\n    console.log('not ok - ' + name + ' :: ' + ((e as Error).message || String(e)))\n  }\n}\n\nrun('valid step=1 returns every minute of the interval', () => {\n  const result = eachMinuteOfInterval(interval, { step: 1 })\n  assert.strictEqual(result.length, 2)\n  assert.deepStrictEqual(\n    result.map((d: Date) => d.getTime()),\n    [interval.start.getTime(), interval.end.getTime()]\n  )\n})\n\nrun('non-finite step (Infinity) throws RangeError', () => {\n  assert.throws(\n    () => eachMinuteOfInterval(interval, { step: Infinity }),\n    RangeError\n  )\n})\n\nrun('step coercing to non-finite number (\\'Infinity\\') throws RangeError', () => {\n  assert.throws(\n    () => eachMinuteOfInterval(interval, { step: 'Infinity' as any }),\n    RangeError\n  )\n})\n\nprocess.exitCode = failed ? 1 : 0\n",
+  "command": "node_modules/.bin/tsc --module commonjs --target es2018 --esModuleInterop --skipLibCheck --outDir /tmp/secondlook src/eachMinuteOfInterval/index.ts src/eachMinuteOfInterval/secondlook.test.ts && node /tmp/secondlook/eachMinuteOfInterval/secondlook.test.js",
+  "bug_manifestation": "With `step: Infinity` (or the string 'Infinity'), the validation `step < 1 || isNaN(step)` passes, and the while loop pushes an Invalid Date (addMinutes overflows to Invalid Date, whose getTime() is NaN) instead of throwing the documented RangeError. The test asserts the correct behaviour: such steps must be rejected with a RangeError."
+ }
+}

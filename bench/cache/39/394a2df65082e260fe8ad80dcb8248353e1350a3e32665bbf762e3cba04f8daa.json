@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 957,
+  "output_tokens": 2016,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 15425,
+  "cost_override": 0.00040702662,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "lib/ejs.js",
+    "line": 674,
+    "end_line": 674,
+    "severity": "high",
+    "category": "logic",
+    "title": "rmWhitespace no longer collapses or removes blank lines (behavior regression)",
+    "explanation": "The old code replaced /[\\r\\n]+/g with '\\n' before trimming, which collapsed runs of newlines so that empty lines were removed entirely (as the deleted comment noted: 'empty lines don't work well with the m flag'). The new code only removes '\\r' and then trims leading/trailing whitespace per line with /(?:^\\s+|\\s+$)/gm \u2014 but a blank line's newline itself is not matched, so empty lines survive. The compensating logic at line 781 strips only a single leading '\\n' per line, not the whole blank line.",
+    "failing_scenario": "Template text: 'a\\n\\n\\n<%= x %>\\nb' with rmWhitespace: true. Old behavior produced 'a\\n1\\nb' (blank lines removed). New behavior: after \\r removal nothing collapses the consecutive newlines, per-line trimming leaves them, and the else-branch at line 781 only strips one leading \\n per line, so the output contains the extra blank lines ('a\\n\\n\\n1\\nb'). Expected: blank lines removed as before.",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 674,
+     "end_line": 674,
+     "replacement": "         this.templateText.replace(/[\\r\\n]+/g, '\\n').replace(/^\\s+|\\s+$/gm, '');"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "lib/ejs.js",
+    "line": 781,
+    "end_line": 781,
+    "severity": "medium",
+    "category": "logic",
+    "title": "rmWhitespace branch strips leading newline even after a whitespace-control tag already handled it",
+    "explanation": "The new else-if only checks this.opts.rmWhitespace, not whether the line still has a leading '\\n' to remove, and it runs on every line (not only lines produced while truncate is false). For a line whose leading whitespace was already consumed or produced by a tag with whitespace control (e.g. after '<%- value %>' or '<%_ ... _%>' slurping), this replaces a \\n that was legitimate output, or throws off line reconstruction when the line begins with multiple newlines left over because the new rmWhitespace no longer collapses runs of newlines.",
+    "failing_scenario": "Template: 'x<%- \"a\" %>\\ny' with rmWhitespace: true. Old output: 'xay'. New: line = '\\ny'; after the tag the else branch strips the leading \\n, producing 'xay' only if it should \u2014 but for the converse 'x\\n\\n<%= a %>' the leftover double \\n is stripped one-per-scan producing interleaved blank lines in output. Expected: output identical to pre-change behavior (no extra/missing newlines).",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "lib/utils.js",
+    "line": 178,
+    "end_line": 178,
+    "severity": "low",
+    "category": "logic",
+    "title": "hyphenToCamel leaves a leading hyphen unconverted and doesn't handle '-A'",
+    "explanation": "The regex /-[a-z]/g only matches a hyphen followed by a lowercase ASCII letter. A string like '-foo' yields 'Foo' correctly via match[1], but 'FOO-bar' yields 'FOOBar' (fine), while a string like 'foo-BAR' leaves the hyphen: 'foo-BAR' is returned unchanged for the hyphen since 'B' is uppercase, inconsistent with the function's stated purpose. Additionally the function is dead code \u2014 nothing in the codebase calls it \u2014 and its untested regex will silently be wrong if ever used.",
+    "failing_scenario": "exports.hyphenToCamel('aB-c') \u2192 'aBc' works, but exports.hyphenToCamel('a-BC') \u2192 'a-BC' (hyphen preserved), so a caller using it for option-name normalization gets inconsistent keys. Expected: hyphens removed in all positions per documented contract.",
+    "confidence": 0.2,
+    "suggested_fix": {
+     "start_line": 178,
+     "end_line": 178,
+     "replacement": "  return str.replace(/-(.)/g, (match) => { return match[1].toUpperCase(); });"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

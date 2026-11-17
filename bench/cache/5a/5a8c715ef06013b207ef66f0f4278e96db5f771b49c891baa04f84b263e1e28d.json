@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 186,
+  "output_tokens": 775,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 6987,
+  "cost_override": 0.00024242724,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "cobra/cmd/root_secondlook_test.go",
+  "test_code": "package cmd\n\nimport (\n\t\"io/ioutil\"\n\t\"os\"\n\t\"os/exec\"\n\t\"path/filepath\"\n\t\"strings\"\n\t\"testing\"\n)\n\n// A config file named \".cobra\" (no extension) in the home directory must still\n// be discovered and read by initConfig(). Viper only finds extensionless files\n// when a config type is set, so the yaml type must be configured.\nfunc TestSecondLookInitConfigFindsExtensionlessHomeConfig(t *testing.T) {\n\tif os.Getenv(\"GO_WANT_INIT_CONFIG\") != \"1\" {\n\t\t// Re-run ourselves as a child process so that changing $HOME (used by\n\t\t// homedir.Dir()) and capturing stdout doesn't affect the test runner.\n\t\toutput, err := runSelfAsChild()\n\t\tif err != nil {\n\t\t\tt.Fatalf(\"child process failed: %v; output: %s\", err, output)\n\t\t}\n\t\tif strings.Contains(output, \"Using config file:\") && strings.Contains(output, filepath.Join(\".cobra\")) {\n\t\t\treturn // found and read the extensionless config: expected behaviour\n\t\t}\n\t\tt.Fatalf(\"expected initConfig to discover ~/.cobra, got output: %q\", output)\n\t}\n\n\t// Child process body: set up fake HOME with an extensionless .cobra file.\n\thome, err := ioutil.TempDir(\"\", \"cobrahome\")\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tdefer os.RemoveAll(home)\n\tif err := ioutil.WriteFile(filepath.Join(home, \".cobra\"), []byte(\"foo: bar\\n\"), 0644); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif err := os.Setenv(\"HOME\", home); err != nil {\n\t\tt.Fatal(err)\n\t}\n\n\tcfgFile = \"\" // ensure flag does not point at a config file\n\tinitConfig() // prints \"Using config file: ...\" when the file is found\n}\n\nfunc runSelfAsChild() (string, error) {\n\texe, err := os.Executable()\n\tif err != nil {\n\t\treturn \"\", err\n\t}\n\tcmd := exec.Command(exe)\n\tcmd.Env = append(os.Environ(), \"GO_WANT_INIT_CONFIG=1\")\n\tout, err := cmd.CombinedOutput()\n\treturn string(out), err\n}",
+  "command": "go test -count=1 -run '^TestSecondLookInitConfigFindsExtensionlessHomeConfig$' ./cobra/cmd/ -v",
+  "bug_manifestation": "initConfig no longer locates ~/.cobra (extensionless yaml), so \"Using config file:\" is never printed and viper values from that file are silently dropped"
+ }
+}

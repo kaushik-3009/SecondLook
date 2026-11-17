@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11753,
+  "output_tokens": 780,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 34540,
+  "cost_override": 0.00063077454,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "assert/assertions.go",
+    "line": 659,
+    "end_line": 661,
+    "severity": "high",
+    "category": "logic",
+    "title": "InDelta now treats NaN as equal to anything",
+    "explanation": "The PR removed the math.IsNaN guards. When af or bf is NaN, dt = af - bf is NaN, and `dt < -delta || dt > delta` is false for any comparison with NaN, so the assertion passes. E.g. `InDelta(t, math.NaN(), 1.0, 0.01)` now returns true instead of failing, so a test producing NaN values silently passes.",
+    "failing_scenario": "Test call: assert.False(t, InDelta(new(testing.T), math.NaN(), 1.0, 0.01)) \u2014 old code failed with 'Actual must not be NaN'; new code returns true.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 658,
+     "end_line": 661,
+     "replacement": "\tif math.IsNaN(af) || math.IsNaN(bf) {\n\t\treturn Fail(t, fmt.Sprintf(\"NaN value in InDelta: expected %v, actual %v\", expected, actual), msgAndArgs...)\n\t}\n\n\tdt := af - bf\n\tif dt < -delta || dt > delta {\n\t\treturn Fail(t, fmt.Sprintf(\"Max difference between %v and %v allowed is %v, but difference was %v\", expected, actual, delta, dt), msgAndArgs...)\n\t}"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}
