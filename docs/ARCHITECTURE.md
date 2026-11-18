@@ -45,6 +45,7 @@
 | Context (`context.py`) | checkout + diff + config | annotated diff with new-file line numbers, full bodies of touched functions (Python via `ast`, Go/JS/TS via brace matching), call sites (`git grep -w`), related tests, test framework, conventions, custom rules | Reduces "this looks wrong in isolation" false positives |
 | 1 Candidates (`candidates.py`) | context | ≤ 8 candidates: path, line, severity, category, explanation, concrete failing scenario, calibrated confidence, optional fix | Prompt forbids nits; each claim must carry an executable scenario |
 | 2 Verification (`verify.py`) | candidate | tier: `confirmed` / `plausible` / `unverified` / `refuted` | Execution: a test that **passes** on HEAD refutes the claim; a test that fails on HEAD *and* BASE marks a broken expectation or pre-existing bug; a strict judge rejects wrong expectations |
+| Static checks (`static_checks.py`) | every changed file | `confirmed` candidates, no model | A changed Python file that no longer parses (and did on the base branch) is reported with the parser error. A model-written test can only see this as an import error, which counts as inconclusive |
 | 3 Filter (`filter.py`) | candidates | ≤ `max_comments` | Style regex, ignored paths, outside-diff, tier/severity thresholds, near-duplicate merging, score = severity × tier × confidence |
 
 Verification details:
@@ -77,7 +78,7 @@ cost, latency) · `gh_rate_buckets` (shared token buckets) · `installations`.
 | GitHub 403/429 rate limit | Bucket blocked until reset/`retry-after`; job retried with that delay |
 | GitHub 5xx / network | Retried with jittered exponential backoff (client), then job-level backoff |
 | LLM refusal / truncated / invalid JSON | That candidate records an error and is not posted; Stage 1 failure fails the job (retried) |
-| Sandbox unavailable | Verification falls back to the skeptic pass (`plausible` at best); dashboard shows tier mix |
+| Sandbox unavailable | Nothing can be executed: findings are `plausible` only at `unproven_min_confidence` or above, otherwise `unverified` (the optional skeptic pass can veto); dashboard shows tier mix |
 | Repo config invalid | Defaults used; problems listed in the review summary |
 | Comment's code moved (outdated thread) | Old thread resolved, comment re-posted at the new location under the same fingerprint |
 

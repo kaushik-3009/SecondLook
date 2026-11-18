@@ -34,11 +34,14 @@ fly secrets set \
   GITHUB_APP_ID=123456 GITHUB_APP_SLUG=second-look \
   GITHUB_PRIVATE_KEY="$(cat second-look.private-key.pem)" \
   GITHUB_WEBHOOK_SECRET=… \
-  ANTHROPIC_API_KEY=… \
+  OPENROUTER_API_KEY=… \
   DASHBOARD_TOKEN=$(openssl rand -hex 16)
 fly deploy
 fly scale count web=1 worker=1
 ```
+
+The model defaults to GLM-5.3-Flash through OpenRouter (`SECONDLOOK_MODEL` and `OPENROUTER_PROVIDERS` in
+`fly.toml`). To use Claude, set `SECONDLOOK_MODEL=claude-opus-5-5` and the secret `ANTHROPIC_API_KEY` instead.
 
 `fly.toml` defines two process groups. `web` is small. `worker` is a `performance-2x` / 8 GB machine
 with a volume; its entrypoint starts an inner `dockerd`, so verification tests run in throw-away

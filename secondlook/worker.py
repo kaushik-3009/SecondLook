@@ -231,17 +231,7 @@ def load_config_text(gh, repo: str, base_sha: str) -> str | None:
 
 
 def _summary(result, cfg) -> str:
-    n = len(result.posted)
-    conf = sum(1 for c in result.posted if c.tier == "confirmed")
-    lines = [f"**Second Look** reviewed this PR: {n} issue(s) worth a look"
-             + (f", {conf} confirmed by running a test in a sandbox." if conf else ".")]
-    dropped = sum(1 for c in result.candidates if c.dropped_reason)
-    if dropped:
-        lines.append(f"<sub>{dropped} other suspicion(s) were checked and discarded (refuted by execution, "
-                     f"below threshold, or duplicates).</sub>")
-    if cfg.errors:
-        lines.append("\n`.secondlook.yml` problems: " + "; ".join(cfg.errors))
-    return "\n".join(lines)
+    return poster.review_summary(result, cfg)
 
 
 def _store_findings(review_id: int, result) -> dict[str, int]:

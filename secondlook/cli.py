@@ -39,6 +39,9 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--model")
     r.add_argument("--sandbox", default=os.environ.get("SANDBOX_BACKEND", "docker"))
     r.add_argument("--json", action="store_true")
+    sc = sub.add_parser("suggest-config", help="draft the .secondlook.yml sandbox section from docker-compose.yml")
+    sc.add_argument("repo_dir", nargs="?", default=".")
+    sc.add_argument("--write", action="store_true", help="write .secondlook.yml (only if it doesn't exist)")
     args = ap.parse_args(argv)
 
     if args.cmd == "web":
@@ -64,6 +67,32 @@ def main(argv: list[str] | None = None) -> int:
         return action_main()
     elif args.cmd == "llm-smoke":
         return llm_smoke(args.models)
+    elif args.cmd == "suggest-config":
+        return suggest_config_cmd(args)
+    return 0
+
+
+def suggest_config_cmd(args) -> int:
+    from .suggest_config import suggest
+
+    res = suggest(args.repo_dir)
+    for n in res["notes"]:
+        print(f"# note: {n}", file=sys.stderr)
+    if not res["yaml"]:
+        print("Nothing to suggest: no docker-compose services with an image, and Python dependencies are "
+              "where the default setup finds them.", file=sys.stderr)
+        return 1
+    target = os.path.join(args.repo_dir, ".secondlook.yml")
+    if args.write:
+        if os.path.exists(target):
+            print(f"{target} already exists; not overwriting. Suggested section:\n", file=sys.stderr)
+            print(res["yaml"])
+            return 1
+        with open(target, "w") as f:
+            f.write(res["yaml"])
+        print(f"wrote {target}", file=sys.stderr)
+        return 0
+    print(res["yaml"])
     return 0
 
 

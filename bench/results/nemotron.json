@@ -26,12 +26,16 @@
   "confirmed": {
    "correct": 0,
    "posted": 1,
-   "precision": 0.0
+   "precision": 0.0,
+   "labeled_real": 0,
+   "labeled_not_real": 0
   },
   "plausible": {
    "correct": 4,
    "posted": 7,
-   "precision": 0.5714
+   "precision": 0.5714,
+   "labeled_real": 0,
+   "labeled_not_real": 0
   }
  },
  "latency_p50": 91.583,

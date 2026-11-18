@@ -94,7 +94,7 @@ def score_run(name: str, instances: dict[str, dict], labels: dict[str, bool]) ->
                "sandbox": p.get("sandbox_seconds") or 0.0}
         for c in posted:
             m = inst["kind"] == "bug" and matches(c, gt)
-            t = per["by_tier"].setdefault(c.get("tier", "unverified"), [0, 0])
+            t = per["by_tier"].setdefault(c.get("tier", "unverified"), [0, 0, 0, 0])  # ok, posted, labelled real, labelled not real
             t[1] += 1
             if m:
                 per["tp"] += 1
@@ -105,9 +105,10 @@ def score_run(name: str, instances: dict[str, dict], labels: dict[str, bool]) ->
                 lab = labels.get(label_key(iid, c))
                 if lab is True:
                     per["unmatched_labeled_true"] += 1
-                    t[0] += 1  # a hand-verified real issue counts as correct within its tier
+                    t[2] += 1
                 elif lab is False:
                     per["unmatched_labeled_false"] += 1
+                    t[3] += 1
                 else:
                     per["unmatched_unlabeled"] += 1
         if inst["kind"] == "bug":
@@ -126,20 +127,24 @@ def score_run(name: str, instances: dict[str, dict], labels: dict[str, bool]) ->
         n = sum(r["n_posted"] for r in rs)
         if not n:
             return None
-        lt = sum(r["unmatched_labeled_true"] for r in rs)
-        lf = sum(r["unmatched_labeled_false"] for r in rs)
-        un = sum(r["unmatched_unlabeled"] for r in rs)
-        rate = lt / (lt + lf) if lt + lf else 0.0  # conservative: no labels -> assume unmatched are wrong
-        return (sum(r["tp"] for r in rs) + lt + rate * un) / n
+        good = sum(r["tp"] for r in rs)
+        for kind in ("bug", "clean"):  # the label sample is stratified by PR kind, so extrapolate per stratum
+            ks = [r for r in rs if r["kind"] == kind]
+            lt = sum(r["unmatched_labeled_true"] for r in ks)
+            lf = sum(r["unmatched_labeled_false"] for r in ks)
+            un = sum(r["unmatched_unlabeled"] for r in ks)
+            rate = lt / (lt + lf) if lt + lf else 0.0  # conservative: no labels -> assume unmatched are wrong
+            good += lt + rate * un
+        return good / n
 
     bugs = [r for r in rows if r["kind"] == "bug"]
     clean = [r for r in rows if r["kind"] == "clean"]
     tiers: dict[str, list[int]] = {}
     for r in rows:
-        for t, (ok, n) in r["by_tier"].items():
-            agg = tiers.setdefault(t, [0, 0])
-            agg[0] += ok
-            agg[1] += n
+        for t, vals in r["by_tier"].items():
+            agg = tiers.setdefault(t, [0, 0, 0, 0])
+            for i, v in enumerate(vals):
+                agg[i] += v
     lat = [r["latency"] for r in rows if not r["error"]]
     cost = [r["cost"] for r in rows if not r["error"]]
     labeled_clean_true = sum(r["unmatched_labeled_true"] for r in clean)
@@ -156,8 +161,10 @@ def score_run(name: str, instances: dict[str, dict], labels: dict[str, bool]) ->
         "false_comments_per_clean_pr": (sum(r["n_posted"] for r in clean) / len(clean)) if clean else None,
         "false_comments_per_clean_pr_labeled": ((sum(r["n_posted"] for r in clean) - labeled_clean_true) / len(clean)) if clean else None,
         "clean_prs_with_any_comment": (sum(1 for r in clean if r["n_posted"]) / len(clean)) if clean else None,
-        "precision_by_tier": {t: {"correct": ok, "posted": n, "precision": round(ok / n, 4) if n else None}
-                              for t, (ok, n) in sorted(tiers.items())},
+        # Ground truth only (within ±3 lines of the known fix); labels are reported separately.
+        "precision_by_tier": {t: {"correct": ok, "posted": n, "precision": round(ok / n, 4) if n else None,
+                                  "labeled_real": lt, "labeled_not_real": lf}
+                              for t, (ok, n, lt, lf) in sorted(tiers.items())},
         "latency_p50": _pct(lat, 0.5) or 0.0, "latency_p95": _pct(lat, 0.95) or 0.0,
         "cost_per_pr": statistics.mean(cost) if cost else 0.0, "cost_p95": _pct(cost, 0.95) or 0.0,
         "cost_total": sum(cost),

@@ -15,8 +15,8 @@ private key) pasted into model prompts or comments.
 
 ## Reporting a vulnerability
 
-Please don't open a public issue. Email the maintainer or use GitHub's private vulnerability reporting on
-this repository. Include the review id (dashboard `/reviews/<id>`) or a minimal PR that reproduces it.
+Please don't open a public issue. Use GitHub's private vulnerability reporting: the repository's **Security**
+tab → **Report a vulnerability**. Include the review id (dashboard `/reviews/<id>`) or a minimal PR that reproduces it.
 
 ## Operational guidance
 

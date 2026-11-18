@@ -117,6 +117,17 @@ def main() -> int:
 <div><span class="big meh">{pct(a["precision_auto"])}</span><span>precision, previous policy</span></div></div>
 <p class="note">On pull requests held out from tuning: false comments per clean PR {num(b["false_comments_per_clean_pr"])} vs {num(a["false_comments_per_clean_pr"])}; bugs found {pct(b["recall"])} vs {pct(a["recall"])}. Replayed on the same recorded suspicions.</p></div>'''
 
+    tiers_m = m.get("precision_by_tier", {})
+    n_lab = m.get("labeled_unmatched") or 0
+    n_real = sum(t.get("labeled_real", 0) for t in tiers_m.values())
+    label_text = ""
+    if n_lab:
+        label_text = (f"Beyond the known fix: an AI reviewer (not a human) checked {n_lab} of the {m['unmatched_posted']} comments "
+                      f"that missed it against the real source and judged {n_real} to be genuine problems. Counting those, "
+                      f"an estimated {pct(m['precision_est'])} of comments point at a real issue. This estimate is not part of "
+                      "the headline numbers.")
+    label_card = f'<p class="note" style="margin-top:12px">{esc(label_text)}</p>' if label_text else ""
+
     page = (WEB / "_benchmarks.tmpl.html").read_text()
     repl = {
         "MAIN_LABEL": esc(LABELS[main_run].replace("Second Look · ", "")),
@@ -126,6 +137,7 @@ def main() -> int:
         "MAIN_FP": num(m["false_comments_per_clean_pr"]),
         "MAIN_COST": money(m["cost_per_pr"]),
         "MAIN_LAT": f'{m["latency_p50"]:.0f}s',
+        "LABEL_NOTE": label_card,
         "TABLE": "\n".join(trs),
         "BARS_RECALL": bar_rows(plot, "recall", pct),
         "BARS_PREC": bar_rows(plot, "precision_auto", pct),
@@ -160,7 +172,7 @@ def main() -> int:
         "precision_w": (m["precision_auto"] or 0) * 100,
         "fp_w": 100 * (m["false_comments_per_clean_pr"] or 0) / max(base.get("false_comments_per_clean_pr") or 1, m["false_comments_per_clean_pr"] or 0, 1e-9),
     }
-    for f in ("index.html", "docs.html", "changelog.html", "benchmarks.html"):
+    for f in ("index.html", "docs.html", "changelog.html", "benchmarks.html", "pricing.html"):
         p = WEB / f
         t = p.read_text()
         for k, v in metrics.items():
@@ -182,6 +194,13 @@ def main() -> int:
         md += ["", f"Comments confirmed by a failing test were **{pct(conf.get('precision'))}** precise, versus "
                    f"{pct(plaus.get('precision'))} for those that could only be reasoned about. Precision is a lower bound: "
                    "a comment counts as correct only when it lands within three lines of the known fix."]
+        nv = runs.get(f"{main_run}-no-verify")
+        if nv and nv.get("false_comments_per_clean_pr") is not None:
+            md += ["", f"Running tests is a trade: without it the same model posts more and finds more bugs "
+                       f"({pct(nv['recall'])} vs {pct(m['recall'])}) at similar precision, but also comments on more clean "
+                       f"pull requests ({num(nv['false_comments_per_clean_pr'])} vs {num(m['false_comments_per_clean_pr'])} "
+                       "false comments each). With tests, a comment that's posted comes with its proof, and "
+                       "`min_tier: confirmed` posts only those."]
     readme = ROOT / "README.md"
     t = readme.read_text()
     t = re.sub(r"(<!-- bench:start -->\n).*?(<!-- bench:end -->)", lambda mm: mm.group(1) + "\n".join(md) + "\n" + mm.group(2), t, flags=re.S)

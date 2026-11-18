@@ -230,6 +230,9 @@ class Verifier:
             t["test_path"] = _safe_test_path(head_dir, orig, language)
             if orig and t["test_path"] != orig:
                 t["command"] = t.get("command", "").replace(orig, t["test_path"])
+            custom = getattr(self.sandbox_cfg, "test_command", None)
+            if custom and t["test_path"]:
+                t["command"] = custom.replace("{test_file}", t["test_path"])  # the repo's own way to run a test
             if not t["test_path"] or not t.get("command"):
                 return "untestable"
             head = self._run(head_dir, language, t)
@@ -238,7 +241,8 @@ class Verifier:
             v["attempts"] = attempts
             if kind == "infra":
                 history.append(f"Test `{t['test_path']}`:\n```\n{t['test_code'][:6000]}\n```\n"
-                               f"Command: {t['command']}\nExit {head.exit_code}. Output (tail):\n{head.output[-3000:]}")
+                               f"Command: {t['command']}\nExit {head.exit_code}. Output (tail):\n{head.output[-3000:]}"
+                               + missing_module_hint(head.output, head_dir, language))
                 continue
             if kind == "pass":
                 return "refuted"
@@ -269,6 +273,51 @@ class Verifier:
                            f"A reviewer judged this test invalid: {verdict.get('explanation', '')}\n"
                            f"Output tail:\n{head.output[-2000:]}")
         return "inconclusive"
+
+
+_MISSING_RX = {
+    "python": re.compile(r"No module named '([\w.]+)'"),
+    "javascript": re.compile(r"Cannot find (?:module|package) '([^']+)'"),
+    "typescript": re.compile(r"Cannot find (?:module|package) '([^']+)'"),
+}
+_PY_MANIFESTS = ("requirements.txt", "requirements-dev.txt", "requirements_dev.txt", "requirements-test.txt",
+                 "test-requirements.txt", "pyproject.toml", "setup.cfg", "setup.py")
+
+
+def declared_dependencies(repo_dir: str, language: str, limit: int = 2000) -> str:
+    """The dependency declarations a test may rely on, read from the checkout (no execution)."""
+    root = Path(repo_dir)
+    found: list[str] = []
+    if language == "python":
+        names = list(_PY_MANIFESTS) + [f"{d}/{m}" for d in ("backend", "src", "app", "server")
+                                       for m in ("requirements.txt", "pyproject.toml")]
+    elif language in ("javascript", "typescript"):
+        names = ["package.json"]
+    else:
+        return ""
+    for name in names:
+        text = safe_read(str(root), name, limit)
+        if text and text.strip():
+            found.append(f"`{name}`:\n{text.strip()[:limit]}")
+    return "\n\n".join(found)[: limit * 2]
+
+
+def missing_module_hint(output: str, repo_dir: str, language: str) -> str:
+    """When a test fails only because it imported something that isn't installed, say so
+    plainly and show what the project does declare, so the next attempt can use that."""
+    rx = _MISSING_RX.get(language)
+    m = rx.search(output or "") if rx else None
+    if not m:
+        return ""
+    deps = declared_dependencies(repo_dir, language)
+    hint = (f"\n\nThe test imported `{m.group(1)}`, which is not installed in the test environment. "
+            "Use only the standard library, the test framework, and the project's declared dependencies "
+            "(note that a package's import name can differ from its distribution name, e.g. "
+            "`python-jose` is imported as `jose`). If the module that failed to import is the project's own "
+            "code, import it the way the existing tests do.")
+    if deps:
+        hint += "\nDeclared dependencies:\n" + deps
+    return hint
 
 
 def _safe_test_path(repo_dir: str, path: str, language: str) -> str:

@@ -71,10 +71,10 @@ def show(inst: dict, c: dict) -> str:
             f"--- diff excerpt\n{excerpt(inst, c)}\n")
 
 
-def append_label(key: str, label: bool, note: str = "", run: str = "") -> None:
+def append_label(key: str, label: bool, note: str = "", run: str = "", by: str = "human") -> None:
     common.LABELS.parent.mkdir(parents=True, exist_ok=True)
     with open(common.LABELS, "a") as f:
-        f.write(json.dumps({"key": key, "label": label, "note": note, "run": run,
+        f.write(json.dumps({"key": key, "label": label, "note": note, "run": run, "by": by,
                             "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}) + "\n")
 
 
@@ -84,6 +84,7 @@ def main(argv=None) -> int:
     ap.add_argument("--n", type=int, default=40)
     ap.add_argument("--export")
     ap.add_argument("--import", dest="imp")
+    ap.add_argument("--by", default="human", help="who labelled the imported sheet, "human" or "ai"")
     args = ap.parse_args(argv)
 
     if args.imp:
@@ -91,11 +92,13 @@ def main(argv=None) -> int:
         n = 0
         for block in text.split("<!-- key: ")[1:]:
             key = block.split(" -->", 1)[0].strip()
-            if re.search(r"\[x\]\s*real", block, re.I):
-                append_label(key, True, run=args.run)
+            reason = re.search(r"^Reason:\s*(.+)$", block, re.M)
+            note = reason.group(1).strip() if reason else ""
+            if re.search(r"^- \[x\]\s*real\b", block, re.I | re.M):
+                append_label(key, True, note, run=args.run, by=args.by)
                 n += 1
-            elif re.search(r"\[x\]\s*not real", block, re.I):
-                append_label(key, False, run=args.run)
+            elif re.search(r"^- \[x\]\s*not real\b", block, re.I | re.M):
+                append_label(key, False, note, run=args.run, by=args.by)
                 n += 1
         print(f"imported {n} labels")
         return 0

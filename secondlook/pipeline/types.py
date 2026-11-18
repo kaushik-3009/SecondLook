@@ -87,6 +87,7 @@ class ReviewOptions:
     parallelism: int = 3
     skeptic_for_untestable: bool = False  # off by default: confidence gating measured better (v0.5.0)
     hunt: bool = False  # second, recall-focused candidate pass (one extra model call)
+    static_checks: bool = True  # model-free checks, e.g. a changed Python file that no longer parses
 
 
 @dataclass
@@ -99,3 +100,4 @@ class ReviewResult:
     skipped_files: list[str]
     sandbox_seconds: float = 0.0
     error: str | None = None
+    notes: list[str] = field(default_factory=list)  # shown to the reader in the review summary

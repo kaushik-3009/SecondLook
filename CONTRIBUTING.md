@@ -34,12 +34,13 @@ Semantic versioning. During `0.x`, minor versions may change configuration or th
 run automatically on boot.
 
 ```bash
-make release VERSION=0.4.0      # tests, bump secondlook/__init__.py, date CHANGELOG, commit, annotated tag
-git push origin HEAD && git push origin v0.4.0
+make release VERSION=0.6.0      # tests, bump secondlook/__init__.py, date CHANGELOG, commit, annotated tag
+git push origin main --follow-tags
 ```
 
-Pushing the tag runs `.github/workflows/release.yml`. It checks the tag matches `secondlook.__version__`, runs
-the tests, builds and pushes `ghcr.io/kaushik-3009/secondlook:<tag>` and `:latest`, and creates a GitHub
-Release whose notes are that version's CHANGELOG section. A deployment can be checked with `GET /version`.
+A version change on `main` (or a pushed `v*` tag) runs `.github/workflows/release.yml`. It checks the tag matches
+`secondlook.__version__`, runs the tests, builds and pushes `ghcr.io/kaushik-3009/secondlook:<version>` and
+`:latest`, creates a GitHub Release whose notes are that version's CHANGELOG section, and moves the `v0` tag
+that the GitHub Action reference `kaushik-3009/SecondLook@v0` points to. A deployment can be checked with `GET /version`.
 
 Hotfix: branch from the release tag, fix, `make release VERSION=x.y.(z+1)`, merge back to `main`.

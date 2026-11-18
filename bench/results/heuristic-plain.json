@@ -26,7 +26,9 @@
   "unverified": {
    "correct": 215,
    "posted": 323,
-   "precision": 0.6656
+   "precision": 0.6656,
+   "labeled_real": 0,
+   "labeled_not_real": 0
   }
  },
  "latency_p50": 0.0,

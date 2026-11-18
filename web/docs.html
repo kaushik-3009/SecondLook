@@ -63,12 +63,14 @@ fly launch --no-deploy --name second-look
 fly volumes create secondlook_data --size 30
 fly secrets set DATABASE_URL=… GITHUB_APP_ID=… GITHUB_WEBHOOK_SECRET=… \
   GITHUB_PRIVATE_KEY="$(cat app.pem)" OPENROUTER_API_KEY=… DASHBOARD_TOKEN=…
+<span class="c"># fly.toml already sets SECONDLOOK_MODEL=z-ai/glm-5.3-flash and a provider order</span>
 fly deploy
 fly scale count web=1 worker=1
 
-<span class="c"># or any host with Docker</span>
-docker run -d --env-file .env -p 8080:8080 ghcr.io/kaushik-3009/secondlook web
-docker run -d --env-file .env --privileged ghcr.io/kaushik-3009/secondlook worker</pre>
+<span class="c"># or any host with Docker (start from .env.example)</span>
+docker build -t secondlook .
+docker run -d --env-file .env -p 8080:8080 secondlook web
+docker run -d --env-file .env --privileged secondlook worker</pre>
     <p>Database migrations run automatically when the web process starts.</p>
 
     <h3>3. Install and try it</h3>
@@ -105,6 +107,8 @@ docker run -d --env-file .env --privileged ghcr.io/kaushik-3009/secondlook worke
 <span class="k">ignore_paths:</span> [<span class="s">"migrations/**"</span>, <span class="s">"**/*_pb2.py"</span>]
 <span class="k">suggestions:</span> <span class="s">true</span>
 <span class="k">deep_review:</span> <span class="s">false</span>            <span class="c"># a second, recall-focused pass</span>
+<span class="k">show_unproven:</span> <span class="s">true</span>           <span class="c"># list held-back suspicions in the summary</span>
+<span class="k">static_checks:</span> <span class="s">true</span>           <span class="c"># report changed files that no longer parse</span>
 <span class="k">skip_drafts:</span> <span class="s">true</span>
 <span class="k">conventions:</span> |
   <span class="s">Errors are returned, never panicked, outside main packages.</span>
@@ -126,9 +130,11 @@ docker run -d --env-file .env --privileged ghcr.io/kaushik-3009/secondlook worke
       <li><span class="pill dim">unverified</span>: neither. Never posted with the default settings.</li>
     </ul>
     <p>Problems in the file never stop a review; they're listed in the review summary instead.</p>
+    <h3>Sandbox services from docker-compose.yml</h3>
+    <p>If the repository already has a <code>docker-compose.yml</code>, you don't have to write the <code>sandbox</code> section yourself. <code>secondlook suggest-config .</code> prints one: database, cache and queue services with readiness checks, and the environment variables your app uses to reach them. Add <code>--write</code> to save it as <code>.secondlook.yml</code>. When tests come back inconclusive and services are missing, the review summary suggests it.</p>
 
     <h2 id="models">Models and providers</h2>
-    <p>Set <code>SECONDLOOK_MODEL</code> to a Claude model (uses <code>ANTHROPIC_API_KEY</code>) or any OpenRouter model id such as <code>z-ai/glm-5.3-flash</code> (uses <code>OPENROUTER_API_KEY</code>).</p>
+    <p>The default is <code>z-ai/glm-5.3-flash</code> through OpenRouter (uses <code>OPENROUTER_API_KEY</code>). Set <code>SECONDLOOK_MODEL</code> to any other OpenRouter model id, or to a Claude model such as <code>claude-opus-5-5</code> (uses <code>ANTHROPIC_API_KEY</code>).</p>
     <h3>Provider order</h3>
     <p>With OpenRouter you can pin providers in order of preference. Second Look tries them strictly in that order and moves on when one is rate-limited, down or returns an unusable answer. No other provider is used.</p>
     <pre class="code">OPENROUTER_PROVIDERS=wafer/us,tenstorrent/fp8,darkbloom/fp4,wafer/nvfp4,makora/fp4
@@ -157,7 +163,7 @@ INSTALLATION_MONTHLY_BUDGET_USD=20</pre>
     <h3>Does my code leave my infrastructure?</h3>
     <p>Only the parts of the pull request needed for review are sent to the model provider you choose. Everything else, including test execution, runs on your own machines.</p>
     <h3>What if my tests need a database or another service?</h3>
-    <p>Declare it under <code>sandbox.services</code>. Each test run gets fresh service containers on a private network: your tests reach them by name, and nothing can reach the internet. Bugs that need a service you haven't declared go through the skeptical review instead.</p>
+    <p>Declare it under <code>sandbox.services</code>. Each test run gets fresh service containers on a private network: your tests reach them by name, and nothing can reach the internet. Bugs that need a service you haven't declared can't be proven, so they're posted only when the model is at least 85% confident. If your repository has a <code>docker-compose.yml</code>, <code>secondlook suggest-config</code> writes the services section for you.</p>
     <h3>Which languages are supported?</h3>
     <p>Python, JavaScript, TypeScript, Go and Java (Maven or Gradle) have built-in sandbox setups. Other languages are reviewed, and can be executed if you set <code>sandbox.setup</code> and an image.</p>
     <h3>How much does it cost?</h3>

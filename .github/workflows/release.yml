@@ -1,10 +1,11 @@
 name: release
 
-# Releases are cut when the version in secondlook/__init__.py changes (or a v* tag is pushed).
-# The workflow creates the tag itself, so `make release` + a normal push is all it takes.
+# Releases are cut when the version in secondlook/__init__.py changes on main (or a v* tag is pushed).
+# The workflow creates the vX.Y.Z tag if it doesn't exist yet, and moves the major tag (v0) that
+# `uses: kaushik-3009/SecondLook@v0` resolves to.
 on:
   push:
-    branches: ["**"]
+    branches: ["main"]
     paths: ["secondlook/__init__.py"]
     tags: ["v*.*.*"]
   workflow_dispatch:
@@ -102,3 +103,11 @@ jobs:
           name: Second Look ${{ needs.plan.outputs.version }}
           body_path: notes.md
           make_latest: true
+      - name: Move the major tag (v0) that the Action reference @v0 points to
+        run: |
+          v="${{ needs.plan.outputs.version }}"
+          major="v${v%%.*}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f "$major" "${{ github.sha }}"
+          git push -f origin "refs/tags/$major"

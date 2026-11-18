@@ -143,8 +143,7 @@ def run(event_path: str | None = None, workspace: str | None = None, gh=None, ll
         return any(abs(l - line) <= 2 for l in checkout.changed_lines_between(workspace, sha, head, cm["path"]))
 
     conf = sum(1 for c in res.posted if c.tier == "confirmed")
-    summary = (f"**Second Look** reviewed this pull request: {len(res.posted)} issue(s) worth a look"
-               + (f", {conf} confirmed by running a test in a sandbox." if conf else "."))
+    summary = poster.review_summary(res, cfg)
     out = poster.post_stateless(gh, repo=repo, pr=number, head_sha=head, findings=res.posted, summary=summary,
                                 changed_lines_fn=changed)
     write_summary(_env("GITHUB_STEP_SUMMARY") or None, res, out, model, cfg)

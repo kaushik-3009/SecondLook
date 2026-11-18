@@ -74,7 +74,19 @@ ground-truth line.
 from bug PRs; seeded), shows the diff excerpt, the comment and the *hidden* original commit message, and
 records `real` / `not real` in `bench/labels/labels.jsonl`. Labels are keyed by
 (instance, path, line, title), so identical comments from other runs reuse them. `--export sheet.md` /
-`--import sheet.md` support labelling in an editor or by a second person.
+`--import sheet.md --by human|ai` support labelling in an editor or by a second person; each label records
+who made it and why.
+
+**Current labels are AI labels, not human ones.** The 40 items in `bench/labels/sheet-glm-opus.md` (20 from
+clean PRs, 20 from bug PRs of the main GLM run) were judged by a separate AI agent that read each comment
+against the real source at the PR head and, for several items, ran the code. Result: 24 real, 16 not real
+(clean PRs 9/20 real, bug PRs 15/20). Some "real" items on bug PRs come from the benchmark's dilution (a
+hunk grafted from another commit that does not compile on its own) rather than from the original change,
+so treat the estimate as optimistic. Headline precision and the per-tier numbers never use labels;
+only `precision_est` and `false_comments_per_clean_pr_labeled` do, extrapolated separately for clean and
+bug PRs. For the main run that gives an estimated 84% of comments pointing at a real issue (vs 59%
+ground-truth) and 0.22 false comments per clean PR (vs 0.31). A human pass over the same sheet is the
+right next step before quoting these.
 
 ## 3. Ablations
 
@@ -139,7 +151,8 @@ That also means its cost and latency columns aren't comparable.
   confidence-only rule on 69%.
 - With verification, **false comments on clean PRs fell from 0.41 to 0.31**, and precision did *not* rise
   (59.4% vs 61.2%).
-- By verification outcome, the share of candidates that hit the real bug:
+- By verification outcome, the share of *candidates* (posted or not) that hit the real bug. The site's
+  "65% precise when confirmed" counts *posted* comments instead: 59 of 91.
 
   | Outcome | Hit the real bug |
   |---|---|
@@ -189,7 +202,7 @@ What it means for the headline metrics:
 - **47% is the ceiling for "confirmed by execution" recall with the project's own tooling.** The reviewer
   writes its own tests, so it isn't bound to the upstream test, but it runs in the same environments.
 - `confirmed`-tier precision is the interesting number on these 101 PRs; on the rest, the pipeline should
-  fall back to `plausible` (skeptic pass) or stay silent, which the tier breakdown in `REPORT.md` shows.
+  fall back to `plausible` (confidence ≥ `unproven_min_confidence`) or stay silent, which the tier breakdown in `REPORT.md` shows.
 
 Getting here fixed seven sandbox bugs, among them a dead Docker daemon reported as a *failing test*
 (which would have "confirmed" untested bugs), npm/DNS errors and Node loader errors counted as failures,

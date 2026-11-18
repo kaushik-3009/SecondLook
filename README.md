@@ -48,6 +48,8 @@ plus clean pull requests to count false alarms. Full methodology on the [benchma
 | Naive baseline (comment on the largest change) | 275 | 17% | 1.00 | 29% | free |
 
 Comments confirmed by a failing test were **65%** precise, versus 53% for those that could only be reasoned about. Precision is a lower bound: a comment counts as correct only when it lands within three lines of the known fix.
+
+Running tests is a trade: without it the same model posts more and finds more bugs (69% vs 53%) at similar precision, but also comments on more clean pull requests (0.41 vs 0.31 false comments each). With tests, a comment that's posted comes with its proof, and `min_tier: confirmed` posts only those.
 <!-- bench:end -->
 
 ## Features
@@ -58,7 +60,9 @@ Comments confirmed by a failing test were **65%** precise, versus 53% for those 
 | **Quiet by default** | Comments update in place on new pushes and resolve themselves when you fix the flagged lines. |
 | **Force-push aware** | A new push cancels the review of the old commit mid-flight; nothing is posted about code that's gone. |
 | **Per-repo policy** | `.secondlook.yml`: severity and confidence thresholds, ignored paths, conventions, custom rules, sandbox setup. Org-wide defaults from your `.github` repository. |
-| **Any model** | Claude through the Anthropic API, or any OpenRouter model with an ordered provider list and automatic fallback. |
+| **Any model** | GLM-5.3-Flash through OpenRouter by default (about a quarter of a cent per review). Any other OpenRouter model, with an ordered provider list and automatic fallback, or Claude through the Anthropic API. |
+| **Tests that need services** | Postgres, Redis or any container next to your tests, with no internet. `secondlook suggest-config` drafts the setup from your `docker-compose.yml`. |
+| **Keeps the proof** | With the GitHub App, reply `@second-look add test` to a confirmed comment and the test that proved the bug is committed to your branch. |
 | **Spend control** | Hard budget per process and a monthly budget per installation. |
 | **Production-grade** | Verified, deduplicated webhooks; a durable queue with leases and retries; GitHub rate limits per installation; a dashboard with accept rates, latency and cost per review. |
 | **Sandboxed** | Tests run with no network, no capabilities and strict limits. Tokens never enter the checkout; symlinks in pull requests are never followed. |
@@ -87,6 +91,7 @@ jobs:
 ```
 
 Re-runs edit their earlier comments instead of duplicating them, and threads resolve when the flagged lines change.
+The Action uses GLM-5.3-Flash through OpenRouter unless you set `model`; you pay OpenRouter directly.
 
 ### Locally
 

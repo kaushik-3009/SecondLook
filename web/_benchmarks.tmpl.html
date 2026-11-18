@@ -56,6 +56,7 @@
         </table>
       </div>
       <p class="note" style="margin-top:12px">Precision counts a comment as correct only when it lands within three lines of the known fix, so it is a lower bound: a comment flagging a different real problem counts against us. ERNIE and Nemotron were measured on a 30-pull-request sample, so their intervals are wide. The "no test execution" run reuses the main run's first pass, so it has no separate time or cost.</p>
+      {{LABEL_NOTE}}
 
       <div class="split" style="margin-top:48px;align-items:start">
         <div class="chart">
@@ -112,7 +113,39 @@
     </div>
   </section>
 
-  <section class="band alt">
+  <section class="band alt" id="in-practice">
+    <div class="wrap">
+      <div class="head"><p class="eyebrow">In practice</p><h2>Two real projects, replayed commit by commit</h2>
+        <p class="lede">Benchmarks reconstruct pull requests from history. We also replayed the recent commits of two real Python services as if each were a pull request, then checked every comment by hand.</p></div>
+      <div class="split" style="align-items:start;margin-top:28px">
+        <div class="card">
+          <p class="eyebrow">Distributed object store · erasure coding, FastAPI</p>
+          <p class="muted">7 commits · 4 comments · $0.035 in model cost</p>
+          <ul class="checklist findings">
+            <li><span class="pill fail">real</span><span><b>Every restart deleted all file metadata.</b> Startup ran <code>DROP TABLE</code> before creating the table, so stored objects became unreachable. The author removed it in the next commit.</span></li>
+            <li><span class="pill pass">proven</span><span><b>All storage nodes shared one directory.</b> Every node mounted the same volume, so erasure coding protected against nothing on disk. Confirmed by a failing test.</span></li>
+            <li><span class="pill warn">partly</span><span>A schema migration gap on upgrade: real, but the stated failure scenario was wrong.</span></li>
+            <li><span class="pill dim">minor</span><span>The same upgrade gap one release earlier, which matters only for an old database.</span></li>
+          </ul>
+        </div>
+        <div class="card">
+          <p class="eyebrow">Flash-sale ticketing backend · FastAPI, Redis, Postgres</p>
+          <p class="muted">6 commits · 2 comments, both real · $0.06 in model cost</p>
+          <ul class="checklist findings">
+            <li><span class="pill pass">proven</span><span><b>Live updates stopped for good when Redis dropped.</b> The subscriber task had no error handling. Confirmed by a failing test; the author later added a retry loop.</span></li>
+            <li><span class="pill fail">real</span><span><b>The first ticket row was never saved</b> on a fresh database: <code>commit()</code> ran only in the other branch. The author fixed it later.</span></li>
+            <li><span class="pill pass">proven</span><span>With Redis and Postgres added to the sandbox: <b>a cancel racing the expiry job refunded the same tickets twice</b>, overselling the event. Proven by a failing test, and still present in the code.</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="card" style="margin-top:24px">
+        <p class="eyebrow">What it taught us</p>
+        <p class="muted">One commit replaced function bodies with <code>"# ... rest unchanged"</code> placeholders, so the service could not start. Every generated test failed on import, which correctly counts as inconclusive rather than proof, so nothing was posted. Second Look now parses every changed Python file first and reports a file the pull request broke, without a model. It also lists suspicions it didn't post in the review summary: here, that list held a ticket-leak bug in the reservation script that we later confirmed by hand.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
     <div class="wrap narrow prose">
       <p class="eyebrow">Methodology</p>
       <h2 style="margin-top:0">How the benchmark is built</h2>

@@ -63,6 +63,8 @@ class RepoConfig:
     suggestions: bool = True
     unproven_min_confidence: float = 0.85  # post a bug that couldn't be executed only at this confidence or above
     deep_review: bool = False  # second, recall-focused pass: finds more, costs one more model call
+    show_unproven: bool = True  # list suspicions that weren't posted, collapsed, in the review summary
+    static_checks: bool = True  # model-free checks, e.g. a changed Python file that no longer parses
     skip_drafts: bool = True
     skip_authors: list[str] = field(default_factory=lambda: ["dependabot[bot]", "renovate[bot]"])
     sandbox: SandboxConfig = field(default_factory=SandboxConfig)
@@ -152,6 +154,8 @@ def parse(text: str | None) -> RepoConfig:
     take("conventions", str)
     take("suggestions", bool)
     take("deep_review", bool)
+    take("show_unproven", bool)
+    take("static_checks", bool)
     take("unproven_min_confidence", (int, float), lambda v: 0 <= v <= 1)
     take("skip_drafts", bool)
     take("skip_authors", list, lambda v: all(isinstance(x, str) for x in v))

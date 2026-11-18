@@ -31,6 +31,12 @@ unproven_min_confidence: 0.85
 # Second, recall-focused pass (boundaries, error paths, null handling, ordering). One extra model call.
 deep_review: false
 
+# List suspicions that weren't posted (with the reason) in a collapsed section of the review summary
+show_unproven: true
+
+# Model-free checks, e.g. a changed Python file that no longer parses (posted as a confirmed bug)
+static_checks: true
+
 # Suggest fixes as GitHub suggestion blocks when the fix fits the commented lines
 suggestions: true
 
@@ -58,6 +64,7 @@ sandbox:
   image: python:3.12-slim            # default chosen per language
   setup: "pip install -e .[test]"    # runs WITH network, cached by a hash of the dependency manifests
   timeout: 180                       # seconds per test run (runs have NO network)
+  test_command: "pytest -q {test_file}"   # optional; {test_file} is the generated test's path
   env:                               # extra environment for test runs
     DATABASE_URL: postgres://postgres:test@db:5432/postgres
   services:                          # containers the tests can reach by name (Docker only)
@@ -65,16 +72,35 @@ sandbox:
       image: postgres:16
       env: { POSTGRES_PASSWORD: test }
       ready: pg_isready -U postgres  # polled inside the service until it succeeds
+      wait_timeout: 60               # seconds to wait for `ready`
     - name: cache
       image: redis:7
+      command: redis-server --save ""   # optional: override the image's command
 ```
+
+You rarely need to write the `sandbox` section by hand. If the repository has a `docker-compose.yml`,
+
+```bash
+secondlook suggest-config .          # print a draft
+secondlook suggest-config . --write  # write .secondlook.yml (never overwrites)
+```
+
+turns its database, cache and queue services into sandbox services with readiness checks, and copies the
+environment variables your app uses to reach them. Services built from source are left out: tests import your
+code directly.
 
 Services share a private Docker network with the test container. The network is *internal*: tests reach
 `db:5432` and `cache:6379`, but nothing on the internet. Every run gets fresh containers, removed afterwards.
 
 Default sandbox images and setup commands per language live in `secondlook/sandbox.py`
 (`DEFAULT_IMAGES`, `DEFAULT_SETUP`). Python gets a venv with the project installed editable plus
-pytest; Go downloads modules and pre-compiles tests (repos without `go.mod` get one); Node runs
-`npm ci --ignore-scripts`.
+pytest; Go downloads modules and pre-compiles tests (repos without `go.mod` get one); JavaScript and
+TypeScript install with npm, yarn or pnpm, chosen from the lockfile, with install scripts disabled;
+Java uses Maven or Gradle.
 
-Maintainers can request a fresh review by commenting `@second-look review` on the PR.
+## Commands on a pull request
+
+| Comment | What it does |
+|---|---|
+| `@second-look review` | Review the pull request again (maintainers) |
+| `@second-look add test` | Reply to a confirmed comment: the test that proved the bug is committed to the branch |

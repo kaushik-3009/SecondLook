@@ -6,6 +6,22 @@ configuration or the database schema (migrations are always additive and run aut
 
 ## [Unreleased]
 
+### Added
+- **Syntax check without a model**: a pull request that leaves a Python file unparseable (for example, function
+  bodies replaced by `# ... rest unchanged` placeholder comments) gets a confirmed comment with the parser error.
+  Only failures the pull request introduces are reported; no false alarms on the 202 Python pull requests of the
+  benchmark. While a changed Python file doesn't parse, no tests are written for Python suspicions, since they
+  could only hit the same import error. Turn off with `static_checks: false`.
+- **Suspicions that weren't posted** are listed, collapsed, in the review summary, with the reason each was held
+  back (not proven and below the confidence bar, over the comment limit, ...). Turn off with `show_unproven: false`.
+- **`secondlook suggest-config`** drafts the sandbox section of `.secondlook.yml` from your `docker-compose.yml`:
+  database, cache and queue services with readiness checks, plus the environment variables your app uses to reach
+  them. When tests were inconclusive and such services exist but aren't configured, the review summary says so.
+
+### Changed
+- When a generated test fails only because it imported a package that isn't installed, the retry is told which
+  module was missing and what the project declares as dependencies.
+
 ## [0.5.0] - 2026-11-17
 
 Product release: GitHub Action, hosted sign-in and billing, test services, Java, and a posting policy chosen

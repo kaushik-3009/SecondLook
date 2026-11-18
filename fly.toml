@@ -1,7 +1,7 @@
 # Fly.io deployment. See docs/DEPLOY.md.
 #   fly launch --no-deploy --copy-config --name <your-app>
 #   fly secrets set DATABASE_URL=... GITHUB_APP_ID=... GITHUB_PRIVATE_KEY="$(cat key.pem)" \
-#       GITHUB_WEBHOOK_SECRET=... ANTHROPIC_API_KEY=... DASHBOARD_TOKEN=...
+#       GITHUB_WEBHOOK_SECRET=... OPENROUTER_API_KEY=... DASHBOARD_TOKEN=...
 #   fly deploy
 app = "second-look"
 primary_region = "iad"
@@ -11,7 +11,8 @@ primary_region = "iad"
 
 [env]
   PORT = "8080"
-  SECONDLOOK_MODEL = "claude-opus-5-5"
+  SECONDLOOK_MODEL = "z-ai/glm-5.3-flash"
+  OPENROUTER_PROVIDERS = "wafer/us,tenstorrent/fp8,darkbloom/fp4,wafer/nvfp4,makora/fp4"
   SANDBOX_BACKEND = "docker"
   WORKER_CONCURRENCY = "2"
   SECONDLOOK_WORKDIR = "/data/work"

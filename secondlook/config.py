@@ -23,6 +23,11 @@ def _float(name: str, default: float) -> float:
     return float(_env(name, str(default)))
 
 
+# Default reviewer: GLM-5.3-Flash through OpenRouter (about $0.003 per pull request on the benchmark).
+# Set SECONDLOOK_MODEL=claude-opus-5-5 (with ANTHROPIC_API_KEY) to use Claude instead.
+DEFAULT_MODEL = "z-ai/glm-5.3-flash"
+
+
 @dataclass(frozen=True)
 class Settings:
     database_url: str = field(default_factory=lambda: _env("DATABASE_URL", "postgresql://postgres@127.0.0.1:5432/secondlook"))
@@ -33,8 +38,8 @@ class Settings:
     github_api: str = field(default_factory=lambda: _env("GITHUB_API_URL", "https://api.github.com"))
     app_slug: str = field(default_factory=lambda: _env("GITHUB_APP_SLUG", "second-look"))
     # LLM
-    model: str = field(default_factory=lambda: _env("SECONDLOOK_MODEL", "claude-opus-5-5"))
-    verify_model: str = field(default_factory=lambda: _env("SECONDLOOK_VERIFY_MODEL", _env("SECONDLOOK_MODEL", "claude-opus-5-5")))
+    model: str = field(default_factory=lambda: _env("SECONDLOOK_MODEL", DEFAULT_MODEL))
+    verify_model: str = field(default_factory=lambda: _env("SECONDLOOK_VERIFY_MODEL", _env("SECONDLOOK_MODEL", DEFAULT_MODEL)))
     effort: str = field(default_factory=lambda: _env("SECONDLOOK_EFFORT", "high"))
     # Worker
     worker_concurrency: int = field(default_factory=lambda: _int("WORKER_CONCURRENCY", 2))

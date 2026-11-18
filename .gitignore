@@ -9,3 +9,6 @@ build/
 dist/
 bench/runs/*/work/
 .cache/
+.claude/settings.local.json
+.claude/settings.json
+.vercel/

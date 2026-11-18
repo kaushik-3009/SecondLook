@@ -43,8 +43,13 @@ def format_comment(c: Candidate, *, app_slug: str = "second-look") -> str:
     parts = [f"{SEV_EMOJI.get(c.severity, '⚠️')} **{c.title}** · _{c.severity}_ · `{c.category}`", "", c.explanation.strip()]
     if c.failing_scenario:
         parts += ["", f"**Failing scenario:** {c.failing_scenario.strip()}"]
+    static = c.verification.get("static")
+    if static:
+        tier_line = "✅ **Confirmed without a model**: the parser rejects this file, and the base branch's version parsed."
     if tier_line:
         parts += ["", tier_line]
+    if static:
+        parts += ["", _fence(static["error"], "text")]
     test = c.verification.get("test")
     if c.tier == "confirmed" and test:
         last = (c.verification.get("attempts") or [{}])[-1]
@@ -65,6 +70,44 @@ def format_comment(c: Candidate, *, app_slug: str = "second-look") -> str:
     parts += ["", f"<sub>{app_slug} · react 👍 / 👎 to tell us whether this was useful{hint}</sub>",
               FP_MARKER.format(fp=c.fingerprint)]
     return "\n".join(parts)
+
+
+# Why a suspicion wasn't posted, in words a reader understands. Reasons not listed here
+# (refuted by a passing test, duplicate, style, ignored path, outside the diff) are noise.
+_UNPROVEN_WHY = {
+    "below_tier": "not proven, and the model wasn't confident enough",
+    "below_severity": "below your severity threshold",
+    "over_limit": "over the comment limit for one pull request",
+    "not_verified_budget": "not checked: too many suspicions for one review",
+}
+
+
+def review_summary(result, cfg, *, max_unproven: int = 8) -> str:
+    """Review body: what was posted, and (collapsed) what was suspected but not posted."""
+    n = len(result.posted)
+    conf = sum(1 for c in result.posted if c.tier == "confirmed")
+    lines = [f"**Second Look** reviewed this pull request: {n} issue(s) worth a look"
+             + (f", {conf} confirmed by running a test in a sandbox." if conf else ".")]
+    unproven = [c for c in result.candidates if c.dropped_reason in _UNPROVEN_WHY]
+    discarded = sum(1 for c in result.candidates if c.dropped_reason and c.dropped_reason not in _UNPROVEN_WHY)
+    if unproven and getattr(cfg, "show_unproven", True):
+        unproven.sort(key=lambda c: (-c.score, c.path, c.line))
+        lines += ["", f"<details><summary>{len(unproven)} more suspicion(s), not posted</summary>", "",
+                  "Worth a glance; none of these were proven.", ""]
+        for c in unproven[:max_unproven]:
+            title = c.title.replace("\n", " ").strip()
+            lines.append(f"- `{c.path}:{c.line}` **{title}** · _{c.severity}_ · {_UNPROVEN_WHY[c.dropped_reason]}")
+        if len(unproven) > max_unproven:
+            lines.append(f"- … and {len(unproven) - max_unproven} more")
+        lines += ["", "</details>"]
+    if discarded:
+        lines.append(f"\n<sub>{discarded} other suspicion(s) were discarded (a test showed the code was correct, "
+                     "or they duplicated another comment).</sub>")
+    for note in getattr(result, "notes", None) or []:
+        lines.append(f"\n<sub>💡 {note}</sub>")
+    if getattr(cfg, "errors", None):
+        lines.append("\n`.secondlook.yml` problems: " + "; ".join(cfg.errors))
+    return "\n".join(lines)
 
 
 def body_hash(body: str) -> str:

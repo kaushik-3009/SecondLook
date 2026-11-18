@@ -28,12 +28,16 @@
     "confirmed": {
      "correct": 5,
      "posted": 6,
-     "precision": 0.8333
+     "precision": 0.8333,
+     "labeled_real": 0,
+     "labeled_not_real": 0
     },
     "plausible": {
      "correct": 4,
      "posted": 7,
-     "precision": 0.5714
+     "precision": 0.5714,
+     "labeled_real": 0,
+     "labeled_not_real": 0
     }
    },
    "latency_p50": 78.52,
@@ -103,24 +107,28 @@
     0.5128,
     0.671
    ],
-   "precision_est": 0.5939,
+   "precision_est": 0.8385,
    "posted_total": 165,
    "posted_on_bug_prs": 132,
    "unmatched_posted": 67,
-   "labeled_unmatched": 0,
+   "labeled_unmatched": 40,
    "false_comments_per_clean_pr": 0.3056,
-   "false_comments_per_clean_pr_labeled": 0.3056,
+   "false_comments_per_clean_pr_labeled": 0.2222,
    "clean_prs_with_any_comment": 0.2407,
    "precision_by_tier": {
     "confirmed": {
      "correct": 59,
      "posted": 91,
-     "precision": 0.6484
+     "precision": 0.6484,
+     "labeled_real": 11,
+     "labeled_not_real": 7
     },
     "plausible": {
      "correct": 39,
      "posted": 74,
-     "precision": 0.527
+     "precision": 0.527,
+     "labeled_real": 13,
+     "labeled_not_real": 9
     }
    },
    "latency_p50": 51.868,
@@ -203,12 +211,16 @@
     "confirmed": {
      "correct": 7,
      "posted": 9,
-     "precision": 0.7778
+     "precision": 0.7778,
+     "labeled_real": 0,
+     "labeled_not_real": 0
     },
     "plausible": {
      "correct": 6,
      "posted": 14,
-     "precision": 0.4286
+     "precision": 0.4286,
+     "labeled_real": 0,
+     "labeled_not_real": 0
     }
    },
    "latency_p50": 56.583,
@@ -279,19 +291,21 @@
     0.5434,
     0.6827
    ],
-   "precision_est": 0.6124,
+   "precision_est": 0.8743,
    "posted_total": 209,
    "posted_on_bug_prs": 165,
    "unmatched_posted": 81,
-   "labeled_unmatched": 0,
+   "labeled_unmatched": 26,
    "false_comments_per_clean_pr": 0.4074,
-   "false_comments_per_clean_pr_labeled": 0.4074,
+   "false_comments_per_clean_pr_labeled": 0.3426,
    "clean_prs_with_any_comment": 0.3426,
    "precision_by_tier": {
     "plausible": {
      "correct": 128,
      "posted": 209,
-     "precision": 0.6124
+     "precision": 0.6124,
+     "labeled_real": 18,
+     "labeled_not_real": 8
     }
    },
    "latency_p50": 0.043,
@@ -374,12 +388,16 @@
     "confirmed": {
      "correct": 3,
      "posted": 3,
-     "precision": 1.0
+     "precision": 1.0,
+     "labeled_real": 0,
+     "labeled_not_real": 0
     },
     "plausible": {
      "correct": 0,
      "posted": 1,
-     "precision": 0.0
+     "precision": 0.0,
+     "labeled_real": 0,
+     "labeled_not_real": 0
     }
    },
    "latency_p50": 54.9365,
@@ -461,7 +479,9 @@
     "unverified": {
      "correct": 48,
      "posted": 275,
-     "precision": 0.1745
+     "precision": 0.1745,
+     "labeled_real": 0,
+     "labeled_not_real": 0
     }
    },
    "latency_p50": 0.0,
@@ -542,7 +562,9 @@
     "unverified": {
      "correct": 215,
      "posted": 323,
-     "precision": 0.6656
+     "precision": 0.6656,
+     "labeled_real": 0,
+     "labeled_not_real": 0
     }
    },
    "latency_p50": 0.0,
@@ -623,12 +645,16 @@
     "confirmed": {
      "correct": 0,
      "posted": 1,
-     "precision": 0.0
+     "precision": 0.0,
+     "labeled_real": 0,
+     "labeled_not_real": 0
     },
     "plausible": {
      "correct": 4,
      "posted": 7,
-     "precision": 0.5714
+     "precision": 0.5714,
+     "labeled_real": 0,
+     "labeled_not_real": 0
     }
    },
    "latency_p50": 91.583,
@@ -738,9 +764,9 @@
     "delta": -0.0185
    },
    "precision_est": {
-    "a": 0.5939,
-    "b": 0.6124,
-    "delta": -0.0185
+    "a": 0.8385,
+    "b": 0.8743,
+    "delta": -0.0358
    },
    "false_comments_per_clean_pr": {
     "a": 0.3056,
@@ -775,9 +801,9 @@
     "delta": 0.0348
    },
    "precision_est": {
-    "a": 0.6,
+    "a": 0.8933,
     "b": 0.5652,
-    "delta": 0.0348
+    "delta": 0.3281
    },
    "false_comments_per_clean_pr": {
     "a": 0.2667,

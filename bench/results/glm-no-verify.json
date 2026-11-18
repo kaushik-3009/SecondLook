@@ -14,19 +14,21 @@
   0.5434,
   0.6827
  ],
- "precision_est": 0.6124,
+ "precision_est": 0.8743,
  "posted_total": 209,
  "posted_on_bug_prs": 165,
  "unmatched_posted": 81,
- "labeled_unmatched": 0,
+ "labeled_unmatched": 26,
  "false_comments_per_clean_pr": 0.4074,
- "false_comments_per_clean_pr_labeled": 0.4074,
+ "false_comments_per_clean_pr_labeled": 0.3426,
  "clean_prs_with_any_comment": 0.3426,
  "precision_by_tier": {
   "plausible": {
    "correct": 128,
    "posted": 209,
-   "precision": 0.6124
+   "precision": 0.6124,
+   "labeled_real": 18,
+   "labeled_not_real": 8
   }
  },
  "latency_p50": 0.043,

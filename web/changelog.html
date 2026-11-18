@@ -36,6 +36,19 @@
   </div>
 
   <section class="release">
+    <div><div class="ver">Next</div><div class="date">Unreleased</div></div>
+    <div class="prose">
+      <h3>Learned from real projects</h3>
+      <ul>
+        <li><b>Broken files, caught without a model</b>: if a pull request leaves a Python file that no longer parses, Second Look says so with the parser's error. No false alarms on the 202 Python pull requests of our benchmark.</li>
+        <li><b>Suspicions it didn't post</b> are listed, collapsed, in the review summary, with the reason each was held back.</li>
+        <li><b><code>secondlook suggest-config</code></b> writes the sandbox's database and cache services from your <code>docker-compose.yml</code>.</li>
+        <li>A generated test that failed only because it imported a missing package is retried with the project's actual dependencies.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="release">
     <div><div class="ver">0.5.0</div><div class="date">November 17, 2026</div></div>
     <div class="prose">
       <h3>Run it anywhere, and fewer wrong comments</h3>
@@ -45,7 +58,7 @@
         <li><b>Add the test</b>: reply <code>@second-look add test</code> to a confirmed comment and the test that proved the bug is committed to your branch.</li>
         <li><b>Test services</b>: run Postgres, Redis or any container alongside your tests, with no internet access.</li>
         <li><b>Java</b> (Maven and Gradle), and more reliable JavaScript and TypeScript setup.</li>
-        <li><b>Sign in with GitHub</b> on the hosted dashboard, plans and billing, and a pricing page.</li>
+        <li><b>Sign in with GitHub</b> on the dashboard, so each person sees only their own installations, plus plans and billing for running it as a hosted service.</li>
         <li><b>Deep review</b>: an optional second pass that looks for the bugs a first pass misses.</li>
       </ul>
     </div>

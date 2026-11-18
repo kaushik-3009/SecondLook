@@ -75,3 +75,15 @@ def test_sandbox_refuses_path_escape(tmp_path):
     (tmp_path / "r").mkdir()
     res = Sandbox("none").run(str(tmp_path / "r"), "python", "true", {"../../evil.py": "x"})
     assert res.error and "outside" in res.error
+
+
+def test_custom_test_command_is_used(tiny_repo, tmp_path):
+    cfg = rc.RepoConfig(severity_threshold="low")
+    cfg.sandbox.setup = "true"
+    cfg.sandbox.test_command = "python -m pytest -q -p no:cacheprovider {test_file}"
+    res = run_review(_inputs(tiny_repo, tmp_path), cfg, ScriptedLLM(scripted_responder), Sandbox("none", timeout=120),
+                     ReviewOptions(parallelism=1))
+    real = {c.title: c for c in res.candidates}["last_n returns n-1 items"]
+    att = real.verification["attempts"][-1]
+    assert att["test"]["command"] == f"python -m pytest -q -p no:cacheprovider {att['test']['test_path']}"
+    assert real.tier == "confirmed"

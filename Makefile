@@ -39,8 +39,10 @@ bench-all: ## main run + the three ablations, then score
 oracle: ## run the fixes' own regression tests in the sandbox (validates benchmark + sandbox, no API key)
 	$(PY) -m bench.oracle --jobs $(JOBS) $(SAMPLE_ARG)
 
-oracle-proxy: ## oracle via this host's egress proxy (dev only: dependency installs get host networking)
-	SANDBOX_SETUP_NETWORK=host SANDBOX_FORWARD_PROXY=1 SANDBOX_CA_BUNDLE=/root/.ccr/ca-bundle.crt \
+# Behind an HTTPS-inspecting proxy, point CA_BUNDLE at its certificate bundle.
+CA_BUNDLE ?=
+oracle-proxy: ## oracle through this host's HTTP(S) proxy (dev only: dependency installs get host networking)
+	SANDBOX_SETUP_NETWORK=host SANDBOX_FORWARD_PROXY=1 $(if $(CA_BUNDLE),SANDBOX_CA_BUNDLE=$(CA_BUNDLE)) \
 	  $(PY) -m bench.oracle --jobs $(JOBS) $(SAMPLE_ARG)
 
 GLM_MODEL ?= z-ai/glm-5.3-flash
