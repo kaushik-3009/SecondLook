@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 399,
+  "output_tokens": 554,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 3039,
+  "cost_override": 0.00021102642,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Previous run failed with exit 127 because `mocha` wasn't on PATH, and the require path './chalk' would have failed too (chalk.js is at the repo root). This test exercises the actual bug: dropping `enumerable: true` makes style properties non-enumerable, so `Object.keys(chalk)` and `Object.keys(chalk.styles)` return empty lists.",
+  "test_path": "test/secondlook_enumerable_test.js",
+  "test_code": "'use strict';\nvar assert = require('assert');\n\nvar chalk = require('../chalk');\n\ndescribe('secondlook: enumerable styles', function () {\n\tit('should expose style getters as enumerable properties', function () {\n\t\tassert.ok(Object.keys(chalk).length > 0, 'chalk should have enumerable style keys, got none');\n\t\tassert.ok(Object.keys(chalk.styles).length > 0, 'chalk.styles should have enumerable style keys, got none');\n\t});\n\n\tit('should include style names when the chalk object is enumerated', function () {\n\t\tassert.ok(Object.keys(chalk).indexOf('red') !== -1, 'enumerating chalk should list \"red\"');\n\t});\n\n\tit('should include style names when chalk.styles is spread or stringified', function () {\n\t\tvar names = Object.keys(Object.assign({}, chalk.styles));\n\t\tassert.ok(names.indexOf('red') !== -1, 'spreading chalk.styles should preserve \"red\"');\n\t\tassert.ok(JSON.stringify(chalk.styles).indexOf('red') !== -1, 'JSON.stringify(chalk.styles) should list \"red\"');\n\t});\n});\n",
+  "command": "node_modules/.bin/mocha test/secondlook_enumerable_test.js",
+  "bug_manifestation": "Object.keys(chalk) and Object.keys(chalk.styles) return [] because the PR removed `enumerable: true` from the property descriptors; consumers that enumerate styles (for...in, JSON.stringify, spreads) see nothing."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 449,
+  "output_tokens": 1763,
+  "cache_read_tokens": 7744,
+  "cache_write_tokens": 0,
+  "latency_ms": 11637,
+  "cost_override": 0.00065414646,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "secondlook_inline_table_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"testing\"\n)\n\n// This test exercises the itemInlineTable branch of parser.value directly,\n// via the module-level parse entry point, avoiding any wrapper API variance.\nfunc TestSecondLookInlineTableMultipleKeys(t *testing.T) {\n\tp, err := parse(\"a = {x = 1, y = 2}\")\n\tif err != nil {\n\t\tt.Fatalf(\"parse failed: %s\", err)\n\t}\n\ta, ok := p.mapping[\"a\"].(map[string]interface{})\n\tif !ok {\n\t\tt.Fatalf(\"expected 'a' to be a map, got %T\", p.mapping[\"a\"])\n\t}\n\tif a[\"x\"] != int64(1) {\n\t\tt.Errorf(\"expected a.x == 1 (int64), got %#v\", a[\"x\"])\n\t}\n\tif a[\"y\"] != int64(2) {\n\t\tt.Errorf(\"expected a.y == 2 (int64), got %#v\", a[\"y\"])\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLookInlineTableMultipleKeys$' ./",
+  "bug_manifestation": "When this test runs against the PR head, parsing `a = {x = 1, y = 2}` reaches the itemInlineTable branch in parse.go's value(): after consuming `x`'s value, the loop's p.next() yields the comma item (not itemKeyStart), so p.bug fires and log.Fatalf kills the process. If the comma were somehow skipped, the parse succeeds and p.mapping[\"a\"] equals map[string]interface{}{\"x\": int64(1), \"y\": int64(2)}; the test asserts that correct behaviour, so it fails (crash) on the buggy code and passes on a fixed parser."
+ }
+}

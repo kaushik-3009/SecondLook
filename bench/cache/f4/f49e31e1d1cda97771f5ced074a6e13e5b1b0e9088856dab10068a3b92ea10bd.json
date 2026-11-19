@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5126,
+  "output_tokens": 1298,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5633,
+  "cost_override": 0.00044958276,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/formatDistanceStrict/test/secondLook.js",
+  "test_code": "/* eslint-env mocha */\nimport formatDistanceStrict from '../index.js'\n\n// Base date is midnight so no timezone/DST offset interferes.\nvar base = new Date(2015, 0, 1, 0, 0, 0)\n\n// `formatDistanceStrict` without `roundingMethod` must keep its previous\n// default of 'round' (not silently switch to 'floor').\ndescribe('secondLook: formatDistanceStrict default roundingMethod', function () {\n  it(\"keeps 'round' as the default rounding method\", function () {\n    // 100 seconds = 1.66 minutes; 'round' gives 2, 'floor' gives 1.\n    var result = formatDistanceStrict(\n      new Date(base.getTime() + 100000),\n      base\n    )\n    if (result !== '2 minutes') {\n      throw new Error(\n        \"expected '2 minutes' with default rounding, got: \" + result\n      )\n    }\n  })\n\n  it(\"keeps 'round' when roundingMethod is an unexpected falsy value (no RangeError)\", function () {\n    // Previously null fell back to the default method instead of throwing.\n    var result = formatDistanceStrict(\n      new Date(base.getTime() + 100000),\n      base,\n      { roundingMethod: null }\n    )\n    if (result !== '2 minutes') {\n      throw new Error(\n        \"expected '2 minutes' with roundingMethod: null, got: \" + result\n      )\n    }\n  })\n})\n",
+  "command": "karma start config/karma.js --single-run -- --grep SecondLook",
+  "bug_manifestation": "With the PR, the default rounding changed from 'round' to 'floor' and non-undefined falsy roundingMethod values (e.g. null) now throw RangeError, so the first assertion fails with '1 minute' and the second throws RangeError."
+ }
+}

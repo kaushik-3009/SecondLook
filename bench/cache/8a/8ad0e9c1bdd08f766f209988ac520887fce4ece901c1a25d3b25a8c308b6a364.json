@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 518,
+  "output_tokens": 668,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 3589,
+  "cost_override": 0.00023674068,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Previous run failed only because `mocha` was not on PATH (exit 127), not because of the code. The test file itself was fine; it is reissued with a command that resolves the local mocha binary from node_modules.",
+  "test_path": "test/secondlook_chalk_pairs.js",
+  "test_code": "var assert = require('assert');\nvar chalk = require('./chalk');\n\ndescribe('SecondLook: ansi values must be [open, close] pairs', function () {\n\tit('should style a string with the correct open/close codes', function () {\n\t\tassert.equal(chalk.red('foo'), '\\x1b[31mfoo\\x1b[39m');\n\t});\n\n\tit('should apply multiple styles with matching close codes', function () {\n\t\tassert.equal(chalk.red.bgGreen('foo'), '\\x1b[42m\\x1b[31mfoo\\x1b[39m\\x1b[49m');\n\t});\n\n\tit('should reset using a complete reset sequence, not undefined', function () {\n\t\tassert.equal(chalk.reset('foo'), '\\x1b[0mfoo\\x1b[0m');\n\t});\n\n\tafter(function () {\n\t\tchalk.enabled = false;\n\t});\n});\n",
+  "command": "./node_modules/.bin/mocha test/secondlook_chalk_pairs.js",
+  "bug_manifestation": "If `ansi-styles` entries are plain strings (e.g. `red === '\\x1b[31m'`), then `code[0]`/`code[1]` in chalk.js line 35 index single characters, so `chalk.red('foo')` returns `'\\x1bfoo['` instead of `'\\x1b[31mfoo\\x1b[39m'`, and `chalk.reset('foo')` appends the string `undefined`. The tests assert the correct, documented behaviour and will fail on such code."
+ }
+}

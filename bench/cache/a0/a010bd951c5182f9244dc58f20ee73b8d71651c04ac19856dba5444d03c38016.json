@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3236,
+  "output_tokens": 586,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2982,
+  "cost_override": 0.00024129864,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/eachMinuteOfInterval/index.test.js",
+  "test_code": "var assert = require('chai').assert\n\nvar eachMinuteOfInterval = require('./index')\n\ndescribe('eachMinuteOfInterval', function () {\n  it('returns a single minute for a zero-length interval (start === end)', function () {\n    var start = new Date(2014, 9, 14, 13, 0)\n    var end = new Date(2014, 9, 14, 13, 0)\n\n    var result = eachMinuteOfInterval({ start: start, end: end })\n\n    assert.lengthOf(result, 1)\n    assert.deepEqual(result, [new Date(2014, 9, 14, 13, 0)])\n  })\n\n  it('treats an interval whose end falls within the same minute as zero-length', function () {\n    var result = eachMinuteOfInterval({\n      start: new Date(2014, 9, 14, 13, 0, 30),\n      end: new Date(2014, 9, 14, 13, 0, 45)\n    })\n\n    assert.lengthOf(result, 1)\n    assert.deepEqual(result, [new Date(2014, 9, 14, 13, 0)])\n  })\n})",
+  "command": "karma start config/karma.js",
+  "bug_manifestation": "eachMinuteOfInterval throws RangeError 'Invalid interval' for an interval whose start and end are the same minute, because the check uses `startTime >= endTime` instead of `startTime > endTime`. Sibling helpers (eachHourOfInterval/eachDayOfInterval) accept zero-length intervals and return a single element; eachMinuteOfInterval should return `[startOfMinute(start)]` instead of throwing."
+ }
+}

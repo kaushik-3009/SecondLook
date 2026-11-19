@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7777,
+  "output_tokens": 435,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2785,
+  "cost_override": 0.00040260726,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Parses a two-key inline table through the public Decode API; the missing comma-skip makes the parser call p.bug (fatal) instead of returning the correct map.",
+  "test_path": "secondlook_inline_table_test.go",
+  "test_code": "package toml\n\nimport \"testing\"\n\nfunc TestSecondLookInlineTableMultipleKeys(t *testing.T) {\n\tvar result map[string]interface{}\n\tif err := Decode(\"a = {x = 1, y = 2}\", &result); err != nil {\n\t\tt.Fatalf(\"Decode failed: %s\", err)\n\t}\n\ta, ok := result[\"a\"].(map[string]interface{})\n\tif !ok {\n\t\tt.Fatalf(\"expected 'a' to be a map, got %T\", result[\"a\"])\n\t}\n\tif a[\"x\"] != int64(1) || a[\"y\"] != int64(2) {\n\t\tt.Errorf(\"expected a = {x: 1, y: 2}, got %#v\", a)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLookInlineTableMultipleKeys$' ./.",
+  "bug_manifestation": "process crash (log.Fatalf in p.bug) when parsing an inline table with more than one key-value pair"
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 234,
+  "output_tokens": 474,
+  "cache_read_tokens": 2816,
+  "cache_write_tokens": 0,
+  "latency_ms": 2768,
+  "cost_override": 0.000210375,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_chalk_pairs.js",
+  "test_code": "var assert = require('assert');\nvar chalk = require('../chalk');\n\n// Force color output so the styling code path actually executes\n// regardless of TTY detection in the sandbox.\nchalk.enabled = true;\n\ndescribe('SecondLook: ansi values must be [open, close] pairs', function () {\n\tit('should style a string with the correct open/close codes', function () {\n\t\tassert.equal(chalk.red('foo'), '\\x1b[31mfoo\\x1b[39m');\n\t});\n\n\tit('should apply multiple styles with matching close codes', function () {\n\t\tassert.equal(chalk.red.bgGreen('foo'), '\\x1b[42m\\x1b[31mfoo\\x1b[39m\\x1b[49m');\n\t});\n\n\tit('should reset using a complete reset sequence, not undefined', function () {\n\t\tassert.equal(chalk.reset('foo'), '\\x1b[0mfoo\\x1b[0m');\n\t});\n});",
+  "command": "./node_modules/.bin/mocha test/secondlook_chalk_pairs.js",
+  "bug_manifestation": "If ansi entries are strings, chalk.red('foo') returns '\\x1bfoo[' and chalk.reset('foo') appends 'undefined'. The test pins the correct pair-based output, so it fails if the code under test mishandles string codes."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 706,
+  "output_tokens": 3106,
+  "cache_read_tokens": 5376,
+  "cache_write_tokens": 0,
+  "latency_ms": 15804,
+  "cost_override": 0.00081335628,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/formatDistanceStrict/secondLook.test.js",
+  "test_code": "/* eslint-env mocha */\n// Runs the real `formatDistanceStrict` implementation and asserts the\n// historical (correct) behaviour: default rounding is 'round', and falsy\n// non-undefined `roundingMethod` values fall back to the default instead of\n// throwing RangeError.\nimport assert from 'assert'\nimport formatDistanceStrict from './index.js'\n\n// Base at midnight local so no DST/timezone offset interferes.\nvar base = new Date(2015, 0, 1, 0, 0, 0)\n// 100 seconds = 1.66 minutes: Math.round -> 2, Math.floor -> 1.\nvar later = new Date(base.getTime() + 100000)\n\nvar failures = []\n\ntry {\n  assert.strictEqual(\n    formatDistanceStrict(later, base),\n    '2 minutes',\n    \"default roundingMethod must remain 'round' (no options): expected '2 minutes'\"\n  )\n} catch (e) { failures.push(e) }\n\ntry {\n  assert.strictEqual(\n    formatDistanceStrict(later, base, { roundingMethod: null }),\n    '2 minutes',\n    \"roundingMethod: null must fall back to the default 'round' rather than throw\"\n  )\n} catch (e) { failures.push(e) }\n\nif (failures.length) {\n  failures.forEach(function (e) {\n    console.error('SecondLook failure:', e && e.message)\n  })\n  process.exit(1)\n}\n",
+  "command": "./node_modules/.bin/karma start config/karma.js --single-run -- --grep SecondLook 2>/dev/null || ./node_modules/.bin/mocha src/formatDistanceStrict/secondLook.test.js 2>/dev/null || node --experimental-default-type=module src/formatDistanceStrict/secondLook.test.js",
+  "bug_manifestation": "On the PR's code the first assertion fails: 100 seconds is rendered as '1 minute' because the default rounding method silently changed from 'round' to 'floor'. The second assertion fails with RangeError(\"roundingMethod must be 'floor', 'ceil' or 'round'\") because String(null) = 'null' no longer falls back to the default. Under the pre-PR code both assertions pass."
+ }
+}

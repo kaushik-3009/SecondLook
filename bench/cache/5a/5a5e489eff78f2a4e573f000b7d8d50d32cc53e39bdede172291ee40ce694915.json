@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3533,
+  "output_tokens": 188,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1471,
+  "cost_override": 0.00018114822,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "yes",
+  "explanation": "The test asserts the *old* behavior, but the code on HEAD (the PR) explicitly documents the new contract: `roundingMethod` defaults to `'floor'` (line 36) and an invalid value throws RangeError (lines 40\u201342, 134\u2013145). The test's expectation \u2014 that the default is `'round'` and that `null` falls back silently \u2014 contradicts the documented and implemented contract of the code under test, so it's an invalid expectation, not a genuine bug manifestation. BASE passing only shows the PR intentionally changed this behavior (as its docs declare)."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4942,
+  "output_tokens": 439,
+  "cache_read_tokens": 2816,
+  "cache_write_tokens": 0,
+  "latency_ms": 3690,
+  "cost_override": 0.00039975804,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": false,
+  "reason": "The suspected bug (unreachable comment-handling branch in the inline-table loop) only manifests if the lexer emits an itemCommentStart inside an inline table, which depends on lexer internals not shown in the diff and cannot be verified offline. Moreover, the failure path goes through p.bug \u2192 log.Fatalf, which terminates the entire test process rather than failing a single test, making it impossible to write a clean, deterministic failing test. A test asserting `a = { # c\n x = 1 }` parses successfully could also fail simply because the lexer legitimately rejects comments in inline tables (which is valid TOML 0.4 behavior), so the test would not isolate the suspected dead-code logic bug.",
+  "test_path": "",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": "If the lexer ever emits a comment item inside an inline table, the parser calls p.bug (log.Fatalf) instead of skipping the comment, aborting the whole program."
+ }
+}

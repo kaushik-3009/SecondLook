@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3012,
+  "output_tokens": 298,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2752,
+  "cost_override": 0.00017952264,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never actually executed: both HEAD and BASE runs failed with an infrastructure error ('flag provided but not defined: -test.paniconexit0' \u2014 the compiled test binary is incompatible with the Go version used to run it, or the -out/-test flags mismatch). Since the test didn't run on either HEAD or BASE, no failure attributable to the claimed missing reflect.Ptr case was observed. The claim itself is plausible from code inspection (encode() has no reflect.Ptr case and pointers fall through to the 'Unsupported type' error; only top-level pointers are dereferenced by eindirect), but the required build is also non-runnable without stubbing in undefined parse.go symbols, so the bug is not demonstrated by this test execution."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3323,
+  "output_tokens": 931,
+  "cache_read_tokens": 2816,
+  "cache_write_tokens": 0,
+  "latency_ms": 6278,
+  "cost_override": 0.00042206274,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_ptr_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\nfunc TestSecondLookEncodePointerFields(t *testing.T) {\n\ttests := map[string]struct {\n\t\tinput      interface{}\n\t\twantOutput string\n\t}{\n\t\t// The removed `case reflect.Ptr:` in encode() must still be handled:\n\t\t// a non-nil pointer field encodes the struct it points to as a table.\n\t\t\"non-nil pointer to struct field\": {\n\t\t\tinput:      struct{ P *struct{ I int } }{&struct{ I int }{1}},\n\t\t\twantOutput: \"[P]\\n  I = 1\",\n\t\t},\n\t\t// A nil pointer field must write nothing at all.\n\t\t\"nil pointer field writes nothing\": {\n\t\t\tinput:      struct {\n\t\t\t\tI int\n\t\t\t\tP *struct{ X int }\n\t\t\t}{1, nil},\n\t\t\twantOutput: \"I = 1\",\n\t\t},\n\t}\n\n\tfor label, test := range tests {\n\t\tvar buf bytes.Buffer\n\t\te := newEncoder(&buf)\n\t\terr := e.Encode(test.input)\n\t\tif err != nil {\n\t\t\tt.Errorf(\"%s: Encode failed: %s\", label, err)\n\t\t\tcontinue\n\t\t}\n\t\tif got := buf.String(); got != test.wantOutput {\n\t\t\tt.Errorf(\"%s: want %q, got %q\", label, test.wantOutput, got)\n\t\t}\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLookEncodePointerFields$' .",
+  "bug_manifestation": "Encode returns 'Unsupported type for key ...: ptr' for pointer fields (both nil and non-nil), instead of encoding the pointed-to struct or skipping nil pointers."
+ }
+}

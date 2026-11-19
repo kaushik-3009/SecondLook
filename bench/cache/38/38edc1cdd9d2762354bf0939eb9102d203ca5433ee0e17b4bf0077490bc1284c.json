@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2547,
+  "output_tokens": 431,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3064,
+  "cost_override": 0.00018441522,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_chalk_pairs.js",
+  "test_code": "var assert = require('assert');\nvar chalk = require('./chalk');\n\ndescribe('SecondLook: ansi values must be [open, close] pairs', function () {\n\tit('should style a string with the correct open/close codes', function () {\n\t\tassert.equal(chalk.red('foo'), '\\x1b[31mfoo\\x1b[39m');\n\t});\n\n\tit('should reset using the reset close code, not undefined', function () {\n\t\tassert.equal(chalk.reset('foo'), '\\x1b[0mfoo\\x1b[0m');\n\t});\n\n\tafter(function () {\n\t\tchalk.enabled = false;\n\t});\n});\n",
+  "command": "mocha test/secondlook_chalk_pairs.js",
+  "bug_manifestation": "chalk.red('foo') returns '\\x1bfoo[' and chalk.reset('foo') returns '\\x1b[0mfooundefined' if ansi-styles entries are plain strings."
+ }
+}

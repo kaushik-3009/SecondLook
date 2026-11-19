@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2700,
+  "output_tokens": 1553,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8696,
+  "cost_override": 0.00039516048,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/differenceInDays/index.js",
+    "line": 51,
+    "end_line": 52,
+    "severity": "medium",
+    "category": "logic",
+    "title": "differenceInDays returns -0 for identical dates after removing the early return",
+    "explanation": "The removed early-return guarded more than the difference===0 fast path. When the two dates are exactly equal, sign = compareAsc(...) === 0. Then `isLastDayNotFull` computes `compareAsc(dateLeft, dateRight) === -sign`, i.e. `0 === -0`, which is true, so the function returns `sign * (difference - isLastDayNotFull)` = `0 * (0 - 1)` = `-0`. Previously it returned `0`.\n\nFailing scenario: `differenceInDays(new Date(2014, 6, 2), new Date(2014, 6, 2))` now yields `-0`. Any test using `Object.is`/`assert.deepStrictEqual`/`expect(...).toBe(...)` (which distinguish -0 from 0) sees `-0` where `0` is expected. This is exactly the case the deleted lines (old 48-49) covered: the guard returned `0` before the compare/setDate path ran.\n\nConfidence is not 1.0 only because plain `==`/`===` assertions treat -0 === 0 as passing; but the regression is real and reintroduces the very issue the guard was added for.",
+    "failing_scenario": "differenceInDays(new Date(2014,6,2), new Date(2014,6,2)) returns -0 instead of 0",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 47,
+     "end_line": 47,
+     "replacement": "  if (difference === 0) return 0\n  dateLeft.setDate(dateLeft.getDate() - sign * difference)"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

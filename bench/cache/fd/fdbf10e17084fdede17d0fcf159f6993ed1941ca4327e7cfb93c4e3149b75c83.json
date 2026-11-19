@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10034,
+  "output_tokens": 3754,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 16565,
+  "cost_override": 0.00110104236,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Suspected: removing the `keys.length > 0` guard means `req.accepts([])` is invoked for `res.format({})`. The correct (previous) behaviour is that an empty format object resolves to `false`, yielding a 406 via `next(err)` when no default exists, and invoking the default handler when one exists. The test asserts this correct behaviour through the public API; if the regression is real it will fail.",
+  "test_path": "test/secondlook_res_format.js",
+  "test_code": "'use strict';\n\nvar express = require('../');\nvar request = require('supertest');\n\ndescribe('res.format (secondlook: empty keys)', function () {\n  it('should pass 406 Not Acceptable to next when called with an empty object and Accept: */*', function (done) {\n    var app = express();\n\n    app.use(function (req, res) {\n      res.format({});\n    });\n\n    request(app)\n      .get('/')\n      .set('Accept', '*/*')\n      .expect(406, done);\n  });\n\n  it('should invoke the default handler when called with only a default handler and Accept: */*', function (done) {\n    var app = express();\n\n    app.use(function (req, res) {\n      res.format({\n        default: function () {\n          res.send('defaulted');\n        }\n      });\n    });\n\n    request(app)\n      .get('/')\n      .set('Accept', '*/*')\n      .expect(200, 'defaulted', done);\n  });\n\n  it('should still match provided types when keys are present', function (done) {\n    var app = express();\n\n    app.use(function (req, res) {\n      res.format({\n        text: function () {\n          res.send('plain');\n        }\n      });\n    });\n\n    request(app)\n      .get('/')\n      .set('Accept', 'text/plain')\n      .expect(200, 'plain', done);\n  });\n});\n",
+  "command": "mocha --require test/support/env --reporter spec --bail --check-leaks test/secondlook_res_format.js",
+  "bug_manifestation": "If `req.accepts([])` does not return false (e.g. returns the list of accepted types or a type when Accept is `*/*`), `res.format({})` will attempt `obj[key](req, this, next)` / `normalizeType(key)` on a non-string key and crash or send a non-406 response instead of delegating to the default handler or 406."
+ }
+}

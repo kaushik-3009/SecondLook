@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 593,
+  "output_tokens": 1613,
+  "cache_read_tokens": 3584,
+  "cache_write_tokens": 0,
+  "latency_ms": 9126,
+  "cost_override": 0.00046395558,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/eachMinuteOfInterval/secondlook.test.ts",
+  "test_code": "// Compiled and run directly with the repo's TypeScript compiler so we exercise\n// the real implementation (src/eachMinuteOfInterval/index.ts) without karma.\nimport assert from 'assert'\n\nimport eachMinuteOfInterval from './index'\n\n// Correct behaviour: an interval whose start and end are the same minute is\n// valid and must yield exactly one minute (like eachHourOfInterval,\n// eachDayOfInterval), not throw a RangeError.\nconst zeroLength = eachMinuteOfInterval({\n  start: new Date(2014, 9, 14, 13, 0),\n  end: new Date(2014, 9, 14, 13, 0),\n})\nassert.deepStrictEqual(zeroLength, [new Date(2014, 9, 14, 13, 0)])\n\n// A sub-minute end also collapses to the same minute and must not throw.\nconst subMinuteEnd = eachMinuteOfInterval({\n  start: new Date(2014, 9, 14, 13, 0, 30),\n  end: new Date(2014, 9, 14, 13, 0, 45),\n})\nassert.deepStrictEqual(subMinuteEnd, [new Date(2014, 9, 14, 13, 0)])\n\n// Sanity: normal intervals still work (and include the end minute).\nconst multiMinute = eachMinuteOfInterval({\n  start: new Date(2014, 9, 14, 13, 0),\n  end: new Date(2014, 9, 14, 13, 3),\n})\nassert.deepStrictEqual(multiMinute, [\n  new Date(2014, 9, 14, 13, 0),\n  new Date(2014, 9, 14, 13, 1),\n  new Date(2014, 9, 14, 13, 2),\n  new Date(2014, 9, 14, 13, 3),\n])\n\nconsole.log('all assertions passed')",
+  "command": "node_modules/.bin/tsc src/eachMinuteOfInterval/index.ts src/eachMinuteOfInterval/secondlook.test.ts --outDir /tmp/secondlook --rootDir src --module commonjs --target es2017 --esModuleInterop --skipLibCheck && node /tmp/secondlook/eachMinuteOfInterval/secondlook.test.js",
+  "bug_manifestation": "Each call to eachMinuteOfInterval with a zero-length interval (start minute === end minute, including sub-minute ends) throws RangeError 'Invalid interval' due to the `startTime >= endTime` check at line 50, instead of returning an array with a single Date. The assert.deepStrictEqual on the zero-length case throws on the current code (RangeError) while passing on the fixed code that returns [minute]."
+ }
+}

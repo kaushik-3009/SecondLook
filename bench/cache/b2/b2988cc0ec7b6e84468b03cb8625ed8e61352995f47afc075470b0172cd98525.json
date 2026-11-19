@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 397,
+  "output_tokens": 2053,
+  "cache_read_tokens": 5696,
+  "cache_write_tokens": 0,
+  "latency_ms": 19097,
+  "cost_override": 0.00062168238,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_secondlook_test.go",
+  "test_code": "package toml\n\n// Compile shims: the PR head's parse.go references lexer items and a parser\n// helper that don't exist in this snapshot, so the package otherwise fails to\n// build. These stubs are inert for encoding (the lexer never produces these\n// item types); they exist only so the package compiles and the encoder bug can\n// be exercised.\nconst (\n\titemInlineTable    itemType = 100\n\titemInlineTableEnd itemType = 101\n)\n\nfunc (p *parser) keyString(it item) string { return it.val }\n\nfunc TestSecondLookEncodeNestedTableHeader(t *testing.T) {\n\ttype C struct{ I int }\n\ttype B struct{ C C }\n\tinput := struct{ B B }{B{C{1}}}\n\n\tvar buf bytes.Buffer\n\te := newEncoder(&buf)\n\tif err := e.Encode(input); err != nil {\n\t\tt.Fatalf(\"Encode failed: %s\", err)\n\t}\n\t// A two-level nested struct must be encoded as a table whose header is the\n\t// full dotted key path \"B.C\". Emitting only the last component (\"[C]\")\n\t// produces a top-level table C instead of B.C, so the document decodes to a\n\t// different structure (B would be zero-valued).\n\twant := \"[B.C]\\n  I = 1\"\n\tif got := buf.String(); got != want {\n\t\tt.Errorf(\"encoder output mismatch: want %q, got %q\", want, got)\n\t}\n\n\t// Round-trip check: the encoded document must decode back into the same\n\t// nested structure.\n\tvar out struct{ B B }\n\tif _, err := Decode(buf.String(), &out); err != nil {\n\t\tt.Fatalf(\"Decode of encoded output failed: %s\", err)\n\t}\n\tif out.B.C.I != 1 {\n\t\tt.Errorf(\"round-trip lost value: got %#v, want B.C.I == 1\", out)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "The encoder writes only the last key component for nested table headers (`[%s]` with `key[len(key)-1]` instead of the dotted path), so a struct nested two levels deep encodes `[C]` instead of `[B.C]`, producing a TOML document that decodes into a different structure (B zero-valued, C at top level). The test asserts the correct dotted header and that the output round-trips back into the original nested value; with the buggy code the first assertion fails (and the round-trip yields out.B.C.I == 0)."
+ }
+}

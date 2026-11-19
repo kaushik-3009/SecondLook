@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11603,
+  "output_tokens": 445,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2660,
+  "cost_override": 0.00056351394,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The change to `t.Errorf(msg)` makes failure messages be interpreted as format strings, so a message containing `%` gets corrupted.",
+  "test_path": "assert/fail_format_secondlook_test.go",
+  "test_code": "package assert\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\n// TestFailDoesNotInterpretMessageAsFormatString verifies that Fail passes the\n// failure message to TestingT.Errorf as a pre-formatted string, i.e. any '%'\n// in the message (or in caller info / diff output) is printed verbatim rather\n// than being consumed as a format verb.\nfunc TestFailDoesNotInterpretMessageAsFormatString(t *testing.T) {\n\tmockT := &bufferT{}\n\n\tFail(mockT, \"progress: 100%\")\n\n\toutput := mockT.buf.String()\n\tif !bytes.Contains([]byte(output), []byte(\"progress: 100%\")) {\n\t\tt.Errorf(\"Fail output should contain the failure message verbatim.\\nGot output:\\n%s\", output)\n\t}\n\tif bytes.Contains([]byte(output), []byte(\"NOVERB\")) || bytes.Contains([]byte(output), []byte(\"%!(\")) {\n\t\tt.Errorf(\"Fail output shows format-verb corruption; message was treated as a format string.\\nGot output:\\n%s\", output)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestFailDoesNotInterpretMessageAsFormatString$' ./assert/",
+  "bug_manifestation": "Calling assert.Fail with a failure message containing '%', e.g. Fail(t, \"progress: 100%\"), no longer prints the message verbatim: because t.Errorf receives the labeled output as a format string with no arguments, the '%' is interpreted as a format verb and the output contains corruption like \"%!d(MISSING)\" or \"%!(NOVERB)\" instead of the literal message."
+ }
+}

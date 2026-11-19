@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 406,
+  "output_tokens": 937,
+  "cache_read_tokens": 2560,
+  "cache_write_tokens": 0,
+  "latency_ms": 5789,
+  "cost_override": 0.0002914758,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_enumerable_test.js",
+  "test_code": "'use strict';\n\nvar assert = require('assert');\nvar chalk = require('../chalk');\n\ndescribe('secondlook: chalk style keys are enumerable', function () {\n\tit('should list style names (e.g. \"red\") when enumerating chalk', function () {\n\t\tassert.notStrictEqual(Object.keys(chalk).indexOf('red'), -1,\n\t\t\t'Object.keys(chalk) should contain \"red\"; got: ' + JSON.stringify(Object.keys(chalk)));\n\t});\n});\n",
+  "command": "node_modules/.bin/mocha test/secondlook_enumerable_test.js",
+  "bug_manifestation": "exit 1 on the PR head: `Object.keys(chalk)` no longer contains 'red' because the PR dropped `enumerable: true` from the style getter descriptors built in `init()`. Note the plain assignments (`chalk.styles = ansi`, `stripColor`, `supportsColor`, `enabled`) remain enumerable, so `chalk.styles` still enumerates \u2014 the regression is specifically on the chalk object's style getters, which is what this test targets. The previous run's exit 1 with empty output was consistent with this assertion failing, but the test has been reduced to a single focused check to make the failure unambiguous."
+ }
+}

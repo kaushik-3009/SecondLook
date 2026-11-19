@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 566,
+  "output_tokens": 1122,
+  "cache_read_tokens": 3072,
+  "cache_write_tokens": 0,
+  "latency_ms": 6482,
+  "cost_override": 0.00035261028,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous run failed only because `karma` isn't installed (`exit 127`), so the test never executed. This repo (date-fns v2) runs its tests with jest, which compiles the TypeScript sources via babel and matches `src/**/*.test.js` \u2014 the same convention the new test below follows.",
+  "test_path": "src/eachMinuteOfInterval/secondlook.test.js",
+  "test_code": "import assert from 'assert'\n\nimport eachMinuteOfInterval from './index'\n\ndescribe('eachMinuteOfInterval', function () {\n  it('returns a single minute for a zero-length interval (start === end)', function () {\n    const start = new Date(2014, 9, 14, 13, 0)\n    const end = new Date(2014, 9, 14, 13, 0)\n\n    const result = eachMinuteOfInterval({ start, end })\n\n    assert.deepStrictEqual(result, [new Date(2014, 9, 14, 13, 0)])\n  })\n\n  it('treats an interval whose end falls within the same minute as zero-length', function () {\n    const result = eachMinuteOfInterval({\n      start: new Date(2014, 9, 14, 13, 0, 30),\n      end: new Date(2014, 9, 14, 13, 0, 45)\n    })\n\n    assert.deepStrictEqual(result, [new Date(2014, 9, 14, 13, 0)])\n  })\n\n  it('still includes every minute of a multi-minute interval', function () {\n    const result = eachMinuteOfInterval({\n      start: new Date(2014, 9, 14, 13, 0),\n      end: new Date(2014, 9, 14, 13, 3)\n    })\n\n    assert.deepStrictEqual(result, [\n      new Date(2014, 9, 14, 13, 0),\n      new Date(2014, 9, 14, 13, 1),\n      new Date(2014, 9, 14, 13, 2),\n      new Date(2014, 9, 14, 13, 3)\n    ])\n  })\n})",
+  "command": "npx jest --ci --runInBand src/eachMinuteOfInterval/secondlook.test.js",
+  "bug_manifestation": "On the PR's code, `eachMinuteOfInterval({ start: X, end: X })` throws `RangeError: Invalid interval` because the guard uses `startTime >= endTime` instead of `startTime > endTime`. A zero-length interval (or one whose endpoints fall inside the same minute) should return an array with that single minute, like sibling interval helpers do. The first two tests therefore fail with the RangeError on the buggy code and pass once the guard is fixed to `>`; the third test guards against weakening the fix."
+ }
+}

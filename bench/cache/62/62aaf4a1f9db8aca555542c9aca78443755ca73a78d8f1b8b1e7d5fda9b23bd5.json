@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3336,
+  "output_tokens": 216,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1689,
+  "cost_override": 0.00017805744,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test binary never ran on either HEAD or BASE: it exits with a test-harness flag error (`flag provided but not defined: -test.paniconexit0`), an infrastructure/build-harness failure identical on both sides. There is no evidence the encoder test executed at all, so the bug is not demonstrated by this output. (The code excerpt does plausibly show the claimed defect \u2014 line 156 writes only `key[len(key)-1]` instead of the full dotted key \u2014 but the test result provided cannot confirm it.)"
+ }
+}

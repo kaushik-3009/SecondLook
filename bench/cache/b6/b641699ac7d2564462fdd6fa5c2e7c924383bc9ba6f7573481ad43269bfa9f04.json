@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10301,
+  "output_tokens": 667,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 114847,
+  "cost_override": 0.00078172875,
+  "provider": "Darkbloom"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous failure was an infrastructure/shell problem (broken compound command with `PIPESTATUS`/`Bad substitution`, and possibly a require-time error), not a test-logic problem. This rewrite uses a simple single mocha invocation, keeps the test in `test/` (where this repo's mocha runs), and asserts the documented correct behaviour: when a custom `includer` returns a falsy value for an include that cannot be resolved, rendering must fail with the friendly 'Could not find the include file' error rather than a raw `fs.readFileSync(undefined)` TypeError.",
+  "test_path": "test/ejs-secondlook-includer-falsy.js",
+  "test_code": "var assert = require('assert');\nvar ejs = require('../lib/ejs');\n\ndescribe('secondlook: falsy includer with unresolvable include', function () {\n  it('throws the friendly \"Could not find the include file\" error', function () {\n    assert.throws(function () {\n      ejs.render('<%- include(\"missing_secondlook.ejs\") %>', {}, {\n        includer: function () { return null; },\n        root: '/tmp',\n        escape: function (s) { return s; }\n      });\n    }, function (err) {\n      return /Could not find the include file/.test(err.message);\n    }, 'Expected the friendly \"Could not find the include file\" error, got: ' +\n      '(see failure output)');\n  });\n});\n",
+  "command": "node_modules/.bin/mocha test/ejs-secondlook-includer-falsy.js --reporter spec --bail --timeout 20000 2>&1; echo EXIT=$?",
+  "bug_manifestation": "The test fails with an AssertionError because instead of /Could not find the include file/ the rendered error is `TypeError [ERR_INVALID_ARG_TYPE]: The \"path\" argument must be of type string` (from fs.readFileSync(undefined) inside handleCache), showing the friendly include-resolution error is lost when a custom includer returns falsy."
+ }
+}

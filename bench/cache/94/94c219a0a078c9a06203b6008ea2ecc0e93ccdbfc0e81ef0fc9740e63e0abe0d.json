@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 594,
+  "output_tokens": 1506,
+  "cache_read_tokens": 3072,
+  "cache_write_tokens": 0,
+  "latency_ms": 7985,
+  "cost_override": 0.00042372396,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/eachMinuteOfInterval/secondLook/test.ts",
+  "test_code": "import eachMinuteOfInterval from '../index'\n\nsuite('secondLook: eachMinuteOfInterval', () => {\n  const start = new Date(2014, 9, 14, 13, 0, 0)\n  const end = new Date(2014, 9, 14, 13, 3, 0)\n\n  const expectedTimestamps = [\n    new Date(2014, 9, 14, 13, 0, 0).getTime(),\n    new Date(2014, 9, 14, 13, 1, 0).getTime(),\n    new Date(2014, 9, 14, 13, 2, 0).getTime(),\n    new Date(2014, 9, 14, 13, 3, 0).getTime()\n  ]\n\n  test('an explicitly-undefined step defaults to 1 instead of throwing', () => {\n    const timestamps = (dates: Date[]) => dates.map((d) => d.getTime())\n\n    const withoutOptions = eachMinuteOfInterval({ start, end })\n    const withUndefinedStep = eachMinuteOfInterval(\n      { start, end },\n      { step: undefined }\n    )\n\n    assert.deepStrictEqual(timestamps(withUndefinedStep), expectedTimestamps)\n    assert.deepStrictEqual(timestamps(withUndefinedStep), timestamps(withoutOptions))\n  })\n\n  test('an explicitly-undefined step with a large interval also defaults to 1', () => {\n    // step 1 over 2 minutes must yield 3 dates; step NaN (bug) throws before this\n    const result = eachMinuteOfInterval({\n      start: new Date(2014, 9, 14, 13, 0, 0),\n      end: new Date(2014, 9, 14, 13, 2, 0)\n    }, { step: undefined })\n\n    assert.strictEqual(result.length, 3)\n  })\n})\n",
+  "command": "npx --no-install karma start config/karma.js --single-run",
+  "bug_manifestation": "`eachMinuteOfInterval({ start, end }, { step: undefined })` throws `RangeError: 'options.step' must be a number equal or greater than 1` because `'step' in options` is true and `Number(undefined)` is NaN; correct behaviour is to default to step 1 and return the same array as omitting options."
+ }
+}

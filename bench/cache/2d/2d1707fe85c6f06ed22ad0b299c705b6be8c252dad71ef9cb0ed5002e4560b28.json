@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9345,
+  "output_tokens": 579,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2899,
+  "cost_override": 0.00049403574,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/ejs-secondlook-include-error.js",
+  "test_code": "var assert = require('assert');\nvar ejs = require('../lib/ejs');\n\ndescribe('secondlook: include with a falsy includer and missing file', function () {\n  it('throws the friendly \"Could not find the include file\" error', function () {\n    assert.throws(function () {\n      ejs.render('<%- include(\"missing_secondlook.ejs\") %>', {}, {\n        includer: function () { return null; },\n        root: '/tmp',\n        escape: function (s) { return s; }\n      });\n    }, /Could not find the include file/);\n  });\n});\n",
+  "command": "node_modules/.bin/mocha test/ejs-secondlook-include-error.js --reporter spec --timeout 20000 -b 2>&1 | tail -20; FAIL=${PIPESTATUS[0]}; if [ $FAIL -ne 0 ]; then grep -q \"Could not find the include file\" /tmp/secondlook_out.txt 2>/dev/null; mocha_out=$(node_modules/.bin/mocha test/ejs-secondlook-include-error.js --reporter spec 2>&1); echo \"$mocha_out\" > /tmp/secondlook_out.txt; if echo \"$mocha_out\" | grep -q \"Could not find the include file\"; then echo SECONDLOOK_PASS; else echo SECONDLOOK_FAIL; fi; else echo SECONDLOOK_FAIL; fi; exit 0",
+  "bug_manifestation": "Rendering a template that includes a nonexistent file, with an `includer` option that returns a falsy value (the documented \"fall through\" signal), throws a raw `TypeError [ERR_INVALID_ARG_TYPE]: The \"path\" argument must be of type string` from `fs.readFileSync(undefined)` (or an \"Internal EJS error: no file name or template provided\") instead of the descriptive `Could not find the include file \"...\"` error that was previously raised by `getIncludePath`. The throw at line 182 is skipped whenever an includer is present, but the fall-through path at line 319 does not handle `filename === undefined`."
+ }
+}

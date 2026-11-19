@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 532,
+  "output_tokens": 742,
+  "cache_read_tokens": 6080,
+  "cache_write_tokens": 0,
+  "latency_ms": 3591,
+  "cost_override": 0.00040407048,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\n// The PR head's parse.go references lexer item types and a parser helper that\n// are not defined anywhere in this snapshot, so the package fails to build.\n// These stubs only exist so the package compiles; the encoder tests below\n// never exercise them (the lexer never produces these item types).\nconst (\n\titemInlineTable    itemType = 100\n\titemInlineTableEnd itemType = 101\n)\n\nfunc (p *parser) keyString(it item) string { return it.val }\n\nfunc TestSecondLookEncodeNestedTableHeader(t *testing.T) {\n\ttype C struct{ I int }\n\ttype B struct{ C C }\n\tinput := struct{ B B }{B{C{1}}}\n\n\tvar buf bytes.Buffer\n\te := newEncoder(&buf)\n\tif err := e.Encode(input); err != nil {\n\t\tt.Fatalf(\"Encode failed: %s\", err)\n\t}\n\n\t// Correct behaviour: a two-level nested struct must be encoded as a table\n\t// whose header carries the full dotted key path \"B.C\" (with one indent\n\t// level, since len(key)-1 == 1). Emitting only the last component (\"[C]\")\n\t// would place C at the top level instead of inside B.\n\twant := \"\\n[B.C]\\n  I = 1\"\n\tif got := buf.String(); got != want {\n\t\tt.Errorf(\"encoder output mismatch: want %q, got %q\", want, got)\n\t}\n\n\t// Round-trip: the encoded document must decode back into the same nested\n\t// structure. With the buggy header, the document parses as a top-level C\n\t// table and B stays zero-valued (or Decode fails entirely).\n\tvar out struct{ B B }\n\tif _, err := Decode(buf.String(), &out); err != nil {\n\t\tt.Fatalf(\"Decode of encoded output failed: %s\", err)\n\t}\n\tif out.B.C.I != 1 {\n\t\tt.Errorf(\"round-trip lost value: got %#v, want B.C.I == 1\", out)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./.",
+  "bug_manifestation": "encoder writes \"[C]\" instead of \"[B.C]\" for a two-level nested struct, so the output does not round-trip: B ends up zero-valued and C appears at the top level."
+ }
+}

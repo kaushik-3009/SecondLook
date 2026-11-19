@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 411,
+  "output_tokens": 4974,
+  "cache_read_tokens": 9984,
+  "cache_write_tokens": 0,
+  "latency_ms": 23785,
+  "cost_override": 0.00132840378,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/ejs-secondlook-includer.js",
+  "test_code": "var assert = require('assert');\nvar os = require('os');\nvar path = require('path');\nvar ejs = require('../lib/ejs');\n\n// The PR adds includer handling to includeFile (lib/ejs.js lines 310-318) and\n// makes getIncludePath skip its \"Could not find\" throw when an includer is\n// present (line 182). The include closure built at compile time calls\n// includeFile(path, opts), so the only way to exercise those lines through the\n// public API is to render a template containing an include tag with the\n// `includer` option set.\n//\n// Correct behaviour (per the PR's own intent): the includer must be invoked,\n// its returned template used for the include, and if it returns falsy for an\n// unresolvable include the friendly \"Could not find the include file\" error\n// must be thrown instead of a raw internal error.\ndescribe('secondlook: includer option applied to template includes', function () {\n  var missingRoot = path.join(os.tmpdir(), 'secondlook-no-such-dir');\n\n  it('uses the template supplied by the includer', function () {\n    var out = ejs.render('<%- include(\"provided_secondlook\") %>', {}, {\n      root: missingRoot,\n      includer: function (p) {\n        assert.strictEqual(p, 'provided_secondlook');\n        return { template: 'FROM-INCLUDER' };\n      }\n    });\n    assert.strictEqual(out, 'FROM-INCLUDER');\n  });\n\n  it('falls back with the friendly error when the includer returns falsy', function () {\n    assert.throws(function () {\n      ejs.render('<%- include(\"missing_secondlook\") %>', {}, {\n        root: missingRoot,\n        includer: function () { return null; }\n      });\n    }, function (err) {\n      return /Could not find the include file/.test(err.message);\n    }, 'expected the friendly \"Could not find the include file\" error');\n  });\n});\n",
+  "command": "node_modules/.bin/mocha test/ejs-secondlook-includer.js --reporter spec --timeout 20000 2>&1; exit ${PIPESTATUS[0]}",
+  "bug_manifestation": "The includer handling added by the PR is dead code via the public API: the compile-time include closure passes the Template's opts (which never copies `includer`) to includeFile, so `options.includer` is always undefined there. Consequently `ejs.render('<%- include(...) %>', {}, { includer: ... })` never invokes the includer and, for a nonexistent include, throws 'Could not find the include file' from getIncludePath (opts.includer is undefined there too) \u2014 i.e. lines 310-318 never execute. A test asserting the documented includer behaviour (includer-supplied template is used; falsy return falls back to the friendly error) fails on the PR code, demonstrating the regression. The previously failing first test was an infrastructure error (mocha failed to load the file; shell 'Bad substitution'), and the previously passing second test trivially passed because getIncludePath still threw the friendly error for the *dropped* includer without ever reaching the includer block at lines 310-319."
+ }
+}

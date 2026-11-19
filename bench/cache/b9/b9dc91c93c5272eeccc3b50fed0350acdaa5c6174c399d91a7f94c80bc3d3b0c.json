@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 501,
+  "output_tokens": 1746,
+  "cache_read_tokens": 9984,
+  "cache_write_tokens": 0,
+  "latency_ms": 7203,
+  "cost_override": 0.0007441335,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_res_format.js",
+  "test_code": "'use strict';\n\nvar express = require('../');\nvar request = require('supertest');\n\ndescribe('res.format (secondlook: empty keys guard removed)', function () {\n  it('should 406 when called with an empty object and Accept: */*', function (done) {\n    var app = express();\n\n    app.use(function (req, res) {\n      res.format({});\n    });\n\n    request(app)\n      .get('/')\n      .set('Accept', '*/*')\n      .expect(406, done);\n  });\n\n  it('should invoke the default handler when called with only a default handler and Accept: */*', function (done) {\n    var app = express();\n\n    app.use(function (req, res) {\n      res.format({\n        default: function () {\n          res.send('defaulted');\n        }\n      });\n    });\n\n    request(app)\n      .get('/')\n      .set('Accept', '*/*')\n      .expect(200, 'defaulted', done);\n  });\n\n  it('should still match provided types when keys are present', function (done) {\n    var app = express();\n\n    app.use(function (req, res) {\n      res.format({\n        text: function () {\n          res.send('plain');\n        }\n      });\n    });\n\n    request(app)\n      .get('/')\n      .set('Accept', 'text/plain')\n      .expect(200, 'plain', done);\n  });\n});\n",
+  "command": "./node_modules/.bin/mocha --require test/support/env --reporter spec --bail --check-leaks test/secondlook_res_format.js",
+  "bug_manifestation": ""
+ }
+}

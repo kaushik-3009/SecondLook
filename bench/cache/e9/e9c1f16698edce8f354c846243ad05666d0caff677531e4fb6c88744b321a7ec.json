@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 795,
+  "output_tokens": 2811,
+  "cache_read_tokens": 7744,
+  "cache_write_tokens": 0,
+  "latency_ms": 18272,
+  "cost_override": 0.00085943682,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous run failed to build because the PR's lexer changes (itemInlineTable/itemInlineTableEnd/keyString) were evidently not present alongside the patched parse.go \u2014 an infrastructure/partial-application issue, not the suspected bug. The test below exercises only pre-existing API surface (`parse`) and the inline-table code path itself; it asserts the correct behaviour for a two-key inline table and will fail (log.Fatalf panic from p.bug on the comma) if the comma between pairs is not consumed.",
+  "test_path": "secondlook_inline_table_test.go",
+  "test_code": "package toml\n\nimport \"testing\"\n\n// Exercises the itemInlineTable branch of parser.value via the module-level\n// parse entry point. A two-key inline table must parse into a nested map;\n// if the separator between pairs is not consumed by the parser, p.bug is\n// called (log.Fatalf) and the test process aborts, failing the test.\nfunc TestSecondLookInlineTableMultipleKeys(t *testing.T) {\n\tp, err := parse(\"a = {x = 1, y = 2}\")\n\tif err != nil {\n\t\tt.Fatalf(\"parse failed: %s\", err)\n\t}\n\ta, ok := p.mapping[\"a\"].(map[string]interface{})\n\tif !ok {\n\t\tt.Fatalf(\"expected 'a' to be a map, got %T\", p.mapping[\"a\"])\n\t}\n\tif a[\"x\"] != int64(1) {\n\t\tt.Errorf(\"expected a.x == 1 (int64), got %#v\", a[\"x\"])\n\t}\n\tif a[\"y\"] != int64(2) {\n\t\tt.Errorf(\"expected a.y == 2 (int64), got %#v\", a[\"y\"])\n\t}\n}\n\n// A single-key inline table is the minimal case and must also work.\nfunc TestSecondLookInlineTableSingleKey(t *testing.T) {\n\tp, err := parse(\"a = {x = 1}\")\n\tif err != nil {\n\t\tt.Fatalf(\"parse failed: %s\", err)\n\t}\n\ta, ok := p.mapping[\"a\"].(map[string]interface{})\n\tif !ok {\n\t\tt.Fatalf(\"expected 'a' to be a map, got %T\", p.mapping[\"a\"])\n\t}\n\tif a[\"x\"] != int64(1) {\n\t\tt.Errorf(\"expected a.x == 1 (int64), got %#v\", a[\"x\"])\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLookInlineTable' ./",
+  "bug_manifestation": "If the bug is real, parsing `a = {x = 1, y = 2}` reaches the second loop iteration with the item following `x = 1` (the separator emitted by the lexer), which is not itemKeyStart, so p.bug(\"Expected key start...\") is invoked \u2014 log.Fatalf kills the test process, so the test fails (no output/exit nonzero). If the parser correctly consumes separators, the document parses to a=x:1,y:2 and both test functions pass."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 627,
+  "output_tokens": 1608,
+  "cache_read_tokens": 3584,
+  "cache_write_tokens": 0,
+  "latency_ms": 8594,
+  "cost_override": 0.0004644585,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "src/eachMinuteOfInterval/secondLook.test.ts",
+  "test_code": "import assert from 'assert'\nimport eachMinuteOfInterval from './index'\n\nconst start = new Date(2014, 9, 14, 13, 0, 0)\nconst end = new Date(2014, 9, 14, 13, 3, 0)\n\nconst expectedTimestamps = [\n  new Date(2014, 9, 14, 13, 0, 0).getTime(),\n  new Date(2014, 9, 14, 13, 1, 0).getTime(),\n  new Date(2014, 9, 14, 13, 2, 0).getTime(),\n  new Date(2014, 9, 14, 13, 3, 0).getTime()\n]\n\ndescribe('secondLook: eachMinuteOfInterval step handling', () => {\n  it('treats an explicitly-undefined step exactly like an omitted step', () => {\n    const withoutOptions = eachMinuteOfInterval({ start, end })\n    const withUndefinedStep = eachMinuteOfInterval(\n      { start, end },\n      { step: undefined }\n    )\n\n    assert.deepStrictEqual(\n      withUndefinedStep.map((d: Date) => d.getTime()),\n      expectedTimestamps\n    )\n    assert.deepStrictEqual(\n      withUndefinedStep.map((d: Date) => d.getTime()),\n      withoutOptions.map((d: Date) => d.getTime())\n    )\n  })\n\n  it('defaults step to 1 when step is explicitly undefined on a 2-minute interval', () => {\n    const result = eachMinuteOfInterval(\n      { start, end: new Date(2014, 9, 14, 13, 2, 0) },\n      { step: undefined }\n    )\n\n    assert.strictEqual(result.length, 3)\n  })\n})",
+  "command": "npx --no-install mocha --require ts-node/register/transpile-only src/eachMinuteOfInterval/secondLook.test.ts",
+  "bug_manifestation": "eachMinuteOfInterval(interval, { step: undefined }) throws RangeError '`options.step` must be a number equal or greater than 1' instead of treating the explicitly-undefined step as omitted and defaulting to 1"
+ }
+}

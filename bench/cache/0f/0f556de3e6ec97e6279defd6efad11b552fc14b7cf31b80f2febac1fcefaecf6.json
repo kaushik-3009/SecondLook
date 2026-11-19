@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5230,
+  "output_tokens": 1370,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 20191,
+  "cost_override": 0.0004670226,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/eachMinuteOfInterval/index.ts",
+    "line": 50,
+    "end_line": 52,
+    "severity": "high",
+    "category": "logic",
+    "title": "Zero-length interval (start === end) incorrectly throws instead of returning a single minute",
+    "explanation": "The function throws RangeError when startTime >= endTime, but an interval whose start and end are the same minute is valid and should return an array with one date (matching the behavior of sibling functions like eachHourOfInterval/eachDayOfInterval, which only throw when start > end). The `>=` comparison also excludes the last minute of a valid interval in no way\u2014it simply makes a 1-minute interval unusable.",
+    "failing_scenario": "Call eachMinuteOfInterval({ start: new Date(2014, 9, 14, 13), end: new Date(2014, 9, 14, 13) }). Expected: [Wed Oct 14 2014 13:00:00]. Actual: RangeError 'Invalid interval'. Also fails with sub-minute end, e.g. start 13:00:30 / end 13:00:45 (both startOfMinute to 13:00).",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 50,
+     "end_line": 52,
+     "replacement": "  if (startTime > endTime) {\n    throw new RangeError('Invalid interval')\n  }"
+    },
+    "rule_id": "changed-behavior"
+   },
+   {
+    "path": "src/eachMinuteOfInterval/index.ts",
+    "line": 58,
+    "end_line": 62,
+    "severity": "medium",
+    "category": "error-handling",
+    "title": "Passing options.step explicitly as undefined throws instead of defaulting to 1",
+    "explanation": "The check `'step' in options` means `{ step: undefined }` yields Number(undefined) = NaN, which fails the `step < 1 || isNaN(step)` guard and throws a RangeError, even though omitting the property entirely works. Options destructuring elsewhere in date-fns treats explicitly-undefined options the same as omitted.",
+    "failing_scenario": "eachMinuteOfInterval(interval, { step: undefined }) throws RangeError '`options.step` must be a number equal or greater than 1', while eachMinuteOfInterval(interval) succeeds. Expected: both behave identically (default step 1).",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 58,
+     "end_line": 58,
+     "replacement": "  const step = options?.step != null ? Number(options.step) : 1"
+    },
+    "rule_id": "edge-case"
+   },
+   {
+    "path": "src/formatDistanceStrict/index.js",
+    "line": 134,
+    "end_line": 134,
+    "severity": "medium",
+    "category": "api-misuse",
+    "title": "roundingMethod = null or '' now throws RangeError instead of using default; default changed from 'round' to 'floor'",
+    "explanation": "Two behavior changes: (1) falsy-but-non-undefined values like null, '', or 0 previously fell back to the default method; now String(null) = 'null' and String('') = '' hit the else branch and throw RangeError. (2) The default silently changed from 'round' to 'floor', so every existing caller that relied on rounding (e.g. difference of 89 seconds previously rendered '2 minutes'... actually '1 minute' under round was '1 minute'?\u201489s/60 = 1.48, round \u2192 1... use 61\u201389s: round gives 1, floor gives 1; use 90\u2013119s: round gives 2, floor gives 1) now produces different output with no unit passed.",
+    "failing_scenario": "formatDistanceStrict(d1, d2) where the distance is 100 seconds: previously '2 minutes' (round), now '1 minute' (floor). And formatDistanceStrict(d1, d2, { roundingMethod: null }) now throws RangeError \"roundingMethod must be 'floor', 'ceil' or 'round'\" instead of using the default method.",
+    "confidence": 0.4,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "changed-default"
+   }
+  ]
+ }
+}

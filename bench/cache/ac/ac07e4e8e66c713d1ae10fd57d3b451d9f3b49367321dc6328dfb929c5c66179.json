@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 471,
+  "output_tokens": 2041,
+  "cache_read_tokens": 2560,
+  "cache_write_tokens": 0,
+  "latency_ms": 10232,
+  "cost_override": 0.00049528314,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test.secondlook.differenceInDays.js",
+  "test_code": "// secondlook: the removed `if (difference === 0) return 0` early-return\n// makes differenceInDays return signed zero (-0) for identical dates,\n// because `sign === 0` and `isLastDayNotFull` ends up true, yielding 0 * (0 - 1) = -0.\n//\n// Loader: the package is ESM-on-top-of-CommonJS; we load the real module tree\n// (differenceInDays -> toDate / differenceInCalendarDays / compareAsc) by\n// rewriting its `import`/`export default` syntax to CommonJS require calls.\n// No source logic is re-implemented or mocked.\n\nvar fs = require('fs')\nvar Module = require('module')\nvar path = require('path')\n\nfunction loadModule (absPath) {\n  var code = fs.readFileSync(absPath, 'utf8')\n    .replace(/^import (\\w+) from '([^']+)'\\s*$/gm, 'var $1 = require(\"$2\")')\n    .replace(/^export default /m, 'module.exports = ')\n  var m = new Module(absPath, null)\n  m.filename = absPath\n  m.paths = Module._nodeModulePaths(path.dirname(absPath))\n  m._compile(code, absPath)\n  return m.exports\n}\n\nvar differenceInDays = loadModule(path.join(__dirname, 'src', 'differenceInDays', 'index.js'))\n\nvar result = differenceInDays(new Date(2014, 6, 2), new Date(2014, 6, 2))\n\n// correct behaviour: exactly +0, not -0 (plain === cannot see the difference)\nif (!Object.is(result, 0)) {\n  console.error('FAIL: differenceInDays(same date) returned ' + result +\n    ' (is -0: ' + Object.is(result, -0) + '), expected 0')\n  process.exit(1)\n}\nconsole.log('PASS: differenceInDays(same date) === 0')\n",
+  "command": "node test.secondlook.differenceInDays.js",
+  "bug_manifestation": "differenceInDays returns -0 for identical dates after the early-return removal."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2912,
+  "output_tokens": 267,
+  "cache_read_tokens": 2816,
+  "cache_write_tokens": 0,
+  "latency_ms": 1921,
+  "cost_override": 0.00028401912,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "encode_secondlook_test.go",
+  "test_code": "package toml\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\nfunc TestSecondLookEncodeNestedTableHeader(t *testing.T) {\n\ttype C struct{ I int }\n\ttype B struct{ C C }\n\tinput := struct{ B B }{B{C{1}}}\n\n\tvar buf bytes.Buffer\n\te := newEncoder(&buf)\n\tif err := e.Encode(input); err != nil {\n\t\tt.Fatalf(\"Encode failed: %s\", err)\n\t}\n\twant := \"[B.C]\\n  I = 1\"\n\tif got := buf.String(); got != want {\n\t\tt.Errorf(\"want %q, got %q\", want, got)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' ./.",
+  "bug_manifestation": "The nested table header is emitted as `[C]` instead of the full dotted path `[B.C]`, so encoding a two-level nested struct produces invalid/incorrect TOML that does not round-trip."
+ }
+}

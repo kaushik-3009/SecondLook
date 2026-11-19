@@ -1,0 +1,85 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7240,
+  "output_tokens": 2283,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 11797,
+  "cost_override": 0.00071691048,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "parse.go",
+    "line": 255,
+    "end_line": 255,
+    "severity": "critical",
+    "category": "logic",
+    "title": "Inline table with more than one key panics (comma not skipped)",
+    "explanation": "In the new itemInlineTable case, after reading a value the loop calls p.next() again; in `a = {x = 1, y = 2}` the next item after the value of `x` is the comma (or whatever the lexer emits between pairs), which is not itemKeyStart, so the code calls p.bug(...) and panics. A simple single-key inline table works, but any inline table with two or more key/value pairs crashes the parser.",
+    "failing_scenario": "Decode a document containing `a = {x = 1, y = 2}`. Current behavior: panic from p.bug (\"Expected key start...\"). Expected: it parses to map[string]interface{}{\"a\": map[string]interface{}{\"x\": 1, \"y\": 2}}.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 240,
+     "end_line": 240,
+     "replacement": "\t\tfor it := p.next(); it.typ != itemInlineTableEnd; it = p.next() {\n\t\t\tif it.typ == itemCommentStart {\n\t\t\t\tp.expect(itemText)\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\tif it.typ != itemKeyStart {\n\t\t\t\tp.bug(\"Expected key start but instead found %q, around line %d\",\n\t\t\t\t\tit.val, p.approxLine)\n\t\t\t}"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "parse.go",
+    "line": 245,
+    "end_line": 248,
+    "severity": "low",
+    "category": "logic",
+    "title": "Unreachable comment-handling code in inline table loop",
+    "explanation": "The check `if it.typ == itemCommentStart { ... continue }` is dead code: the preceding `if it.typ != itemKeyStart` already invoked p.bug for any non-key item, so itemCommentStart can never reach this branch. This indicates the loop body ordering is wrong and comments in inline tables (if the lexer can produce them there) would panic rather than be skipped.",
+    "failing_scenario": "If the lexer ever emits an itemCommentStart inside an inline table (e.g. `a = { # comment\\n x = 1 }` depending on lexer state), the parser panics at the `p.bug` call before reaching the comment branch. Expected: the comment branch runs first and skips it.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 240,
+     "end_line": 244,
+     "replacement": ""
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "encode.go",
+    "line": 156,
+    "end_line": 156,
+    "severity": "high",
+    "category": "logic",
+    "title": "Nested table headers lose their full key path, producing invalid/wrong TOML",
+    "explanation": "The old code wrote the complete dotted key with indentation (`%s[%s]` with strings.Repeat(enc.Indent, len(key)-1) and strings.Join(key, \".\")); the new code writes only the last key component. For a struct nested two levels deep (A.B.C), the old encoder emitted `[B.C]`; the new encoder emits `[C]`, which per TOML is a top-level table `C`, not `B.C`. The generated document decodes to a completely different structure, and fields of C are no longer nested under B. This is visible in the encode tests: expected output `[Struct]\\n  Int = 1` for one level still works, but any deeper nesting silently corrupts the document.",
+    "failing_scenario": "Encode `struct{ B struct{ C struct{ I int } } }` with B{C{I:1}}. Current output includes `[C]\\nI = 1` (C at top level, I unindented at top level). Expected output contains `[B.C]\\n  I = 1`. Re-decoding the new output yields a struct with B == zero value and a top-level C, i.e. a round-trip failure.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 156,
+     "end_line": 156,
+     "replacement": "\t\t_, err := fmt.Fprintf(enc.w, \"%s[%s]\\n\", strings.Repeat(enc.Indent, len(key)-1), strings.Join(key, \".\"))"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "encode.go",
+    "line": 62,
+    "end_line": 65,
+    "severity": "high",
+    "category": "error-handling",
+    "title": "Removing the reflect.Ptr case makes pointer fields fail to encode",
+    "explanation": "The deleted `case reflect.Ptr:` handled both nil pointers (encode as nothing) and non-nil pointers (encode the pointed-to struct via eStruct). With the case removed, pointer values fall through to the default branch of enc.encode's type switch, which returns an \"unhandled type\" error. Any struct or top-level value containing a pointer field (e.g. `*Object`, `map[string]*Object` as used in decode_test.go's TestPointers types) can no longer be encoded.",
+    "failing_scenario": "Encode a struct with a field `P *struct{ I int }` set to &struct{I int}{1}, or a top-level *struct. Current behavior: encode returns an \"unsupported type reflect.Ptr\" / unhandled error. Expected: old behavior \u2014 nil pointer writes nothing; non-nil pointer encodes the struct it points to.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 62,
+     "end_line": 65,
+     "replacement": "\t\tcase reflect.Ptr:\n\t\t\tif rv.IsNil() {\n\t\t\t\treturn nil\n\t\t\t}\n\t\t\treturn enc.eStruct(key, rv.Elem())\n\t\tcase reflect.Struct:"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}
