@@ -1,6 +1,26 @@
 # Deploying Second Look
 
-## 1. Create the GitHub App
+## The quick way: one command on Fly.io
+
+```bash
+./deploy/fly-deploy.sh my-second-look      # needs flyctl, logged in, and an OpenRouter key
+```
+
+The script creates the Fly app, a Fly Postgres database (or uses `DATABASE_URL` if you set one), the worker's
+volume and the secrets (`OPENROUTER_API_KEY`, `DASHBOARD_TOKEN`, `SESSION_SECRET`, `PUBLIC_URL`), deploys, and
+scales to one web machine and one worker. It ends by printing `https://<app>.fly.dev/setup?token=<DASHBOARD_TOKEN>`.
+
+Open that link and click **Create GitHub App**. Second Look sends GitHub an app manifest (name, permissions,
+events, webhook URL pointing at your deployment); you confirm on GitHub, and GitHub returns the new App's ID,
+private key, webhook secret and OAuth client to `/setup/callback`, which stores them in the `app_credentials`
+table. Web and worker load them at start (and on demand, so nothing needs a restart). Environment variables, if
+set, always take precedence. `/setup` requires the dashboard token, so nobody else can claim a fresh deployment.
+Then click **Install on repositories**.
+
+Elsewhere, `docker compose up -d` with `OPENROUTER_API_KEY`, `DASHBOARD_TOKEN` and `PUBLIC_URL` in `.env` and the
+same `/setup` link. The rest of this guide is the manual route, step by step.
+
+## 1. Create the GitHub App (manual alternative to /setup)
 
 Settings → Developer settings → GitHub Apps → *New GitHub App* (or use the manifest in
 `deploy/github-app-manifest.json`):

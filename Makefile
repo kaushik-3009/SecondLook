@@ -7,6 +7,8 @@ SAMPLE_ARG = $(if $(SAMPLE),--sample $(SAMPLE),)
 
 VERSION ?=
 
+
+.PHONY: deploy-fly
 .PHONY: release help install test bench bench-glm bench-replay bench-run bench-all oracle oracle-proxy mine dilute label dev web worker migrate docker
 
 help:
@@ -84,6 +86,9 @@ migrate:
 
 docker:
 	docker build -t secondlook --build-arg GIT_SHA=$$(git rev-parse --short HEAD) .
+
+deploy-fly: ## deploy to Fly.io in one command: make deploy-fly APP=my-second-look
+	./deploy/fly-deploy.sh $(APP)
 
 release: ## cut a release: make release VERSION=0.4.0 (bumps version, dates CHANGELOG, commits, tags)
 	@test -n "$(VERSION)" || (echo "usage: make release VERSION=x.y.z" && exit 1)

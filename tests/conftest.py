@@ -36,7 +36,7 @@ def database():
     db.migrate()
     with db.tx() as c:
         c.execute("""TRUNCATE webhook_deliveries, jobs, reviews, findings, comments, feedback, llm_calls,
-                     gh_rate_buckets, installations, accounts, stripe_events RESTART IDENTITY CASCADE""")
+                     gh_rate_buckets, installations, accounts, stripe_events, app_credentials, setup_states RESTART IDENTITY CASCADE""")
     yield db
 
 

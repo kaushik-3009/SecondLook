@@ -1,8 +1,6 @@
-# Fly.io deployment. See docs/DEPLOY.md.
-#   fly launch --no-deploy --copy-config --name <your-app>
-#   fly secrets set DATABASE_URL=... GITHUB_APP_ID=... GITHUB_PRIVATE_KEY="$(cat key.pem)" \
-#       GITHUB_WEBHOOK_SECRET=... OPENROUTER_API_KEY=... DASHBOARD_TOKEN=...
-#   fly deploy
+# Fly.io deployment. The easy way: ./deploy/fly-deploy.sh <app-name>
+# (creates the app, Postgres, volume and secrets, deploys, and prints the setup link).
+# `--app` on every fly command overrides the name below.
 app = "second-look"
 primary_region = "iad"
 

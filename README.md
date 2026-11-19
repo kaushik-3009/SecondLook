@@ -107,8 +107,16 @@ export OPENROUTER_PROVIDERS=wafer/us,tenstorrent/fp8,darkbloom/fp4
 python -m secondlook.cli review-local ./my-repo --base main --head my-branch --model z-ai/glm-5.3-flash
 ```
 
-To run it as a GitHub App, follow [the setup guide](https://second-look-gamma.vercel.app/docs#install): create the app,
-deploy the container (`docker compose up` locally, or Fly.io), install it on your repositories.
+### As a GitHub App on your own server (Fly.io, one command)
+
+```bash
+./deploy/fly-deploy.sh my-second-look      # or: make deploy-fly APP=my-second-look
+```
+
+It creates the Fly app, a Postgres database, sandbox storage and secrets, deploys a web machine and a worker,
+and prints a setup link. Open it, click **Create GitHub App**, then **Install on repositories**: the App is
+created with the right permissions and its credentials go straight into your database. Any other Docker host:
+`docker compose up -d`, then the same `/setup` link. Details in [the deployment guide](docs/DEPLOY.md).
 
 ```yaml
 # .secondlook.yml

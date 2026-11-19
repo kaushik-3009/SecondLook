@@ -47,34 +47,35 @@
     <p class="lede">Second Look is a self-hosted GitHub App. It runs as two processes, a web service that receives GitHub webhooks and serves the dashboard, and workers that review pull requests and run tests in a sandbox. Both share one Postgres database.</p>
 
     <h2 id="install">Install</h2>
-    <h3>1. Create the GitHub App</h3>
-    <p>In GitHub, open <b>Settings → Developer settings → GitHub Apps → New GitHub App</b> and set:</p>
+    <p>There are two ways to run Second Look. Pick one.</p>
     <ul>
-      <li><b>Webhook URL</b>: <code>https://&lt;your-host&gt;/webhooks/github</code>, with a random webhook secret.</li>
-      <li><b>Repository permissions</b>: Contents read and write (only used when someone asks Second Look to add a test), Metadata read, Pull requests read and write, Checks read and write, Issues read.</li>
-      <li><b>Events</b>: Pull request, Issue comment, Pull request review comment.</li>
+      <li><b>As a GitHub Action</b>: one workflow file, nothing to host. Best to try it out. <a href="#action">Set up the Action</a>.</li>
+      <li><b>As a GitHub App on your own server</b>: reviews every repository you install it on, with a dashboard. One command on Fly.io, below.</li>
     </ul>
-    <p>Generate a private key and note the App ID.</p>
 
-    <h3>2. Deploy</h3>
-    <p>The same image runs both processes. Workers need Docker for the test sandbox; on Fly.io each machine runs its own Docker daemon automatically.</p>
-    <pre class="code"><span class="c"># Fly.io</span>
-fly launch --no-deploy --name second-look
-fly volumes create secondlook_data --size 30
-fly secrets set DATABASE_URL=… GITHUB_APP_ID=… GITHUB_WEBHOOK_SECRET=… \
-  GITHUB_PRIVATE_KEY="$(cat app.pem)" OPENROUTER_API_KEY=… DASHBOARD_TOKEN=…
-<span class="c"># fly.toml already sets SECONDLOOK_MODEL=z-ai/glm-5.3-flash and a provider order</span>
-fly deploy
-fly scale count web=1 worker=1
+    <h3>Deploy to Fly.io in one command</h3>
+    <p>You need a <a href="https://fly.io">Fly.io</a> account with <code>flyctl</code> installed and logged in, and an <a href="https://openrouter.ai/keys">OpenRouter API key</a>.</p>
+    <pre class="code">git clone https://github.com/kaushik-3009/SecondLook && cd SecondLook
+./deploy/fly-deploy.sh my-second-look</pre>
+    <p>The script creates the app, a Postgres database, storage for the test sandbox and the secrets, deploys a web machine and a worker, and prints a link. It asks for your OpenRouter key and takes a few minutes.</p>
 
-<span class="c"># or any host with Docker (start from .env.example)</span>
-docker build -t secondlook .
-docker run -d --env-file .env -p 8080:8080 secondlook web
-docker run -d --env-file .env --privileged secondlook worker</pre>
-    <p>Database migrations run automatically when the web process starts.</p>
+    <h3>Connect it to GitHub</h3>
+    <ol>
+      <li>Open the link the script printed: <code>https://my-second-look.fly.dev/setup?token=…</code></li>
+      <li>Click <b>Create GitHub App</b> and confirm on GitHub. The App is created with the right permissions and its webhook pointing at your server; its credentials go straight into your database.</li>
+      <li>Click <b>Install on repositories</b>, pick repositories, and open a pull request. A <b>Second Look</b> check appears within seconds.</li>
+    </ol>
+    <p>The dashboard is at <code>https://my-second-look.fly.dev/?token=…</code> with the same token.</p>
 
-    <h3>3. Install and try it</h3>
-    <p>Install the app on a repository and open a pull request. A <b>Second Look</b> check appears within seconds and finishes with a summary. Comments appear only if something was confirmed. The dashboard is at <code>https://&lt;your-host&gt;/?token=&lt;DASHBOARD_TOKEN&gt;</code>.</p>
+    <h3>Any other server</h3>
+    <p>Anything that runs Docker works. GitHub has to reach the server, so give it a public address (a domain, or a tunnel such as <code>cloudflared tunnel</code>).</p>
+    <pre class="code">cp .env.example .env     <span class="c"># set OPENROUTER_API_KEY, DASHBOARD_TOKEN and PUBLIC_URL</span>
+docker compose up -d --build
+<span class="c"># then open $PUBLIC_URL/setup?token=$DASHBOARD_TOKEN</span></pre>
+    <details style="margin-top:12px"><summary>Use a GitHub App you created yourself</summary>
+      <p>Create it under <b>Settings → Developer settings → GitHub Apps</b> with webhook URL <code>https://&lt;your-host&gt;/webhooks/github</code> and a webhook secret; permissions Contents read and write (only used to add a test on request), Metadata read, Pull requests read and write, Checks read and write, Issues read; events Pull request, Issue comment, Pull request review comment. Then set <code>GITHUB_APP_ID</code>, <code>GITHUB_PRIVATE_KEY</code> and <code>GITHUB_WEBHOOK_SECRET</code> instead of using <code>/setup</code>.</p>
+    </details>
+
     <div class="callout">Comment <code>@second-look review</code> on any pull request to request a fresh review. Reply <code>@second-look add test</code> to a confirmed comment and Second Look commits the test that proved the bug to the branch. Both commands are for owners, members and collaborators; tests are never pushed to forks.</div>
 
     <h2 id="action">GitHub Action</h2>

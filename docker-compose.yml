@@ -1,7 +1,8 @@
-# Local development: Postgres + web + worker.
-#   cp .env.example .env   # fill in GitHub App + Anthropic credentials
-#   docker compose up --build
-# Expose the web port to GitHub with e.g. `smee` or `cloudflared tunnel`.
+# Postgres + web + worker on any machine with Docker.
+#   cp .env.example .env   # set OPENROUTER_API_KEY, DASHBOARD_TOKEN and PUBLIC_URL
+#   docker compose up -d --build
+#   open $PUBLIC_URL/setup?token=$DASHBOARD_TOKEN   # creates and connects the GitHub App
+# GitHub must reach PUBLIC_URL: a server with a domain, or a tunnel such as `cloudflared tunnel`.
 services:
   db:
     image: postgres:16

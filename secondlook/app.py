@@ -14,7 +14,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 import httpx
 
-from . import billing, db, stats, web_auth, webhooks
+from . import app_setup, billing, db, stats, web_auth, webhooks
 from .config import get_settings
 
 log = logging.getLogger("secondlook.app")
@@ -27,6 +27,7 @@ async def lifespan(app: FastAPI):
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     if os.environ.get("SECONDLOOK_SKIP_MIGRATE") != "1":
         await run_in_threadpool(db.migrate)
+    await run_in_threadpool(app_setup.load_into_env)
     yield
     db.close_pool()
 
@@ -40,6 +41,9 @@ app = FastAPI(title="Second Look", version=_VERSION, lifespan=lifespan)
 async def github_webhook(request: Request):
     body = await request.body()
     s = get_settings()
+    if not s.webhook_secret:  # the App may have been created through /setup after this process started
+        await run_in_threadpool(app_setup.load_into_env)
+        s = get_settings()
     if not webhooks.verify_signature(s.webhook_secret, body, request.headers.get("x-hub-signature-256")):
         raise HTTPException(401, "bad signature")
     delivery = request.headers.get("x-github-delivery")
@@ -163,6 +167,56 @@ async def metrics(request: Request):
     if o["latency_ms"]["p95"] is not None:
         lines.append(f"secondlook_latency_p95_ms {o['latency_ms']['p95']}")
     return "\n".join(lines) + "\n"
+
+
+def _public_url(request: Request) -> str:
+    return (get_settings().public_url or str(request.base_url)).rstrip("/")
+
+
+@app.get("/setup", response_class=HTMLResponse)
+async def setup(request: Request):
+    """Create the deployment's GitHub App in one click (GitHub's manifest flow). Needs the dashboard token,
+    so nobody else can claim a fresh deployment."""
+    s = get_settings()
+    if not s.dashboard_token:
+        raise HTTPException(403, "set DASHBOARD_TOKEN on this deployment first, then open /setup?token=<it>")
+    v = web_auth.viewer(request, s.dashboard_token)
+    if v is None or v.kind != "admin":
+        raise HTTPException(401, "open /setup?token=<DASHBOARD_TOKEN>")
+    import json as _json
+
+    await run_in_threadpool(app_setup.load_into_env)
+    s = get_settings()
+    token = request.query_params.get("token", "")
+    app_info = None
+    if s.app_id:
+        row = await run_in_threadpool(app_setup.stored)
+        app_info = {"slug": s.app_slug, "owner": (row or {}).get("owner"),
+                    "source": "env" if app_setup.configured_by_env() and not row else "db"}
+    web = os.environ.get("GITHUB_WEB_URL", "https://github.com").rstrip("/")
+    state = await run_in_threadpool(app_setup.new_state) if not app_info else ""
+    public = _public_url(request)
+    resp = HTMLResponse(templates.get_template("setup.html").render(
+        app=app_info, token=token, version=_VERSION, public_url=public, https=public.startswith("https://"),
+        manifest_json=_json.dumps(app_setup.manifest(public)), state=state, github_web=web,
+        github_url=f"{web}/settings/apps/new?state={state}",
+        install_url=f"{web}/apps/{s.app_slug}/installations/new"))
+    if token:
+        resp.set_cookie("sl_token", token, httponly=True, samesite="lax", secure=public.startswith("https://"))
+    return resp
+
+
+@app.get("/setup/callback")
+async def setup_callback(request: Request, code: str = "", state: str = ""):
+    if get_settings().app_id:
+        return RedirectResponse("/setup", status_code=302)
+    if not code or not await run_in_threadpool(app_setup.consume_state, state):
+        raise HTTPException(400, "this setup link expired or was already used; start again at /setup")
+    try:
+        await run_in_threadpool(app_setup.exchange, code)
+    except httpx.HTTPError as e:
+        raise HTTPException(502, f"GitHub did not accept the setup code: {e}")
+    return RedirectResponse("/setup", status_code=302)
 
 
 @app.get("/", response_class=HTMLResponse)

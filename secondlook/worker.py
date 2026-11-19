@@ -16,7 +16,7 @@ import time
 import traceback
 from datetime import datetime, timezone
 
-from . import billing, checkout, db, learning, poster, queue
+from . import app_setup, billing, checkout, db, learning, poster, queue
 from . import repo_config as rc
 from .config import get_settings
 from .github.client import GitHub, GitHubError
@@ -449,6 +449,7 @@ def scheduler_tick() -> None:
 def main(concurrency: int | None = None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     db.migrate()
+    app_setup.load_into_env()
     n = concurrency or get_settings().worker_concurrency
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: _stop.set())
@@ -461,6 +462,8 @@ def main(concurrency: int | None = None) -> None:
                 log.exception("claim failed")
                 _stop.wait(5)
                 continue
+            if job is not None and not get_settings().app_id:
+                app_setup.load_into_env()  # the App was created through /setup after this worker started
             if job is None:
                 _stop.wait(2)
                 continue

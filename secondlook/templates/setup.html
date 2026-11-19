@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Set up · Second Look{% endblock %}
+{% block body %}
+<h1>Set up Second Look</h1>
+<div class="panel" style="margin-top:24px;max-width:680px;padding:28px">
+{% if app %}
+  <h2 style="margin-top:0">Connected to GitHub</h2>
+  <p>This deployment runs the GitHub App <b>{{ app.slug }}</b>{% if app.owner %}, owned by <b>{{ app.owner }}</b>{% endif %}.
+  {% if app.source == "env" %}Its credentials come from environment variables.{% else %}Its credentials were created here and are stored in this deployment's database.{% endif %}</p>
+  <ol style="line-height:1.9;padding-left:1.2em">
+    <li><b>Install</b> it on the repositories you want reviewed.</li>
+    <li><b>Open a pull request.</b> A "Second Look" check appears within seconds.</li>
+  </ol>
+  <p style="margin-top:20px"><a class="button" href="{{ install_url }}" style="display:inline-block;background:var(--accent);color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;text-decoration:none">Install on repositories</a>
+  &nbsp; <a href="/?token={{ token }}">Open the dashboard</a></p>
+{% else %}
+  <h2 style="margin-top:0">Create the GitHub App</h2>
+  <p>One click creates a private GitHub App for this deployment, with the right permissions and its webhook pointing here:</p>
+  <p><code>{{ public_url }}/webhooks/github</code></p>
+  <p class="sub">GitHub asks you to confirm, then sends you back here. The App's credentials are stored in this deployment's database; nothing to copy.</p>
+  <form action="{{ github_url }}" method="post" style="margin-top:20px;display:grid;gap:14px">
+    <input type="hidden" name="manifest" value="{{ manifest_json }}">
+    <label style="display:grid;gap:6px;max-width:360px">GitHub organization <span class="sub" style="margin:0">optional · leave empty to create it under your personal account</span>
+      <input id="org" type="text" placeholder="acme" autocomplete="off"
+             oninput="this.form.action = this.value.trim() ? '{{ github_web }}/organizations/' + encodeURIComponent(this.value.trim()) + '/settings/apps/new?state={{ state }}' : '{{ github_url }}'">
+    </label>
+    <button type="submit" style="justify-self:start;background:var(--accent);color:#fff;border:0;padding:10px 16px;border-radius:8px;font-weight:600;cursor:pointer">Create GitHub App</button>
+  </form>
+  {% if not https %}<p class="sub" style="margin-top:16px">This address isn't HTTPS. GitHub delivers webhooks only to a public address, so for local use put a tunnel in front of it and set <code>PUBLIC_URL</code>.</p>{% endif %}
+{% endif %}
+</div>
+<p class="sub" style="margin-top:28px">Second Look v{{ version }}</p>
+{% endblock %}

@@ -6,6 +6,17 @@ configuration or the database schema (migrations are always additive and run aut
 
 ## [Unreleased]
 
+### Added
+- **One-command install on Fly.io**: `./deploy/fly-deploy.sh <app>` creates the app, Postgres, sandbox storage
+  and secrets, deploys, and prints a setup link.
+- **`/setup` creates the GitHub App in one click** (GitHub's app-manifest flow): permissions, events and the
+  webhook are filled in, and the App's credentials are stored in the database, so nothing is copied by hand.
+  Protected by the dashboard token.
+
+### Changed
+- The benchmarks page and README show the current version, compared on the same pull requests with the
+  previous version and a simple baseline, in plain terms.
+
 ## [0.6.0] - 2026-11-19
 
 Evidence over opinion. On a 39-PR sample, against 0.5.0 on the same pull requests: precision 60% → 70%, false
