@@ -209,6 +209,32 @@ Getting here fixed seven sandbox bugs, among them a dead Docker daemon reported 
 pip silently skipping unknown extras, PEP 735 dependency groups not installed, and a cache-write race
 between worker threads.
 
+### New evidence in 0.6.0, measured without a model
+
+`python -m bench.evidence --run glm` replays the main run's *stored* tests in the sandbox, with no model
+calls, to estimate what the 0.6.0 evidence changes would have done (`bench/results/evidence-glm.json`).
+
+**Coverage gate.** The 89 suspicions refuted by a passing test were rerun with coverage on.
+- Only 46 passed again; **39 now fail**. Reruns use environments rebuilt since the original run and some
+  tests are order- or time-sensitive, so a single passing run was weaker evidence than it looked. This alone
+  is a reason to treat a pass as "refuted" only with corroboration.
+- Of the 35 reproduced passes where coverage is known (Python, Go, plain Node), **14 (40%) never executed the
+  flagged lines**. Six of those 14 were the real bug. The coverage gate stops dropping them.
+- Projected effect, if those 14 end as inconclusive and post only at confidence ≥ 0.85: 7 more comments, 4 of
+  them on the real bug, **4 more bug PRs found (recall about 53% → 56%)**, precision about unchanged, and 2 more
+  comments on clean PRs (0.31 → 0.32 per clean PR). In a live run the retry gets told the test missed the
+  code, so some of these would instead be confirmed; the projection is conservative.
+- Even tests that *did* reach the code and pass were the real bug 48% of the time (21 cases). Reaching the
+  code is necessary, not sufficient: hence the optional `double_check_refutations`.
+
+**Fix check.** 78 posted, confirmed comments carried a suggested fix. Applying it and rerunning the proving
+test: **42 fixes passed, 20 failed** (26% of fixes were wrong), 16 couldn't be judged. From 0.6.0 those 20 are
+withheld and the 42 are labelled "Fix checked".
+
+**Static checks** (parse errors for Python/Go/JS, new undefined Python names) over all 599 benchmark PRs:
+one finding, `reduce` used without an import in toolz, on a "clean" PR. The independent AI labelling had
+already judged that comment a real bug. No false alarms.
+
 ## 6. Live metrics (dogfooding)
 
 The production service records, per inline comment: 👍/👎 reactions (hourly sweep), whether the author

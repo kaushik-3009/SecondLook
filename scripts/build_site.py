@@ -22,11 +22,12 @@ LABELS = {
     "glm": "Second Look · GLM-5.3-Flash",
     "glm-no-verify": "GLM-5.3-Flash, no test execution",
     "glm-no-context": "GLM-5.3-Flash, diff only (no repo context)",
+    "glm-v06": "GLM-5.3-Flash, 0.6.0 pipeline (sample)",
     "ernie": "Second Look · ERNIE 5.5 Flash",
     "nemotron": "Second Look · Nemotron 3.5 Super",
     "heuristic": "Naive baseline (comment on the largest change)",
 }
-ORDER = ["glm", "glm-no-verify", "glm-no-context", "ernie", "nemotron", "heuristic"]
+ORDER = ["glm", "glm-v06", "glm-no-verify", "glm-no-context", "ernie", "nemotron", "heuristic"]
 
 
 def pct(v, nd=0):

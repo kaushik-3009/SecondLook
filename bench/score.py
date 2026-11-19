@@ -207,6 +207,7 @@ ABLATIONS = [
     ("model (ERNIE 5.5 Flash vs Nemotron 3.5 Super, free)", "ernie", "nemotron"),
     ("verification (GLM-5.3-Flash)", "glm", "glm-no-verify"),
     ("repo context (GLM-5.3-Flash)", "glm", "glm-no-context"),
+    ("0.6.0 pipeline vs 0.5.0 (GLM-5.3-Flash)", "glm-v06", "glm"),
 ]
 
 

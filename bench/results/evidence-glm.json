@@ -2,32 +2,320 @@
  "run": "glm",
  "only": [
   "coverage",
-  "existing",
   "fixes"
  ],
  "summary": {
-  "prs": 6,
+  "prs": 123,
   "errors": 0,
-  "refuted_rerun_passed": 2,
-  "coverage_known": 2,
-  "refuted_missed_code": 0,
-  "refuted_reached_code": 2,
-  "hit_rate_missed": null,
-  "hit_rate_reached": 1.0,
-  "missed_hits": 0,
-  "missed_hits_high_conf": 0,
-  "missed_nonhits_high_conf": 0,
-  "fixes_checked": 1,
-  "fixes_passed": 1,
-  "fixes_failed": 0,
-  "fixes_unknown": 1,
+  "refuted_rerun_passed": 46,
+  "coverage_known": 35,
+  "refuted_missed_code": 14,
+  "refuted_reached_code": 21,
+  "hit_rate_missed": 0.42857142857142855,
+  "hit_rate_reached": 0.47619047619047616,
+  "missed_hits": 6,
+  "missed_hits_high_conf": 4,
+  "missed_nonhits_high_conf": 3,
+  "fixes_checked": 63,
+  "fixes_passed": 43,
+  "fixes_failed": 20,
+  "fixes_unknown": 17,
   "existing_bug_prs_flagged": 0,
   "existing_bug_prs_hit": 0,
   "existing_clean_prs_flagged": 0,
-  "bug_prs": 4,
-  "clean_prs": 2
+  "bug_prs": 97,
+  "clean_prs": 26
  },
  "rows": [
+  {
+   "id": "go-chi-188a167-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "context.go",
+     "title": "RoutePattern strips the trailing slash from routes that legitimately end in \"/\"",
+     "hit": false,
+     "result": "failed",
+     "posted": true
+    },
+    {
+     "path": "middleware/recoverer.go",
+     "title": "decorateFuncCallLine panics when the package segment has no dot (dropped idx>0 guard)",
+     "hit": true,
+     "result": "unknown",
+     "posted": true
+    },
+    {
+     "path": "middleware/recoverer.go",
+     "title": "Else branch panics when method segment contains no dot",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-chi-3893906-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "middleware/compress.go",
+     "title": "Catch-all wildcard \"/*\" is now accepted but never matches anything",
+     "hit": true,
+     "result": "failed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-chi-822e7b8-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "mux.go",
+     "title": "Dropping r.URL.RawPath breaks routing of URLs with encoded characters",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-chi-87e5387-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "mux.go",
+     "line": 373,
+     "title": "Find panics when the path matches a node that has no endpoint for the requested method",
+     "confidence": 0.85,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": false
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-chi-bb7ee27-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "middleware/strip.go",
+     "title": "RedirectSlashes drops the query string from redirects",
+     "hit": true,
+     "result": "failed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-chi-cd12532-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "tree.go",
+     "title": "Removing wildcard sanity check silently accepts wildcards with trailing path segments, causing wrong route matching",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-chi-f4ab9b1-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "context.go",
+     "title": "RoutePattern now returns an empty string for the root route \"/\"",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-cli-08f5c5d-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "flag_map_impl.go",
+     "title": "Panic instead of error when map value Get() does not yield type T",
+     "hit": false,
+     "result": "failed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-cli-3b4e832-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "command_parse.go",
+     "line": 136,
+     "title": "Multi-byte unicode flag prefixes no longer recognized as flags",
+     "confidence": 0.55,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": null
+    },
+    {
+     "path": "flag_map_impl.go",
+     "line": 31,
+     "title": "TrimSpace key handling only applied when the whole value config implements StringConfig via the map config type",
+     "confidence": 0.25,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": null
+    }
+   ],
+   "fixes": [
+    {
+     "path": "docs.go",
+     "title": "Single non-ASCII-letter flag name gets wrong doc prefix",
+     "hit": true,
+     "result": "unknown",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-cli-7135fdb-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "flag_impl.go",
+     "title": "GetValue switches from ValueCreator.ToString to fmt.Sprintf, changing output format",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-cli-820040e",
+   "kind": "clean",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "context.go",
+     "title": "SIGINT/SIGTERM are swallowed: Ctrl-C no longer terminates the process",
+     "hit": false,
+     "result": "unknown",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-cli-82ddbd9-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "flag.go",
+     "title": "GenericFlag.String() drops short/alias names and prefix handling",
+     "hit": true,
+     "result": "failed",
+     "posted": true
+    },
+    {
+     "path": "app.go",
+     "title": "OnUsageError result for App.Run cannot be nil-checked against flag.ErrHelp semantics",
+     "hit": false,
+     "result": "unknown",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-cli-90a62d7-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "command.go",
+     "line": 188,
+     "title": "Flag parse errors now abort bash/zsh completion",
+     "confidence": 0.85,
+     "hit": true,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-cobra-19cf35e-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "cobra/cmd/project.go",
+     "line": 74,
+     "title": "LICENSE file handle is never closed",
+     "confidence": 0.85,
+     "hit": true,
+     "class": "fail",
+     "supported": true,
+     "reached": null
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
   {
    "id": "go-cobra-22b6179-d",
    "kind": "bug",
@@ -49,11 +337,553 @@
    "error": null
   },
   {
-   "id": "go-gin-4fe5f3e",
+   "id": "go-cobra-40d34bc-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "command.go",
+     "line": 1212,
+     "title": "PrintErrln/PrintErrf silently changed to write to stdout",
+     "confidence": 0.97,
+     "hit": true,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-cobra-9a43267-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "cobra/tpl/main.go",
+     "title": "Same removed SetConfigType breaks generated projects' extension-less config discovery",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-cobra-f453e87",
+   "kind": "clean",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "command.go",
+     "line": 274,
+     "title": "Stray `}` emitted in help output for each additional help topic",
+     "confidence": 0.93,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": null
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-gin-28e57f5-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "context.go",
+     "line": 1059,
+     "title": "Scheme() returns the raw X-Forwarded-Proto header value instead of a normalized \"http\"/\"https\"",
+     "confidence": 0.8,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": null
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-gin-37854ee-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "routergroup.go",
+     "line": 197,
+     "title": "404 path re-runs global middleware and NoRoute handlers after response is written",
+     "confidence": 0.85,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    },
+    {
+     "path": "routergroup.go",
+     "line": 190,
+     "title": "Directory listing prevention removed: StaticFS now serves directory listings again",
+     "confidence": 0.8,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    },
+    {
+     "path": "recovery.go",
+     "line": 49,
+     "title": "Broken-pipe panics now attempt a 500 write on a dead connection and drop c.Error recording",
+     "confidence": 0.35,
+     "hit": true,
+     "class": "infra",
+     "supported": true,
+     "reached": null
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-gin-64457fb-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "binding/json.go",
+     "line": 27,
+     "title": "Nil request / nil body no longer handled; panic instead of error",
+     "confidence": 0.7,
+     "hit": true,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-gin-65ed60e",
+   "kind": "clean",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "binding/form_mapping.go",
+     "line": 44,
+     "title": "Top-level map[string]interface{} form/uri binding regresses to an error",
+     "confidence": 0.6,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-gin-9f598a3-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "tree.go",
+     "title": "Index-out-of-range panic when registering catch-all conflicting with a leaf path ending in '/'",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-gin-d8f2d58-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "gin.go",
+     "line": 550,
+     "title": "Run/RunTLS/RunListener no longer set ReadHeaderTimeout, reintroducing slowloris exposure",
+     "confidence": 0.85,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": null
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-mux-18fca31-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "regexp.go",
+     "title": "Query variable default pattern `[^?&]*` rejects decoded values containing & or ?",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-mux-2b030fc-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "route.go",
+     "title": "Removed ErrNotFound special case for query regexps: shared-path routes now yield 405 instead of 404",
+     "hit": true,
+     "result": "failed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-mux-92ae1d6",
    "kind": "clean",
    "language": "go",
    "coverage": [],
+   "fixes": [
+    {
+     "path": "mux.go",
+     "title": "Errors returned by the WalkFunc are swallowed",
+     "hit": false,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-mux-946b623-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "middleware.go",
+     "line": 63,
+     "title": "CORS methods are returned for routes whose later matchers (host/query) do not match the request",
+     "confidence": 0.75,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": false
+    },
+    {
+     "path": "middleware.go",
+     "line": 61,
+     "title": "Walk traverses into subrouter routes that the old per-router loop excluded",
+     "confidence": 0.5,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    }
+   ],
    "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-mux-9536e40-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "route.go",
+     "title": "Removing `r.handler != nil` check allows a nil-handler route to match, causing nil handler panic",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-pflag-298182f-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "flag.go",
+     "title": "stripUnknownFlagValue panics on empty string argument",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-pflag-2c300e7-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "flag.go",
+     "title": "Removing the \"count\" case makes count flags display an ugly \"[=-1]\" in usage",
+     "hit": true,
+     "result": "unknown",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-pflag-4730aa0-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "flag.go",
+     "title": "BoolFunc flags with empty DefValue now print \"(default )\" in usage",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    },
+    {
+     "path": "bool_func.go",
+     "hit": true,
+     "result": "not_applicable",
+     "posted": false
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-pflag-ad27a40-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "flag.go",
+     "title": "Bool-like flags registered via Var/VarP lose their NoOptDefVal, breaking value-less invocation",
+     "hit": true,
+     "result": "unknown",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-pflag-b027180-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "string_array.go",
+     "title": "strings.Trim strips ALL leading/trailing brackets, corrupting array elements that contain brackets",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-pflag-ea54083",
+   "kind": "clean",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "flag.go",
+     "line": 577,
+     "title": "parseShortArg passes original `args` on every iteration, re-consuming consumed arguments",
+     "confidence": 0.99,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-pflag-f216627",
+   "kind": "clean",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "flag.go",
+     "title": "Shorthand values that legitimately begin with '=' are now silently mangled",
+     "hit": false,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-semver-1a07443",
+   "kind": "clean",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "constraints.go",
+     "title": "Zero-value Constraints do not round-trip through JSON",
+     "hit": false,
+     "result": "failed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-semver-468d966-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "constraints.go",
+     "title": "Pre-release exclusion rule silently removed from constraint checking",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-semver-4ecd025-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "constraints.go",
+     "title": "Hyphen-range regex now swallows valid prerelease hyphens",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    },
+    {
+     "path": "constraints.go",
+     "title": "Hyphen-range regex now swallows valid prerelease hyphens",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    },
+    {
+     "path": "constraints.go",
+     "title": "Hyphen-range regex now swallows valid prerelease hyphens",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-semver-7e1d6d9",
+   "kind": "clean",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "constraints.go",
+     "title": "Panic on caret constraint with an over-large major number",
+     "hit": false,
+     "result": "unknown",
+     "posted": true
+    },
+    {
+     "path": "constraints.go",
+     "title": "cvRegex character classes include the literal '|', causing panics on constraints containing single pipes",
+     "hit": false,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-semver-890374e-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "constraints.go",
+     "line": 243,
+     "title": "constraintNotEqual patch comparison wrongly excludes versions with major 0 and patch != 0",
+     "confidence": 0.6,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": false
+    }
+   ],
+   "fixes": [
+    {
+     "path": "constraints.go",
+     "title": "constraintLessThan ignores dirty constraints, breaking <1.x / <1.1.x wildcards",
+     "hit": false,
+     "result": "failed",
+     "posted": true
+    },
+    {
+     "path": "constraints.go",
+     "title": "patchDirty constraintGreaterThan rejects same-minor versions: >1.1 no longer matches 1.1.1",
+     "hit": false,
+     "result": "passed",
+     "posted": true
+    },
+    {
+     "path": "version.go",
+     "title": "comparePrePart now parses prerelease identifiers as signed ints, misordering leading-hyphen identifiers",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
    "existing": [],
    "error": null
   },
@@ -71,6 +901,575 @@
      "posted": true
     }
    ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-semver-f1b17e8-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "constraints.go",
+     "line": 404,
+     "title": "Dropped Major() equality check breaks `<=` for lower-major versions",
+     "confidence": 0.97,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-testify-1544508",
+   "kind": "clean",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "assert/assertion_compare.go",
+     "line": 350,
+     "title": "Positive/Negative panic when called with nil input",
+     "confidence": 0.85,
+     "hit": false,
+     "class": "infra",
+     "supported": true,
+     "reached": null
+    },
+    {
+     "path": "assert/assertion_compare.go",
+     "line": 359,
+     "title": "Negative panics when called with nil input",
+     "confidence": 0.85,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": null
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-testify-4e2053a-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "assert/assertions.go",
+     "title": "InDelta now treats NaN as equal to anything",
+     "hit": true,
+     "result": "unknown",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-testify-cf1284f",
+   "kind": "clean",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "mock/mock.go",
+     "line": 490,
+     "title": "Data race: requirement's parent mock state read without holding its mutex",
+     "confidence": 0.55,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-testify-f517804-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "assert/assertions.go",
+     "title": "Removing the Map case makes Empty() report non-empty maps as empty-empty incorrectly (regression)",
+     "hit": true,
+     "result": "unknown",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-toml-05d026b-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "decode.go",
+     "title": "Decoding into pointer fields/types breaks after removing the reflect.Ptr case",
+     "hit": false,
+     "result": "unknown",
+     "posted": true
+    },
+    {
+     "path": "encode.go",
+     "title": "Empty table names are now accepted, producing invalid TOML",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    },
+    {
+     "path": "encode.go",
+     "title": "Empty key names are now accepted, producing invalid TOML",
+     "hit": true,
+     "result": "passed",
+     "posted": false
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-toml-0a9f2b0-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "decode.go",
+     "line": 229,
+     "title": "Decoding into pointer fields/types no longer works",
+     "confidence": 0.99,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    },
+    {
+     "path": "encode.go",
+     "line": 614,
+     "title": "tomlArrayType no longer verifies element types are homogeneous",
+     "confidence": 0.7,
+     "hit": true,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-toml-2918ee7-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "error.go",
+     "line": 319,
+     "title": "TOML 1.1 note moved inside usageDate string",
+     "confidence": 0.35,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": null
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-toml-2e90ced",
+   "kind": "clean",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "parse.go",
+     "title": "Off-by-one in nesting limit rejects documents with exactly maxNest nested tables",
+     "hit": false,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-toml-8d9ffad-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "encode.go",
+     "title": "isEmpty() now panics at runtime for structs containing uncomparable fields (removed comparable guard)",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-toml-e2a1738-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "encode.go",
+     "line": 65,
+     "title": "Encoding of pointer fields removed, causing panic for non-nil pointers",
+     "confidence": 0.85,
+     "hit": true,
+     "class": "fail",
+     "supported": true,
+     "reached": null
+    },
+    {
+     "path": "parse.go",
+     "line": 241,
+     "title": "Comment handling inside inline tables is unreachable: bug() fires first",
+     "confidence": 0.6,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": null
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-toml-eb72747-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "encode.go",
+     "line": 300,
+     "title": "'g' format emits zero-padded exponents and bare exponent forms that this library's own lexer and the TOML spec may reject / that change previously-valid output",
+     "confidence": 0.55,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": false
+    },
+    {
+     "path": "encode.go",
+     "line": 300,
+     "title": "floatAddDecimal no longer guarantees a fractional part for exponent-form output containing neither '.' nor valid exponent layout",
+     "confidence": 0.2,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "js-chalk-38efc46-d",
+   "kind": "bug",
+   "language": "javascript",
+   "coverage": [
+    {
+     "path": "benchmark.js",
+     "line": 17,
+     "title": "Nested benchmark concatenates with '+' rather than passing args",
+     "confidence": 0.1,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": null
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "js-date-fns-10d6a17-d",
+   "kind": "bug",
+   "language": "javascript",
+   "coverage": [
+    {
+     "path": "src/formatDistanceStrict/index.js",
+     "line": 211,
+     "title": "roundingMethod is ignored for the 'second' unit and for sub-second precision",
+     "confidence": 0.85,
+     "hit": true,
+     "class": "fail",
+     "supported": false,
+     "reached": null
+    },
+    {
+     "path": "src/formatDistanceStrict/index.js",
+     "line": 216,
+     "title": "Sub-second truncation makes floor-rounded minute output wrong near a minute boundary",
+     "confidence": 0.7,
+     "hit": true,
+     "class": "fail",
+     "supported": false,
+     "reached": null
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "js-date-fns-838c09a-d",
+   "kind": "bug",
+   "language": "javascript",
+   "coverage": [
+    {
+     "path": "src/differenceInBusinessDays/index.js",
+     "line": 58,
+     "title": "Subtracting 1 unconditionally breaks results when the interval ends on a weekend",
+     "confidence": 0.95,
+     "hit": true,
+     "class": "pass",
+     "supported": false,
+     "reached": null
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "js-date-fns-c803421-d",
+   "kind": "bug",
+   "language": "javascript",
+   "coverage": [
+    {
+     "path": "src/add_months.js",
+     "line": 9,
+     "title": "addMonths loses day-overflow clamping: e.g. 2014-08-31 + 1 month gives Oct 1 instead of Sep 30",
+     "confidence": 0.92,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": null
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "js-date-fns-d9c9625",
+   "kind": "clean",
+   "language": "javascript",
+   "coverage": [
+    {
+     "path": "src/locale/en/build_distance_in_words_localize_fn/test.js",
+     "line": 165,
+     "title": "Past-suffix test uses inverted comparison sign, contradicting distance_in_words semantics",
+     "confidence": 0.7,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": null
+    },
+    {
+     "path": "src/locale/en/build_distance_in_words_localize_fn/test.js",
+     "line": 175,
+     "title": "Future-suffix test uses inverted comparison sign",
+     "confidence": 0.7,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": null
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "js-date-fns-efdbf3b-d",
+   "kind": "bug",
+   "language": "javascript",
+   "coverage": [
+    {
+     "path": "src/toDate/index.js",
+     "line": 191,
+     "title": "DST adjustment handling removed from toDate, reintroducing wrong parse results in DST-transitioning timezones",
+     "confidence": 0.55,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": null
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "js-date-fns-f5307f9-d",
+   "kind": "bug",
+   "language": "javascript",
+   "coverage": [
+    {
+     "path": "src/add_years/index.js",
+     "line": 1,
+     "title": "require('../parse') without /index.js may fail to resolve in karma/browser build",
+     "confidence": 0.5,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "js-express-24d1c98-d",
+   "kind": "bug",
+   "language": "javascript",
+   "coverage": [
+    {
+     "path": "lib/response.js",
+     "line": 609,
+     "title": "res.format with empty object now passes empty array instead of false",
+     "confidence": 0.1,
+     "hit": true,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "js-express-4c94457-d",
+   "kind": "bug",
+   "language": "javascript",
+   "coverage": [
+    {
+     "path": "lib/express/helpers.js",
+     "line": 116,
+     "title": "mergeParam drops the parent key for nested params",
+     "confidence": 0.9,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": false
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "js-express-ab9c275-d",
+   "kind": "bug",
+   "language": "javascript",
+   "coverage": [
+    {
+     "path": "lib/request.js",
+     "line": 113,
+     "title": "req.acceptsEncoding returns a number, not a Boolean as documented",
+     "confidence": 0.4,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "js-lodash-13fe88c",
+   "kind": "clean",
+   "language": "javascript",
+   "coverage": [
+    {
+     "path": "lodash.src.js",
+     "line": 3941,
+     "title": "equalArrays ignores a truthy customizer result and still requires a deep match",
+     "confidence": 0.85,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": false
+    },
+    {
+     "path": "lodash.src.js",
+     "line": 3936,
+     "title": "Loose array comparison breaks for sparse arrays because arraySome skips holes",
+     "confidence": 0.45,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "js-validator-js-3448e9d-d",
+   "kind": "bug",
+   "language": "javascript",
+   "coverage": [
+    {
+     "path": "src/lib/isEmail.js",
+     "line": 181,
+     "title": "blacklisted_chars check is skipped for quoted local parts",
+     "confidence": 0.9,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": null
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "js-yargs-5d0dc92-d",
+   "kind": "bug",
+   "language": "javascript",
+   "coverage": [
+    {
+     "path": "lib/command.js",
+     "line": 333,
+     "title": "Removing `delete options.config` causes config file values to be re-applied during positional reparsing",
+     "confidence": 0.6,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
    "existing": [],
    "error": null
   },
@@ -103,11 +1502,1198 @@
    "error": null
   },
   {
-   "id": "py-loguru-6c9fbed",
+   "id": "js-yargs-ac8088b-d",
+   "kind": "bug",
+   "language": "javascript",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "lib/validation.js",
+     "title": "Duplicate implication-failure messages when a key has multiple failed implies",
+     "hit": true,
+     "result": "failed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-attrs-024a16c",
+   "kind": "clean",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "src/attr/_make.py",
+     "line": 167,
+     "title": "Superclass attributes beyond the first class hierarchy get duplicate property names on deep hierarchies",
+     "confidence": 0.05,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [
+    {
+     "path": "src/attr/_make.py",
+     "title": "Attribute named `count` or `index` shadows tuple methods on `__attrs_attrs__`",
+     "hit": false,
+     "result": "unknown",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-attrs-09161fc-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "src/attr/converters.py",
+     "line": 51,
+     "title": "Type annotations lost when wrapping a Converter in optional()",
+     "confidence": 0.55,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    },
+    {
+     "path": "src/attr/converters.py",
+     "line": 42,
+     "title": "Inner Converter's takes_self/takes_field flags are ignored when calling it directly",
+     "confidence": 0.3,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": false
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-attrs-4cfd52d-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "src/attr/_next_gen.py",
+     "title": "auto_attribs guessing broken when used as `@attr.define()` (with parentheses)",
+     "hit": true,
+     "result": "failed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-attrs-c6fbec9-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "src/attr/_funcs.py",
+     "title": "`retain_collection_types` parameter removed, breaking the public API",
+     "hit": true,
+     "result": "failed",
+     "posted": true
+    },
+    {
+     "path": "src/attr/_funcs.py",
+     "title": "Tuple/set attribute values are now always converted to `list`",
+     "hit": true,
+     "result": "failed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-click-09ba1e9",
+   "kind": "clean",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "click/termui.py",
+     "line": 268,
+     "title": "clear() writes to sys.stdout without flushing",
+     "confidence": 0.35,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-click-349875d-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "click/_termui_impl.py",
+     "title": "Empty PAGER environment variable is no longer ignored, causing a crash",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-click-535559a-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "click/core.py",
+     "title": "Envvar now silently loses to default value, breaking documented precedence",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-click-851ce7f-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "click/core.py",
+     "line": 321,
+     "title": "pop_context() called on every __exit__ instead of only when the context is fully exited",
+     "confidence": 0.75,
+     "hit": true,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    },
+    {
+     "path": "click/_termui_impl.py",
+     "line": 141,
+     "title": "Days field rendered as non-zero-padded raw value after float division",
+     "confidence": 0.3,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-click-8af7ec1-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "click/_bashcomplete.py",
+     "line": 34,
+     "title": "resolve_ctx reverses argument order, breaking bash completion for groups with arguments",
+     "confidence": 0.9,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-click-8e31125",
    "kind": "clean",
    "language": "python",
    "coverage": [],
+   "fixes": [
+    {
+     "path": "click/core.py",
+     "title": "_depth not decremented when scope body raises (cleanup callbacks leak)",
+     "hit": false,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-click-dd39a03",
+   "kind": "clean",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "click/_termui_impl.py",
+     "title": "Position display silently disabled for unknown-length progress bars",
+     "hit": false,
+     "result": "failed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-click-e4bb120-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "click/_termui_impl.py",
+     "line": 445,
+     "title": "Editor string containing flags is quoted as one word, breaking click.edit",
+     "confidence": 0.8,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    },
+    {
+     "path": "click/formatting.py",
+     "line": 202,
+     "title": "`if lines:` on an iterator is always true; empty wrap result raises StopIteration",
+     "confidence": 0.45,
+     "hit": true,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    },
+    {
+     "path": "click/_termui_impl.py",
+     "line": 519,
+     "title": "explorer /select quoting change may break paths with commas/spaces on Windows",
+     "confidence": 0.4,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    }
+   ],
    "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-click-e77783d-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "click/core.py",
+     "line": 53,
+     "title": "Removal of the `default_map` parameter breaks callers passing it to Context",
+     "confidence": 0.7,
+     "hit": true,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-dateutil-21b6862",
+   "kind": "clean",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "src/dateutil/rrule.py",
+     "line": 122,
+     "title": "__setstate__ crashes when unpickling slotted subclasses with protocol 0/1",
+     "confidence": 0.8,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": false
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-dateutil-2fbd7a1-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "dateutil/relativedelta.py",
+     "line": 252,
+     "title": "weeks no longer satisfies weeks*7 <= days invariant",
+     "confidence": 0.7,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [
+    {
+     "path": "dateutil/relativedelta.py",
+     "title": "weeks property with floor division breaks the setter round-trip for negative days",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-dateutil-34906dc-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "dateutil/parser/isoparser.py",
+     "title": "Inconsistent colon separators in ISO times are now silently accepted",
+     "hit": true,
+     "result": "unknown",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-dateutil-950abb6-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "src/dateutil/rrule.py",
+     "line": 1675,
+     "title": "RRULE properties with X- (experimental) parameters now raise ValueError",
+     "confidence": 0.85,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": false
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-dateutil-99f6653-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "src/dateutil/tz/_tzfile.py",
+     "line": 1264,
+     "title": "Off-by-one in Julian-day leap-year adjustment: J59 lands on Feb 29 instead of Feb 28",
+     "confidence": 0.85,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": false
+    },
+    {
+     "path": "src/dateutil/tz/_tzfile.py",
+     "line": 1243,
+     "title": "`_post_epoch_days_before_year` now returns one day less than documented, shifting non-Julian (\"n\") rules a day early",
+     "confidence": 0.7,
+     "hit": true,
+     "class": "fail",
+     "supported": true,
+     "reached": false
+    },
+    {
+     "path": "src/dateutil/tz/tz.py",
+     "line": 182,
+     "title": "tzoffset.__reduce__ passes positional args to a constructor that may not accept None name/keyword order",
+     "confidence": 0.3,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": false
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-dateutil-b8a1a83",
+   "kind": "clean",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "dateutil/parser/isoparser.py",
+     "line": 174,
+     "title": "Decorator order on parse_tzstr breaks the method entirely",
+     "confidence": 0.92,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-dateutil-de868a6-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "dateutil/tz/tz.py",
+     "line": 1416,
+     "title": "gettz strips the last character of the name instead of the leading colon",
+     "confidence": 0.98,
+     "hit": true,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-dateutil-e95ce14",
+   "kind": "clean",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "dateutil/tz/_common.py",
+     "title": "replace(fold=0) passes the `fold` keyword to the plain `datetime` constructor, raising TypeError on Python < 3.6",
+     "hit": false,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-loguru-1c40a8b",
+   "kind": "clean",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "loguru/_recattrs.py",
+     "title": "ExceptionRecattr loses tuple equality and repr from namedtuple",
+     "hit": false,
+     "result": "failed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-loguru-69c47e4-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "loguru/_filters.py",
+     "line": 21,
+     "title": "Records with name=None ignore the module-wide level/False setting",
+     "confidence": 0.45,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [
+    {
+     "path": "loguru/_logger.py",
+     "title": "contextualize no longer resets context when the with-block raises",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-loguru-755235b-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "loguru/_logger.py",
+     "line": 37,
+     "title": "filter_module crashes when record[\"name\"] is None",
+     "confidence": 0.9,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": false
+    },
+    {
+     "path": "loguru/_logger.py",
+     "line": 747,
+     "title": "Call site uses old filter_module signature, causing TypeError at handler creation",
+     "confidence": 0.95,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-loguru-91e3646-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "loguru/_handler.py",
+     "line": 228,
+     "title": "ErrorInterceptor.print called with wrong arguments (missing `error`), raising TypeError inside the except block",
+     "confidence": 0.8,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-loguru-b9acbad-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "loguru/_handler.py",
+     "line": 220,
+     "title": "complete_queue can hang forever when the writer thread has died",
+     "confidence": 0.85,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-loguru-fa51724",
+   "kind": "clean",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "loguru/_logger.py",
+     "title": "reset() mutates the class-level _levels dict, affecting all Logger instances simultaneously",
+     "hit": false,
+     "result": "failed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-loguru-fda6ac7-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "loguru/_defaults.py",
+     "title": "Success icon changed from '\u2714\ufe0f' (U+2705 with FE0F) to '\u2705' (U+2705 alone) \u2014 no, changed from \u2714\ufe0f to \u2705",
+     "hit": false,
+     "result": "unknown",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-marshmallow-0a56c92-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "marshmallow/fields.py",
+     "line": 1173,
+     "title": "`self.container` is never defined, causing AttributeError whenever `values` is provided",
+     "confidence": 0.99,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": false
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-marshmallow-b7f12c5-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "marshmallow/schema.py",
+     "line": 522,
+     "title": "strict schemas no longer raise on ValidationError from POST_DUMP processors",
+     "confidence": 0.85,
+     "hit": true,
+     "class": "fail",
+     "supported": true,
+     "reached": false
+    }
+   ],
+   "fixes": [
+    {
+     "path": "marshmallow/schema.py",
+     "title": "strict schemas no longer raise on ValidationError from PRE_DUMP processors",
+     "hit": true,
+     "result": "unknown",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-marshmallow-cddc9cd",
+   "kind": "clean",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "marshmallow/fields.py",
+     "line": 549,
+     "title": "Selection.format returns None for valid values",
+     "confidence": 0.92,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": false
+    }
+   ],
+   "fixes": [
+    {
+     "path": "marshmallow/fields.py",
+     "title": "__init__ returns the result of super().__init__()",
+     "hit": false,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-marshmallow-d2a0cdb-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "src/marshmallow/fields.py",
+     "title": "TimeDelta._serialize truncates toward zero for negative timedeltas (old code floored)",
+     "hit": true,
+     "result": "failed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-more-itertools-0c5e6b6",
+   "kind": "clean",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "more_itertools/__init__.py",
+     "line": 193,
+     "title": "gen.next() breaks on Python 3",
+     "confidence": 0.55,
+     "hit": false,
+     "class": "infra",
+     "supported": true,
+     "reached": false
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-more-itertools-67fcf64-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "more_itertools/more.py",
+     "line": 1185,
+     "title": "Falsey validator objects are silently replaced by the default",
+     "confidence": 0.85,
+     "hit": true,
+     "class": "fail",
+     "supported": true,
+     "reached": false
+    },
+    {
+     "path": "more_itertools/recipes.py",
+     "line": 549,
+     "title": "Removed doctest examples that were being executed as tests",
+     "confidence": 0.6,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": false
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-more-itertools-86c2172-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "more_itertools/more.py",
+     "line": 18,
+     "title": "maxsize import removed \u2014 check for other uses of maxsize in more.py",
+     "confidence": 0.35,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [
+    {
+     "path": "more_itertools/more.py",
+     "title": "_get_slice ignores step for negative-step slices with a positive stop, returning wrong results",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-more-itertools-be5793a-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "more_itertools/more.py",
+     "title": "partial_product with repeat>1 and a one-shot iterator shares a single iterator across repetitions",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-more-itertools-cd0a3a8-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "more_itertools/recipes.py",
+     "line": 447,
+     "title": "NameError: `operator` is not imported as a module in recipes.py",
+     "confidence": 0.75,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-more-itertools-db67158-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "more_itertools/recipes.py",
+     "line": 1052,
+     "title": "`is_prime` is not defined \u2192 NameError in `factor`",
+     "confidence": 0.7,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": false
+    },
+    {
+     "path": "more_itertools/more.py",
+     "line": 762,
+     "title": "Non-sortable `distinct_permutations`: indices are no longer sorted, so permutations are missed",
+     "confidence": 0.85,
+     "hit": true,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    },
+    {
+     "path": "more_itertools/recipes.py",
+     "line": 1036,
+     "title": "`_factor_pollard` can loop through every `b` and raise ValueError for valid composite inputs",
+     "confidence": 0.4,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": false
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-more-itertools-edb3346-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "more_itertools/more.py",
+     "title": "`reversed(numeric_range(...))` on an empty range raises IndexError instead of yielding nothing",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-tenacity-4c1b7bc-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "tenacity/wait.py",
+     "title": "`initial` is not converted via `to_seconds`, unlike `max`, `jitter`, and `min`",
+     "hit": false,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-tenacity-99e7482",
+   "kind": "clean",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "tenacity/__init__.py",
+     "line": 320,
+     "title": "wait function is now invoked even when the retry is stopped",
+     "confidence": 0.35,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-tenacity-a02b51a-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "tenacity/retry.py",
+     "title": "Removed non-retry_base fallback breaks `&`/`|` with duck-typed operands",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-toolz-9bc7739-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "toolz/curried.py",
+     "line": 47,
+     "title": "Curried merge_with can no longer be partially applied without dicts",
+     "confidence": 0.65,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": false
+    }
+   ],
+   "fixes": [
+    {
+     "path": "toolz/functoolz/core.py",
+     "title": "Memoize cache key ignores keyword argument values",
+     "hit": false,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-toolz-a69f8a5-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "toolz/itertoolz.py",
+     "title": "accumulate on an empty sequence without initial now raises RuntimeError instead of yielding nothing",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    },
+    {
+     "path": "toolz/dicttoolz.py",
+     "title": "update_in with empty keys now raises StopIteration instead of AssertionError",
+     "hit": false,
+     "result": "failed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-toolz-c696ac6-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "toolz/dicttoolz.py",
+     "title": "merge_with mis-treats non-dict Mappings as iterables of dicts",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-toolz-dd87e4f-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "toolz/itertoolz.py",
+     "title": "topk treats falsy non-callable key (e.g. key=0) as no key",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-toolz-ffac221-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "toolz/dicttoolz.py",
+     "title": "Empty `keys` now raises StopIteration instead of AssertionError",
+     "hit": false,
+     "result": "unknown",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-werkzeug-0e669f6-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "src/werkzeug/debug/tbtools.py",
+     "line": 251,
+     "title": "Unhashable exception crashes the traceback while being rendered",
+     "confidence": 0.55,
+     "hit": true,
+     "class": "fail",
+     "supported": true,
+     "reached": false
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-werkzeug-2d4c4c7",
+   "kind": "clean",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "src/werkzeug/http.py",
+     "line": 160,
+     "title": "306 is a reserved status code and should not be included in _http_status_to_code descriptions",
+     "confidence": 0.75,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    },
+    {
+     "path": "src/werkzeug/http.py",
+     "line": 143,
+     "title": "103 \"Early Hints\" may break HTTPStatus/frozenset completeness if other lookups assume contiguous known codes",
+     "confidence": 0.15,
+     "hit": false,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-werkzeug-623c2de-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "werkzeug/local.py",
+     "title": "LocalStack.pop no longer releases the local when the stack becomes empty",
+     "hit": true,
+     "result": "failed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-werkzeug-cac420c-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [
+    {
+     "path": "werkzeug/http.py",
+     "line": 996,
+     "title": "dump_cookie now raises for cookies slightly over 4096 bytes, changing behavior for existing valid deployments",
+     "confidence": 0.35,
+     "hit": false,
+     "class": "fail",
+     "supported": true,
+     "reached": false
+    }
+   ],
+   "fixes": [
+    {
+     "path": "werkzeug/wsgi.py",
+     "title": "Crash when real_filename is already bytes",
+     "hit": true,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "ts-ky-0f2e281-d",
+   "kind": "bug",
+   "language": "typescript",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "source/utils/timeout.ts",
+     "title": "Timeout timer can fire on a subsequent retry attempt after fetch settles",
+     "hit": true,
+     "result": "failed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "ts-ky-224034d-d",
+   "kind": "bug",
+   "language": "typescript",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "source/utils/merge.ts",
+     "title": "mergeHeaders no longer deletes headers with undefined values from plain objects; they become the string \"undefined\"",
+     "hit": true,
+     "result": "failed",
+     "posted": true
+    }
+   ],
    "existing": [],
    "error": null
   },
