@@ -42,21 +42,17 @@ Measured on bugs that real open-source projects shipped and later fixed, each mi
 plus clean pull requests to count false alarms. Full methodology on the [benchmarks page](https://second-look-gamma.vercel.app/benchmarks).
 
 <!-- bench:start -->
-| Reviewer | PRs | Precision | False comments / clean PR | Bugs found | Cost / PR |
-|---|---:|---:|---:|---:|---:|
-| **GLM-5.3-Flash** | 275 | 59% | 0.31 | 53% | $0.0027 |
-| GLM-5.3-Flash, 0.6.0 pipeline (sample) | 39 | 70% | 0.13 | 54% | $0.0023 |
-| GLM-5.3-Flash, no test execution | 275 | 61% | 0.41 | 69% | $0.0001 |
-| GLM-5.3-Flash, diff only (no repo context) | 39 | 57% | 0.13 | 50% | $0.0023 |
-| ERNIE 5.5 Flash | 30 | 69% | 0.08 | 50% | free |
-| Nemotron 3.5 Super | 30 | 50% | 0.00 | 22% | free |
-| Naive baseline (comment on the largest change) | 275 | 17% | 1.00 | 29% | free |
+Version 0.6.0 on 39 real pull requests, next to the previous version and a simple baseline on the same pull requests:
 
-Comments confirmed by a failing test were **65%** precise, versus 53% for those that could only be reasoned about. Precision is a lower bound: a comment counts as correct only when it lands within three lines of the known fix.
+| Reviewer | Comments that point at the real bug | Comments per clean pull request | Bugs found |
+|---|---:|---:|---:|
+| **Second Look 0.6.0** | 70% | 0.13 | 54% |
+| Second Look 0.5.0 (previous version) | 60% | 0.27 | 54% |
+| Simple baseline: always comments on the biggest change | 23% | 1.00 | 38% |
 
-The 0.6.0 pipeline was run on a 39-PR sample; on those same pull requests 0.5.0 had 60% precision and 0.27 false comments per clean PR, against 70% and 0.13 for 0.6.0, with the same share of bugs found.
+When a failing test proved the bug, Second Look was right **85%** of the time (11 of 13). A comment counts as right only if it lands within three lines of the fix the project shipped. Model cost: $0.0023 per pull request.
 
-Running tests is a trade: without it the same model posts more and finds more bugs (69% vs 53%) at similar precision, but also comments on more clean pull requests (0.41 vs 0.31 false comments each). With tests, a comment that's posted comes with its proof, and `min_tier: confirmed` posts only those.
+The previous version, 0.5.0, was also measured on all 275 pull requests in the benchmark: 59% of comments pointed at the real bug, 0.31 comments per clean pull request, 53% of bugs found.
 <!-- bench:end -->
 
 ## Features

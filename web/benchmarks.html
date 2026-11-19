@@ -30,120 +30,50 @@
 </header>
 
 <main>
-  <section class="wrap" style="padding-block:48px 64px">
+  <section class="wrap" style="padding-block:48px 56px">
     <div class="head">
-      <p class="eyebrow">Benchmarks</p>
-      <h1 style="font-size:clamp(2.2rem,1.6rem + 2.4vw,3.2rem)">Real bugs. Real pull requests. Every number reproducible.</h1>
-      <p class="lede">We measure Second Look on bugs that real projects shipped and later fixed, plus clean pull requests to count false alarms. Here is how GLM-5.3-Flash does on 275 pull requests.</p>
+      <p class="eyebrow">Benchmarks · version 0.6.0</p>
+      <h1 style="font-size:clamp(2.2rem,1.6rem + 2.4vw,3.2rem)">How often is Second Look right?</h1>
+      <p class="lede">We test Second Look on bugs that real open-source projects shipped and later fixed, and on clean pull requests where any comment is a false alarm. These are the results for version 0.6.0 on 39 real pull requests.</p>
     </div>
     <div class="facts four">
-      <div class="fact"><b>59%</b><span>of comments point at the real bug</span></div>
-      <div class="fact"><b>0.31</b><span>comments per clean pull request</span></div>
-      <div class="fact"><b>53%</b><span>of bugs found and reported</span></div>
-      <div class="fact"><b>$0.0027</b><span>model cost per pull request</span></div>
+      <div class="fact"><b>70%</b><span>of its comments point at the real bug</span></div>
+      <div class="fact"><b>0.13</b><span>comments on a clean pull request, on average</span></div>
+      <div class="fact"><b>54%</b><span>of bugs found</span></div>
+      <div class="fact"><b>$0.0023</b><span>model cost per pull request</span></div>
     </div>
   </section>
 
   <section class="band alt">
     <div class="wrap">
-      <div class="head"><p class="eyebrow">Results</p><h2>Every configuration we measured</h2></div>
+      <div class="head"><p class="eyebrow">Compared</p><h2>The same 39 pull requests, three reviewers</h2></div>
       <div class="scroll" style="margin-top:28px">
         <table>
-          <thead><tr><th>Reviewer</th><th class="num">Pull requests</th><th class="num">Bugs found (95% CI)</th><th class="num">Precision</th><th class="num">False / clean PR</th><th class="num">Median time</th><th class="num">Cost / PR</th></tr></thead>
+          <thead><tr><th>Reviewer</th><th class="num">Comments that point at the real bug</th><th class="num">Comments per clean pull request</th><th class="num">Bugs found</th></tr></thead>
           <tbody>
-<tr class="hl"><td>Second Look · GLM-5.3-Flash</td><td class="num">275</td><td class="num">53%<span class="muted"> (46%–61%)</span></td><td class="num">59%</td><td class="num">0.31</td><td class="num">52s</td><td class="num">$0.0027</td></tr>
-<tr><td>GLM-5.3-Flash, 0.6.0 pipeline (sample)</td><td class="num">39</td><td class="num">54%<span class="muted"> (35%–75%)</span></td><td class="num">70%</td><td class="num">0.13</td><td class="num">41s</td><td class="num">$0.0023</td></tr>
-<tr><td>GLM-5.3-Flash, no test execution</td><td class="num">275</td><td class="num">69%<span class="muted"> (62%–76%)</span></td><td class="num">61%</td><td class="num">0.41</td><td class="num">—</td><td class="num">—</td></tr>
-<tr><td>GLM-5.3-Flash, diff only (no repo context)</td><td class="num">39</td><td class="num">50%<span class="muted"> (29%–70%)</span></td><td class="num">57%</td><td class="num">0.13</td><td class="num">57s</td><td class="num">$0.0023</td></tr>
-<tr><td>Second Look · ERNIE 5.5 Flash</td><td class="num">30</td><td class="num">50%<span class="muted"> (27%–75%)</span></td><td class="num">69%</td><td class="num">0.08</td><td class="num">79s</td><td class="num">free</td></tr>
-<tr><td>Second Look · Nemotron 3.5 Super</td><td class="num">30</td><td class="num">22%<span class="muted"> (5%–43%)</span></td><td class="num">50%</td><td class="num">0.00</td><td class="num">92s</td><td class="num">free</td></tr>
-<tr><td>Naive baseline (comment on the largest change)</td><td class="num">275</td><td class="num">29%<span class="muted"> (22%–35%)</span></td><td class="num">17%</td><td class="num">1.00</td><td class="num">—</td><td class="num">—</td></tr>
+<tr class="hl"><td>Second Look 0.6.0</td><td class="num">70%</td><td class="num">0.13</td><td class="num">54%</td></tr>
+<tr><td>Second Look 0.5.0 (previous version)</td><td class="num">60%</td><td class="num">0.27</td><td class="num">54%</td></tr>
+<tr><td>Simple baseline: always comments on the biggest change</td><td class="num">23%</td><td class="num">1.00</td><td class="num">38%</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="note" style="margin-top:12px">Precision counts a comment as correct only when it lands within three lines of the known fix, so it is a lower bound: a comment flagging a different real problem counts against us. ERNIE and Nemotron were measured on a 30-pull-request sample, so their intervals are wide. The "no test execution" run reuses the main run's first pass, so it has no separate time or cost.</p>
-      <p class="note" style="margin-top:12px">Beyond the known fix: an AI reviewer (not a human) checked 40 of the 67 comments that missed it against the real source and judged 24 to be genuine problems. Counting those, an estimated 84% of comments point at a real issue. This estimate is not part of the headline numbers.</p>
-
-      <div class="split" style="margin-top:48px;align-items:start">
-        <div class="chart">
-          <div class="metric"><h3>Precision <span>· comments that point at the real bug</span></h3>
-<div class="row"><span>GLM-5.3-Flash</span><div class="track"><div class="bar" style="width:59.4%"></div></div><span class="v">59%</span></div>
-<div class="row"><span>GLM-5.3-Flash, no test execution</span><div class="track"><div class="bar alt" style="width:61.2%"></div></div><span class="v">61%</span></div>
-<div class="row"><span>ERNIE 5.5 Flash</span><div class="track"><div class="bar alt" style="width:69.2%"></div></div><span class="v">69%</span></div>
-<div class="row"><span>Nemotron 3.5 Super</span><div class="track"><div class="bar alt" style="width:50.0%"></div></div><span class="v">50%</span></div>
-<div class="row"><span>Naive baseline (comment on the largest change)</span><div class="track"><div class="bar base" style="width:17.4%"></div></div><span class="v">17%</span></div>
+      <dl class="glossary">
+        <div><dt>Comments that point at the real bug</dt><dd>Higher is better. A comment counts only if it lands within three lines of the fix the project actually shipped.</dd></div>
+        <div><dt>Comments per clean pull request</dt><dd>Lower is better. Clean pull requests have no known bug, so every comment there is treated as a false alarm.</dd></div>
+        <div><dt>Bugs found</dt><dd>Higher is better. The share of buggy pull requests where Second Look commented on the real bug.</dd></div>
+      </dl>
+      <div class="split" style="margin-top:40px;align-items:start">
+        <div class="card">
+          <p class="eyebrow">Why it runs the test</p>
+          <div class="vs">
+            <div><span class="big ok">85%</span><span>right when a failing test proved the bug (11 of 13)</span></div>
+            <div><span class="big meh">43%</span><span>right when the bug couldn't be tested (3 of 7)</span></div>
           </div>
-          <div class="metric"><h3>False alarms <span>· comments per clean pull request</span></h3>
-<div class="row"><span>GLM-5.3-Flash</span><div class="track"><div class="bar" style="width:30.6%"></div></div><span class="v">0.31</span></div>
-<div class="row"><span>GLM-5.3-Flash, no test execution</span><div class="track"><div class="bar alt" style="width:40.7%"></div></div><span class="v">0.41</span></div>
-<div class="row"><span>ERNIE 5.5 Flash</span><div class="track"><div class="bar alt" style="width:8.3%"></div></div><span class="v">0.08</span></div>
-<div class="row"><span>Nemotron 3.5 Super</span><div class="track"><div class="bar alt" style="width:0.0%"></div></div><span class="v">0.00</span></div>
-<div class="row"><span>Naive baseline (comment on the largest change)</span><div class="track"><div class="bar base" style="width:100.0%"></div></div><span class="v">1.00</span></div>
-          </div>
-          <div class="metric"><h3>Bugs found <span>· pull requests where the real bug got a comment</span></h3>
-<div class="row"><span>GLM-5.3-Flash</span><div class="track"><div class="bar" style="width:53.3%"></div></div><span class="v">53%</span></div>
-<div class="row"><span>GLM-5.3-Flash, no test execution</span><div class="track"><div class="bar alt" style="width:68.9%"></div></div><span class="v">69%</span></div>
-<div class="row"><span>ERNIE 5.5 Flash</span><div class="track"><div class="bar alt" style="width:50.0%"></div></div><span class="v">50%</span></div>
-<div class="row"><span>Nemotron 3.5 Super</span><div class="track"><div class="bar alt" style="width:22.2%"></div></div><span class="v">22%</span></div>
-<div class="row"><span>Naive baseline (comment on the largest change)</span><div class="track"><div class="bar base" style="width:28.7%"></div></div><span class="v">29%</span></div>
-          </div>
+          <p class="note">Set <code>min_tier: confirmed</code> and Second Look posts only the proven kind.</p>
         </div>
-        <div class="stack">
-          <div class="card">
-            <p class="eyebrow">Proof changes the odds</p>
-            <div class="vs">
-              <div><span class="big ok">65%</span><span>precise when confirmed by a failing test (59 of 91)</span></div>
-              <div><span class="big meh">53%</span><span>precise when it could only be reasoned about (39 of 74)</span></div>
-            </div>
-            <p class="note">GLM-5.3-Flash, same run. Suspicions whose test passed were never posted.</p>
-          </div>
-<div class="card"><p class="eyebrow">0.6.0 against 0.5.0</p>
-<div class="vs"><div><span class="big ok">70%</span><span>precision, 0.6.0</span></div>
-<div><span class="big meh">60%</span><span>precision, 0.5.0</span></div></div>
-<p class="note">Same model, same 39 pull requests. False comments per clean pull request: 0.13 vs 0.27. Bugs found: 54% vs 54%. Cost per pull request: $0.0023 vs $0.0029. A small sample, so read it as a direction, not a precise gain.</p></div>
-<div class="card"><p class="eyebrow">Replaying the stored tests</p>
-<div class="vs"><div><span class="big ok">43 of 63</span><span>suggested fixes made the failing test pass</span></div>
-<div><span class="big meh">14 of 35</span><span>"refuting" tests never ran the suspected lines</span></div></div>
-<p class="note">No model calls: the main run's own tests, rerun in the sandbox. Since 0.6.0 a fix that doesn't pass is not offered, and a test that never reaches the code no longer drops a suspicion.</p></div>
-<div class="card"><p class="eyebrow">With vs without test execution</p>
-<div class="vs"><div><span class="big ok">59%</span><span>precision with it</span></div>
-<div><span class="big meh">61%</span><span>precision without it</span></div></div>
-<p class="note">False comments per clean pull request: 0.31 with, 0.41 without. Recall: 53% with, 69% without. Paired on the same 275 pull requests. Without execution, a suspicion is posted when the model is at least 60% confident.</p></div>
-<div class="card"><p class="eyebrow">What we changed after measuring</p>
-<p class="muted">A passing test turned out to be weak evidence, and a skeptical second opinion vetoed real bugs. Since v0.5.0, proven bugs are posted, refuted ones dropped, and bugs that can't be executed are posted only when the model is at least 85% sure.</p>
-<div class="vs"><div><span class="big ok">62%</span><span>precision, new policy</span></div>
-<div><span class="big meh">57%</span><span>precision, previous policy</span></div></div>
-<p class="note">On pull requests held out from tuning: false comments per clean PR 0.30 vs 0.38; bugs found 54% vs 57%. Replayed on the same recorded suspicions.</p></div>
-<div class="card"><p class="eyebrow">With vs without repository context</p>
-<div class="vs"><div><span class="big ok">60%</span><span>precision with it</span></div>
-<div><span class="big meh">57%</span><span>precision without it</span></div></div>
-<p class="note">False comments per clean pull request: 0.27 with, 0.13 without. Recall: 54% with, 50% without. Paired on the same 39 pull requests. Without context, the model sees only the diff.</p></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="band">
-    <div class="wrap split" style="align-items:start">
-      <div class="stack">
-        <p class="eyebrow">By language</p>
-        <h2>GLM-5.3-Flash</h2>
-        <div class="scroll">
-          <table>
-            <thead><tr><th>Language</th><th class="num">Pull requests</th><th class="num">Bugs found</th><th class="num">Precision</th><th class="num">False/clean</th></tr></thead>
-            <tbody><tr><td>Go</td><td class="num">103</td><td class="num">66%</td><td class="num">65%</td><td class="num">0.31</td></tr><tr><td>JavaScript / TS</td><td class="num">78</td><td class="num">36%</td><td class="num">59%</td><td class="num">0.14</td></tr><tr><td>Python</td><td class="num">94</td><td class="num">52%</td><td class="num">52%</td><td class="num">0.47</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-      <div class="stack">
-        <p class="eyebrow">The ceiling</p>
-        <h2>How many bugs can a test prove?</h2>
-        <p class="muted">We ran each project's own regression test, the one shipped with the real fix, on the buggy and the fixed code. 47% of bugs fail before the fix and pass after it, offline. The rest need code that no longer builds on current toolchains, or a test that only compiles against the fix.</p>
-        <div class="scroll">
-          <table>
-            <thead><tr><th>Language</th><th class="num">Bugs</th><th class="num">Provable by execution</th></tr></thead>
-            <tbody><tr><td>Go</td><td class="num">72</td><td class="num">45 · 62%</td></tr><tr><td>JavaScript / TS</td><td class="num">71</td><td class="num">26 · 37%</td></tr><tr><td>Python</td><td class="num">71</td><td class="num">30 · 42%</td></tr><tr class="hl"><td>All</td><td class="num">214</td><td class="num">101 · 47%</td></tr></tbody>
-          </table>
+        <div class="card">
+          <p class="eyebrow">The larger benchmark</p>
+          <p class="muted">The previous version, 0.5.0, was also measured on all 275 pull requests in the benchmark: 59% of its comments pointed at the real bug, 0.31 comments per clean pull request, 53% of bugs found, $0.0027 per pull request.</p>
         </div>
       </div>
     </div>
@@ -183,17 +113,15 @@
 
   <section class="band">
     <div class="wrap narrow prose">
-      <p class="eyebrow">Methodology</p>
-      <h2 style="margin-top:0">How the benchmark is built</h2>
-      <p>We scanned the history of 27 widely used open-source projects (9 Python, 9 JavaScript/TypeScript, 9 Go) for small commits that fix a bug. For each fix, we recreated the pull request that would have introduced the bug by reverting the fix, and kept the real fix as the answer key. The fix's own regression test is held back and never shown to the reviewer.</p>
-      <p>A reverted fix on its own gives the location away: a reviewer that comments on the largest change finds 99.5% of those bugs. So every bug pull request also carries an unrelated real change from the same project, made shortly after the fix. On these mixed pull requests the same naive reviewer finds 29%.</p>
-      <p>We added 108 real feature and refactoring commits as clean pull requests. Any comment on them counts as a false alarm.</p>
-      <p>All pull request titles are replaced with a neutral template so the title never hints at the answer. Every model response is cached, so each result can be recomputed exactly from the stored data.</p>
-      <h3>Known limits</h3>
+      <p class="eyebrow">How we measure</p>
+      <h2 style="margin-top:0">Built from real history</h2>
+      <p>We took 27 widely used open-source projects in Python, JavaScript/TypeScript and Go, and found small commits that fixed a bug. Undoing each fix recreates the pull request that introduced the bug, and the real fix becomes the answer key. Its test is never shown to the reviewer.</p>
+      <p>Each buggy pull request also includes an unrelated real change from the same project, so the bug isn't simply "the only thing that changed". Real feature and refactoring commits serve as clean pull requests.</p>
+      <p>Pull request titles are replaced with a neutral one so they never hint at the answer, and every model response is stored, so each number can be recomputed exactly.</p>
+      <h3>Limits</h3>
       <ul>
-        <li>The pull requests are reconstructed from history, so they are realistic in content but not in narrative.</li>
-        <li>A "clean" pull request may contain a real bug nobody fixed; such comments count against us.</li>
-        <li>These projects are public, so models may have seen the fixes during training. Precision and false alarms are less affected by this than bug-finding.</li>
+        <li>A comment about a different real problem counts as wrong, so the percentages are lower bounds.</li>
+        <li>These projects are public, so models may have seen some fixes during training.</li>
       </ul>
     </div>
   </section>

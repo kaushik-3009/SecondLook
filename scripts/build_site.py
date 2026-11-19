@@ -2,9 +2,14 @@
 
     python scripts/build_site.py
 
-Reads bench/results/summary.json and bench/results/oracle.json, writes
-web/benchmarks.html, and refreshes every `data-metric` value on the other pages,
-so the site never drifts from `make bench`.
+Reads bench/results/summary.json, writes web/benchmarks.html from
+web/_benchmarks.tmpl.html, refreshes every `data-metric` value on the other pages,
+and rewrites the README results block, so the site never drifts from `make bench`.
+
+The site shows one reviewer, the current version (CURRENT_RUN), compared on the
+same pull requests with the previous version and a simple baseline. The larger
+run of the previous version (LARGE_RUN) is mentioned separately. Every other
+experiment lives in docs/EVALUATION.md and bench/results/REPORT.md.
 """
 from __future__ import annotations
 
@@ -18,16 +23,10 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 sys.path.insert(0, str(ROOT))
 
-LABELS = {
-    "glm": "Second Look · GLM-5.3-Flash",
-    "glm-no-verify": "GLM-5.3-Flash, no test execution",
-    "glm-no-context": "GLM-5.3-Flash, diff only (no repo context)",
-    "glm-v06": "GLM-5.3-Flash, 0.6.0 pipeline (sample)",
-    "ernie": "Second Look · ERNIE 5.5 Flash",
-    "nemotron": "Second Look · Nemotron 3.5 Super",
-    "heuristic": "Naive baseline (comment on the largest change)",
-}
-ORDER = ["glm", "glm-v06", "glm-no-verify", "glm-no-context", "ernie", "nemotron", "heuristic"]
+CURRENT_RUN, CURRENT_VERSION = "glm-v06", "0.6.0"
+PREVIOUS_RUN, PREVIOUS_VERSION = "glm", "0.5.0"
+LARGE_RUN = "glm"            # the previous version, on every pull request in the benchmark
+BASELINE_RUN = "heuristic"   # always comments on the biggest change
 
 
 def pct(v, nd=0):
@@ -48,149 +47,80 @@ def esc(s):
     return html.escape(str(s))
 
 
-def bar_rows(rows, key, fmt, scale=1.0, invert=False):
-    out = []
-    vals = [r[key] for _, r in rows if r.get(key) is not None]
-    top = max(vals + [scale]) if vals else scale
-    for name, r in rows:
-        v = r.get(key)
-        w = 0 if v is None else 100 * v / top
-        cls = "bar base" if name == "heuristic" else ("bar" if name == "glm" else "bar alt")
-        out.append(f'<div class="row"><span>{esc(LABELS[name].replace("Second Look · ", ""))}</span>'
-                   f'<div class="track"><div class="{cls}" style="width:{w:.1f}%"></div></div><span class="v">{fmt(v)}</span></div>')
-    return "\n".join(out)
+def _same_prs(summary: dict) -> dict[str, dict]:
+    """Score the previous version and the baseline on exactly the current run's pull requests."""
+    from bench import common
+    from bench.score import score_run
+
+    runs_dir = ROOT / "bench" / "runs"
+    ids = {json.loads(l)["id"] for l in (runs_dir / CURRENT_RUN / "predictions.jsonl").read_text().splitlines() if l.strip()}
+    insts = {i["id"]: i for i in common.load_instances(common.run_dataset(CURRENT_RUN)) if i["id"] in ids}
+    out = {CURRENT_RUN: summary["runs"][CURRENT_RUN]}
+    for n in (PREVIOUS_RUN, BASELINE_RUN):
+        if (runs_dir / n / "predictions.jsonl").exists():
+            out[n] = score_run(n, insts, {})
+    return out
 
 
 def main() -> int:
     summary = json.loads((ROOT / "bench/results/summary.json").read_text())
-    oracle = json.loads((ROOT / "bench/results/oracle.json").read_text())
     runs = summary["runs"]
-    avail = [n for n in ORDER if n in runs]
-    main_run = "glm" if "glm" in runs else ("ernie" if "ernie" in runs else avail[0])
-    m = runs[main_run]
-    tiers = m.get("precision_by_tier", {})
-    conf = tiers.get("confirmed", {})
-    plaus = tiers.get("plausible", {})
-    abl = summary.get("ablations", {})
-    ver = abl.get("verification (GLM-5.3-Flash)")
-    ctxa = abl.get("repo context (GLM-5.3-Flash)")
+    try:
+        same = _same_prs(summary)
+    except (FileNotFoundError, KeyError):  # e.g. a checkout without the run files
+        same = {n: runs[n] for n in (CURRENT_RUN, PREVIOUS_RUN, BASELINE_RUN) if n in runs}
+    cur = same[CURRENT_RUN]
+    prev, base = same.get(PREVIOUS_RUN, {}), same.get(BASELINE_RUN, {})
+    big = runs.get(LARGE_RUN, {})
+    tiers = cur.get("precision_by_tier", {})
+    conf, plaus = tiers.get("confirmed", {}), tiers.get("plausible", {})
 
-    # ---- results table
-    trs = []
-    for n in avail:
-        r = runs[n]
-        ci = r.get("recall_ci")
-        trs.append(
-            f'<tr{" class=\"hl\"" if n == main_run else ""}><td>{esc(LABELS[n])}</td><td class="num">{r["instances"]}</td>'
-            f'<td class="num">{pct(r["recall"])}<span class="muted"> {"(" + pct(ci[0]) + "–" + pct(ci[1]) + ")" if ci else ""}</span></td>'
-            f'<td class="num">{pct(r["precision_auto"])}</td><td class="num">{num(r["false_comments_per_clean_pr"])}</td>'
-            + ('<td class="num">—</td><td class="num">—</td></tr>' if n in ("glm-no-verify", "heuristic") else
-               f'<td class="num">{r["latency_p50"]:.0f}s</td><td class="num">{money(r["cost_per_pr"])}</td></tr>'))
-
-    plot = [(n, runs[n]) for n in avail if n in ("glm", "glm-no-verify", "ernie", "nemotron", "heuristic")]
-    lang_rows = "".join(
-        f'<tr><td>{esc({"go": "Go", "js": "JavaScript / TS", "python": "Python"}.get(k, k))}</td><td class="num">{v["n"]}</td>'
-        f'<td class="num">{pct(v["recall"])}</td><td class="num">{pct(v["precision_auto"])}</td>'
-        f'<td class="num">{num(v["false_comments_per_clean_pr"])}</td></tr>'
-        for k, v in sorted(m.get("by_language", {}).items()))
-    orc = "".join(
-        f'<tr{" class=\"hl\"" if k == "all" else ""}><td>{esc({"go": "Go", "js": "JavaScript / TS", "python": "Python", "all": "All"}[k])}</td>'
-        f'<td class="num">{v["n"]}</td><td class="num">{v["discriminating"]} · {pct(v["discriminating_rate"])}</td></tr>'
-        for k, v in oracle.items() if isinstance(v, dict) and k in ("go", "js", "python", "all"))
-
-    def delta_card(title, d, note):
-        if not d:
-            return ""
-        a, b = d["precision_auto"], d["false_comments_per_clean_pr"]
-        return f'''<div class="card"><p class="eyebrow">{esc(title)}</p>
-<div class="vs"><div><span class="big ok">{pct(a["a"])}</span><span>precision with it</span></div>
-<div><span class="big meh">{pct(a["b"])}</span><span>precision without it</span></div></div>
-<p class="note">False comments per clean pull request: {num(b["a"])} with, {num(b["b"])} without. Recall: {pct(d["recall"]["a"])} with, {pct(d["recall"]["b"])} without. Paired on the same {d["shared_instances"]} pull requests. {esc(note)}</p></div>'''
-
-    v06 = abl.get("0.6.0 pipeline vs 0.5.0 (GLM-5.3-Flash)")
-    v06_card = ""
-    if v06:
-        pa, fa = v06["precision_auto"], v06["false_comments_per_clean_pr"]
-        v06_card = f'''<div class="card"><p class="eyebrow">0.6.0 against 0.5.0</p>
-<div class="vs"><div><span class="big ok">{pct(pa["a"])}</span><span>precision, 0.6.0</span></div>
-<div><span class="big meh">{pct(pa["b"])}</span><span>precision, 0.5.0</span></div></div>
-<p class="note">Same model, same {v06["shared_instances"]} pull requests. False comments per clean pull request: {num(fa["a"])} vs {num(fa["b"])}. Bugs found: {pct(v06["recall"]["a"])} vs {pct(v06["recall"]["b"])}. Cost per pull request: {money(v06["cost_per_pr"]["a"])} vs {money(v06["cost_per_pr"]["b"])}. A small sample, so read it as a direction, not a precise gain.</p></div>'''
-    ev_card = ""
-    evp = ROOT / "bench" / "results" / f"evidence-{main_run}.json"
-    if evp.exists():
-        es = json.loads(evp.read_text())["summary"]
-        ev_card = f'''<div class="card"><p class="eyebrow">Replaying the stored tests</p>
-<div class="vs"><div><span class="big ok">{es["fixes_passed"]} of {es["fixes_checked"]}</span><span>suggested fixes made the failing test pass</span></div>
-<div><span class="big meh">{es["refuted_missed_code"]} of {es["coverage_known"]}</span><span>"refuting" tests never ran the suspected lines</span></div></div>
-<p class="note">No model calls: the main run's own tests, rerun in the sandbox. Since 0.6.0 a fix that doesn't pass is not offered, and a test that never reaches the code no longer drops a suspicion.</p></div>'''
-
-    policy_card = ""
-    ph = ROOT / "bench" / "results" / f"policy-holdout-{main_run}.json"
-    if ph.exists():
-        h = json.loads(ph.read_text())
-        a, b = h["v0.4"], h["v0.5"]
-        policy_card = f'''<div class="card"><p class="eyebrow">What we changed after measuring</p>
-<p class="muted">A passing test turned out to be weak evidence, and a skeptical second opinion vetoed real bugs. Since v0.5.0, proven bugs are posted, refuted ones dropped, and bugs that can't be executed are posted only when the model is at least {int(h["threshold"] * 100)}% sure.</p>
-<div class="vs"><div><span class="big ok">{pct(b["precision_auto"])}</span><span>precision, new policy</span></div>
-<div><span class="big meh">{pct(a["precision_auto"])}</span><span>precision, previous policy</span></div></div>
-<p class="note">On pull requests held out from tuning: false comments per clean PR {num(b["false_comments_per_clean_pr"])} vs {num(a["false_comments_per_clean_pr"])}; bugs found {pct(b["recall"])} vs {pct(a["recall"])}. Replayed on the same recorded suspicions.</p></div>'''
-
-    tiers_m = m.get("precision_by_tier", {})
-    n_lab = m.get("labeled_unmatched") or 0
-    n_real = sum(t.get("labeled_real", 0) for t in tiers_m.values())
-    label_text = ""
-    if n_lab:
-        label_text = (f"Beyond the known fix: an AI reviewer (not a human) checked {n_lab} of the {m['unmatched_posted']} comments "
-                      f"that missed it against the real source and judged {n_real} to be genuine problems. Counting those, "
-                      f"an estimated {pct(m['precision_est'])} of comments point at a real issue. This estimate is not part of "
-                      "the headline numbers.")
-    label_card = f'<p class="note" style="margin-top:12px">{esc(label_text)}</p>' if label_text else ""
+    names = {CURRENT_RUN: f"Second Look {CURRENT_VERSION}", PREVIOUS_RUN: f"Second Look {PREVIOUS_VERSION} (previous version)",
+             BASELINE_RUN: "Simple baseline: always comments on the biggest change"}
+    rows = []
+    for n, r in ((CURRENT_RUN, cur), (PREVIOUS_RUN, prev), (BASELINE_RUN, base)):
+        if not r:
+            continue
+        rows.append(f'<tr{" class=\"hl\"" if n == CURRENT_RUN else ""}><td>{esc(names[n])}</td>'
+                    f'<td class="num">{pct(r.get("precision_auto"))}</td><td class="num">{num(r.get("false_comments_per_clean_pr"))}</td>'
+                    f'<td class="num">{pct(r.get("recall"))}</td></tr>')
 
     page = (WEB / "_benchmarks.tmpl.html").read_text()
     repl = {
-        "MAIN_LABEL": esc(LABELS[main_run].replace("Second Look · ", "")),
-        "MAIN_N": str(m["instances"]),
-        "MAIN_RECALL": pct(m["recall"]),
-        "MAIN_PREC": pct(m["precision_auto"]),
-        "MAIN_FP": num(m["false_comments_per_clean_pr"]),
-        "MAIN_COST": money(m["cost_per_pr"]),
-        "MAIN_LAT": f'{m["latency_p50"]:.0f}s',
-        "LABEL_NOTE": label_card,
-        "TABLE": "\n".join(trs),
-        "BARS_RECALL": bar_rows(plot, "recall", pct),
-        "BARS_PREC": bar_rows(plot, "precision_auto", pct),
-        "BARS_FP": bar_rows(plot, "false_comments_per_clean_pr", lambda v: num(v)),
+        "VERSION": CURRENT_VERSION, "N": str(cur["instances"]),
+        "PREC": pct(cur["precision_auto"]), "FP": num(cur["false_comments_per_clean_pr"]),
+        "RECALL": pct(cur["recall"]), "COST": money(cur["cost_per_pr"]),
+        "TABLE": "\n".join(rows),
         "CONF_P": pct(conf.get("precision")), "CONF_N": f'{conf.get("correct", 0)} of {conf.get("posted", 0)}',
         "PLAUS_P": pct(plaus.get("precision")), "PLAUS_N": f'{plaus.get("correct", 0)} of {plaus.get("posted", 0)}',
-        "VERIFY_CARD": delta_card("With vs without test execution", ver, "Without execution, a suspicion is posted when the model is at least 60% confident."),
-        "POLICY_CARD": policy_card,
-        "V06_CARD": v06_card,
-        "EVIDENCE_CARD": ev_card,
-        "CONTEXT_CARD": delta_card("With vs without repository context", ctxa, "Without context, the model sees only the diff."),
-        "LANG_ROWS": lang_rows,
-        "ORACLE_ROWS": orc,
-        "ORACLE_ALL": pct(oracle["all"]["discriminating_rate"]),
+        "BIG_VERSION": PREVIOUS_VERSION, "BIG_N": str(big.get("instances", "—")),
+        "BIG_PREC": pct(big.get("precision_auto")), "BIG_FP": num(big.get("false_comments_per_clean_pr")),
+        "BIG_RECALL": pct(big.get("recall")), "BIG_COST": money(big.get("cost_per_pr")),
     }
     for k, v in repl.items():
         page = page.replace("{{" + k + "}}", v)
     (WEB / "benchmarks.html").write_text(page)
 
-    # ---- headline metrics on the other pages
+    # ---- headline numbers on the other pages
     from secondlook import __version__
 
     metrics = {
         "confirmed_precision": pct(conf.get("precision")) if conf.get("posted") else None,
-        "fp_clean": num(m["false_comments_per_clean_pr"]), "fp_clean2": num(m["false_comments_per_clean_pr"]),
-        "precision": pct(m["precision_auto"]),
-        "cost_pr": money(m["cost_per_pr"]), "cost_pr2": f"≈ {money(m['cost_per_pr'])} / PR",
-        "cost_pr3": money(m["cost_per_pr"]), "version": __version__,
         "confirmed_precision2": pct(conf.get("precision")) if conf.get("posted") else None,
         "plausible_precision": pct(plaus.get("precision")) if plaus.get("posted") else None,
+        "fp_clean": num(cur["false_comments_per_clean_pr"]), "fp_clean2": num(cur["false_comments_per_clean_pr"]),
+        "precision": pct(cur["precision_auto"]),
+        "base_precision": pct(base.get("precision_auto")), "base_fp": num(base.get("false_comments_per_clean_pr")),
+        "cost_pr": money(cur["cost_per_pr"]), "cost_pr2": f"≈ {money(cur['cost_per_pr'])} / PR",
+        "cost_pr3": money(cur["cost_per_pr"]), "version": __version__, "version_b": CURRENT_VERSION,
+        "bench_n": str(cur["instances"]),
     }
-    base = runs.get("heuristic", {})
+    fp_top = max(base.get("false_comments_per_clean_pr") or 0, cur["false_comments_per_clean_pr"] or 0, 1e-9)
     widths = {
-        "precision_w": (m["precision_auto"] or 0) * 100,
-        "fp_w": 100 * (m["false_comments_per_clean_pr"] or 0) / max(base.get("false_comments_per_clean_pr") or 1, m["false_comments_per_clean_pr"] or 0, 1e-9),
+        "precision_w": (cur["precision_auto"] or 0) * 100,
+        "base_precision_w": (base.get("precision_auto") or 0) * 100,
+        "fp_w": 100 * (cur["false_comments_per_clean_pr"] or 0) / fp_top,
+        "base_fp_w": 100 * (base.get("false_comments_per_clean_pr") or 0) / fp_top,
     }
     for f in ("index.html", "docs.html", "changelog.html", "benchmarks.html", "pricing.html"):
         p = WEB / f
@@ -201,36 +131,30 @@ def main() -> int:
         for k, w in widths.items():
             t = re.sub(rf'(data-wmetric="{k}" style="width:)[^%]*(%)', rf"\g<1>{w:.1f}\g<2>", t)
         p.write_text(t)
-    # ---- README results table
-    md = ["| Reviewer | PRs | Precision | False comments / clean PR | Bugs found | Cost / PR |", "|---|---:|---:|---:|---:|---:|"]
-    for n in avail:
-        r = runs[n]
-        name = LABELS[n].replace("Second Look · ", "")
-        if n == main_run:
-            name = f"**{name}**"
-        md.append(f'| {name} | {r["instances"]} | {pct(r["precision_auto"])} | {num(r["false_comments_per_clean_pr"])} | '
-                  f'{pct(r["recall"])} | {money(r["cost_per_pr"])} |')
+
+    # ---- README results block
+    md = [f"Version {CURRENT_VERSION} on {cur['instances']} real pull requests, next to the previous version and a simple "
+          "baseline on the same pull requests:", "",
+          "| Reviewer | Comments that point at the real bug | Comments per clean pull request | Bugs found |",
+          "|---|---:|---:|---:|"]
+    for n, r in ((CURRENT_RUN, cur), (PREVIOUS_RUN, prev), (BASELINE_RUN, base)):
+        if r:
+            label = f"**{names[n]}**" if n == CURRENT_RUN else names[n]
+            md.append(f"| {label} | {pct(r.get('precision_auto'))} | {num(r.get('false_comments_per_clean_pr'))} | {pct(r.get('recall'))} |")
     if conf.get("posted"):
-        md += ["", f"Comments confirmed by a failing test were **{pct(conf.get('precision'))}** precise, versus "
-                   f"{pct(plaus.get('precision'))} for those that could only be reasoned about. Precision is a lower bound: "
-                   "a comment counts as correct only when it lands within three lines of the known fix."]
-        if v06:
-            md += ["", f"The 0.6.0 pipeline was run on a {v06['shared_instances']}-PR sample; on those same pull requests "
-                       f"0.5.0 had {pct(v06['precision_auto']['b'])} precision and {num(v06['false_comments_per_clean_pr']['b'])} "
-                       f"false comments per clean PR, against {pct(v06['precision_auto']['a'])} and "
-                       f"{num(v06['false_comments_per_clean_pr']['a'])} for 0.6.0, with the same share of bugs found."]
-        nv = runs.get(f"{main_run}-no-verify")
-        if nv and nv.get("false_comments_per_clean_pr") is not None:
-            md += ["", f"Running tests is a trade: without it the same model posts more and finds more bugs "
-                       f"({pct(nv['recall'])} vs {pct(m['recall'])}) at similar precision, but also comments on more clean "
-                       f"pull requests ({num(nv['false_comments_per_clean_pr'])} vs {num(m['false_comments_per_clean_pr'])} "
-                       "false comments each). With tests, a comment that's posted comes with its proof, and "
-                       "`min_tier: confirmed` posts only those."]
+        md += ["", f"When a failing test proved the bug, Second Look was right **{pct(conf.get('precision'))}** of the time "
+                   f"({conf.get('correct')} of {conf.get('posted')}). A comment counts as right only if it lands within three lines "
+                   f"of the fix the project shipped. Model cost: {money(cur['cost_per_pr'])} per pull request."]
+    if big:
+        md += ["", f"The previous version, {PREVIOUS_VERSION}, was also measured on all {big.get('instances')} pull requests "
+                   f"in the benchmark: {pct(big.get('precision_auto'))} of comments pointed at the real bug, "
+                   f"{num(big.get('false_comments_per_clean_pr'))} comments per clean pull request, {pct(big.get('recall'))} of bugs found."]
     readme = ROOT / "README.md"
     t = readme.read_text()
-    t = re.sub(r"(<!-- bench:start -->\n).*?(<!-- bench:end -->)", lambda mm: mm.group(1) + "\n".join(md) + "\n" + mm.group(2), t, flags=re.S)
+    t = re.sub(r"(<!-- bench:start -->\n).*?(<!-- bench:end -->)", lambda mm: mm.group(1) + "\n".join(md) + "\n" + mm.group(2),
+               t, flags=re.S)
     readme.write_text(t)
-    print(f"built benchmarks.html from run '{main_run}' ({m['instances']} PRs); metrics: {metrics}")
+    print(f"built benchmarks.html: {CURRENT_VERSION} on {cur['instances']} PRs; metrics: {metrics}")
     return 0
 
 

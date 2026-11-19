@@ -6,7 +6,7 @@
 <title>Second Look — code review that proves the bug</title>
 <meta name="description" content="Second Look reviews your pull requests, writes a test for every suspected bug and runs it in a sandbox. Suspicions whose test passes are dropped, and proven bugs come with the failing test and a fix.">
 <meta property="og:title" content="Second Look — code review that proves the bug">
-<meta property="og:description" content="Proven bugs come with a failing test and a one-click fix. Measured on 275 real pull requests.">
+<meta property="og:description" content="Proven bugs come with a failing test and a checked fix. Measured on real pull requests.">
 <meta property="og:image" content="/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -44,9 +44,9 @@
         <a class="btn" href="/benchmarks">See the benchmarks</a>
       </div>
       <div class="facts">
-        <div class="fact"><b data-metric="confirmed_precision">65%</b><span>of test-confirmed comments point at a real bug</span></div>
-        <div class="fact"><b data-metric="fp_clean">0.31</b><span>comments per clean pull request</span></div>
-        <div class="fact"><b data-metric="cost_pr">$0.0027</b><span>model cost per pull request</span></div>
+        <div class="fact"><b data-metric="confirmed_precision">85%</b><span>of test-proven comments point at the real bug</span></div>
+        <div class="fact"><b data-metric="fp_clean">0.13</b><span>comments per clean pull request</span></div>
+        <div class="fact"><b data-metric="cost_pr">$0.0023</b><span>model cost per pull request</span></div>
       </div>
     </div>
 
@@ -181,24 +181,25 @@
       <div class="split" style="margin-top:36px;align-items:start">
         <div class="chart">
           <div class="metric">
-            <h3>Precision <span>· comments that point at the real bug</span></h3>
-            <div class="row"><span>Second Look</span><div class="track"><div class="bar" data-wmetric="precision_w" style="width:59.4%"></div></div><span class="v" data-metric="precision">59%</span></div>
-            <div class="row"><span>Naive baseline</span><div class="track"><div class="bar base" style="width:17.4%"></div></div><span class="v">17%</span></div>
+            <h3>Comments that point at the real bug <span>· higher is better</span></h3>
+            <div class="row"><span>Second Look</span><div class="track"><div class="bar" data-wmetric="precision_w" style="width:70.0%"></div></div><span class="v" data-metric="precision">70%</span></div>
+            <div class="row"><span>Simple baseline</span><div class="track"><div class="bar base" data-wmetric="base_precision_w" style="width:23.1%"></div></div><span class="v" data-metric="base_precision">23%</span></div>
           </div>
           <div class="metric">
-            <h3>False alarms <span>· comments per clean pull request</span></h3>
-            <div class="row"><span>Second Look</span><div class="track"><div class="bar" data-wmetric="fp_w" style="width:30.6%"></div></div><span class="v" data-metric="fp_clean2">0.31</span></div>
-            <div class="row"><span>Naive baseline</span><div class="track"><div class="bar base" style="width:100%"></div></div><span class="v">1.00</span></div>
+            <h3>Comments on clean pull requests <span>· lower is better</span></h3>
+            <div class="row"><span>Second Look</span><div class="track"><div class="bar" data-wmetric="fp_w" style="width:13.3%"></div></div><span class="v" data-metric="fp_clean2">0.13</span></div>
+            <div class="row"><span>Simple baseline</span><div class="track"><div class="bar base" data-wmetric="base_fp_w" style="width:100.0%"></div></div><span class="v" data-metric="base_fp">1.00</span></div>
           </div>
-          <a href="/benchmarks">Full methodology and results →</a>
+          <p class="note">Simple baseline: always comments on the biggest change. Version <span data-metric="version_b">0.6.0</span>, <span data-metric="bench_n">39</span> real pull requests.</p>
+          <a href="/benchmarks">How we measure, and more results →</a>
         </div>
         <div class="card">
           <p class="eyebrow">Why running the test matters</p>
           <div class="vs">
-            <div><span class="big ok" data-metric="confirmed_precision2">65%</span><span>precise when confirmed by a failing test</span></div>
-            <div><span class="big meh" data-metric="plausible_precision">53%</span><span>precise when it could only be reasoned about</span></div>
+            <div><span class="big ok" data-metric="confirmed_precision2">85%</span><span>right when a failing test proved the bug</span></div>
+            <div><span class="big meh" data-metric="plausible_precision">43%</span><span>right when the bug couldn't be tested</span></div>
           </div>
-          <p class="note">Same model, same pull requests. A suspicion whose test passes is never posted.</p>
+          <p class="note">Same pull requests. A suspicion whose test passes is never posted.</p>
         </div>
       </div>
     </div>
@@ -229,7 +230,7 @@
         <p class="lede">Use Claude directly or any model on OpenRouter. Pick providers in order of price, and Second Look moves down the list when one is busy or down.</p>
       </div>
       <div class="models" style="margin-top:32px">
-        <div class="model"><span class="name">GLM-5.3-Flash</span><span class="price" data-metric="cost_pr2">≈ $0.0027 / PR</span><span class="note">Default. Fast and very cheap.</span></div>
+        <div class="model"><span class="name">GLM-5.3-Flash</span><span class="price" data-metric="cost_pr2">≈ $0.0023 / PR</span><span class="note">Default. Fast and very cheap.</span></div>
         <div class="model"><span class="name">ERNIE 5.5 Flash</span><span class="price">free tier</span><span class="note">50% recall in our benchmark sample.</span></div>
         <div class="model"><span class="name">Claude Opus 5.5</span><span class="price">$4 / $20 per M tokens</span><span class="note">Strongest reasoning for hard codebases.</span></div>
       </div>

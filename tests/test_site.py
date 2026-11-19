@@ -16,6 +16,7 @@ def _load(tmp_path):
     for f in ("summary.json", "oracle.json"):
         shutil.copy(ROOT / "bench" / "results" / f, tmp_path / "bench" / "results" / f)
     shutil.copy(ROOT / "README.md", tmp_path / "README.md")
+    shutil.copytree(ROOT / "bench" / "runs", tmp_path / "bench" / "runs")
     spec = importlib.util.spec_from_file_location("build_site", ROOT / "scripts" / "build_site.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -29,13 +30,12 @@ def test_site_builds_from_committed_results(tmp_path):
     page = (tmp_path / "web" / "benchmarks.html").read_text()
     assert "{{" not in page and "}}" not in page
     summary = json.loads((tmp_path / "bench/results/summary.json").read_text())
-    main_run = "glm" if "glm" in summary["runs"] else "ernie"
-    prec = summary["runs"][main_run]["precision_auto"]
+    prec = summary["runs"][mod.CURRENT_RUN]["precision_auto"]
     assert f"{prec * 100:.0f}%" in page
 
     readme = (tmp_path / "README.md").read_text()
     block = re.search(r"<!-- bench:start -->(.*?)<!-- bench:end -->", readme, re.S).group(1)
-    assert "| Reviewer |" in block and "Naive baseline" in block
+    assert "| Reviewer |" in block and "Simple baseline" in block and f"Second Look {mod.CURRENT_VERSION}" in block
 
     index = (tmp_path / "web" / "index.html").read_text()
     shown = re.search(r'data-metric="precision">([^<]*)<', index).group(1)
