@@ -6,6 +6,8 @@ configuration or the database schema (migrations are always additive and run aut
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-19
+
 Evidence over opinion. On a 39-PR sample, against 0.5.0 on the same pull requests: precision 60% → 70%, false
 comments per clean PR 0.27 → 0.13, the same share of bugs found, and lower cost per review. Replaying the main
 run's stored tests showed why: 40% of the tests that "refuted" a suspicion never ran the suspected code, and
@@ -179,7 +181,8 @@ progress when this was cut (165 of 275 pull requests scored); its results here a
 - Benchmark mined from 27 repositories (324 PRs, Python / JS-TS / Go), scorer with bootstrap CIs, hand
   labelling, ablation runner, replay cache; deploy config for Fly.io, docker-compose, CI.
 
-[Unreleased]: https://github.com/kaushik-3009/SecondLook/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/kaushik-3009/SecondLook/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/kaushik-3009/SecondLook/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/kaushik-3009/SecondLook/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/kaushik-3009/SecondLook/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/kaushik-3009/SecondLook/compare/v0.2.0...v0.3.0
