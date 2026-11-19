@@ -13,7 +13,7 @@ from ..repo_config import RepoConfig
 from ..sandbox import Sandbox
 from . import candidates as stage1
 from . import filter as stage3
-from . import static_checks
+from . import existing_tests, static_checks
 from .types import Candidate, ReviewInputs, ReviewOptions, ReviewResult
 from .verify import Verifier
 
@@ -61,6 +61,17 @@ def run_review(
                         unproven_min_confidence=cfg.unproven_min_confidence,
                         double_check_refutations=cfg.double_check_refutations, explore=cfg.explore)
     t = time.monotonic()
+    if opts.verify and cfg.existing_tests and sandbox is not None and cfg.sandbox.enabled and not unparseable:
+        # The project's own tests, on both branches: confirmed findings without a model.
+        try:
+            regs = existing_tests.regressions(verifier, all_files or diffmod.parse(inp.diff), inp.head_dir, inp.base_dir)
+        except Exception:  # noqa: BLE001 - optional evidence must never fail a review
+            log.exception("existing tests check failed")
+            regs = []
+        static = static + regs
+    timings["existing_tests"] = time.monotonic() - t
+
+    t = time.monotonic()
     if opts.verify:
         live = [c for c in cands if c.dropped_reason is None and not cfg.ignored(c.path)]
         if any(p.endswith(static_checks.PY_EXT) for p in unparseable):
@@ -85,7 +96,8 @@ def run_review(
     if static:
         cands = static + cands
         known = {f.path for f in files}
-        files = files + [f for f in all_files if f.path not in known and any(c.path == f.path for c in static)]
+        extra = all_files or diffmod.parse(inp.diff)
+        files = files + [f for f in extra if f.path not in known and any(c.path == f.path for c in static)]
 
     t = time.monotonic()
     posted = stage3.select(cands, files, cfg, inp.head_dir, verification_enabled=opts.verify)

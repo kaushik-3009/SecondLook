@@ -44,12 +44,18 @@ def format_comment(c: Candidate, *, app_slug: str = "second-look") -> str:
     if c.failing_scenario:
         parts += ["", f"**Failing scenario:** {c.failing_scenario.strip()}"]
     static = c.verification.get("static")
+    existing = c.verification.get("existing_tests")
     if static:
         tier_line = "✅ **Confirmed without a model**: the parser rejects this file, and the base branch's version parsed."
+    elif existing:
+        tier_line = "✅ **Confirmed by your own tests**: they pass on the base branch and fail with this change."
     if tier_line:
         parts += ["", tier_line]
     if static:
         parts += ["", _fence(static["error"], "text")]
+    if existing:
+        parts += ["", "<details><summary>Test output</summary>", "", f"`{existing['command']}`", "",
+                  _fence(existing["output"][-3000:], "text"), "", "</details>"]
     test = c.verification.get("test")
     if c.tier == "confirmed" and test:
         last = (c.verification.get("attempts") or [{}])[-1]

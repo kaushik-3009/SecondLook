@@ -112,3 +112,50 @@ def test_explore_runs_a_probe_and_shows_its_output_to_the_test_writer(tiny_repo,
     assert "PROBE [3]" in real.verification["explore"]["output"]
     assert any("PROBE [3]" in p for p in prompts)
     assert real.tier == "confirmed"
+
+
+def _repo_with_existing_test(tmp_path, base_test: str):
+    from .conftest import git
+    repo = tmp_path / "r2"
+    (repo / "mylib").mkdir(parents=True)
+    (repo / "tests").mkdir()
+    (repo / "mylib" / "__init__.py").write_text("")
+    (repo / "conftest.py").write_text("")
+    (repo / "mylib" / "seq.py").write_text("def last_n(items, n):\n    if n <= 0:\n        return []\n    return items[-n:]\n")
+    (repo / "tests" / "test_seq.py").write_text(base_test)
+    git(repo, "init", "-q", "-b", "main")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "init")
+    base = git(repo, "rev-parse", "HEAD").strip()
+    (repo / "mylib" / "seq.py").write_text(
+        "def last_n(items, n):\n    if n <= 0:\n        return []\n    start = len(items) - n + 1\n    return items[max(start, 0):]\n")
+    git(repo, "commit", "-qam", "change")
+    head = git(repo, "rev-parse", "HEAD").strip()
+    return {"path": repo, "base": base, "head": head}
+
+
+def test_existing_test_that_breaks_is_reported_without_a_model(tmp_path):
+    r = _repo_with_existing_test(tmp_path, "from mylib.seq import last_n\n\n\ndef test_two():\n    assert last_n([1, 2, 3], 2) == [2, 3]\n\n\n"
+                                           "def test_zero():\n    assert last_n([1], 0) == []\n")
+    res = run_review(_inputs(r, tmp_path), _cfg(min_tier="confirmed"), ScriptedLLM(lambda s, u: {"candidates": []}),
+                     Sandbox("none", timeout=120), ReviewOptions())
+    assert [c.category for c in res.posted] == ["regression"]
+    c = res.posted[0]
+    assert c.verification["existing_tests"]["failed"] == ["tests/test_seq.py::test_two"]
+    assert c.path == "mylib/seq.py" and c.line == 4
+    body = format_comment(c)
+    assert "Confirmed by your own tests" in body and "test_two" in body
+
+
+def test_test_already_failing_on_base_is_not_reported(tmp_path):
+    r = _repo_with_existing_test(tmp_path, "def test_broken():\n    assert 1 == 2\n\n\nfrom mylib.seq import last_n\n")
+    res = run_review(_inputs(r, tmp_path), _cfg(), ScriptedLLM(lambda s, u: {"candidates": []}),
+                     Sandbox("none", timeout=120), ReviewOptions())
+    assert res.posted == []
+
+
+def test_existing_tests_can_be_turned_off(tmp_path):
+    r = _repo_with_existing_test(tmp_path, "from mylib.seq import last_n\n\n\ndef test_two():\n    assert last_n([1, 2, 3], 2) == [2, 3]\n")
+    res = run_review(_inputs(r, tmp_path), _cfg(existing_tests=False), ScriptedLLM(lambda s, u: {"candidates": []}),
+                     Sandbox("none", timeout=120), ReviewOptions())
+    assert res.posted == []
