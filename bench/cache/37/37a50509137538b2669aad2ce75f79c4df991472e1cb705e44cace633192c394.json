@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 704,
+  "output_tokens": 260,
+  "cache_read_tokens": 6400,
+  "cache_write_tokens": 0,
+  "latency_ms": 1858,
+  "cost_override": 0.00033640992,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": false,
+  "reason": "The sandbox is offline and `mocha` is not resolvable via npx (EAI_AGAIN attempting registry lookup), so no mocha-based command can run. My previous attempt also used ESM import syntax while the package is CommonJS with @babel/register, adding a second failure mode. Beyond the infrastructure problem, the FI validator appears correct: I verified '010290-102S' (rem = 24 \u2192 'S'), and the alphabet, separator class, and index arithmetic all match the DVV spec. No defect exists to demonstrate, so a targeted test cannot be written anyway.",
+  "test_path": "",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": "No bug: the FI identity card validator is correct. The alphabet 0123456789ABCDEFHJKLMNPRSTUVWXY correctly omits G, I, O, Z per the Finnish spec; length (11), separator handling ([\\-A\\+] with single-char indexing at slices 0-6, 7-10, 10-11), and check-digit computation (ddmmyy*1000+nnn mod 31) are all consistent. Valid example: 010290-102S."
+ }
+}

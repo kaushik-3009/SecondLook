@@ -1,0 +1,85 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7793,
+  "output_tokens": 1598,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 11434,
+  "cost_override": 0.00061512462,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/attr/_funcs.py",
+    "line": 9,
+    "end_line": 9,
+    "severity": "high",
+    "category": "api-misuse",
+    "title": "asdict drops the public `retain_collection_types` parameter, breaking callers",
+    "explanation": "`retain_collection_types` was a documented, publicly exported keyword argument of `attr.asdict` (added in 16.1.0). The PR removes it from the signature without any deprecation. Any existing caller invoking `attr.asdict(obj, retain_collection_types=True)` now raises `TypeError: asdict() got an unexpected keyword argument 'retain_collection_types'`.",
+    "failing_scenario": "Define `@attr.s class C: x = attr.ib()` and call `attr.asdict(C(1), retain_collection_types=True)`. Before the PR this returns `{\"x\": 1}`; after the PR it raises `TypeError`.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 9,
+     "end_line": 9,
+     "replacement": "def asdict(inst, recurse=True, filter=None, dict_factory=dict,\n           retain_collection_types=False):"
+    },
+    "rule_id": "public-api-removal"
+   },
+   {
+    "path": "src/attr/_funcs.py",
+    "line": 44,
+    "end_line": 49,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Tuple and set attribute values are now always converted to lists",
+    "explanation": "With `retain_collection_types` removed, line 44 always builds a plain `list`. A tuple or set attribute that contains attrs instances (or is itself a tuple/set of non-attrs values passed through) is silently coerced to a list, changing the output type of `asdict` for tuple/set fields and breaking round-trips (`cls(**asdict(inst))` now fails for tuple-typed fields, since list != tuple in comparison of attrs-generated `__eq__` uses attribute tuples).",
+    "failing_scenario": "`@attr.s class C: y = attr.ib()`; `c = C((1, 2))`; `asdict(c)` returns `{'y': [1, 2]}` (a list) instead of `{'y': (1, 2)}`. For attrs-typed elements: `C((C(1, 2),))` gives `{'y': [{'x': 1, 'y': 2}]}` instead of a tuple, so `cls(**asdict(c)) == c` is False.",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 44,
+     "end_line": 49,
+     "replacement": "                cf = v.__class__ if retain_collection_types is True else list\n                rv[a.name] = cf([\n                    asdict(i, recurse=True, filter=filter,\n                           dict_factory=dict_factory)\n                    if has(i.__class__) else i\n                    for i in v\n                ])"
+    },
+    "rule_id": "behavior-change"
+   },
+   {
+    "path": "tests/test_funcs.py",
+    "line": 37,
+    "end_line": 37,
+    "severity": "medium",
+    "category": "api-misuse",
+    "title": "Tests in the repo itself exercise the removed parameter/behavior and will fail",
+    "explanation": "The test suite's `nested_classes`/`simple_classes` fixtures and `test_recurse_property` rely on sequence attributes keeping their type (the test asserts `isinstance`-consistency between field value and dumped value via `Sequence` handling); with tuple/set attributes now dumped as `list`, the hypothesis-driven `test_recurse_property` and any fixture generating tuple/set attributes will fail or produce list/tuple mismatches in `test_roundtrip`.",
+    "failing_scenario": "Run `pytest tests/test_funcs.py` with a generated class whose attribute is a tuple of attrs instances; `test_roundtrip` reconstructs via `cls(**dict_instance)` and the reconstructed instance's tuple field is now a list, so `instance == roundtrip_instance` fails.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "behavior-change"
+   },
+   {
+    "path": "src/attr/_make.py",
+    "line": 289,
+    "end_line": 291,
+    "severity": "low",
+    "category": "logic",
+    "title": "Restored `__qualname__` bypasses the slots class namespace but may leak for non-slots paths",
+    "explanation": "The new code sets `cls.__qualname__ = qualname` after recreating the class. In Python < 3.3 (still supported by this codebase via `attr._compat`), `__qualname__` does not exist, so `getattr(cls, \"__qualname__\", None)` returns None and the assignment is skipped \u2014 fine. But when `repr_ns` is not None (nested class detected), the old code deliberately used `cls.__name__` for the recreated class name while the new code still uses `cls.__name__` \u2014 this path is equivalent. However, when the original class was defined inside a function and `slots=True`, restoring the dotted `__qualname__` on a recreated class whose `__name__` is the short name creates an inconsistency that shows up in pickling: `pickle` uses `__qualname__`/`__module__` to locate the class, and a qualname with dots referencing the *old* (pre-recreation) local class object can resolve to the un-slotted original, silently producing a different class on unpickle.",
+    "failing_scenario": "Define a slots attrs class inside a function, pickle an instance, and unpickle it: the unpickled object may be an instance of the original non-slotted class (or fail to find the class), since the recreated class's `__qualname__` points at the function-local scope path rather than the recreated module-level binding.",
+    "confidence": 0.3,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "pickle-consistency"
+   }
+  ]
+ }
+}

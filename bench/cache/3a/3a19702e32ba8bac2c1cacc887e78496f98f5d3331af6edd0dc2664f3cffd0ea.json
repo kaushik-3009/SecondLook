@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4068,
+  "output_tokens": 194,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1413,
+  "cost_override": 0.00020448648,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The failing test is broken: it calls `complete.get_completions(\"--\")` but the API signature is `get_completions(cli_args, incomplete)`, so it fails with a TypeError before any assertion about fish frame formatting runs. BASE fails identically, so the failure is unrelated to the PR and is purely a test-authoring error. The second test (the chained metavar one, which targets the suspected bug) never executed because the pipeline stopped at the first failure, so the suspected metavar change is not exercised at all."
+ }
+}

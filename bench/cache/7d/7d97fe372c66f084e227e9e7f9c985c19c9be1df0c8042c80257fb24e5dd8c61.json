@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1462,
+  "output_tokens": 1062,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5398,
+  "cost_override": 0.00025424388,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/lib/isDate.js",
+    "line": 10,
+    "end_line": 10,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Dot-separated date formats are no longer accepted",
+    "explanation": "The character classes were changed from [.\\/-] to [\\/-], silently dropping '.' as a valid separator. This is a behavior regression for existing users: `isValidDate('2020-01-31', { format: 'YYYY.MM.DD' })` previously returned true (given a matching date) and now returns false, because the format string 'YYYY.MM.DD' fails isValidFormat. There is no corresponding removal of dot support documented; if dot separators are intentionally disallowed for inputs, the format-validation regex should not reject them for users who still pass such formats.",
+    "failing_scenario": "Call `isValidDate('2020-01-31', { format: 'YYYY.MM.DD' })`. Before the PR: isValidFormat('YYYY.MM.DD') matched, so the function proceeded and returned true. After the PR: isValidFormat returns false (dot not in the separator class), so the function short-circuits at src/lib/isDate.js:30 and returns false even though the input is a valid date and the format was previously accepted.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 10,
+     "end_line": 10,
+     "replacement": "  return /(^(y{4}|y{2})[.\\/-](m{1,2})[.\\/-](d{1,2})$)|(^(m{1,2})[.\\/-](d{1,2})[.\\/-]((y{4}|y{2})$))|(^(d{1,2})[.\\/-](m{1,2})[.\\/-]((y{4}|y{2})$))/gi.test(format);"
+    },
+    "rule_id": "FI-checkdigit-excluded-i-in-regex"
+   },
+   {
+    "path": "src/lib/isIdentityCard.js",
+    "line": 74,
+    "end_line": 74,
+    "severity": "low",
+    "category": "logic",
+    "title": "FI regex excludes valid check character 'I' only via correct alphabet \u2014 verified OK; separator '+' handling consistent",
+    "explanation": "Reviewed the FI validator end-to-end: the alphabet '0123456789ABCDEFHJKLMNPRSTUVWXY' correctly omits G, I, O, Z per the Finnish personal identity code spec, length check (11) matches the regex, and the century separator class [\\-A\\+] is consistent between the regex and slice(7,10) indexing (separator is a single char at index 6, so slice(0,6) and slice(7,10) are correct). No concrete failing input was found. Note: in the absence of a real defect, this entry documents the review result only and is not expected to pass a targeted test \u2014 treat this candidate as no-bug.",
+    "failing_scenario": "None found. Example valid ID '311280A131P': length 11, regex passes, idAsNumber = 311280*1000+131 = 311280131, remainder % 31 = 12, checkDigits[12] = 'F'... if the expected control char differs, cross-check with an authoritative source; no scenario was constructed that demonstrates incorrect behavior with confidence.",
+    "confidence": 0.05,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "none"
+   }
+  ]
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4163,
+  "output_tokens": 154,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1180,
+  "cost_override": 0.00020115018,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "no",
+  "explanation": "The test fails with AttributeError on both HEAD and BASE: `FishComplete` has no `shell_complete` attribute (the correct API is calling the completion object's shell_complete via the module function / different method name, e.g. `complete.shell_complete` doesn't exist in this codebase). It never reached any assertion, so it demonstrates nothing about the fish completion format or the metavar change. The second test in the file never even ran. This is an API-misuse/setup failure in the test, not a demonstration of the suspected bug \u2014 which, per the claim itself, is usage-string-only and may not even be a bug."
+ }
+}

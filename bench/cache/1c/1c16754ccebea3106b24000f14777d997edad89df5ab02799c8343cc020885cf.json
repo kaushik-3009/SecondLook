@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1042,
+  "output_tokens": 679,
+  "cache_read_tokens": 12800,
+  "cache_write_tokens": 0,
+  "latency_ms": 2910,
+  "cost_override": 0.000686565,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_fish_completion_format.py",
+  "test_code": "# The fish completion frames changed from a comma/tab format to a\n# newline-separated format with escaped newlines and a \"_\" sentinel for\n# missing help. Each completion response line must split into exactly\n# three fields (type, value, help), with any newlines inside the help\n# escaped so the fish script's `string split \\n` can parse the frame\n# without corruption.\n\nimport click\nfrom click.shell_completion import get_completion_class\n\n\ndef test_fish_completion_frames_are_newline_separated_and_escaped():\n    @click.command()\n    @click.option(\"--name\", help=\"first line\\nsecond line\")\n    def cli():\n        pass\n\n    complete = get_completion_class(\"fish\")(cli, {}, \"prog\", \"_PROG_COMPLETE\")\n    items = complete.get_completions(\"--\")\n    assert items, \"expected at least one completion item\"\n\n    for item in items:\n        frame = complete.format_completion(item)\n        parts = frame.split(\"\\n\")\n\n        assert len(parts) == 3, f\"corrupt frame (embedded newline): {frame!r}\"\n\n        type_, value, help_ = parts\n        assert type_ == \"option\"\n        assert value == item.value\n        # Missing help is signalled by the \"_\" sentinel; a real help value\n        # has its newlines escaped as the two characters backslash + n.\n        if item.help:\n            assert help_ == item.help.replace(\"\\n\", \"\\\\n\"), frame\n        else:\n            assert help_ == \"_\", frame\n\n\n\"\"\"\nQuick test for the related core.py metavar change: a chained group that can\nrun without a subcommand shows the leading command token as optional.\n\"\"\"\n\n\ndef test_chained_group_metavar_reflects_invoke_without_command(runner):\n    @click.group(chain=True, invoke_without_command=True)\n    def cli():\n        pass\n\n    result = runner.invoke(cli, [\"--help\"])\n    assert not result.exception\n    assert \"[COMMAND1] [ARGS]... [COMMAND2 [ARGS]...]...\" in result.output\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_fish_completion_format.py",
+  "bug_manifestation": ""
+ }
+}

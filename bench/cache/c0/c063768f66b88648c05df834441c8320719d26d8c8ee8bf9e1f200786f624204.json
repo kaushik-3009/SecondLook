@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10992,
+  "output_tokens": 538,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4055,
+  "cost_override": 0.00055504944,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": false,
+  "reason": "The suspected bug concerns how the fish completion script renders escaped newlines in help text: format_completion emits the two-character escape '\\n' (or the '_' sentinel), and the fish script's `echo $metadata[2]\\t$metadata[3]` path never converts that escape back to a real newline, so users would see a literal backslash-n. Demonstrating the *correct* behavior (a real line break shown to the user) requires actually executing the fish shell's completion machinery (`complete`, `commandline`, terminal rendering of descriptions), which is inherently shell/terminal-dependent, nondeterministic across environments, and unavailable in an offline sandbox. The only deterministic Python-side seam is `FishComplete.format_completion`, which by design produces the escaped string \u2014 asserting a real newline there would contradict the intended escaping scheme, not expose the missing unescape in the fish script. Asserting on the fish source template text is also disallowed. Therefore the bug cannot be demonstrated by a deterministic unit test.",
+  "test_path": "",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": "Fish completion descriptions for commands with multi-line help display a literal '\\n' (backslash followed by 'n') instead of breaking the line, because the escape emitted by FishComplete.format_completion is never decoded by the fish script before echoing."
+ }
+}

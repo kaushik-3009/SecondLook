@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 443,
+  "output_tokens": 1355,
+  "cache_read_tokens": 4096,
+  "cache_write_tokens": 0,
+  "latency_ms": 6539,
+  "cost_override": 0.00043150338,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous run failed only because `npx` tried to reach the npm registry (offline sandbox). Run mocha directly from node_modules instead. This test exercises the isBase64 option handling (urlSafe combined with explicit/default padding) through the public validator API.",
+  "test_path": "test/secondlook_isBase64_urlsafe_padding.js",
+  "test_code": "import assert from 'assert';\nimport validator from '../src/index';\n\ndescribe('SecondLook isBase64 urlSafe/padding options', () => {\n  it('honours the urlSafe option independently of the padding option', () => {\n    // url-safe alphabet, no padding chars\n    assert.strictEqual(validator.isBase64('dGVzdA', { urlSafe: true }), true);\n    assert.strictEqual(validator.isBase64('aGVsbG8', { urlSafe: true }), true);\n    assert.strictEqual(validator.isBase64('aGVsbG8', { urlSafe: true, padding: false }), true);\n\n    // explicitly requesting padding with urlSafe must still be honoured\n    assert.strictEqual(validator.isBase64('aGVsbG8=', { urlSafe: true, padding: true }), true);\n    // padded form required -> unpadded string of length % 4 !== 0 must be rejected\n    assert.strictEqual(validator.isBase64('aGVsbG8', { urlSafe: true, padding: true }), false);\n\n    // standard base64 alphabet characters are not url safe\n    assert.strictEqual(validator.isBase64('ab+/', { urlSafe: true }), false);\n    assert.strictEqual(validator.isBase64('a+b/c=', { urlSafe: true, padding: true }), false);\n\n    // padding chars are not accepted when padding is disabled\n    assert.strictEqual(validator.isBase64('aGVsbG8=', { urlSafe: true, padding: false }), false);\n\n    // standard base64 still works\n    assert.strictEqual(validator.isBase64('aGVsbG8='), true);\n    assert.strictEqual(validator.isBase64('aGVsbG8'), false);\n  });\n});\n",
+  "command": "node_modules/.bin/mocha --require @babel/register --reporter dot test/secondlook_isBase64_urlsafe_padding.js",
+  "bug_manifestation": "If the padding option is silently overridden when urlSafe is passed, at least one of the explicit {urlSafe, padding} assertions in this test will fail (e.g. `isBase64('aGVsbG8=', {urlSafe: true, padding: true})` returning false, or `isBase64('aGVsbG8', {urlSafe: true, padding: true})` returning true). If the implementation is correct the test passes."
+ }
+}

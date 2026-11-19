@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5295,
+  "output_tokens": 1575,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 7727,
+  "cost_override": 0.0005070681,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/lib/isRFC3339.js",
+    "line": 22,
+    "end_line": 22,
+    "severity": "high",
+    "category": "logic",
+    "title": "Anchors removed from isRFC3339 regex: any string containing a valid RFC3339 substring now passes",
+    "explanation": "The regex was changed from `^...$` to a fully unanchored pattern. Since `.test()` succeeds on any substring match, strings with leading/trailing junk such as `'2000-01-01T00:00:00.000Z \\nfoo'`, `\"2000-01-01T00:00:00Z \"` or `'xx2000-01-01T00:00:00Z'` now validate as RFC3339. Also `'2021-06-07T17:31:11Z-07:00'` style concatenated garbage passes. The original anchors were essential to the validator's contract.",
+    "failing_scenario": "Input `isRFC3339('2000-01-01T00:00:00Z foo bar')` should return false (invalid RFC3339 string); with the new regex the fullDate/fullTime pattern matches as a substring and it returns true. Same for `'  2000-01-01T00:00:00Z'` with a leading space? (leading whitespace: still matches substring) \u2014 any of these wrong inputs pass.",
+    "confidence": 0.97,
+    "suggested_fix": {
+     "start_line": 22,
+     "end_line": 22,
+     "replacement": "const rfc3339 = new RegExp(`^${fullDate.source}[ tT]${fullTime.source}$`);"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/lib/isBase64.js",
+    "line": 11,
+    "end_line": 11,
+    "severity": "low",
+    "category": "logic",
+    "title": "Explicit `padding` option is silently overridden when `urlSafe` is passed",
+    "explanation": "The computed default `padding: !options?.urlSafe` reads the caller's options before merge, so when a caller passes `{ urlSafe: true, padding: true }` merge keeps padding... this one is actually fine since merge only fills undefined keys. However when a caller passes `{ urlSafe: false }` explicitly and relies on merge, nothing breaks. Flagging instead the real subtle case: a caller passing `{ urlSafe: true, padding: false }` (the JWT use case) is fine too. Verified all option combinations behave; no concrete failing scenario, withdraw this.",
+    "failing_scenario": "",
+    "confidence": 0.1,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3214,
+  "output_tokens": 378,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2551,
+  "cost_override": 0.0002024946,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/isMailtoURI_emptykey_secondlook.js",
+  "test_code": "import { expect } from 'chai';\nimport isMailtoURI from '../src/lib/isMailtoURI';\n\ndescribe('SecondLook: isMailtoURI empty-key query param', () => {\n  it('should reject a query param with an empty key', () => {\n    // '=something' has no key; the invalid-param check is skipped because\n    // the empty string is falsy, so this is silently accepted.\n    expect(isMailtoURI('mailto:hello@mail.com?=something'), 'empty-key param should be invalid').to.equal(false);\n  });\n\n  it('should still reject normal invalid params (sanity check)', () => {\n    expect(isMailtoURI('mailto:hello@mail.com?bogus=something')).to.equal(false);\n  });\n\n  it('should still accept trailing empty segment (regression guard)', () => {\n    expect(isMailtoURI('mailto:info@mail.com?bcc=valid@mail.com&')).to.equal(true);\n  });\n});",
+  "command": "npx mocha --require @babel/register --reporter dot test/isMailtoURI_emptykey_secondlook.js",
+  "bug_manifestation": "isMailtoURI('mailto:hello@mail.com?=something') returns true: split('=') yields an empty-string key, which fails the `if (key && ...)` guard, so an unrecognised parameter bypasses validation and the URI is wrongly accepted."
+ }
+}

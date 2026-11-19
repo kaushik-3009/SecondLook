@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 440,
+  "output_tokens": 352,
+  "cache_read_tokens": 2048,
+  "cache_write_tokens": 0,
+  "latency_ms": 2150,
+  "cost_override": 0.00016554384,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/isDate_secondlook.test.js",
+  "test_code": "const isDate = require('../src/lib/isDate').default;\nconst assert = require('assert');\n\ndescribe('isDate (second look)', () => {\n  it('accepts dot as a date delimiter when the format uses dots', () => {\n    assert.strictEqual(\n      isDate('2020.01.31', { format: 'YYYY.MM.DD', delimiters: ['/', '-', '.'] }),\n      true,\n    );\n  });\n\n  it('keeps accepting slash and dash delimiters', () => {\n    assert.strictEqual(\n      isDate('2020-01-31', { format: 'YYYY-MM-DD', delimiters: ['/', '-'] }),\n      true,\n    );\n  });\n});\n",
+  "command": "./node_modules/.bin/mocha --require @babel/register test/isDate_secondlook.test.js --reporter dot\nnpx --no-install",
+  "bug_manifestation": "isValidFormat regex rejects dot separators, so isDate returns false for a valid date with a dot-delimited format."
+ }
+}

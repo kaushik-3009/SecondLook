@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 575,
+  "output_tokens": 1677,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 7860,
+  "cost_override": 0.00051642954,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_rfc3339_anchoring.js",
+  "test_code": "// Runs as a plain Node script with the repo's Babel require-hook:\n//   node --require @babel/register test/secondlook_rfc3339_anchoring.js\n// mocha/npx cannot be used because mocha is not resolvable in this sandbox.\n\nconst mod = require('../src/index');\nconst validator = mod && mod.default ? mod.default : mod;\n\nlet failures = 0;\n\nfunction check(str, expected) {\n  const actual = validator.isRFC3339(str);\n  if (actual !== expected) {\n    failures += 1;\n    console.error(\n      `FAIL: isRFC3339(${JSON.stringify(str)}) should return ${expected}, got ${actual}`\n    );\n  }\n}\n\n// Correct behaviour: the RFC3339 regex must be anchored to the whole string.\n// With the unanchored regex, every one of these passes as a substring match.\n[\n  '2000-01-01T00:00:00Z foo bar',\n  'foo 2000-01-01T00:00:00Z',\n  '2000-01-01T00:00:00Z\\nfoo',\n  '2000-01-01T00:00:00.000Z junk',\n  'xx2000-01-01T00:00:00Zxx',\n  '2000-01-01T00:00:00Z 2000-01-01T00:00:00Z',\n  ' 2000-01-01T00:00:00Z',\n  '2000-01-01T00:00:00Z ',\n].forEach((s) => check(s, false));\n\n// Valid RFC3339 timestamps must still be accepted.\n[\n  '2000-01-01T00:00:00Z',\n  '2021-06-07T17:31:11Z',\n  '2021-06-07T17:31:11.000Z',\n  '2021-06-07T17:31:11-07:00',\n  '2021-06-07t17:31:11z',\n].forEach((s) => check(s, true));\n\n// Clearly invalid timestamps must still be rejected.\n[\n  '2000-13-01T00:00:00Z',\n  '2000-01-32T00:00:00Z',\n  '2000-01-01T24:00:00Z',\n  '2000-01-01',\n].forEach((s) => check(s, false));\n\nif (failures > 0) {\n  console.error(`\\n${failures} assertion(s) failed`);\n  process.exit(1);\n}\nconsole.log('all assertions passed');",
+  "command": "node --require @babel/register test/secondlook_rfc3339_anchoring.js",
+  "bug_manifestation": "The unanchored rfc3339 regex matches a valid RFC3339 timestamp anywhere inside the input string, so isRFC3339('2000-01-01T00:00:00Z foo bar') and similar strings with surrounding junk return true instead of false."
+ }
+}

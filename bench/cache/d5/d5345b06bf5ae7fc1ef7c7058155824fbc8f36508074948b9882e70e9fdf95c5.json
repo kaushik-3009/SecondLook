@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2967,
+  "output_tokens": 3172,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 18912,
+  "cost_override": 0.00070117938,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/lib/isMailtoURI.js",
+    "line": 29,
+    "end_line": 32,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Empty-string query-param key bypasses the invalid/duplicate-param check",
+    "explanation": "For a query entry like `=something`, `q.split('=')` destructures to `key === ''`, which is falsy, so the `allowedParams` check at line 20 is skipped and `allowedParams.delete('')` is a no-op. The invalid parameter is silently accepted.",
+    "failing_scenario": "Input: `isMailtoURI('mailto:hello@mail.com?=something')`. `q = '=something'` \u2192 `key = ''`, so line 20's check never fires and the function returns `true`, even though `=something` is not a valid mailto header. Expected: `false` (same as `mailto:hello@mail.com?bogus=something`). Note the fix must keep plain empty segments (trailing `&`, per the existing valid test `'mailto:info@mail.com?bcc=valid@mail.com&'`) accepted, e.g. fail only when the segment starts with `=`: `if (q.startsWith('=')) { isParseFailed = true; break; }`.",
+    "confidence": 0.6,
+    "suggested_fix": {
+     "start_line": 16,
+     "end_line": 32,
+     "replacement": "  for (const q of queryParams) {\n    const [key, value] = q.split('=');\n\n    // checked for invalid, duplicated and empty-key query params\n    if (key && !allowedParams.has(key)) {\n      isParseFailed = true;\n      break;\n    }\n\n    if (key === '' && q !== '') {\n      isParseFailed = true;\n      break;\n    }\n\n    if (value && (key === 'cc' || key === 'bcc')) {\n      query[key] = value;\n    }\n\n    if (key) {\n      allowedParams.delete(key);\n    }\n  }"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/lib/isMailtoURI.js",
+    "line": 12,
+    "end_line": 14,
+    "severity": "low",
+    "category": "logic",
+    "title": "Trailing '&' pushes a valid 4-param mailto over the >4 query-param cap",
+    "explanation": "The `queryParams.length > 4` guard counts the empty segment produced by a trailing `&`. A mailto with all four allowed params plus a trailing ampersand is rejected solely because of that artifact, while trailing `&` with fewer params is accepted (test line 14282). Inconsistent treatment of the same trailing-`&` artifact.",
+    "failing_scenario": "Input: `isMailtoURI('mailto:info@mail.com?subject=a&body=b&cc=c@mail.com&bcc=d@mail.com&')`. `split('&')` yields 5 entries (last empty), so line 12 returns `false`. Expected: `true` \u2014 the trailing `&` is empty and each real param is valid (the 3-param variant `'mailto:info@mail.com?bcc=valid@mail.com&'` is accepted as valid in the tests).",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 12,
+     "end_line": 14,
+     "replacement": "  if (queryParams.filter(Boolean).length > 4) {\n    return false;\n  }"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

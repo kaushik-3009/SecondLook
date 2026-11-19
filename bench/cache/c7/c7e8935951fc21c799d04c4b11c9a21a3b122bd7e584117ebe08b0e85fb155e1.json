@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 861,
+  "output_tokens": 1823,
+  "cache_read_tokens": 10496,
+  "cache_write_tokens": 0,
+  "latency_ms": 9150,
+  "cost_override": 0.0007939107,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_slots_pickle.py",
+  "test_code": "from __future__ import absolute_import, division, print_function\n\nimport pickle\n\nimport attr\n\n\n@attr.s(slots=True)\nclass PickleOuter(object):\n    a = attr.ib()\n\n\nclass TestSlotsClassRecreation(object):\n    \"\"\"\n    The slot-recreation path in attr._make.attributes must produce a class\n    that is still fully picklable and still reports its original\n    __qualname__ / __name__ identity.\n    \"\"\"\n\n    def test_pickle_roundtrip_slots_class(self):\n        \"\"\"\n        A slotted attrs class defined at module level must pickle round-trip\n        and the unpickled instance must be of the recreated (slotted) class,\n        not of some non-slotted lookalike.\n        \"\"\"\n        original = PickleOuter(a=1)\n        data = pickle.dumps(original)\n\n        restored = pickle.loads(data)\n\n        assert restored == original\n        assert restored.__class__ is PickleOuter\n        # The class must genuinely be slotted: instances of the recreated\n        # class must not carry a per-instance __dict__.\n        assert not hasattr(restored, \"__dict__\")\n\n    def test_qualname_preserved_on_recreated_class(self):\n        \"\"\"\n        Recreating the class for slots must keep the original __qualname__\n        (when the interpreter has one) consistent with __name__.\n        \"\"\"\n        name = PickleOuter.__name__\n        qualname = getattr(PickleOuter, \"__qualname__\", None)\n\n        assert name == \"PickleOuter\"\n        if qualname is not None:\n            # The qualname must either match the module-level name or be a\n            # dotted path whose last component is the class name.\n            assert qualname.rsplit(\".\", 1)[-1] == \"PickleOuter\"\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider --noconftest tests/test_secondlook_slots_pickle.py",
+  "bug_manifestation": "If the __qualname__ restoration on the recreated slotted class is inconsistent, pickling/unpickling resolves the class incorrectly or the recreated class loses its identity (not slotted, wrong qualname)."
+ }
+}

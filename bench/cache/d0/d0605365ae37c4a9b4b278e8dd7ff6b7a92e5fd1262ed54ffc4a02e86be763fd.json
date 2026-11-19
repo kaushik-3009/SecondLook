@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1709,
+  "output_tokens": 608,
+  "cache_read_tokens": 3200,
+  "cache_write_tokens": 0,
+  "latency_ms": 5522,
+  "cost_override": 0.0003117015,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Previous runs failed on infrastructure (npx network lookup, mocha binary not found). Write a plain Node script using assert instead of mocha, and run it with `node` directly \u2014 no binary lookup or network needed.",
+  "test_path": "test/isMailtoURI_emptykey_secondlook.js",
+  "test_code": "'use strict';\n\n// Plain Node script (no mocha binary needed in the sandbox).\n// Exercises the real isMailtoURI validator for the empty-key query-param bug.\n\nrequire('@babel/register');\nconst assert = require('assert');\nconst isMailtoURI = require('../src/lib/isMailtoURI').default;\n\nlet failures = 0;\nfunction check(label, actual, expected) {\n  try {\n    assert.strictEqual(actual, expected);\n    console.log(`ok - ${label}`);\n  } catch (e) {\n    failures += 1;\n    console.error(`FAIL - ${label}: expected ${expected}, got ${actual}`);\n  }\n}\n\n// BUG: key '' is falsy so the invalid/duplicate-param check on line 20 is\n// skipped, and '=something' is silently accepted.\ncheck('empty-key query param \"=something\" must be rejected',\n  isMailtoURI('mailto:hello@mail.com?=something'), false);\n\n// Sanity: a non-empty unknown key is rejected.\ncheck('unknown key \"bogus=something\" must be rejected',\n  isMailtoURI('mailto:hello@mail.com?bogus=something'), false);\n\n// Regression guards: existing valid behaviour must be preserved.\ncheck('trailing empty segment still accepted',\n  isMailtoURI('mailto:info@mail.com?bcc=valid@mail.com&'), true);\ncheck('plain valid mailto still accepted',\n  isMailtoURI('mailto:hello@mail.com?subject=hi'), true);\n\nif (failures > 0) {\n  process.exit(1);\n}\n",
+  "command": "node test/isMailtoURI_emptykey_secondlook.js",
+  "bug_manifestation": "With the buggy code, isMailtoURI('mailto:hello@mail.com?=something') returns true because the empty-string key is falsy and skips the invalid-param check; the test expects false and fails while the bug is present."
+ }
+}

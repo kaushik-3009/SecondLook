@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1290,
+  "output_tokens": 570,
+  "cache_read_tokens": 2368,
+  "cache_write_tokens": 0,
+  "latency_ms": 5060,
+  "cost_override": 0.00025358652,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Previous run failed because `npx` tried to hit the npm registry (offline sandbox). Use the repo's locally installed mocha/babel binaries directly instead.",
+  "test_path": "test/isMailtoURI_emptykey_secondlook.js",
+  "test_code": "'use strict';\n\nrequire('@babel/register');\nconst { expect } = require('chai');\nconst isMailtoURI = require('../src/lib/isMailtoURI').default;\n\ndescribe('SecondLook: isMailtoURI empty-key query param', () => {\n  it('should reject a query param with an empty key', () => {\n    // '=something' has no key; the invalid-param check is skipped because\n    // the empty string is falsy, so the invalid param is silently accepted.\n    expect(isMailtoURI('mailto:hello@mail.com?=something')).to.equal(false);\n  });\n\n  it('should still reject normal invalid params (sanity check)', () => {\n    expect(isMailtoURI('mailto:hello@mail.com?bogus=something')).to.equal(false);\n  });\n\n  it('should still accept trailing empty segment (regression guard)', () => {\n    expect(isMailtoURI('mailto:info@mail.com?bcc=valid@mail.com&')).to.equal(true);\n  });\n});\n",
+  "command": "node node_modules/.bin/mocha --require @babel/register --reporter dot test/isMailtoURI_emptykey_secondlook.js || node_modules/.bin/mocha --require @babel/register --reporter dot test/isMailtoURI_emptykey_secondlook.js",
+  "bug_manifestation": "isMailtoURI('mailto:hello@mail.com?=something') returns true (expected false) because the falsy empty key bypasses the allowed-params check."
+ }
+}

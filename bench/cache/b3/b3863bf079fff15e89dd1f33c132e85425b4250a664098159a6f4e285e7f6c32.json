@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2412,
+  "output_tokens": 312,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2172,
+  "cost_override": 0.00015712488,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "no",
+  "explanation": "The test fails identically on BASE (exit=1 with the same assertion error: [1, 2] == (1, 2)), so the tuple\u2192list coercion is pre-existing behavior of this codebase version, not a regression introduced by the PR. Note also the test's expectation is questionable: this old `asdict` implementation (line 43-49) has always built a plain list for tuple/list/set values, and the docstring never promises preservation of collection types \u2014 so asserting `d['plain'] == (1, 2)` asserts behavior the function at this version never provided. Whether or not removing `retain_collection_types` is desirable, this test does not demonstrate a bug introduced by this PR."
+ }
+}

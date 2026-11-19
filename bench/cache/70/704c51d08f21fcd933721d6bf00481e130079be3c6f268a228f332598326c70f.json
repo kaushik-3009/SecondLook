@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2016,
+  "output_tokens": 847,
+  "cache_read_tokens": 2304,
+  "cache_write_tokens": 0,
+  "latency_ms": 3803,
+  "cost_override": 0.00033163416,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_asdict_retain_collection_types.py",
+  "test_code": "from __future__ import absolute_import, division, print_function\n\nimport attr\n\n\nclass C(object):\n    pass\n\n\n@attr.s\nclass Inner(object):\n    y = attr.ib()\n\n\n@attr.s\nclass Outer(object):\n    data = attr.ib()\n\n\nclass TestAsdictRetainCollectionTypes(object):\n    \"\"\"\n    ``retain_collection_types`` is a documented public keyword argument of\n    ``attr.asdict`` (versionadded 16.1.0) and must keep working.\n    \"\"\"\n\n    def test_kwarg_accepted(self):\n        \"\"\"\n        Passing ``retain_collection_types=True`` does not raise ``TypeError``.\n        \"\"\"\n        @attr.s\n        class Simple(object):\n            x = attr.ib()\n\n        assert {\"x\": 1} == attr.asdict(Simple(1), retain_collection_types=True)\n\n    def test_retains_tuple_type(self):\n        \"\"\"\n        With ``retain_collection_types=True``, tuple attributes are kept as\n        tuples instead of being converted to lists.\n        \"\"\"\n        result = attr.asdict(\n            Outer((Inner(1), Inner(2))), retain_collection_types=True\n        )\n        assert {\"data\": ({\"y\": 1}, {\"y\": 2})} == result\n        assert isinstance(result[\"data\"], tuple)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider --noconftest tests/test_secondlook_asdict_retain_collection_types.py",
+  "bug_manifestation": "The PR removed the documented public ``retain_collection_types`` keyword from ``attr.asdict``. Calling ``attr.asdict(inst, retain_collection_types=True)`` now raises ``TypeError: asdict() got an unexpected keyword argument 'retain_collection_types'``, where it previously returned a dict with tuples/sets preserved instead of converted to lists."
+ }
+}

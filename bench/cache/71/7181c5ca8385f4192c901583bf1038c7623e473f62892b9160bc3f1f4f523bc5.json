@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 317,
+  "output_tokens": 1298,
+  "cache_read_tokens": 3584,
+  "cache_write_tokens": 0,
+  "latency_ms": 11650,
+  "cost_override": 0.0003950991,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_mailto_trailing_amp.js",
+  "test_code": "// Run with: node -r @babel/register test/secondlook_mailto_trailing_amp.js\n// (uses @babel/register directly because the local mocha binary is unavailable in the sandbox)\nconst assert = require('assert');\nconst validator = require('../src/index').default;\n\n// 4 real params + trailing '&': split('&') yields 5 entries (last one empty),\n// so the `queryParams.length > 4` guard rejects the input solely because of the\n// trailing-ampersand artifact. The trailing '&' is empty, every real param is\n// valid, and the same trailing '&' is accepted when there are fewer params\n// (e.g. 'mailto:info@mail.com?bcc=valid@mail.com&' is valid per the repo tests).\nassert.strictEqual(\n  validator.isMailtoURI('mailto:info@mail.com?subject=a&body=b&cc=c@mail.com&bcc=d@mail.com&'),\n  true,\n  'expected a mailto with 4 valid params and a trailing & to be accepted',\n);\n\n// Consistency: identical input without the trailing '&' is accepted.\nassert.strictEqual(\n  validator.isMailtoURI('mailto:info@mail.com?subject=a&body=b&cc=c@mail.com&bcc=d@mail.com'),\n  true,\n  'expected the same mailto without a trailing & to be accepted',\n);\n\n// Sanity: five real params must still be rejected.\nassert.strictEqual(\n  validator.isMailtoURI('mailto:info@mail.com?subject=a&body=b&cc=c@mail.com&bcc=d@mail.com&subject=z'),\n  false,\n  'expected a mailto with 5 real params to be rejected',\n);\n\nconsole.log('all assertions passed');\n",
+  "command": "node -r @babel/register test/secondlook_mailto_trailing_amp.js",
+  "bug_manifestation": "isMailtoURI('mailto:info@mail.com?subject=a&body=b&cc=c@mail.com&bcc=d@mail.com&') returns false; expected true"
+ }
+}

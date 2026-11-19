@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 618,
+  "output_tokens": 992,
+  "cache_read_tokens": 4352,
+  "cache_write_tokens": 0,
+  "latency_ms": 4364,
+  "cost_override": 0.00038304684,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook_rfc3339_anchor.js",
+  "test_code": "import assert from 'assert';\nimport validator from '../src/index';\n\ndescribe('SecondLook RFC3339 anchors', () => {\n  it('should reject RFC3339 strings with extra surrounding characters', () => {\n    // valid base timestamp\n    assert.strictEqual(validator.isRFC3339('2010-05-02T13:42:10Z'), true);\n    // trailing junk must not be accepted\n    assert.strictEqual(validator.isRFC3339('2010-05-02T13:42:10Z trailing junk'), false);\n    assert.strictEqual(validator.isRFC3339('2010-05-02T13:42:10Zjunk'), false);\n    // leading junk must not be accepted\n    assert.strictEqual(validator.isRFC3339('junk 2010-05-02T13:42:10Z'), false);\n  });\n});\n",
+  "command": "node_modules/mocha/bin/mocha --require @babel/register --reporter dot test/secondlook_rfc3339_anchor.js",
+  "bug_manifestation": "The PR removed the ^ and $ anchors from the rfc3339 regex in src/lib/isRFC3339.js, so the regex no longer requires the whole string to match. Strings like 'junk 2010-05-02T13:42:10Z', '2010-05-02T13:42:10Zjunk' or '2010-05-02T13:42:10Z trailing junk' now return true because the regex finds a valid timestamp somewhere inside the string, instead of being rejected. The previous runs failed for infrastructure reasons only (npx tried to reach the npm registry, and node_modules/.bin/mocha was not found); invoking mocha via its package-local bin path avoids both."
+ }
+}

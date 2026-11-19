@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4632,
+  "output_tokens": 836,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4270,
+  "cost_override": 0.00034488432,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test faithfully emulates the generated fish script: fish command substitution splits `$response` on newlines, so each list element is a single line; the script then runs `string split \\n` on each element, which can never yield 3 fields under the new multi-line format. The test's expectation (fish should complete 'a' and 'b') matches the script's clear intent, and it fails on HEAD exactly as claimed \u2014 the 'plain' lines produce empty values, giving `['', '']`. The BASE failure is not evidence of a pre-existing bug: the test's simulation is keyed to the new multi-line format, and on BASE the old comma-separated format (`plain,a,_`) makes `metadata[0]` never equal 'plain', yielding an empty list for a format-mismatch reason unrelated to the claimed defect. Since the PR changed format_completion to the multi-line format, the fish-completion breakage it causes was introduced by this PR."
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3842,
+  "output_tokens": 440,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2221,
+  "cost_override": 0.00023990076,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_asdict_retain_collection_types.py",
+  "test_code": "from __future__ import absolute_import, division, print_function\n\nimport attr\n\n\n@attr.s\nclass C(object):\n    x = attr.ib()\n\n\nclass TestAsdictRetainCollectionTypes(object):\n    \"\"\"\n    attr.asdict must keep accepting the documented public\n    ``retain_collection_types`` keyword argument (added in 16.1.0).\n    \"\"\"\n\n    def test_kwarg_accepted(self):\n        \"\"\"\n        Passing ``retain_collection_types=True`` does not raise and returns\n        a correct dict.\n        \"\"\"\n        result = attr.asdict(C((1, 2)), retain_collection_types=True)\n        assert {\"x\": (1, 2)} == result\n\n    def test_retains_tuple_type(self):\n        \"\"\"\n        With ``retain_collection_types=True``, tuple attributes are kept as\n        tuples instead of being converted to lists.\n        \"\"\"\n        @attr.s\n        class Inner(object):\n            y = attr.ib()\n\n        @attr.s\n        class Outer(object):\n            data = attr.ib()\n\n        result = attr.asdict(\n            Outer((Inner(1), Inner(2))), retain_collection_types=True\n        )\n        assert {\"data\": ({\"y\": 1}, {\"y\": 2})} == result",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_asdict_retain_collection_types.py",
+  "bug_manifestation": "Calling attr.asdict(inst, retain_collection_types=True) raises TypeError because the keyword argument was removed from the signature. Even without the kwarg, tuple/set attributes are silently converted to lists, changing behaviour."
+ }
+}

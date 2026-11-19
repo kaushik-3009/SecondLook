@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 480,
+  "output_tokens": 602,
+  "cache_read_tokens": 3840,
+  "cache_write_tokens": 0,
+  "latency_ms": 2980,
+  "cost_override": 0.00028548432,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The previous failure was purely infrastructural: the repo-root conftest.py crashes on import because its hypothesis settings API call (`perform_health_check`) is incompatible with the installed hypothesis version, so no test ever ran. The test itself is valid and exercises the tuple-coercion code path in asdict. Re-running with `--noconftest` bypasses the broken conftest; nothing in it is needed by this test (no fixtures, no hypothesis).",
+  "test_path": "tests/test_secondlook_asdict_tuple.py",
+  "test_code": "from __future__ import absolute_import, division, print_function\n\nimport attr\n\n\n@attr.s\nclass Inner(object):\n    x = attr.ib()\n\n\n@attr.s\nclass C(object):\n    plain = attr.ib()\n    nested = attr.ib()\n\n\nclass TestSecondLookAsdictTuple(object):\n    def test_tuple_value_not_coerced_to_list(self):\n        \"\"\"\n        Tuple attribute values keep their type in asdict() output so that\n        cls(**asdict(inst)) == inst round-trips.\n        \"\"\"\n        c = C(plain=(1, 2), nested=(Inner(1), Inner(2)))\n\n        d = attr.asdict(c)\n\n        assert d[\"plain\"] == (1, 2)\n        assert d[\"nested\"] == (Inner(1), Inner(2))\n\n        assert C(**d) == c\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider --noconftest tests/test_secondlook_asdict_tuple.py",
+  "bug_manifestation": "attr.asdict returns {'plain': [1, 2], 'nested': [{...}, {...}]} \u2014 tuples are coerced to lists because retain_collection_types support was removed from the collection branch of asdict, so both assertions and the round-trip C(**d) == c fail."
+ }
+}

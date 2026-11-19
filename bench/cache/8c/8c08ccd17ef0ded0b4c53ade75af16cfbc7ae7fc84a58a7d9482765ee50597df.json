@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2173,
+  "output_tokens": 505,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3088,
+  "cost_override": 0.00018234414,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/isDate_secondlook.test.js",
+  "test_code": "const isDate = require('../../src/lib/isDate').default;\nconst { assert } = require('assert');\n\ndescribe('isDate (second look)', () => {\n  it('accepts dot-separated formats', () => {\n    assert.strictEqual(\n      isDate('2020.01.31', { format: 'YYYY.MM.DD', delimiters: ['.'] }),\n      true,\n    );\n  });\n});",
+  "command": "npx mocha --require @babel/register test/isDate_secondlook.test.js",
+  "bug_manifestation": "After the PR, isValidFormat rejects 'YYYY.MM.DD' because '.' was removed from the separator character class, so isDate short-circuits and returns false for a valid date."
+ }
+}

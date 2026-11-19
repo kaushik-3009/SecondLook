@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 15759,
+  "output_tokens": 2652,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 14339,
+  "cost_override": 0.00113834754,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/click/shell_completion.py",
+    "line": 184,
+    "end_line": 195,
+    "severity": "high",
+    "category": "logic",
+    "title": "Fish script now emits multi-line records but the for-loop iterates one line at a time",
+    "explanation": "The new format_completion emits one completion as three separate lines (`type\\nvalue\\nhelp`, line 438). In the fish script, `$response` is populated from a command substitution, so it is a list where each *line* is a separate element. `for completion in $response` therefore iterates over individual lines, not over whole completions: `string split \\n $completion` (line 184) can never produce 3 fields. On the iteration that receives the `plain` line, `$metadata[2]`/`$metadata[3]` are empty so nothing useful is completed (and for commands with help, `test $metadata[3] != \"_\"` is true, echoing an empty value + tab). On the subsequent value/help lines, `metadata[1]` is not dir/file/plain and the lines are silently dropped. Net effect: fish shell completion returns no completions (or garbage) for every command. The old comma+tab single-line-per-completion format was specifically chosen so each list element was a complete record; the new format breaks that invariant.",
+    "failing_scenario": "Generate the fish script for a Group with commands a (no help) and b (help 'bee'), run it in fish with COMP_WORDS='' and COMP_CWORD=''. Response text is `plain\\na\\n_\\nplain\\nb\\nbee\\n`. The for loop iterates over ['plain', 'a', '_', 'plain', 'b', 'bee']: the 'a'/'b' lines fail every `test $metadata[1]` check and are dropped, and the 'plain' lines echo `$metadata[2]` which is empty. Expected: fish's complete receives candidates 'a' and 'b'.",
+    "confidence": 0.72,
+    "suggested_fix": {
+     "start_line": 184,
+     "end_line": 195,
+     "replacement": "  \n   Keep one record per element by rejoining fields with a separator that is\n   legal inside a line, e.g. change format_completion back to a single-line\n   `type,value\\thelp` frame and revert this script to the original\n   `string split \",\" $completion` / tab-echo logic, unescaping any literal\n   \"\\\\n\" sequences produced by format_completion."
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/click/shell_completion.py",
+    "line": 437,
+    "end_line": 437,
+    "severity": "low",
+    "category": "logic",
+    "title": "Escaped newlines are never unescaped, so help text shows literal backslash-n in fish",
+    "explanation": "format_completion replaces real newlines in help with the two-character sequence `\\n` (line 437), but the fish script (lines 184-195) never unescapes it, and fish's `complete ... --description` will display the literal characters backslash+n to the user. The old code had the same flaw only for the rarer multi-line-help case, so this is a pre-existing cosmetic wart carried over rather than fixed; flagging only because the PR's stated goal is to make multi-line help round-trip correctly.",
+    "failing_scenario": "A command with help text \"line1\\nline2\" produces a fish completion whose description renders as 'line1\\nline2' (literal backslash-n) instead of a line break.",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 191,
+     "end_line": 195,
+     "replacement": "  \n   if test $metadata[3] != \"_\";\n       echo $metadata[2]\\t(string replace '\\\\n' '\\n' $metadata[3]);\n   else;\n       echo $metadata[2];\n   end;"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "src/click/core.py",
+    "line": 1629,
+    "end_line": 1633,
+    "severity": "low",
+    "category": "logic",
+    "title": "Brackets in chained metavar may alter parsing-independent consumers",
+    "explanation": "For chain=True groups with invoke_without_command=True the metavar changed from `COMMAND1 [ARGS]... [COMMAND2 [ARGS]...]...` to `[COMMAND1] [ARGS]... [COMMAND2 [ARGS]...]...`. This only affects the usage/help string, which is intended. However, for chained groups the first command is still effectively optional only if invoke_without_command is set; when it is False the code correctly keeps `COMMAND1`. No incorrect runtime behaviour was found for core.py; listed only because downstream tests asserting exact usage strings for chained groups would need updating. Reviewer should drop this candidate if existing tests pass.",
+    "failing_scenario": "None at runtime; usage-string-only change.",
+    "confidence": 0.1,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3184,
+  "output_tokens": 448,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2588,
+  "cost_override": 0.0002139984,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "A trailing '&' creates an empty query segment that counts toward the 4-param cap, so a valid mailto with all four params plus a trailing '&' is rejected, while the same trailing '&' with fewer params is accepted (existing test line 14282). Correct behaviour should accept it.",
+  "test_path": "test/secondlook.mailto_trailing_amp.test.js",
+  "test_code": "import { expect } from 'chai';\nimport validator from '../src/index';\n\ndescribe('SecondLook: isMailtoURI trailing ampersand', () => {\n  it('should accept a mailto with 4 params and a trailing &', () => {\n    expect(validator.isMailtoURI('mailto:info@mail.com?subject=a&body=b&cc=c@mail.com&bcc=d@mail.com&')).to.equal(true);\n  });\n\n  it('should accept a mailto with no params and a trailing & (consistency with fewer-param case)', () => {\n    expect(validator.isMailtoURI('mailto:info@mail.com?subject=something&body=b&cc=c@mail.com&')).to.equal(true);\n  });\n\n  it('should still reject 5 real params', () => {\n    expect(validator.isMailtoURI('mailto:info@mail.com?subject=a&body=b&cc=c@mail.com&bcc=d@mail.com&subject=z')).to.equal(false);\n  });\n});\n",
+  "command": "npx mocha --require @babel/register --reporter dot test/secondlook.mailto_trailing_amp.test.js",
+  "bug_manifestation": "isMailtoURI('mailto:info@mail.com?subject=a&body=b&cc=c@mail.com&bcc=d@mail.com&') returns false (queryParams.length is 5 due to the empty trailing segment), though all four params are valid and trailing '&' with fewer params is accepted; expected true."
+ }
+}
