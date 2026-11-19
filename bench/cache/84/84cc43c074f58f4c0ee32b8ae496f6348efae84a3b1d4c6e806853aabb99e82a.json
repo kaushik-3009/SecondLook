@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4713,
+  "output_tokens": 215,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2981,
+  "cost_override": 0.00023513094,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "All three tests pass on BASE and fail on HEAD with exactly the predicted mechanism: `iterables * repeat` duplicates the same one-shot iterator reference, so `map(tuple, ...)` (gray_product) or `map(iter, ...)` (partial_product) yields an exhausted iterator for the later copies, triggering ValueError or wrong output. The expectations are correct per the documented contract ('gray_product('AB', repeat=3) is equivalent to gray_product('AB','AB','AB')' and analogous wording for partial_product), and the failure occurs only with the new repeat-handling code at line 4900/4942."
+ }
+}

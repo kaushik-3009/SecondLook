@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 671,
+  "output_tokens": 648,
+  "cache_read_tokens": 11264,
+  "cache_write_tokens": 0,
+  "latency_ms": 4175,
+  "cost_override": 0.00060314562,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_dict_container.py",
+  "test_code": "# -*- coding: utf-8 -*-\n# Compatibility shim: this repo (marshmallow 2.x) uses ``collections.Mapping``,\n# which was removed in Python 3.10. Aliasing it onto ``collections.abc`` lets the\n# library import under modern interpreters without touching the library code, so\n# the Dict field's serialization logic can actually be exercised.\nimport collections\nimport collections.abc\n\nif not hasattr(collections, 'Mapping'):\n    collections.Mapping = collections.abc.Mapping\n\nimport unittest\n\nfrom marshmallow import fields, ValidationError\n\n\nclass TestSecondLookDictContainer(unittest.TestCase):\n\n    def test_deserialize_with_values_instance(self):\n        field = fields.Dict(values=fields.Float())\n        self.assertEqual(field.deserialize({'a': '1.2', 'b': '2'}),\n                         {'a': 1.2, 'b': 2.0})\n\n    def test_deserialize_with_values_class(self):\n        field = fields.Dict(values=fields.Int)\n        self.assertEqual(field.deserialize({'a': '1'}), {'a': 1})\n\n    def test_deserialize_no_values(self):\n        field = fields.Dict()\n        self.assertEqual(field.deserialize({'a': 'x'}), {'a': 'x'})\n\n    def test_deserialize_invalid_value_raises_validationerror(self):\n        field = fields.Dict(values=fields.Int())\n        with self.assertRaises(ValidationError):\n            field.deserialize({'a': 'notanint'})\n\n    def test_serialize_with_values(self):\n        field = fields.Dict(values=fields.Str())\n        self.assertEqual(field.serialize('d', {'d': {'a': 1}}), {'a': '1'})\n\n    def test_serialize_with_values_uses_value_container(self):\n        # The _serialize path also dereferences the container attribute when a\n        # values field is supplied; it must convert items, not raise.\n        field = fields.Dict(values=fields.Str())\n        self.assertEqual(field._serialize({'a': 1}, 'd', {'d': {'a': 1}}),\n                         {'a': '1'})\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "python -m unittest -v tests.test_secondlook_dict_container",
+  "bug_manifestation": "```\nAttributeError: 'Dict' object has no attribute 'container'\n```"
+ }
+}

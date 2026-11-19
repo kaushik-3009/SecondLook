@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9446,
+  "output_tokens": 5599,
+  "cache_read_tokens": 4608,
+  "cache_write_tokens": 0,
+  "latency_ms": 33392,
+  "cost_override": 0.00159971724,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The PR removes the '+1' from `_post_epoch_days_before_year`, shifting all day computations one day earlier. The PR compensates in `_ymd2ord` and in the julian branch of `_DayOffset.year_to_epoch`, but not for non-julian ('n' format) day offsets, and not in `_near_new_year`. This is directly observable through the public `tz.tzstr` API with a POSIX TZ string using plain (non-'J') day-of-year rules, and via the 'J59' leap-year edge case.",
+  "test_path": "tests/test_secondlook_tzstr_dayoffset.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Regression test: POSIX TZ strings using non-julian day-of-year rules\nmust resolve transitions on the correct day, and 'J' rules must never\ncount February 29.\"\"\"\n\nfrom datetime import datetime, timedelta\n\nfrom dateutil import tz\n\n\ndef test_tzstr_plain_day_offset_transition_date():\n    # Day 45 (0-based, never counts Feb 29) in 2019 is Feb 15.\n    t = tz.tzstr('EST5EDT,45/2,300/2')\n\n    before = datetime(2019, 2, 14, 12, 0, tzinfo=t)\n    on = datetime(2019, 2, 15, 12, 0, tzinfo=t)\n\n    assert before.utcoffset() == timedelta(hours=-5)\n    assert on.utcoffset() == timedelta(hours=-4)\n\n\ndef test_tzstr_julian_day_skips_feb_29():\n    # J59 is Feb 28 even in a leap year (Feb 29 is never counted by 'J').\n    t = tz.tzstr('EST5EDT,J59/2,J300/2')\n\n    feb28 = datetime(2020, 2, 28, 12, 0, tzinfo=t)\n    feb29 = datetime(2020, 2, 29, 12, 0, tzinfo=t)\n\n    assert feb28.utcoffset() == timedelta(hours=-5)\n    assert feb29.utcoffset() == timedelta(hours=-5)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_tzstr_dayoffset.py",
+  "bug_manifestation": "With the off-by-one `_post_epoch_days_before_year`, the non-julian day offset resolves its transition one day early (so 2019-02-14 12:00 is wrongly reported as EDT, failing the first test), and the julian 'J59' rule in a leap year shifts to Feb 29 (so 2020-02-29 12:00 is wrongly reported as EDT, failing the second test)."
+ }
+}

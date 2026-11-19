@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4458,
+  "output_tokens": 147,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1632,
+  "cost_override": 0.00021214116,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test expects repeat=2 on a one-shot iterator to behave like partial_product('AB','AB'), which matches the documented contract ('repeat ... equivalent to partial_product('AB', 'AB', 'AB')'). HEAD's `iterables * repeat` replicates references for an iterator, so both slots share one exhausted iterator and output truncates to [('A','B')]. BASE passes (old code materialized tuples), so the regression was introduced by this PR."
+ }
+}

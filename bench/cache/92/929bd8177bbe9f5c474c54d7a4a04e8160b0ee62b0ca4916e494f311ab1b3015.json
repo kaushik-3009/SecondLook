@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4666,
+  "output_tokens": 163,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1208,
+  "cost_override": 0.00022370436,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "no",
+  "explanation": "The test fails on HEAD, but it fails identically on BASE (same assertion, same date 2020-02-28). Since the failure predates the PR, it cannot demonstrate a bug introduced by this PR's change to `_near_new_year`. Also, the claim concerns `_get_trans_info_fromutc`/`_near_new_year` bounds, while the failing test exercises the local-time `_get_trans_info` path via `tzstr`; the passing first test (non-julian day offset) contradicts the claimed off-by-one in that code path."
+ }
+}

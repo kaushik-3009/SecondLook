@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 970,
+  "output_tokens": 2356,
+  "cache_read_tokens": 12288,
+  "cache_write_tokens": 0,
+  "latency_ms": 15965,
+  "cost_override": 0.00096827148,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_dayoffset_n2.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Second-look test: drive _DayOffset.year_to_epoch (non-Julian 'n' rule)\nthrough the actual code in src/dateutil/tz/_tzfile.py.\n\nThe PR removed the '+1' from _post_epoch_days_before_year.  The M-form\ncompensated by removing the '-1' from _ymd2ord, but the non-Julian 'n'\nform of _DayOffset.year_to_epoch adds a 0-based day-of-year directly, so\nthose epochs are now computed one day early.\n\nWe deliberately put the repository checkout first on sys.path and assert\nthat the module under test is loaded from it, so the test cannot silently\nrun against a different installed copy of dateutil.\n\"\"\"\nimport os\nimport sys\nfrom datetime import datetime, timedelta, timezone\n\n_REPO_ROOT = os.path.abspath(\n    os.path.join(os.path.dirname(__file__), os.pardir)\n)\n_SRC = os.path.join(_REPO_ROOT, \"src\")\nif _SRC not in sys.path:\n    sys.path.insert(0, _SRC)\n\nfrom dateutil import tz  # noqa: E402\nimport dateutil.tz._tzfile as tzfile_mod  # noqa: E402\n\n\nUTC = timezone.utc\n\n\ndef test_module_is_loaded_from_the_repository():\n    # Guard against running against a stale installed copy: the code the\n    # claim is about must be the code in this checkout.\n    src_root = os.path.realpath(_SRC)\n    assert os.path.realpath(tzfile_mod.__file__).startswith(src_root)\n    assert os.path.realpath(tz.__file__).startswith(src_root)\n\n\ndef test_dayoffset_n_day_50_is_feb_20_not_feb_19():\n    # POSIX 'n' form counts days from 0 and includes Feb 29, so d=50 in the\n    # non-leap year 2021 is day-of-year 51 = February 20.  Default\n    # transition time is 02:00 local.  This executes the\n    # `epoch = (days_before_year + d) * 86400` line via _DayOffset.\n    off = tzfile_mod._DayOffset(50, julian=False)\n    epoch = off.year_to_epoch(2021)\n    assert datetime.fromtimestamp(epoch, UTC) == datetime(\n        2021, 2, 20, 2, 0, tzinfo=UTC\n    )\n\n\ndef test_tzstr_n_rule_dst_start_on_correct_day():\n    # Behavioural check of the same code through the public API: the DST\n    # start must be Feb 20, 2021 at 02:00 local, not Feb 19.\n    tzi = tz.tzstr(\"EST5EDT,50,300\")\n\n    before = datetime(2021, 2, 20, 1, 0, tzinfo=tzi)\n    assert before.utcoffset() == timedelta(hours=-5)\n    assert before.tzname() == \"EST\"\n\n    after = datetime(2021, 2, 20, 3, 0, tzinfo=tzi)\n    assert after.utcoffset() == timedelta(hours=-4)\n    assert after.tzname() == \"EDT\"\n\n    # The entire day before the transition must be standard time.\n    day_before = datetime(2021, 2, 19, 23, 0, tzinfo=tzi)\n    assert day_before.utcoffset() == timedelta(hours=-5)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_dayoffset_n2.py",
+  "bug_manifestation": "Non-Julian (n-form) TZ rule transitions are computed one day early: _DayOffset.year_to_epoch uses the shifted _post_epoch_days_before_year without the compensating '-1' removal that only applies to the M-form via _ymd2ord."
+ }
+}

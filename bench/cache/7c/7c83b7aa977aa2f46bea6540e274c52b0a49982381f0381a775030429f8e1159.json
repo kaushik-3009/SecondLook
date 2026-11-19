@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11981,
+  "output_tokens": 3419,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 19016,
+  "cost_override": 0.00112097502,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_j59_leap.py",
+  "test_code": "# -*- coding: utf-8\n\"\"\"Regression test: 'Jn' Julian day rules must never count February 29.\n\nJ59 in a leap year is February 28 (J60 is always March 1). The refactor of\n_DayOffset.year_to_epoch dropped the 1-based -> 0-based conversion but kept\nthe leap-year correction at d >= 59, so J59 in a leap year lands on\nFebruary 29 instead of February 28, shifting the transition by one day.\n\"\"\"\n\nfrom datetime import datetime, timedelta\n\nimport pytest\n\nfrom dateutil import tz\n\n\nTZ_STR = \"EST5EDT,J59,J300\"\n\n\ndef test_j59_leap_year_transition_is_feb_28():\n    tzinfo_obj = tz.gettz(TZ_STR)\n    assert tzinfo_obj is not None\n\n    # DST starts at 02:00 local time on J59. In the leap year 2020,\n    # J59 is February 28, so noon on Feb 28 is already in EDT (-4).\n    noon_feb_28 = datetime(2020, 2, 28, 12, 0, tzinfo=tzinfo_obj)\n    assert noon_feb_28.utcoffset() == timedelta(hours=-4)\n    assert noon_feb_28.tzname() == \"EDT\"\n\n\ndef test_j59_leap_year_day_before_transition_is_est():\n    tzinfo_obj = tz.gettz(TZ_STR)\n    assert tzinfo_obj is not None\n\n    noon_feb_27 = datetime(2020, 2, 27, 12, 0, tzinfo=tzinfo_obj)\n    assert noon_feb_27.utcoffset() == timedelta(hours=-5)\n    assert noon_feb_27.tzname() == \"EST\"\n\n\ndef test_j60_leap_year_is_march_1():\n    # Sanity: J60 must always be March 1, even in leap years.\n    tzinfo_obj = tz.gettz(TZ_STR)\n    assert tzinfo_obj is not None\n\n    noon_feb_29 = datetime(2020, 2, 29, 12, 0, tzinfo=tzinfo_obj)\n    assert noon_feb_29.utcoffset() == timedelta(hours=-4)\n    assert noon_feb_29.tzname() == \"EDT\"\n\n\ndef test_j59_non_leap_year_is_feb_28():\n    # Sanity: in a non-leap year J59 is Feb 28 as well.\n    tzinfo_obj = tz.gettz(TZ_STR)\n    assert tzinfo_obj is not None\n\n    noon_feb_28_2019 = datetime(2019, 2, 28, 12, 0, tzinfo=tzinfo_obj)\n    assert noon_feb_28_2019.utcoffset() == timedelta(hours=-4)\n    assert noon_feb_28_2019.tzname() == \"EDT\"\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_j59_leap.py",
+  "bug_manifestation": "With the new code, the leap-year correction triggers at raw day number d >= 59 instead of d - 1 >= 59 (i.e. Jn >= 60). Since the '-1' conversion was dropped, J59 in a leap year is mapped to 0-based day 59 (February 29) instead of day 58 (February 28). A TZ rule like 'EST5EDT,J59,J300' therefore starts DST on Feb 29 rather than Feb 28 in leap years, so datetime(2020, 2, 28, 12) with the zone reports EST/-5 instead of EDT/-4, failing test_j59_leap_year_transition_is_feb_28."
+ }
+}

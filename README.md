@@ -45,6 +45,7 @@ plus clean pull requests to count false alarms. Full methodology on the [benchma
 | Reviewer | PRs | Precision | False comments / clean PR | Bugs found | Cost / PR |
 |---|---:|---:|---:|---:|---:|
 | **GLM-5.3-Flash** | 275 | 59% | 0.31 | 53% | $0.0027 |
+| GLM-5.3-Flash, 0.6.0 pipeline (sample) | 39 | 70% | 0.13 | 54% | $0.0023 |
 | GLM-5.3-Flash, no test execution | 275 | 61% | 0.41 | 69% | $0.0001 |
 | GLM-5.3-Flash, diff only (no repo context) | 39 | 57% | 0.13 | 50% | $0.0023 |
 | ERNIE 5.5 Flash | 30 | 69% | 0.08 | 50% | free |
@@ -52,6 +53,8 @@ plus clean pull requests to count false alarms. Full methodology on the [benchma
 | Naive baseline (comment on the largest change) | 275 | 17% | 1.00 | 29% | free |
 
 Comments confirmed by a failing test were **65%** precise, versus 53% for those that could only be reasoned about. Precision is a lower bound: a comment counts as correct only when it lands within three lines of the known fix.
+
+The 0.6.0 pipeline was run on a 39-PR sample; on those same pull requests 0.5.0 had 60% precision and 0.27 false comments per clean PR, against 70% and 0.13 for 0.6.0, with the same share of bugs found.
 
 Running tests is a trade: without it the same model posts more and finds more bugs (69% vs 53%) at similar precision, but also comments on more clean pull requests (0.41 vs 0.31 false comments each). With tests, a comment that's posted comes with its proof, and `min_tier: confirmed` posts only those.
 <!-- bench:end -->

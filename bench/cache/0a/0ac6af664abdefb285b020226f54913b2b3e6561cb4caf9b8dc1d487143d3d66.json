@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 993,
+  "output_tokens": 1732,
+  "cache_read_tokens": 11776,
+  "cache_write_tokens": 0,
+  "latency_ms": 12875,
+  "cost_override": 0.0008347779,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The suspected off-by-one for J59 in leap years is a deterministic logic bug in `_DayOffset.year_to_epoch` and can be reproduced through the public `tz.tzstr` API (which routes into `_parse_tz_str` \u2192 `_DayOffset.year_to_epoch`).",
+  "test_path": "tests/test_secondlook_j59_leap_year_to_epoch.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Regression test for Julian 'Jn' day-of-year rules in leap years.\n\nPer POSIX TZ strings, 'Jn' counts days 1..365 without ever counting\nFebruary 29, so J59 is February 28 in every year (leap or not), and J60\nis always March 1.  The refactor of ``_DayOffset.year_to_epoch`` dropped\nthe 1-based -> 0-based conversion but kept the leap-year ``d >= 59``\nboost, which shifts the J59 transition to February 29 in leap years.\n\nThis test drives ``dateutil.tz.tzstr`` (the public API, which routes\nthrough ``_parse_tz_str`` -> ``_DayOffset.year_to_epoch``) and checks\nthe DST transition date in the leap year 2020.\n\"\"\"\n\nfrom datetime import datetime, timedelta\n\nfrom dateutil import tz\n\n\nTZ_STR = \"EST5EDT,J59,J300\"\n\n\ndef _tz():\n    return tz.tzstr(TZ_STR)\n\n\ndef test_year_to_epoch_j59_is_feb_28_in_leap_year():\n    # Directly exercise _DayOffset.year_to_epoch via the parsed rule:\n    # the DST start rule (J59, default 02:00) must land on 2020-02-28\n    # 02:00 local (i.e. day-of-epoch offset of Feb 28), not Feb 29.\n    tz_obj = _tz()\n    epoch = tz_obj._start.year_to_epoch(2020)\n\n    expected = (\n        datetime(2020, 2, 28, 2, 0) - datetime(1970, 1, 1)\n    ) // timedelta(seconds=1)\n    assert epoch == expected\n\n\ndef test_j59_dst_starts_feb_28_in_leap_year():\n    # Transition is 02:00 local on J59 = Feb 28 (2020 is a leap year),\n    # so any time at/after 02:00 Feb 28 is EDT.\n    tz_obj = _tz()\n    dt = datetime(2020, 2, 28, 12, 0, tzinfo=tz_obj)\n    assert dt.utcoffset() == timedelta(hours=-4)\n    assert dt.tzname() == \"EDT\"\n\n\ndef test_j59_before_transition_feb_28_is_est():\n    # 01:00 on Feb 28, 2020 is before the 02:00 transition -> EST.\n    tz_obj = _tz()\n    dt = datetime(2020, 2, 28, 1, 0, tzinfo=tz_obj)\n    assert dt.utcoffset() == timedelta(hours=-5)\n    assert dt.tzname() == \"EST\"\n\n\ndef test_j60_is_march_1_even_in_leap_year():\n    # Sanity check: J60 must be March 1 in a leap year too.\n    tz_obj = _tz()\n    dt = datetime(2020, 3, 1, 12, 0, tzinfo=tz_obj)\n    assert dt.utcoffset() == timedelta(hours=-4)\n    assert dt.tzname() == \"EDT\"\n\n\ndef test_j59_feb_29_does_not_shift_backwards():\n    # Feb 29 exists in 2020 and is after J59 -> already in DST.\n    tz_obj = _tz()\n    dt = datetime(2020, 2, 29, 12, 0, tzinfo=tz_obj)\n    assert dt.utcoffset() == timedelta(hours=-4)\n    assert dt.tzname() == \"EDT\"\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_j59_leap_year_to_epoch.py",
+  "bug_manifestation": "With the PR's code, `tz.tzstr('EST5EDT,J59,J300')._start.year_to_epoch(2020)` returns the epoch for 2020-02-29 02:00 instead of 2020-02-28 02:00, so datetimes on Feb 28 (which should be in EDT after the 02:00 transition) report EST; the test's first two assertions fail."
+ }
+}

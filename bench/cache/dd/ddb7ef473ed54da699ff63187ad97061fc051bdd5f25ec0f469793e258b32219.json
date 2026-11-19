@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13971,
+  "output_tokens": 557,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4484,
+  "cost_override": 0.0006823773,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_partial_product_repeat.py",
+  "test_code": "from __future__ import annotations\n\nfrom unittest import TestCase\n\nimport more_itertools as mi\n\n\nclass SecondLookPartialProductRepeatTests(TestCase):\n    def test_repeat_with_one_shot_iterator(self):\n        \"\"\"partial_product(..., repeat=n) must work even when the input\n        is a one-shot iterator: each repeated slot should get an independent,\n        fully-materialized copy of the input.\"\"\"\n        actual = list(mi.partial_product(iter('AB'), repeat=2))\n        expected = [\n            ('A', 'A'),\n            ('B', 'A'),\n            ('B', 'B'),\n        ]\n        self.assertEqual(actual, expected)\n\n    def test_repeat_with_lists(self):\n        actual = list(mi.partial_product('AB', repeat=2))\n        expected = [('A', 'A'), ('B', 'A'), ('B', 'B')]\n        self.assertEqual(actual, expected)\n\n\nif __name__ == '__main__':\n    from unittest import main\n    main(verbosity=2)\n",
+  "command": "python -m unittest tests.test_secondlook_partial_product_repeat -v",
+  "bug_manifestation": "With HEAD's `iterators = tuple(map(iter, iterables * repeat))`, `iterables * repeat` on a one-shot iterator like `iter('AB')` is just a tuple of 2 references to the SAME iterator object (since `tuple * n` just replicates references and `iter(it)` is idempotent for iterators). So both slots consume from one exhausted iterator, yielding only 1 item before the next call to `next(it)` raises StopIteration for the second slot, truncating the output to just [('A', 'A')] instead of all 4 expected tuples."
+ }
+}

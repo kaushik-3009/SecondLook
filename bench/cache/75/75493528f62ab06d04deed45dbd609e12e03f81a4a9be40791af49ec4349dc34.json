@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13561,
+  "output_tokens": 276,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2825,
+  "cost_override": 0.00061414254,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_gray_product.py",
+  "test_code": "from unittest import TestCase\n\nimport more_itertools as mi\n\n\nclass GrayProductRepeatTests(TestCase):\n    def test_repeat_with_one_shot_iterable(self):\n        gen = iter('AB')\n        expected = list(mi.gray_product('AB', 'AB'))\n        self.assertEqual(list(mi.gray_product(gen, repeat=2)), expected)\n\n    def test_partial_product_repeat_with_one_shot_iterable(self):\n        gen = iter('AB')\n        expected = list(mi.partial_product('AB', 'AB'))\n        self.assertEqual(list(mi.partial_product(gen, repeat=2)), expected)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_gray_product.py",
+  "bug_manifestation": "list(mi.gray_product(gen, repeat=2)) raises ValueError('each iterable must have two or more items') on the new code (the generator is consumed by the first tuple() in the map and the second tuple() sees it empty), whereas previously it returned the same 4-tuple product as gray_product('AB','AB')."
+ }
+}

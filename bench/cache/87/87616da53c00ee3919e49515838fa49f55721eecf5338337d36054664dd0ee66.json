@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4200,
+  "output_tokens": 164,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1232,
+  "cost_override": 0.00020451024,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "parse('0014-Jan-25') legitimately should yield year=14; '0014' is a 4-digit token labelled 'Y' (century_specified), and the test expectation matches the documented/obvious behaviour. On HEAD, resolve_ymd's mstridx==1 branch relies on the numeric self[0] > 31 heuristic (14 \u2264 31), so it takes the day-first path and returns (25, 1, 14). The test passes on BASE, showing the regression was introduced by this PR."
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3621,
+  "output_tokens": 162,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2228,
+  "cost_override": 0.0001800711,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises the real code with a fetch mock (the fetch option is a supported extension point, not a mock of ky itself) and asserts the documented semantics: `retry.limit: 1` should yield the initial request plus one retry (2 fetches). On HEAD the `<` condition in `_calculateRetryDelay` makes retryCount reach 1 but the check `1 < 1` fails, so no retry occurs (1 fetch). On BASE (`<=`) the test passes with 2 fetches, confirming the regression was introduced by this PR."
+ }
+}

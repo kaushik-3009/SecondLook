@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7222,
+  "output_tokens": 392,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3100,
+  "cost_override": 0.00037169748,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "Demonstrable by temporarily stubbing Raw.__init__ to return a value; correct code must not propagate that return into Selection.__init__.",
+  "test_path": "tests/test_secondlook_selection_init_return.py",
+  "test_code": "```python\nfrom marshmallow import fields\n\n\ndef test_selection_init_does_not_return_super_result(monkeypatch):\n    def fake_init(self, *args, **kwargs):\n        return 42\n    monkeypatch.setattr(fields.Raw, '__init__', fake_init)\n    # Correct code: the plain call to super().__init__ is a statement, so\n    # Selection.__init__ returns None even if the parent returns a value.\n    f = fields.Selection(('a', 'b'))\n    assert f is not None\n    assert f.selection == ('a', 'b')\n    assert f.__init__ is not None  # instantiation did not raise\n```",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_selection_init_return.py",
+  "bug_manifestation": "With the buggy `return super(...).__init__(...)`, instantiating `fields.Selection` raises `TypeError: __init__() should return None, not 'int'` when the parent __init__ returns a non-None value. The fixed code uses a bare super call and succeeds."
+ }
+}

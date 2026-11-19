@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10912,
+  "output_tokens": 1345,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 8197,
+  "cost_override": 0.00069872616,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "dateutil/tz/_common.py",
+    "line": 92,
+    "end_line": 92,
+    "severity": "high",
+    "category": "error-handling",
+    "title": "replace(fold=...) passes unknown `fold` kwarg to constructor on Python < 3.6",
+    "explanation": "If the caller explicitly passes fold (e.g. fold=1) on a pre-PEP-495 Python, `kwargs` still contains 'fold' when `dt_class(**kwargs)` is called. Neither `_DatetimeWithFold` nor plain `datetime` on those versions accepts a `fold` keyword, so the call raises `TypeError: ... unexpected keyword argument 'fold'`. `fold` must be popped from kwargs before construction (it is only used to pick the class).",
+    "failing_scenario": "On Python 2.7/3.5 with dateutil < 2.7 timezone support: `dt = tz.tzlocal().localize(datetime(...))` producing a `_DatetimeWithFold` in a fold, then `dt.replace(fold=1)` \u2192 `TypeError`. Expected: returns an equivalent `_DatetimeWithFold`.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 90,
+     "end_line": 92,
+     "replacement": "            fold = kwargs.pop('fold', 1)\n\n            dt_class = self.__class__ if fold else datetime\n\n            return dt_class(**kwargs)"
+    },
+    "rule_id": "lang/call-semantics"
+   },
+   {
+    "path": "dateutil/tz/_common.py",
+    "line": 80,
+    "end_line": 84,
+    "severity": "low",
+    "category": "error-handling",
+    "title": "More than 8 positional arguments are silently ignored",
+    "explanation": "`zip(args, argnames)` silently drops any positional arguments beyond the 8 argnames. CPython's `datetime.replace` raises `TypeError: Too many positional arguments` in that case. Similarly, an unrecognized keyword like `foo=1` is not rejected here and will surface as a confusing TypeError only at construction.",
+    "failing_scenario": "On Python < 3.6: `d = _DatetimeWithFold(2015, 11, 1, 1, 30); d.replace(2016, 1, 2, 3, 4, 5, 6, None, 0)` \u2014 the 9th argument is silently dropped and a valid datetime is returned; CPython would raise `TypeError`. The extra argument's intended `fold` is ignored.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 80,
+     "end_line": 82,
+     "replacement": "            if len(args) > len(argnames):\n                raise TypeError(\n                    'Too many positional arguments: {}'.format(len(args)))\n\n            for arg, argname in zip(args, argnames):\n                if argname in kwargs:\n                    raise TypeError('Duplicate argument: {}'.format(argname))"
+    },
+    "rule_id": "lang/call-semantics"
+   }
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12034,
+  "output_tokens": 278,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2135,
+  "cost_override": 0.0005510142,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "dateutil/test/test_secondlook_small_year.py",
+  "test_code": "from dateutil.parser import parse\n\n\ndef test_parse_small_year_with_month_and_day():\n    # '0014' is a 4-digit year, so it must be labelled 'Y' and parsed as the\n    # year even though its numeric value is <= 31.\n    dt = parse('0014-Jan-25')\n    assert (dt.year, dt.month, dt.day) == (14, 1, 25)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider dateutil/test/test_secondlook_small_year.py",
+  "bug_manifestation": "parse('0014-Jan-25') returns datetime(25, 1, 14) instead of datetime(14, 1, 25): the removal of _resolve_from_stridxs makes resolve_ymd rely on the self[0] > 31 heuristic, so a 4-digit year whose value is <= 31 gets swapped with the day (and '0014-Jan' gets its year treated as a day, defaulting the year to the current year)."
+ }
+}

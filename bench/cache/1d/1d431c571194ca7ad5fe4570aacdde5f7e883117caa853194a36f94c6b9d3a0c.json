@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3796,
+  "output_tokens": 161,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2141,
+  "cost_override": 0.00018716544,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test module fails to import on both HEAD and BASE because the environment runs Python 3.12, where `collections.Mapping` no longer exists (`schema.py` uses `from collections import Mapping`). This is an infrastructure/compatibility failure that occurs before any test runs, so it does not exercise the claimed `self.container` vs `self.value_container` defect at all. (The claimed bug does look real in the shown code \u2014 `_serialize`/`_deserialize` reference `self.container` \u2014 but the output cannot demonstrate it.)"
+ }
+}

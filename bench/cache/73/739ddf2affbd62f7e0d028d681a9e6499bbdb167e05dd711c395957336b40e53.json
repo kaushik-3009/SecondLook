@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7910,
+  "output_tokens": 4974,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 21832,
+  "cost_override": 0.00123496164,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "dateutil/test/test_secondlook_replace_fold.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Demonstrates that ``_DatetimeWithFold.replace(fold=...)`` passes the ``fold``\nkwarg through to the datetime constructor, which on pre-PEP-495 Pythons (2.7,\n3.5) raises ``TypeError: unexpected keyword argument 'fold'``.\n\nTo make this deterministic on any interpreter, the module is imported in a\nsandbox where ``datetime.datetime`` has no ``fold`` support (simulated by a\nsubclass that rejects a ``fold`` keyword, exactly like real pre-3.6 datetime)\nand ``hasattr(datetime, 'fold')`` is forced False, so the ``_DatetimeWithFold``\nclass body in ``dateutil/tz/_common.py`` is actually exercised.\n\"\"\"\nimport builtins\nimport importlib\nimport sys\nimport types\n\nfrom datetime import (datetime as real_datetime,\n                      timedelta as real_timedelta,\n                      tzinfo as real_tzinfo)\n\nimport pytest\n\n\nclass Py35Datetime(real_datetime):\n    \"\"\"Simulates pre-3.6 datetime: a constructor that rejects 'fold'.\"\"\"\n\n    def __new__(cls, *args, **kwargs):\n        if 'fold' in kwargs:\n            raise TypeError(\"__new__() got an unexpected keyword argument \"\n                            \"'fold'\")\n        return real_datetime.__new__(cls, *args, **kwargs)\n\n\n@pytest.fixture\ndef pre36_common():\n    \"\"\"Import dateutil.tz._common as if fold support did not exist.\"\"\"\n    fake_datetime_module = types.ModuleType('datetime')\n    fake_datetime_module.datetime = Py35Datetime\n    fake_datetime_module.timedelta = real_timedelta\n    fake_datetime_module.tzinfo = real_tzinfo\n\n    orig_datetime_module = sys.modules.get('datetime')\n    orig_hasattr = builtins.hasattr\n\n    def fake_hasattr(obj, name):\n        if name == 'fold':\n            return False\n        return orig_hasattr(obj, name)\n\n    sys.modules['datetime'] = fake_datetime_module\n    builtins.hasattr = fake_hasattr\n    sys.modules.pop('dateutil.tz._common', None)\n    try:\n        yield importlib.import_module('dateutil.tz._common')\n    finally:\n        builtins.hasattr = orig_hasattr\n        if orig_datetime_module is None:\n            sys.modules.pop('datetime', None)\n        else:\n            sys.modules['datetime'] = orig_datetime_module\n        sys.modules.pop('dateutil.tz._common', None)\n        # Restore a normally-built module for any subsequent test.\n        importlib.import_module('dateutil.tz._common')\n\n\nclass TestDatetimeWithFoldReplace(object):\n    def test_replace_explicit_fold_returns_folded(self, pre36_common):\n        m = pre36_common\n        dt = m._DatetimeWithFold(2017, 11, 5, 1, 30)\n\n        out = dt.replace(fold=1)\n\n        assert isinstance(out, m._DatetimeWithFold)\n        assert out.fold == 1\n        assert (out.year, out.month, out.day,\n                out.hour, out.minute) == (2017, 11, 5, 1, 30)\n\n    def test_replace_positional_and_fold(self, pre36_common):\n        m = pre36_common\n        dt = m._DatetimeWithFold(2017, 11, 5, 1, 30)\n\n        out = dt.replace(2018, fold=1)\n\n        assert isinstance(out, m._DatetimeWithFold)\n        assert out.fold == 1\n        assert out.year == 2018\n        assert (out.month, out.day, out.hour, out.minute) == (11, 5, 1, 30)\n\n    def test_enfold_still_works(self, pre36_common):\n        m = pre36_common\n        naive = m.datetime(2017, 11, 5, 1, 30)\n\n        out = m.enfold(naive, fold=1)\n\n        assert isinstance(out, m._DatetimeWithFold)\n        assert out.fold == 1\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider dateutil/test/test_secondlook_replace_fold.py",
+  "bug_manifestation": "On a pre-PEP-495 Python, `_DatetimeWithFold.replace(fold=1)` leaves `fold` in `kwargs` and calls `dt_class(**kwargs)`, where the datetime constructor does not accept a `fold` keyword, raising `TypeError: __new__() got an unexpected keyword argument 'fold'` instead of returning an equivalent `_DatetimeWithFold`."
+ }
+}

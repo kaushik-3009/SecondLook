@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 473,
+  "output_tokens": 2265,
+  "cache_read_tokens": 12032,
+  "cache_write_tokens": 0,
+  "latency_ms": 13570,
+  "cost_override": 0.00092063862,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_dayoffset_n.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Second-look test: _DayOffset.year_to_epoch / _post_epoch_days_before_year.\n\nThe PR removed the '+1' from _post_epoch_days_before_year (compensated for\nthe M-form by removing the '-1' from _ymd2ord, but NOT compensated for the\nn-form of _DayOffset, which adds a 0-based day-of-year directly).  As a\nresult, non-Julian day rules land one day early.\n\"\"\"\nimport datetime as dt\n\nfrom dateutil import tz\nfrom dateutil.tz._tzfile import _DayOffset, _post_epoch_days_before_year\n\nEPOCH_ORDINAL = dt.date(1970, 1, 1).toordinal()\n\n\ndef test_post_epoch_days_before_year_is_correct():\n    for y in (1970, 1971, 1972, 1980, 2000, 2021, 2024):\n        expected = dt.date(y, 1, 1).toordinal() - EPOCH_ORDINAL\n        assert _post_epoch_days_before_year(y) == expected\n\n\ndef test_dayoffset_n_year_to_epoch_day_50():\n    # Non-Julian 'n' rule: d counts days from 0, so d=50 is Feb 20 in a\n    # non-leap year like 2021.  Default transition time is 02:00.\n    off = _DayOffset(50, julian=False)\n    epoch = off.year_to_epoch(2021)\n    utc = dt.timezone.utc\n    assert dt.datetime.fromtimestamp(epoch, utc) == dt.datetime(\n        2021, 2, 20, 2, 0, tzinfo=utc\n    )\n\n\ndef test_dayoffset_j_leap_year_still_correct():\n    # Julian J60 (March 1) in the leap year 2024 must still be March 1.\n    off = _DayOffset(60, julian=True)\n    epoch = off.year_to_epoch(2024)\n    utc = dt.timezone.utc\n    assert dt.datetime.fromtimestamp(epoch, utc) == dt.datetime(\n        2024, 3, 1, 2, 0, tzinfo=utc\n    )\n\n\ndef test_tzstr_n_rule_dst_start_on_correct_day():\n    tzi = tz.tzstr('EST5EDT,50,300')\n\n    # Just before the transition on Feb 20 (02:00 local): standard time.\n    before = dt.datetime(2021, 2, 20, 1, 0, tzinfo=tzi)\n    assert before.utcoffset() == dt.timedelta(hours=-5)\n    assert before.tzname() == 'EST'\n\n    after = dt.datetime(2021, 2, 20, 3, 0, tzinfo=tzi)\n    assert after.utcoffset() == dt.timedelta(hours=-4)\n    assert after.tzname() == 'EDT'\n\n    # The day before the transition must be entirely standard time.\n    day_before = dt.datetime(2021, 2, 19, 23, 0, tzinfo=tzi)\n    assert day_before.utcoffset() == dt.timedelta(hours=-5)\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_dayoffset_n.py",
+  "bug_manifestation": "If the bug is real, _post_epoch_days_before_year(2021) returns 18626 instead of 18627, _DayOffset(50, False).year_to_epoch(2021) lands on 2021-02-19 02:00 UTC instead of 2021-02-20 02:00, and tzstr('EST5EDT,50,300') reports EDT (-4h) at 2021-02-20 01:00 instead of EST (-5h), so all four assertions fail."
+ }
+}

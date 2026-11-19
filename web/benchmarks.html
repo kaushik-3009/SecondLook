@@ -52,6 +52,7 @@
           <thead><tr><th>Reviewer</th><th class="num">Pull requests</th><th class="num">Bugs found (95% CI)</th><th class="num">Precision</th><th class="num">False / clean PR</th><th class="num">Median time</th><th class="num">Cost / PR</th></tr></thead>
           <tbody>
 <tr class="hl"><td>Second Look · GLM-5.3-Flash</td><td class="num">275</td><td class="num">53%<span class="muted"> (46%–61%)</span></td><td class="num">59%</td><td class="num">0.31</td><td class="num">52s</td><td class="num">$0.0027</td></tr>
+<tr><td>GLM-5.3-Flash, 0.6.0 pipeline (sample)</td><td class="num">39</td><td class="num">54%<span class="muted"> (35%–75%)</span></td><td class="num">70%</td><td class="num">0.13</td><td class="num">41s</td><td class="num">$0.0023</td></tr>
 <tr><td>GLM-5.3-Flash, no test execution</td><td class="num">275</td><td class="num">69%<span class="muted"> (62%–76%)</span></td><td class="num">61%</td><td class="num">0.41</td><td class="num">—</td><td class="num">—</td></tr>
 <tr><td>GLM-5.3-Flash, diff only (no repo context)</td><td class="num">39</td><td class="num">50%<span class="muted"> (29%–70%)</span></td><td class="num">57%</td><td class="num">0.13</td><td class="num">57s</td><td class="num">$0.0023</td></tr>
 <tr><td>Second Look · ERNIE 5.5 Flash</td><td class="num">30</td><td class="num">50%<span class="muted"> (27%–75%)</span></td><td class="num">69%</td><td class="num">0.08</td><td class="num">79s</td><td class="num">free</td></tr>
@@ -96,6 +97,14 @@
             </div>
             <p class="note">GLM-5.3-Flash, same run. Suspicions whose test passed were never posted.</p>
           </div>
+<div class="card"><p class="eyebrow">0.6.0 against 0.5.0</p>
+<div class="vs"><div><span class="big ok">70%</span><span>precision, 0.6.0</span></div>
+<div><span class="big meh">60%</span><span>precision, 0.5.0</span></div></div>
+<p class="note">Same model, same 39 pull requests. False comments per clean pull request: 0.13 vs 0.27. Bugs found: 54% vs 54%. Cost per pull request: $0.0023 vs $0.0029. A small sample, so read it as a direction, not a precise gain.</p></div>
+<div class="card"><p class="eyebrow">Replaying the stored tests</p>
+<div class="vs"><div><span class="big ok">43 of 63</span><span>suggested fixes made the failing test pass</span></div>
+<div><span class="big meh">14 of 35</span><span>"refuting" tests never ran the suspected lines</span></div></div>
+<p class="note">No model calls: the main run's own tests, rerun in the sandbox. Since 0.6.0 a fix that doesn't pass is not offered, and a test that never reaches the code no longer drops a suspicion.</p></div>
 <div class="card"><p class="eyebrow">With vs without test execution</p>
 <div class="vs"><div><span class="big ok">59%</span><span>precision with it</span></div>
 <div><span class="big meh">61%</span><span>precision without it</span></div></div>

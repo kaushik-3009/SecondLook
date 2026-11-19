@@ -107,6 +107,23 @@ def main() -> int:
 <div><span class="big meh">{pct(a["b"])}</span><span>precision without it</span></div></div>
 <p class="note">False comments per clean pull request: {num(b["a"])} with, {num(b["b"])} without. Recall: {pct(d["recall"]["a"])} with, {pct(d["recall"]["b"])} without. Paired on the same {d["shared_instances"]} pull requests. {esc(note)}</p></div>'''
 
+    v06 = abl.get("0.6.0 pipeline vs 0.5.0 (GLM-5.3-Flash)")
+    v06_card = ""
+    if v06:
+        pa, fa = v06["precision_auto"], v06["false_comments_per_clean_pr"]
+        v06_card = f'''<div class="card"><p class="eyebrow">0.6.0 against 0.5.0</p>
+<div class="vs"><div><span class="big ok">{pct(pa["a"])}</span><span>precision, 0.6.0</span></div>
+<div><span class="big meh">{pct(pa["b"])}</span><span>precision, 0.5.0</span></div></div>
+<p class="note">Same model, same {v06["shared_instances"]} pull requests. False comments per clean pull request: {num(fa["a"])} vs {num(fa["b"])}. Bugs found: {pct(v06["recall"]["a"])} vs {pct(v06["recall"]["b"])}. Cost per pull request: {money(v06["cost_per_pr"]["a"])} vs {money(v06["cost_per_pr"]["b"])}. A small sample, so read it as a direction, not a precise gain.</p></div>'''
+    ev_card = ""
+    evp = ROOT / "bench" / "results" / f"evidence-{main_run}.json"
+    if evp.exists():
+        es = json.loads(evp.read_text())["summary"]
+        ev_card = f'''<div class="card"><p class="eyebrow">Replaying the stored tests</p>
+<div class="vs"><div><span class="big ok">{es["fixes_passed"]} of {es["fixes_checked"]}</span><span>suggested fixes made the failing test pass</span></div>
+<div><span class="big meh">{es["refuted_missed_code"]} of {es["coverage_known"]}</span><span>"refuting" tests never ran the suspected lines</span></div></div>
+<p class="note">No model calls: the main run's own tests, rerun in the sandbox. Since 0.6.0 a fix that doesn't pass is not offered, and a test that never reaches the code no longer drops a suspicion.</p></div>'''
+
     policy_card = ""
     ph = ROOT / "bench" / "results" / f"policy-holdout-{main_run}.json"
     if ph.exists():
@@ -147,6 +164,8 @@ def main() -> int:
         "PLAUS_P": pct(plaus.get("precision")), "PLAUS_N": f'{plaus.get("correct", 0)} of {plaus.get("posted", 0)}',
         "VERIFY_CARD": delta_card("With vs without test execution", ver, "Without execution, a suspicion is posted when the model is at least 60% confident."),
         "POLICY_CARD": policy_card,
+        "V06_CARD": v06_card,
+        "EVIDENCE_CARD": ev_card,
         "CONTEXT_CARD": delta_card("With vs without repository context", ctxa, "Without context, the model sees only the diff."),
         "LANG_ROWS": lang_rows,
         "ORACLE_ROWS": orc,
@@ -195,6 +214,11 @@ def main() -> int:
         md += ["", f"Comments confirmed by a failing test were **{pct(conf.get('precision'))}** precise, versus "
                    f"{pct(plaus.get('precision'))} for those that could only be reasoned about. Precision is a lower bound: "
                    "a comment counts as correct only when it lands within three lines of the known fix."]
+        if v06:
+            md += ["", f"The 0.6.0 pipeline was run on a {v06['shared_instances']}-PR sample; on those same pull requests "
+                       f"0.5.0 had {pct(v06['precision_auto']['b'])} precision and {num(v06['false_comments_per_clean_pr']['b'])} "
+                       f"false comments per clean PR, against {pct(v06['precision_auto']['a'])} and "
+                       f"{num(v06['false_comments_per_clean_pr']['a'])} for 0.6.0, with the same share of bugs found."]
         nv = runs.get(f"{main_run}-no-verify")
         if nv and nv.get("false_comments_per_clean_pr") is not None:
             md += ["", f"Running tests is a trade: without it the same model posts more and finds more bugs "

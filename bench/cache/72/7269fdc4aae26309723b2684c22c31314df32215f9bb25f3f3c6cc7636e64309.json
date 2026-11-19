@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2551,
+  "output_tokens": 401,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 44833,
+  "cost_override": 0.00017911674,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "Line 547 genuinely uses `return super(Selection, self).__init__(...)`. The test directly exercises this real line: it monkeypatches only the parent `Raw.__init__` (a legitimate simulation of the fragility scenario \u2014 the code under test, Selection.__init__, is not mocked) and instantiates Selection. The TypeError `__init__() should return None, not 'int'` is raised precisely because Selection.__init__ propagates the parent's return value, i.e. the failure is caused by the claimed defect. The expectation that `__init__` not return super's result is sound: Python requires `__init__` to return None, so forwarding a parent's return value is a latent crash. On BASE, `fields.Selection` doesn't exist (the PR adds it), confirming the defect was introduced by this PR. Severity is low since the current `Raw.__init__` returns None, but the test demonstrates the real fragility."
+ }
+}

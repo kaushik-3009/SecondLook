@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4284,
+  "output_tokens": 209,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2380,
+  "cost_override": 0.00021620016,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "Both HEAD and BASE fail before any test runs: the compatibility shim in the test aliases `collections.Mapping` but not `collections.MutableSet`, so importing the library (`marshmallow/orderedset.py`) raises `AttributeError: module 'collections' has no attribute 'MutableSet'`. This is a setup/infrastructure failure, not a manifestation of the claimed bug. The claimed `self.container` defect is plausibly real (code at lines 1173/1188 references an undefined attribute), but the test never exercised it, and BASE failing identically gives no signal about the PR."
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 13889,
+  "output_tokens": 1131,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 56403,
+  "cost_override": 0.00078352758,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "marshmallow/fields.py",
+    "line": 1169,
+    "end_line": 1169,
+    "severity": "high",
+    "category": "logic",
+    "title": "AttributeError: self.key_container is never defined",
+    "explanation": "`__init__` only sets `self.value_container` (or leaves it None), but `_serialize` and `_deserialize` both evaluate `not self.key_container`. This attribute is never assigned anywhere in the class, so every use of a Dict field \u2014 including the previously-working bare `fields.Dict()` used in UserSchema.various_data and the existing tests \u2014 raises AttributeError.",
+    "failing_scenario": "`fields.Dict()._serialize({'a': 1}, 'a', {'a': 1})` raises `AttributeError: 'Dict' object has no attribute 'key_container'` instead of returning `{'a': 1}`. Likewise `fields.Dict()._deserialize({'a': 1}, 'a', {})`. This breaks all existing Dict usage, e.g. serializing a User with UserSchema.",
+    "confidence": 0.97,
+    "suggested_fix": {
+     "start_line": 1149,
+     "end_line": 1164,
+     "replacement": "    def __init__(self, values=None, **kwargs):\n        super(Dict, self).__init__(**kwargs)\n        if values is None:\n            self.value_container = None\n        elif isinstance(values, type):\n            if not issubclass(values, FieldABC):\n                raise ValueError('The type of the dict elements '\n                                 'must be a subclass of '\n                                 'marshmallow.base.FieldABC')\n            self.value_container = values()\n        else:\n            if not isinstance(values, FieldABC):\n                raise ValueError('The instances of the dict '\n                                 'elements must be of type '\n                                 'marshmallow.base.FieldABC')\n            self.value_container = values\n        self.key_container = None"
+    },
+    "rule_id": "ss_missing_attribute"
+   },
+   {
+    "path": "marshmallow/fields.py",
+    "line": 1173,
+    "end_line": 1173,
+    "severity": "high",
+    "category": "logic",
+    "title": "AttributeError: self.container is never defined (should be value_container)",
+    "explanation": "When a `values` field class/instance is passed, `__init__` stores it in `self.value_container`, but `_serialize` and `_deserialize` dereference `self.container`, which does not exist on Dict (only List has `container`). Any Dict created with `values=...` raises AttributeError.",
+    "failing_scenario": "`fields.Dict(values=fields.Float()).deserialize({'a': '1.2'})` raises `AttributeError: 'Dict' object has no attribute 'container'` instead of returning `{'a': 1.2}`. Same for `_serialize` with a non-empty value_container.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 1171,
+     "end_line": 1191,
+     "replacement": "        if isinstance(value, collections.Mapping):\n            return {\n                key: self.value_container._serialize(item, attr, obj)\n                for key, item in value.items()\n            }\n        self.fail('invalid')\n\n    def _deserialize(self, value, attr, data):\n        if not isinstance(value, collections.Mapping):\n            self.fail('invalid')\n        if not self.value_container and not self.key_container:\n            return value\n\n        result = {}\n        errors = {}\n        for key, item in value.items():\n            try:\n                result.update({key: self.value_container.deserialize(item)})\n            except ValidationError as e:\n                result.update({key: e.messages})\n                errors.update({key: e.messages})"
+    },
+    "rule_id": "ss_missing_attribute"
+   }
+  ]
+ }
+}

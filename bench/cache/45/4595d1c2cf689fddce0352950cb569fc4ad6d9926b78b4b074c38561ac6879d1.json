@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3981,
+  "output_tokens": 806,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5303,
+  "cost_override": 0.00031235094,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "marshmallow/fields.py",
+    "line": 549,
+    "end_line": 551,
+    "severity": "high",
+    "category": "logic",
+    "title": "Selection.format drops valid values: returns None instead of the value",
+    "explanation": "`format` only raises when the value is not in `self.selection`; there is no `return value` / `else` branch. For a valid value the method implicitly returns `None`, so every successful serialization of a `Selection` field outputs `None` (or the field's default) instead of the actual value.",
+    "failing_scenario": "Define `class S(Serializer): sex = fields.Selection(('male', 'female'))` and serialize an object with `sex == 'male'`. Currently `S(obj).data['sex']` is `None`; it should be `'male'`.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 549,
+     "end_line": 551,
+     "replacement": "    def format(self, value):\n        if value not in self.selection:\n            raise MarshallingError('%s is not in the selection' % value)\n        return value"
+    },
+    "rule_id": "format-must-return"
+   },
+   {
+    "path": "marshmallow/fields.py",
+    "line": 547,
+    "end_line": 547,
+    "severity": "low",
+    "category": "error-handling",
+    "title": "`return` inside __init__ returning super()'s result is fragile/no-op",
+    "explanation": "`return super(...).__init__(...)` returns the result of the parent `__init__`. If the base `Raw.__init__` ever returns a non-None value (e.g., due to refactoring), Python raises `TypeError: __init__() should return None`. Even today it is dead code that obscures intent, and if any parent `__init__` returns something non-None the serializer's field construction crashes.",
+    "failing_scenario": "If base `Raw.__init__` is ever changed to return a value (or a mixin is added that does), instantiating `fields.Selection(('a','b'))` raises `TypeError: __init__() should return None, not '...'`. Correct behaviour: plain `super(Selection, self).__init__(default, attribute, error)` without `return`.",
+    "confidence": 0.3,
+    "suggested_fix": {
+     "start_line": 547,
+     "end_line": 547,
+     "replacement": "        super(Selection, self).__init__(default, attribute, error)"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

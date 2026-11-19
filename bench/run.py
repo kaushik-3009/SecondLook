@@ -53,7 +53,12 @@ def candidate_record(c: Candidate) -> dict:
 
 
 def _slim_verification(v: dict) -> dict:
-    out = {k: v[k] for k in ("outcome", "language", "untestable_reason", "skeptic", "errors") if k in v}
+    out = {k: v[k] for k in ("outcome", "language", "untestable_reason", "skeptic", "errors", "fix_check",
+                             "uncovered_passes", "double_checked", "static", "not_executed_reason") if k in v}
+    if "existing_tests" in v:
+        out["existing_tests"] = {k: v["existing_tests"][k] for k in ("command", "failed")}
+    if "fix_rejected" in v:
+        out["fix_rejected"] = v["fix_rejected"][:2000]
     atts = []
     for a in v.get("attempts", []):
         atts.append({
@@ -61,7 +66,7 @@ def _slim_verification(v: dict) -> dict:
             "test_code": a["test"].get("test_code", "")[:6000],
             "head_class": a.get("head_class"), "head_exit": a["head"]["exit_code"],
             "head_tail": a["head"]["output"][-1500:], "base_class": a.get("base_class"),
-            "judge": a.get("judge"),
+            "judge": a.get("judge"), "reached": a.get("reached"),
         })
     if atts:
         out["attempts"] = atts
@@ -178,7 +183,7 @@ def main(argv=None) -> int:
     if args.replay_of:
         src = json.loads((common.RUNS / args.replay_of / "config.json").read_text())
         for k, v in src.items():
-            if k in ("name", "instances", "replay"):
+            if k in ("name", "instances", "replay", "replay_of"):
                 continue
             setattr(args, k, v)
         if "skeptic" not in src:

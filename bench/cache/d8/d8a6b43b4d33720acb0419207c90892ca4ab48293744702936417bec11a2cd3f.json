@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5610,
+  "output_tokens": 646,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4300,
+  "cost_override": 0.00035093916,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "test/secondlook-retry-limit.test.js",
+  "test_code": "import test from 'ava';\nimport ky from '../source/index.js';\n\ntest('retry: {limit: 1} performs exactly 1 retry on 500 responses', async t => {\n\tlet requestCount = 0;\n\tconst fetchMock = async () => {\n\t\trequestCount++;\n\t\treturn new Response('server error', {status: 500});\n\t};\n\n\tconst promise = ky('https://example.com/', {\n\t\tfetch: fetchMock,\n\t\tretry: {\n\t\t\tlimit: 1,\n\t\t\tbackoffLimit: 1,\n\t\t},\n\t});\n\n\tawait t.throwsAsync(promise);\n\tt.is(requestCount, 2, 'expected 1 initial request + 1 retry, but got ' + requestCount + ' requests');\n});\n",
+  "command": "npx ava --serial test/secondlook-retry-limit.test.js",
+  "bug_manifestation": "With the PR's `<` condition, a request with `retry: {limit: 1}` that receives a 500 response is fetched only once (no retry) before throwing HTTPError; the old `<=` behavior (and correct documented semantics) is initial request + 1 retry = 2 fetch calls."
+ }
+}

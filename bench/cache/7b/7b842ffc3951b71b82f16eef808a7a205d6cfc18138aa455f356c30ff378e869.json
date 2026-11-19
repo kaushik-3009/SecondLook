@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1087,
+  "output_tokens": 1037,
+  "cache_read_tokens": 11264,
+  "cache_write_tokens": 0,
+  "latency_ms": 6609,
+  "cost_override": 0.00069130314,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_dict_key_container.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Demonstrates that fields.Dict references self.key_container, which its\n__init__ never defines, so every bare (and composed) Dict field raises\nAttributeError on serialize/deserialize.\n\nThe sandbox runs Python 3.12, where collections.Mapping no longer exists and\nthe project (an old marshmallow) still imports it at module scope. We install\na tiny alias shim BEFORE importing marshmallow so the library imports at all;\nthis does not touch the code under test.\n\"\"\"\nimport collections\nimport collections.abc\n\n# Shim for py3.12: old marshmallow imports Mapping from collections.\nif not hasattr(collections, 'Mapping'):\n    collections.Mapping = collections.abc.Mapping\nif not hasattr(collections, 'MutableMapping'):\n    collections.MutableMapping = collections.abc.MutableMapping\n\nimport unittest\n\nimport marshmallow as ma\nfrom marshmallow import fields\nfrom marshmallow.exceptions import ValidationError\n\n\nclass TestSecondLookDict(unittest.TestCase):\n\n    def test_bare_dict_serialize_passes_value_through(self):\n        # Correct behaviour: bare Dict serializes a Mapping unchanged.\n        field = fields.Dict()\n        self.assertEqual(field._serialize({'a': 1}, 'a', {'a': 1}), {'a': 1})\n\n    def test_bare_dict_deserialize_passes_value_through(self):\n        field = fields.Dict()\n        self.assertEqual(field._deserialize({'a': 1}, 'a', {}), {'a': 1})\n\n    def test_bare_dict_serialize_rejects_non_mapping(self):\n        field = fields.Dict()\n        with self.assertRaises(ValidationError):\n            field._serialize('notamapping', 'a', {'a': 'notamapping'})\n\n    def test_dict_with_values_field_deserializes(self):\n        field = fields.Dict(values=fields.Int())\n        self.assertEqual(field._deserialize({'a': '1'}, 'a', {}), {'a': 1})\n\n    def test_dict_with_values_field_serializes(self):\n        field = fields.Dict(values=fields.Int())\n        self.assertEqual(field._serialize({'a': 1}, 'a', {'a': 1}), {'a': 1})\n\n    def test_dict_in_schema(self):\n        class MySchema(ma.Schema):\n            data = fields.Dict()\n\n        result = MySchema().dump({'data': {'a': 1}})\n        self.assertEqual(result.data, {'data': {'a': 1}})\n        result = MySchema().load({'data': {'a': 1}})\n        self.assertEqual(result.data, {'data': {'a': 1}})\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "python tests/test_secondlook_dict_key_container.py",
+  "bug_manifestation": "With the import shim in place, marshmallow imports and the bare-Dict assertions run. On the PR's code, fields.Dict()._serialize hits `not self.key_container` (line 1169) and raises AttributeError: 'Dict' object has no attribute 'key_container', failing every test that serializes/deserializes through Dict (including the schema round-trip). On correct code all tests pass: bare Dict passes mappings through unchanged, and Dict(values=fields.Int()) coerces/validates values."
+ }
+}

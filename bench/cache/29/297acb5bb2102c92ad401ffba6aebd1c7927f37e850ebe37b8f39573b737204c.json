@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4217,
+  "output_tokens": 180,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2099,
+  "cost_override": 0.00020813166,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The test never executed its assertions: it failed at import time with `ImportError: cannot import name 'Mapping' from 'collections'`, an environment/infrastructure issue (Python 3.12 removed `collections.Mapping`, but the repo's `schema.py` still imports it). The identical failure occurs on BASE, so nothing about the claimed `key_container` bug was observed. Note the code shown does reference `self.key_container` (lines 1169, 1181) which `__init__` never defines, so the claim may be real, but this run does not demonstrate it."
+ }
+}

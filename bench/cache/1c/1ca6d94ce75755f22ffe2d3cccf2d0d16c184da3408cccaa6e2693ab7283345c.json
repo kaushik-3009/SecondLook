@@ -1,0 +1,68 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10788,
+  "output_tokens": 5268,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 24934,
+  "cost_override": 0.00140818392,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "src/dateutil/tz/_tzfile.py",
+    "line": 1267,
+    "end_line": 1267,
+    "severity": "high",
+    "category": "logic",
+    "title": "Non-Julian (n-form) TZ rule dates are computed one day early after removing the '+1' from _post_epoch_days_before_year",
+    "explanation": "_post_epoch_days_before_year previously returned ordinal(YEAR,1,1) - EPOCHORDINAL (the '+1' was required because ordinal counting is 1-based). The PR removed the '+1', shifting every return value one day earlier. The M-form path compensates because it also removed the '-1' from _ymd2ord (they cancel at the line-1312 call site), but _DayOffset.year_to_epoch for non-Julian rules adds the raw 0-based day-of-year 'd' (the deleted comment documents that 'n' counts days from 0), so those epochs are now one day (86400 s) early. For example, a POSIX footer rule like 'EST5EDT,50,300' previously produced a DST transition at 0-based day 50 (Feb 20 in a non-leap year); it now lands at Feb 19.",
+    "failing_scenario": "Build a zone with a non-Julian rule, e.g. zone_from_tzstr('EST5EDT,50,300') and check utcoffset for datetime(2021, 2, 20, 1, 0, tzinfo=zone). With the PR the transition is placed on day 49 (Feb 19), so the offset at 2021-02-20 01:00 is already EDT (-4h) instead of EST (-5h), and astimezone/utcoffset results near the transition are wrong by one day.",
+    "confidence": 0.8,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "candidate_0_rule"
+   },
+   {
+    "path": "src/dateutil/tz/_tzfile.py",
+    "line": 1095,
+    "end_line": 1095,
+    "severity": "medium",
+    "category": "logic",
+    "title": "year_start/year_end bounds in _get_trans_info_fromutc are shifted by one day",
+    "explanation": "Lines 1094-1095 compute the transition-search window as _post_epoch_days_before_year(year) * 86400 and _post_epoch_days_before_year(year+1) * 86400. Since the PR removed the '+1' from that helper without compensating at these call sites, both bounds move one day earlier. The year_end bound is used to reject transitions belonging to the next year and year_start to reject earlier ones, so transitions occurring within the first/last day of the year can be incorrectly included or excluded when resolving the offset for a given timestamp.",
+    "failing_scenario": "For a zone whose first transition of a year falls on Jan 1 (e.g. a zone switching offsets at 1970-01-01 00:00 local), the timestamp for 1970-01-01 can now be resolved against the previous year's last transition (or the reverse at year end), yielding the wrong utcoffset for datetimes within that one-day window.",
+    "confidence": 0.45,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "candidate_1_rule"
+   },
+   {
+    "path": "src/dateutil/tz/_tzfile.py",
+    "line": 1264,
+    "end_line": 1265,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Julian rule boundary: J59 in leap years is now off by one day",
+    "explanation": "The old code converted the 1-based 'Jn' day number to 0-based with d -= 1 and then corrected by +1 for d-1 >= 59 in leap years (i.e. n >= 60). The new code drops the '-1' but still adds +1 when the raw day number d >= 59 in a leap year. Since Jn never counts February 29, J59 in a leap year should map to 0-based day 58 (Feb 28), but the new code maps it to day 59 (Feb 29), placing that rule's transition one day later than before.",
+    "failing_scenario": "Build a zone with a leap-year Julian rule such as zone_from_tzstr('EST5EDT,J59,J300') and query utcoffset at 2020-02-28 12:00 (2020 is a leap year). The rule now becomes active a day earlier/later than intended: the transition computed for day 59 lands on Feb 29 rather than Feb 28, so datetimes on Feb 28 get the wrong offset.",
+    "confidence": 0.7,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "candidate_2_rule"
+   }
+  ]
+ }
+}

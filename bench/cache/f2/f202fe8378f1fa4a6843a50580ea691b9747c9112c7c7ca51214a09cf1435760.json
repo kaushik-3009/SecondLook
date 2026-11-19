@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4653,
+  "output_tokens": 294,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2306,
+  "cost_override": 0.00024702678,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test's expectation matches POSIX semantics: the 'n' form counts 0-based days including Feb 29, so d=50 in 2021 is day-of-year 51 = Feb 20. On HEAD, `_post_epoch_days_before_year` no longer adds the '+1' (it returns days one less than the 1-based ordinal convention), and `_DayOffset.year_to_epoch` adds the raw 0-based `d`, producing an epoch one day early (Feb 19 02:00 UTC instead of Feb 20). The M-form compensates because `_ymd2ord` was also changed (its day became 0-based effectively via the shifted base), but `_DayOffset` got no compensating change. HEAD fails on exactly this, and BASE (with the '+1' present) passes all three tests. The module-load guard confirms the code under test is the repo checkout, not an installed copy."
+ }
+}

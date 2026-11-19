@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 12045,
+  "output_tokens": 624,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 3502,
+  "cost_override": 0.00061449894,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_dayoffset_n.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Second-look test: non-Julian (n-form) day offsets in POSIX TZ strings.\"\"\"\nfrom datetime import datetime, timedelta\n\nfrom dateutil import tz\n\n\ndef test_n_day_offset_dst_start_not_one_day_early():\n    # POSIX rule: DST starts at 0-based day 50 (Feb 20 in a non-leap year,\n    # Feb 19 in a leap year) at 02:00 local time.\n    tzi = tz.tzstr('EST5EDT,50,300')\n\n    # Just before the transition on Feb 20: must be standard time.\n    before = datetime(2021, 2, 20, 1, 0, tzinfo=tzi)\n    assert before.tzname() == 'EST'\n    assert before.utcoffset() == timedelta(hours=-5)\n\n    # Just after the transition: DST.\n    after = datetime(2021, 2, 20, 3, 0, tzinfo=tzi)\n    assert after.tzname() == 'EDT'\n    assert after.utcoffset() == timedelta(hours=-4)\n\n    # The day before the transition must be entirely in standard time.\n    day_before = datetime(2021, 2, 19, 12, 0, tzinfo=tzi)\n    assert day_before.tzname() == 'EST'\n",
+  "command": "python -m pytest -x -q -p no:cacheprovider tests/test_secondlook_dayoffset_n.py\n",
+  "bug_manifestation": "tzstr('EST5EDT,50,300') places the DST transition on Feb 19, 2021 instead of Feb 20, so datetimes on Feb 20 before 02:00 report EDT (-4h) instead of EST (-5h)."
+ }
+}

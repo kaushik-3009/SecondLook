@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2037,
+  "output_tokens": 494,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4754,
+  "cost_override": 0.0001746855,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "source/core/Ky.ts",
+    "line": 211,
+    "end_line": 211,
+    "severity": "high",
+    "category": "logic",
+    "title": "Off-by-one in retry limit silently drops one retry",
+    "explanation": "The condition was changed from `<=` to `<`. Since `_retryCount` is incremented before the check, the old code performed exactly `retry.limit` retries for a failing request (retryCount goes 1..limit, each yielding a delay). With `<`, a request with `retry: 2` now only retries once, and `retry: 1` no longer retries at all. This is a silent behavior regression for every existing user of the `retry.limit` option; the documented semantics (default limit 2 = 2 retries) are broken.",
+    "failing_scenario": "`ky('https://example.com', {retry: {limit: 1}})` against an endpoint that always returns 500 (a retryable status code). Old code: request made twice (1 initial + 1 retry). New code: request made once, no retry, then throws HTTPError.",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 211,
+     "end_line": 211,
+     "replacement": "\t\tif (this._retryCount <= this._options.retry.limit && !(error instanceof TimeoutError)) {"
+    },
+    "rule_id": "correctness"
+   }
+  ]
+ }
+}

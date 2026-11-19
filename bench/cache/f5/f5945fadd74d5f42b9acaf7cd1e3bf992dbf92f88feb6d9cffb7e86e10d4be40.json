@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7889,
+  "output_tokens": 300,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2438,
+  "cost_override": 0.00038267262,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": false,
+  "reason": "The buggy code path is the `else:` branch of `if hasattr(datetime, 'fold')`, which only executes on Python < 3.6. On any modern Python (3.6+, where the repo is tested with pytest), `datetime` has a `fold` attribute, so `_DatetimeWithFold` is never defined and its `replace` method (the suspected bug site) does not exist at runtime. There is no way to exercise the buggy `replace` implementation deterministically on the sandbox interpreter; asserting on it via a plain `datetime` would only test CPython's stdlib, not the PR's code.",
+  "test_path": "",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": ""
+ }
+}

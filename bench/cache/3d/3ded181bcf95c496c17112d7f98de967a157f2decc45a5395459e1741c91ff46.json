@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1493,
+  "output_tokens": 704,
+  "cache_read_tokens": 9984,
+  "cache_write_tokens": 0,
+  "latency_ms": 4593,
+  "cost_override": 0.00059557014,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_dict_key_container.py",
+  "test_code": "# -*- coding: utf-8 -*-\n\"\"\"Standalone test for the Dict field's key_container bug.\n\nRuns with plain unittest (the sandbox's pytest installation is broken:\nit imports pkg_resources, which is unavailable), via:\n\n    python tests/test_secondlook_dict_key_container.py\n\"\"\"\nimport unittest\n\nimport marshmallow.fields as fields\nimport marshmallow as ma\n\n\nclass TestSecondLookDict(unittest.TestCase):\n\n    def test_bare_dict_serialize_passes_value_through(self):\n        field = fields.Dict()\n        self.assertEqual(field._serialize({'a': 1}, 'a', {'a': 1}), {'a': 1})\n\n    def test_bare_dict_deserialize_passes_value_through(self):\n        field = fields.Dict()\n        self.assertEqual(field._deserialize({'a': 1}, 'a', {}), {'a': 1})\n\n    def test_dict_with_values_field_deserializes(self):\n        field = fields.Dict(values=fields.Int())\n        self.assertEqual(field._deserialize({'a': '1'}, 'a', {}), {'a': 1})\n\n    def test_dict_with_values_field_serializes(self):\n        field = fields.Dict(values=fields.Int())\n        self.assertEqual(field._serialize({'a': 1}, 'a', {'a': 1}), {'a': 1})\n\n    def test_dict_in_schema(self):\n        class MySchema(ma.Schema):\n            data = fields.Dict()\n\n        result = MySchema().dump({'data': {'a': 1}})\n        self.assertEqual(result.data, {'data': {'a': 1}})\n        result = MySchema().load({'data': {'a': 1}})\n        self.assertEqual(result.data, {'data': {'a': 1}})\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "python tests/test_secondlook_dict_key_container.py 2>&1 || python -m unittest tests.test_secondlook_dict_key_container -v",
+  "bug_manifestation": "Any use of fields.Dict \u2014 bare or with values= \u2014 raises AttributeError: 'Dict' object has no attribute 'key_container', because _serialize and _deserialize reference self.key_container which __init__ never defines. E.g. fields.Dict()._serialize({'a': 1}, 'a', {'a': 1}) and fields.Dict()._deserialize({'a': 1}, 'a', {}) both crash; the correct behaviour is to pass the mapping through unchanged."
+ }
+}

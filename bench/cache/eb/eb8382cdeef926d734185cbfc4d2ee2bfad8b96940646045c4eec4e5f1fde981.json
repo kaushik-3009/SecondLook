@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1326,
+  "output_tokens": 608,
+  "cache_read_tokens": 9984,
+  "cache_write_tokens": 0,
+  "latency_ms": 4410,
+  "cost_override": 0.00057113892,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_dict_container.py",
+  "test_code": "# -*- coding: utf-8 -*-\nimport unittest\n\nfrom marshmallow import fields, ValidationError\n\n\nclass TestSecondLookDictContainer(unittest.TestCase):\n\n    def test_deserialize_with_values_instance(self):\n        field = fields.Dict(values=fields.Float())\n        self.assertEqual(field.deserialize({'a': '1.2', 'b': '2'}),\n                         {'a': 1.2, 'b': 2.0})\n\n    def test_deserialize_with_values_class(self):\n        field = fields.Dict(values=fields.Int)\n        self.assertEqual(field.deserialize({'a': '1'}), {'a': 1})\n\n    def test_deserialize_no_values(self):\n        field = fields.Dict()\n        self.assertEqual(field.deserialize({'a': 'x'}), {'a': 'x'})\n\n    def test_deserialize_invalid_value_raises_validationerror(self):\n        field = fields.Dict(values=fields.Int())\n        with self.assertRaises(ValidationError):\n            field.deserialize({'a': 'notanint'})\n\n    def test_serialize_with_values(self):\n        field = fields.Dict(values=fields.Str())\n        self.assertEqual(field.serialize('d', {'d': {'a': 1}}), {'a': '1'})\n\n\nif __name__ == '__main__':\n    unittest.main()\n",
+  "command": "python -m unittest tests.test_secondlook_dict_container -v",
+  "bug_manifestation": "fields.Dict(values=fields.Int()).deserialize({'a': '1'}) raises AttributeError ('Dict' object has no attribute 'container') because __init__ stores value_container but _deserialize/_serialize reference self.container; likewise serialize with a values field raises AttributeError instead of converting values. A correct implementation returns {'a': 1} on deserialize and {'a': '1'} on serialize."
+ }
+}

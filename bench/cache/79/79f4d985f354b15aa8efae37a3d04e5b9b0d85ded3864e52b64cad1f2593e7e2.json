@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4632,
+  "output_tokens": 215,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1805,
+  "cost_override": 0.00023176296,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "test_invalid",
+  "introduced_by_pr": "unknown",
+  "explanation": "The first test fails with `AttributeError: 'tzstr' object has no attribute '_start'` \u2014 identically on both HEAD and BASE \u2014 so it never exercises the Julian leap-year logic at all. It accesses a private attribute that doesn't exist on `tzstr` on either side of the PR. Because the runner stops after this failure, the remaining functional tests (e.g. `test_j59_dst_starts_feb_28_in_leap_year`) were never executed, so there is no evidence of the claimed off-by-one in `year_to_epoch`. A valid test would use the public API (`dt.utcoffset()` on datetimes) or the correct internal attribute name."
+ }
+}

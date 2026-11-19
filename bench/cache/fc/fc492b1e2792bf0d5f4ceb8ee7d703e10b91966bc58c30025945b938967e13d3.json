@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 585,
+  "output_tokens": 615,
+  "cache_read_tokens": 13312,
+  "cache_write_tokens": 0,
+  "latency_ms": 4642,
+  "cost_override": 0.00067668678,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "tests/test_secondlook_gray_product.py",
+  "test_code": "from unittest import TestCase\n\nfrom more_itertools import gray_product, partial_product\n\n\nclass GrayProductRepeatTests(TestCase):\n    def test_gray_product_repeat_with_one_shot_iterable(self):\n        # A one-shot iterable (generator) must still be reusable across\n        # the repeat=2 repetitions: gray_product materializes each input\n        # with tuple() before repeating.\n        gen = iter('AB')\n        expected = list(gray_product('AB', 'AB'))\n        self.assertEqual(len(expected), 4)\n        self.assertEqual(list(gray_product(gen, repeat=2)), expected)\n\n    def test_gray_product_repeat_with_iterator_args(self):\n        it = iter('ABC')\n        expected = list(gray_product('ABC', 'ABC', 'ABC'))\n        self.assertEqual(list(gray_product(it, repeat=3)), expected)\n\n\nclass PartialProductRepeatTests(TestCase):\n    def test_partial_product_repeat_with_one_shot_iterable(self):\n        gen = iter('AB')\n        expected = list(partial_product('AB', 'AB'))\n        self.assertEqual(list(partial_product(gen, repeat=2)), expected)\n",
+  "command": "python -m unittest discover -s tests -p 'test_secondlook_gray_product.py' -t . -v",
+  "bug_manifestation": "With the new code, `iterables * repeat` duplicates the reference to the single generator. `map(tuple, ...)` then consumes the generator once for the first copy and gets an empty tuple from the second (exhausted) copy, so `len(iterable) < 2` triggers ValueError(\"each iterable must have two or more items\") for gray_product, and partial_product similarly sees an empty second iterator."
+ }
+}

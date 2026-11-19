@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10026,
+  "output_tokens": 1009,
+  "cache_read_tokens": 320,
+  "cache_write_tokens": 0,
+  "latency_ms": 12115,
+  "cost_override": 0.00061366932,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "more_itertools/more.py",
+    "line": 4900,
+    "end_line": 4900,
+    "severity": "high",
+    "category": "logic",
+    "title": "gray_product with repeat>1 and a one-shot iterable now fails",
+    "explanation": "The old code materialized each input with tuple() once and then repeated the resulting tuples, so a one-shot iterable (e.g. a generator) could be repeated. The new code repeats the arguments before mapping tuple over them, so with repeat=2 a generator appears twice in the map and the second tuple(gen) is empty, raising ValueError(\"each iterable must have two or more items\").",
+    "failing_scenario": "gen = iter('AB'); list(gray_product(gen, repeat=2)) -> raises ValueError; previously returned the 8-product of (A,B)x(A,B)x(A,B)... i.e. ('A','A'), ('A','B'), ... for repeat=2.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 4900,
+     "end_line": 4900,
+     "replacement": "    all_iterables = tuple(map(tuple, iterables)) * repeat"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "more_itertools/more.py",
+    "line": 4942,
+    "end_line": 4942,
+    "severity": "high",
+    "category": "logic",
+    "title": "partial_product with repeat>1 and iterators no longer materializes inputs",
+    "explanation": "The old code built all_iterables = tuple(map(tuple, iterables)) * repeat, turning each input into an independent tuple before repeating, so repeat worked even with one-shot iterators. The new code does iter(iterables * repeat); when an input is an iterator, iter(it) returns the same object, so the 'repeated' slots share one exhausted iterator.",
+    "failing_scenario": "list(partial_product(iter('AB'), repeat=2)): prod = [next(it), next(it)] consumes both items, so the first tuple is ('A','B') and every subsequent slot is exhausted. Previously this yielded ('A','A'), ('A','B'), ('B','A'), ('B','B').",
+    "confidence": 0.9,
+    "suggested_fix": {
+     "start_line": 4942,
+     "end_line": 4942,
+     "replacement": "    all_iterables = tuple(map(tuple, iterables)) * repeat\n    iterators = tuple(map(iter, all_iterables))"
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}
