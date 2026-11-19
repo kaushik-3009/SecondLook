@@ -231,6 +231,11 @@ calls, to estimate what the 0.6.0 evidence changes would have done (`bench/resul
 test: **42 fixes passed, 20 failed** (26% of fixes were wrong), 16 couldn't be judged. From 0.6.0 those 20 are
 withheld and the 42 are labelled "Fix checked".
 
+**Existing tests** on a random sample of 40 Python and Go PRs: 1 of 31 bug PRs flagged (on the real bug),
+0 of 9 clean PRs. That this benchmark gives the check little to find is expected: every bug in it shipped,
+so by construction it got past the project's own CI. The check targets everyday regressions, where a
+nearby test already covers the behaviour, and costs no model call.
+
 **Static checks** (parse errors for Python/Go/JS, new undefined Python names) over all 599 benchmark PRs:
 one finding, `reduce` used without an import in toolz, on a "clean" PR. The independent AI labelling had
 already judged that comment a real bug. No false alarms.

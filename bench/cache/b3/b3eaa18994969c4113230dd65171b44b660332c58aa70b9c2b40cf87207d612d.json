@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5705,
+  "output_tokens": 666,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4217,
+  "cost_override": 0.00035853246,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "middleware/strip.go",
+    "line": 44,
+    "end_line": 45,
+    "severity": "medium",
+    "category": "logic",
+    "title": "RedirectSlashes drops the query string from the redirect target",
+    "explanation": "The old code preserved r.URL.RawQuery when building the redirect Location; the new code strips it. A request to `/path/?key=value` now redirects to `/path`, silently losing all query parameters.",
+    "failing_scenario": "Mount RedirectSlashes on a chi router with a GET handler at `/path`. Send `GET /path/?key=value`. The middleware responds 301 with `Location: /path`, so the client's redirected request has no `key` param; previously the Location was `/path?key=value`. Any handler relying on query params after a trailing-slash redirect now sees them missing.",
+    "confidence": 0.95,
+    "suggested_fix": {
+     "start_line": 44,
+     "end_line": 45,
+     "replacement": "\t\t\tif r.URL.RawQuery != \"\" {\n\t\t\t\tpath = path + \"?\" + r.URL.RawQuery\n\t\t\t}\n\t\t\thttp.Redirect(w, r, path, 301)"
+    },
+    "rule_id": "bug"
+   },
+   {
+    "path": "middleware/content_encoding.go",
+    "line": 19,
+    "end_line": 22,
+    "severity": "low",
+    "category": "logic",
+    "title": "Skip check relies on r.ContentLength, which is -1 for chunked bodies",
+    "explanation": "`r.ContentLength == 0` only detects an empty body when the length is known. For a chunked transfer-encoding request (ContentLength == -1) with no Content-Encoding header, the check still passes because the loop over the (empty) headers does nothing \u2014 so this is benign. The comment claims it skips the check for \"no Content-Encoding\", but that is handled by the loop, not this condition. No incorrect behaviour could be constructed for this line: any request reaching the loop with a Content-Encoding header is checked correctly. Returning this as a placeholder was considered and rejected.",
+    "failing_scenario": "None found \u2014 the condition is redundant but not harmful, since requests with no Content-Encoding header pass the empty loop either way.",
+    "confidence": 0.05,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "bug"
+   }
+  ]
+ }
+}

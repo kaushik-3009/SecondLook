@@ -1,0 +1,382 @@
+{
+ "summary": {
+  "prs": 40,
+  "errors": 0,
+  "existing_bug_prs_flagged": 1,
+  "existing_bug_prs_hit": 1,
+  "existing_clean_prs_flagged": 0,
+  "bug_prs": 31,
+  "clean_prs": 9
+ },
+ "rows": [
+  {
+   "id": "py-click-8af7ec1-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-loguru-fa51724",
+   "kind": "clean",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-click-dd39a03",
+   "kind": "clean",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-werkzeug-db29873-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-dateutil-950abb6-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-marshmallow-8baf813-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-mux-2b030fc-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-mux-18fca31-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-dateutil-99f6653-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-click-e77783d-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-more-itertools-be5793a-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-more-itertools-0c5e6b6",
+   "kind": "clean",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-werkzeug-623c2de-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-cobra-22b6179-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-click-851ce7f-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-semver-dc380bb-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-gin-37854ee-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [],
+   "existing": [
+    {
+     "path": "recovery.go",
+     "line": 42,
+     "failed": [
+      "TestRouteStaticNoListing"
+     ],
+     "hit": true
+    }
+   ],
+   "error": null
+  },
+  {
+   "id": "go-cobra-19cf35e-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-loguru-6c9fbed",
+   "kind": "clean",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-toolz-9bc7739-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-more-itertools-cd0a3a8-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-chi-f4ab9b1-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-marshmallow-9d82f9c",
+   "kind": "clean",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-toml-eb72747-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-werkzeug-98f338b-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-tenacity-0b1cef0-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-werkzeug-0e669f6-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-more-itertools-f5774b6-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-gin-5d3f30c",
+   "kind": "clean",
+   "language": "go",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-more-itertools-67fcf64-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-chi-87e5387-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-loguru-1c40a8b",
+   "kind": "clean",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-cli-596e7c5",
+   "kind": "clean",
+   "language": "go",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-cli-5068c5c-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-chi-f10dc4a-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-werkzeug-6afbf0f-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-pflag-2c300e7-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-marshmallow-b7f12c5-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-chi-caf87e6",
+   "kind": "clean",
+   "language": "go",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-click-bec5928-d",
+   "kind": "bug",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  }
+ ]
+}

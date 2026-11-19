@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2760,
+  "output_tokens": 340,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2018,
+  "cost_override": 0.0001766952,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "middleware/strip_secondlook_test.go",
+  "test_code": "package middleware\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\n\t\"github.com/go-chi/chi\"\n)\n\nfunc TestSecondLookRedirectSlashesPreservesQuery(t *testing.T) {\n\tt.Parallel()\n\n\tr := chi.NewRouter()\n\tr.Use(RedirectSlashes)\n\tr.Get(\"/path\", func(w http.ResponseWriter, r *http.Request) {})\n\n\treq := httptest.NewRequest(\"GET\", \"/path/?key=value\", nil)\n\trec := httptest.NewRecorder()\n\tr.ServeHTTP(rec, req)\n\n\tres := rec.Result()\n\tdefer res.Body.Close()\n\n\tif res.StatusCode != http.StatusMovedPermanently {\n\t\tt.Fatalf(\"expected 301, got %d\", res.StatusCode)\n\t}\n\tloc := res.Header.Get(\"Location\")\n\tif loc != \"/path?key=value\" {\n\t\tt.Errorf(\"expected redirect Location to preserve query string, got %q, want %q\", loc, \"/path?key=value\")\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./middleware/",
+  "bug_manifestation": "The middleware returns 301 with Location: /path, dropping the ?key=value query string, so the test assertion expecting /path?key=value fails."
+ }
+}
