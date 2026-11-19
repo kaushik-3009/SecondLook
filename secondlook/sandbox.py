@@ -141,6 +141,7 @@ class RunResult:
     duration: float
     timed_out: bool = False
     error: str | None = None  # sandbox-level failure (not the test's)
+    coverage: dict | None = None  # executed lines of the file under test (see coverage.py)
 
     def to_dict(self) -> dict:
         return {"exit_code": self.exit_code, "output": self.output[-6000:], "duration": round(self.duration, 2),

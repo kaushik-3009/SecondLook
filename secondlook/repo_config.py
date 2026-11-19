@@ -65,6 +65,8 @@ class RepoConfig:
     deep_review: bool = False  # second, recall-focused pass: finds more, costs one more model call
     show_unproven: bool = True  # list suspicions that weren't posted, collapsed, in the review summary
     static_checks: bool = True  # model-free checks, e.g. a changed Python file that no longer parses
+    double_check_refutations: bool = False  # a second, different test must also pass before a suspicion is dropped
+    explore: bool = False  # the model runs a short probe script before writing each test
     skip_drafts: bool = True
     skip_authors: list[str] = field(default_factory=lambda: ["dependabot[bot]", "renovate[bot]"])
     sandbox: SandboxConfig = field(default_factory=SandboxConfig)
@@ -156,6 +158,8 @@ def parse(text: str | None) -> RepoConfig:
     take("deep_review", bool)
     take("show_unproven", bool)
     take("static_checks", bool)
+    take("double_check_refutations", bool)
+    take("explore", bool)
     take("unproven_min_confidence", (int, float), lambda v: 0 <= v <= 1)
     take("skip_drafts", bool)
     take("skip_authors", list, lambda v: all(isinstance(x, str) for x in v))

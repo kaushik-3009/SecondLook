@@ -109,10 +109,29 @@ WRITE_TEST_SCHEMA = {
     },
 }
 
-REPAIR_PREAMBLE = """Your previous test did not produce a meaningful result - it failed for an infrastructure reason
+REPAIR_PREAMBLE = """Your previous test did not settle the claim. Either it failed for an infrastructure reason
 (import/collection/compile error, wrong path, missing fixture, syntax error) rather than because of the
-suspected bug. Here is what you wrote and what happened. Fix the test so that it actually exercises the code.
-Do not weaken the assertion of correct behaviour."""
+suspected bug, or it passed without ever executing the code the claim is about, or a reviewer asked for a
+different angle. Here is what you wrote and what happened. Write a test that actually exercises the code in
+question. Do not weaken the assertion of correct behaviour."""
+
+EXPLORE_SYSTEM = """Before a test is written for a suspected bug, you write a short probe script that calls the
+suspected code with the failing scenario's inputs and PRINTS what actually happens (return values, raised
+errors, resulting state). It runs offline from the repository root with dependencies installed. It must not
+assert anything; it only observes. Keep it under 40 lines and deterministic. Choose a NEW file path
+(`script_path`, relative to the repo root) and the shell `command` that runs it (e.g. `python <path>`,
+`node <path>`, or for Go a `_test.go` file in the package run with `go test -run '^TestProbe' -v ./<dir>/`)."""
+
+EXPLORE_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["script_path", "script", "command"],
+    "properties": {
+        "script_path": {"type": "string"},
+        "script": {"type": "string"},
+        "command": {"type": "string"},
+    },
+}
 
 JUDGE_SYSTEM = """You judge whether a test execution demonstrates a suspected bug in a pull request.
 

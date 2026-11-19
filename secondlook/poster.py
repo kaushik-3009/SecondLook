@@ -62,6 +62,8 @@ def format_comment(c: Candidate, *, app_slug: str = "second-look") -> str:
             parts += ["", "The same test **passes** on the base branch, so this PR introduces the failure."]
         parts += ["", "</details>"]
     if c.fix:
+        if c.verification.get("fix_check") == "passed":
+            parts += ["", "🧪 **Fix checked**: with this change applied, the test above passes."]
         if c.verification.get("fix_not_anchorable"):
             parts += ["", f"**Suggested fix** (lines {c.fix.start_line}-{c.fix.end_line}):", "", _fence(c.fix.replacement)]
         else:

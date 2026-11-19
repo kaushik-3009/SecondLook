@@ -22,6 +22,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from .. import coverage
 from ..context import ReviewContext, language_of, safe_read
 from ..llm import LLM, Ledger, LLMError
 from ..sandbox import RunResult, Sandbox
@@ -93,8 +94,13 @@ def _claim(c: Candidate) -> str:
 class Verifier:
     def __init__(self, llm: LLM, sandbox: Sandbox | None, ledger: Ledger, *, max_repairs: int = 2,
                  judge_llm: LLM | None = None, check_cancelled=lambda: None, sandbox_cfg=None,
-                 setup_env: dict | None = None, unproven_min_confidence: float = 0.85):
+                 setup_env: dict | None = None, unproven_min_confidence: float = 0.85,
+                 double_check_refutations: bool = False, explore: bool = False):
         self.setup_env = setup_env or {}
+        # A second, differently-angled test must also pass before a suspicion is dropped.
+        self.double_check_refutations = double_check_refutations
+        # Let the model run a short probe script before it writes the test.
+        self.explore = explore
         self.unproven_min_confidence = unproven_min_confidence
         self.llm, self.sandbox, self.ledger = llm, sandbox, ledger
         self.judge = judge_llm or llm
@@ -157,6 +163,8 @@ class Verifier:
             v["outcome"] = outcome
             if outcome in ("confirmed", "refuted"):
                 c.tier = outcome
+                if outcome == "confirmed":
+                    self._check_fix(c, head_dir, language)
                 return
             if outcome == "preexisting":
                 c.tier = "plausible" if c.confidence >= self.unproven_min_confidence else "unverified"
@@ -182,11 +190,13 @@ class Verifier:
                 c.tier = "refuted" if v.get("outcome") == "not_executed" else "unverified"
                 c.dropped_reason = c.dropped_reason or "skeptic_refuted"
 
-    def _write_test(self, c: Candidate, ctx: ReviewContext, head_dir: str, history: list[str]) -> dict:
+    def _write_test(self, c: Candidate, ctx: ReviewContext, head_dir: str, history: list[str], *, probe: str = "") -> dict:
         user = [
             _claim(c),
             f"\nSource of `{c.path}` at the PR head (line-numbered):\n```\n{_numbered_file(head_dir, c.path, c.line)}\n```",
         ]
+        if probe:
+            user.append("\n" + probe)
         if history:
             user.append("\n" + prompts.REPAIR_PREAMBLE + "\n" + "\n---\n".join(history[-2:]))
         return self.llm.json_call(stage="write_test", system=prompts.WRITE_TEST_SYSTEM, user="\n".join(user),
@@ -208,21 +218,59 @@ class Verifier:
             parts.append(f"Example existing test `{example[0]}`:\n```\n{example[1][:8000]}\n```")
         return "\n\n".join(parts)
 
-    def _run(self, repo_dir: str, language: str, t: dict) -> RunResult:
+    def _run(self, repo_dir: str, language: str, t: dict, *, cover: str | None = None,
+             extra_files: dict[str, str] | None = None) -> RunResult:
+        """Run test `t`. With `cover`, also record which lines of that file executed."""
         cfg = self.sandbox_cfg
-        res = self.sandbox.run(repo_dir, language, t["command"], {t["test_path"]: t["test_code"]},
+        command, hook_files = (coverage.instrument(language, t["command"], cover) if cover else (t["command"], {}))
+        files = {**hook_files, **(extra_files or {}), t["test_path"]: t["test_code"]}
+        res = self.sandbox.run(repo_dir, language, command, files,
                                image=getattr(cfg, "image", None), timeout=getattr(cfg, "timeout", None),
                                services=getattr(cfg, "services", None), env=getattr(cfg, "env", None))
+        if cover:
+            res.coverage = coverage.executed(language, res.output, cover)
+            res.output = coverage.strip(res.output)
         self.sandbox_seconds += res.duration
         return res
+
+    def _check_fix(self, c: Candidate, head_dir: str, language: str) -> None:
+        """Apply the suggested fix and rerun the test that proved the bug. A fix that doesn't
+        make the test pass is not offered; one that does is labelled as checked."""
+        v, t = c.verification, c.verification.get("test")
+        if not (c.fix and t):
+            return
+        src = safe_read(head_dir, c.path)
+        if src is None:
+            return
+        lines = src.split("\n")
+        s, e = c.fix.start_line, c.fix.end_line
+        if not (1 <= s <= e <= len(lines)):
+            v["fix_check"] = "unknown"
+            return
+        patched = "\n".join(lines[: s - 1] + c.fix.replacement.rstrip("\n").split("\n") + lines[e:])
+        try:
+            res = self._run(head_dir, language, t, extra_files={c.path: patched})
+        except Exception as ex:  # noqa: BLE001 - a fix check must never lose a confirmed bug
+            v["fix_check"] = "unknown"
+            v["fix_check_error"] = str(ex)
+            return
+        kind = classify(language, res)
+        v["fix_check"] = {"pass": "passed", "fail": "failed"}.get(kind, "unknown")
+        v["fix_check_output"] = res.output[-1500:]
+        if kind == "fail":
+            v["fix_rejected"] = c.fix.replacement
+            c.fix = None
 
     def _execute(self, c: Candidate, ctx: ReviewContext, head_dir: str, base_dir: str | None, language: str) -> str:
         v = c.verification
         history: list[str] = []
         attempts = []
-        for attempt in range(self.max_repairs + 1):
+        missed = 0                 # passing tests that never ran the flagged lines
+        double_checked = False
+        probe = self._explore(c, ctx, head_dir, language) if self.explore else ""
+        for attempt in range(self.max_repairs + 1 + (1 if self.double_check_refutations else 0)):
             self.check_cancelled()
-            t = self._write_test(c, ctx, head_dir, history)
+            t = self._write_test(c, ctx, head_dir, history, probe=probe)
             if not t.get("testable"):
                 v["untestable_reason"] = t.get("reason", "")
                 return "untestable"
@@ -235,9 +283,10 @@ class Verifier:
                 t["command"] = custom.replace("{test_file}", t["test_path"])  # the repo's own way to run a test
             if not t["test_path"] or not t.get("command"):
                 return "untestable"
-            head = self._run(head_dir, language, t)
+            head = self._run(head_dir, language, t, cover=c.path)
             kind = classify(language, head)
-            attempts.append({"test": t, "head": head.to_dict(), "head_class": kind})
+            reached = coverage.reached(head.coverage, c.line, c.end_line)
+            attempts.append({"test": t, "head": head.to_dict(), "head_class": kind, "reached": reached})
             v["attempts"] = attempts
             if kind == "infra":
                 history.append(f"Test `{t['test_path']}`:\n```\n{t['test_code'][:6000]}\n```\n"
@@ -245,6 +294,23 @@ class Verifier:
                                + missing_module_hint(head.output, head_dir, language))
                 continue
             if kind == "pass":
+                if reached is False:
+                    # Passing without running the code in question proves nothing about it.
+                    missed += 1
+                    v["uncovered_passes"] = missed
+                    history.append(f"Test `{t['test_path']}`:\n```\n{t['test_code'][:6000]}\n```\n"
+                                   f"It passed, but it never executed lines {c.line}-{c.end_line} of `{c.path}`, "
+                                   "the code the claim is about, so it shows nothing either way. Write a test that "
+                                   "drives execution through those lines with the failing scenario's inputs.")
+                    continue
+                if self.double_check_refutations and not double_checked:
+                    double_checked = True
+                    v["double_checked"] = True
+                    history.append(f"Test `{t['test_path']}`:\n```\n{t['test_code'][:6000]}\n```\n"
+                                   "It passed. Before the claim is dropped, write a second, different test that "
+                                   "attacks it from another angle: boundary values, empty or unusual inputs, a "
+                                   "different call path, or a property checked over many generated inputs.")
+                    continue
                 return "refuted"
             # Fails on HEAD. Differential run on BASE.
             base_kind, base = "n/a", None
@@ -273,6 +339,28 @@ class Verifier:
                            f"A reviewer judged this test invalid: {verdict.get('explanation', '')}\n"
                            f"Output tail:\n{head.output[-2000:]}")
         return "inconclusive"
+
+    def _explore(self, c: Candidate, ctx: ReviewContext, head_dir: str, language: str) -> str:
+        """Optional probe: the model writes a short script that calls the suspected code and
+        prints what happens; its real output then informs the test's expectations."""
+        try:
+            p = self.llm.json_call(
+                stage="explore", system=prompts.EXPLORE_SYSTEM,
+                user=f"{_claim(c)}\n\nSource of `{c.path}` (line-numbered):\n```\n{_numbered_file(head_dir, c.path, c.line)}\n```",
+                user_prefix=self._shared_prefix(ctx), schema=prompts.EXPLORE_SCHEMA, ledger=self.ledger, max_tokens=8000)
+        except LLMError:
+            return ""
+        if not (p.get("script") and p.get("command") and p.get("script_path")):
+            return ""
+        path = _safe_test_path(head_dir, p["script_path"], language)
+        if not path:
+            return ""
+        res = self._run(head_dir, language, {"test_path": path, "test_code": p["script"],
+                                             "command": p["command"].replace(p["script_path"], path)})
+        c.verification["explore"] = {"script": p["script"][:4000], "output": res.output[-3000:], "exit": res.exit_code}
+        return (f"A probe script was run against the PR code before writing the test.\nScript:\n```\n{p['script'][:3000]}\n```\n"
+                f"Exit {res.exit_code}. Output:\n```\n{res.output[-2500:]}\n```\n"
+                "Use what it shows about the real behaviour; the test must still assert the *correct* behaviour.")
 
 
 _MISSING_RX = {
