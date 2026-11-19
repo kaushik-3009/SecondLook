@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 450,
+  "output_tokens": 6751,
+  "cache_read_tokens": 11264,
+  "cache_write_tokens": 0,
+  "latency_ms": 40855,
+  "cost_override": 0.00170567892,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": false,
+  "reason": "The package at the PR head does not compile, independent of any test. mux.go itself references the field r.omitRouterFromContext (line 281), but routeConf (mux.go lines 76-101) defines only omitRouteFromContext \u2014 there is no omitRouterFromContext field anywhere, so `go test ./...` in package mux fails with 'r.omitRouterFromContext undefined' before any test code is considered. Additionally, RouterFromRequest and the routerKey context machinery do not exist anywhere in the package (confirmed by the previous run: './mux_secondlook_test.go: undefined: RouterFromRequest'), so the documented behavior 'RouterFromRequest will yield nil' cannot even be expressed against the public API. Because the code under test fails to build and the getter needed to observe the behavior is absent, no deterministic unit test can be built and run against this head: any test file fails at compile time (which was the previous infrastructure failure), and any test avoiding the missing symbols (e.g., via reflection over the context) still cannot compile since the package itself is broken. The bug is real \u2014 OmitRouterFromContext is a no-op with no consumer in ServeHTTP and no supporting context machinery \u2014 but it must be demonstrated at the source level (the diff adds a setter whose field and documented getter are entirely missing), not via an executable unit test.",
+  "test_path": "",
+  "test_code": "",
+  "command": "",
+  "bug_manifestation": "mux.go:281 references undefined field r.omitRouterFromContext (routeConf has only omitRouteFromContext); RouterFromRequest and routerKey are defined nowhere in the package; the PR hunk adds the option without any of the plumbing (context key, getter, ServeHTTP consumption) it depends on."
+ }
+}

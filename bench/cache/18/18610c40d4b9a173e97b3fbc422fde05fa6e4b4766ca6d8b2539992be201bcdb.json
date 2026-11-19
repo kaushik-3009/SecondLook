@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7525,
+  "output_tokens": 1133,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9127,
+  "cost_override": 0.00051927678,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "middleware/compress_secondlook_test.go",
+  "test_code": "package middleware\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\n\t\"github.com/go-chi/chi/v5\"\n)\n\n// closableRecorder is a ResponseWriter that also implements io.WriteCloser,\n// like some server implementations or custom wrappers might.\ntype closableRecorder struct {\n\t*httptest.ResponseRecorder\n\tclosed bool\n}\n\nfunc (c *closableRecorder) Close() error {\n\tc.closed = true\n\treturn nil\n}\n\n// TestSecondLookCompressCloseDoesNotCloseUnderlyingWriter verifies that\n// compressResponseWriter.Close() never closes the raw underlying\n// ResponseWriter when no compression encoding was negotiated.\nfunc TestSecondLookCompressCloseDoesNotCloseUnderlyingWriter(t *testing.T) {\n\tr := chi.NewRouter()\n\tr.Use(Compress(5))\n\tr.Get(\"/\", func(w http.ResponseWriter, r *http.Request) {\n\t\tw.Header().Set(\"Content-Type\", \"text/plain\")\n\t\tw.Write([]byte(\"hello\"))\n\t})\n\n\tw := &closableRecorder{ResponseRecorder: httptest.NewRecorder()}\n\treq := httptest.NewRequest(\"GET\", \"/\", nil)\n\treq.Header.Set(\"Accept-Encoding\", \"\") // negotiate no encoding\n\n\tr.ServeHTTP(w, req)\n\n\tif w.closed {\n\t\tt.Error(\"compressResponseWriter.Close() closed the underlying ResponseWriter; it must only close the compressor-owned writer\")\n\t}\n\tif got := w.Body.String(); got != \"hello\" {\n\t\tt.Errorf(\"unexpected response body: %q\", got)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLookCompressCloseDoesNotCloseUnderlyingWriter$' ./middleware/",
+  "bug_manifestation": "With no Accept-Encoding negotiated, compressible stays false and cw.writer() returns the embedded raw ResponseWriter. If that writer implements io.WriteCloser, the new type assertion in Close() succeeds and closes the underlying writer mid-handler instead of returning the 'unavailable' error, corrupting/truncating the response."
+ }
+}

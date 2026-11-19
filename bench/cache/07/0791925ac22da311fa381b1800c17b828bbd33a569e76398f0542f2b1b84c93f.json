@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6383,
+  "output_tokens": 363,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2047,
+  "cost_override": 0.00033152922,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "value_source_secondlook_test.go",
+  "test_code": "package cli\n\nimport (\n\t\"testing\"\n\n\t\"github.com/stretchr/testify/require\"\n)\n\n// Regression test: MapSource.Lookup must find non-dotted (top-level) keys.\nfunc TestSecondLookMapSourceTopLevelKeyLookup(t *testing.T) {\n\tms := NewMapSource(\"test\", map[any]any{\"foo\": \"bar\"})\n\n\tval, ok := ms.Lookup(\"foo\")\n\trequire.True(t, ok, \"Lookup should find top-level key \\\"foo\\\"\")\n\trequire.Equal(t, \"bar\", val)\n\n\t// Via a ValueSource as used by flags\n\tvs := NewMapValueSource(\"foo\", ms)\n\tgot, ok := vs.Lookup()\n\trequire.True(t, ok, \"mapValueSource.Lookup should find top-level key \\\"foo\\\"\")\n\trequire.Equal(t, \"bar\", got)\n\n\t// Missing keys should still be not-found\n\t_, ok = ms.Lookup(\"nope\")\n\trequire.False(t, ok)\n\t_, ok = ms.Lookup(\"nope.nested\")\n\trequire.False(t, ok)\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./",
+  "bug_manifestation": "Without the fix, ms.Lookup(\"foo\") falls through to `return nil, false` (only the dotted-key branch exists), so the test's require.True calls fail."
+ }
+}

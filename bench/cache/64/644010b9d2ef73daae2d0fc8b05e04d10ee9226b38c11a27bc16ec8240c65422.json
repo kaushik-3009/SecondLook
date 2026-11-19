@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 9461,
+  "output_tokens": 868,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 5296,
+  "cost_override": 0.00055150326,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "mux_secondlook_test.go",
+  "test_code": "// Copyright 2012 The Gorilla Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage mux\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// A successful route match must not leave a stale MatchErr (other than\n// ErrMethodMismatch) on the shared RouteMatch. Here, the first route fails\n// with ErrNotFound due to a query regexp mismatch; the second route fully\n// matches, so RouteMatch.MatchErr must be cleared (nil).\nfunc TestSecondLookStaleMatchErrClearedOnSuccessfulMatch(t *testing.T) {\n\tr := NewRouter()\n\tr.NewRoute().Path(\"/users/{id}\").Queries(\"id\", \"{id:[0-9]+}\").\n\t\tHandlerFunc(func(http.ResponseWriter, *http.Request) {})\n\tr.NewRoute().Path(\"/users/{id}\").\n\t\tHandlerFunc(func(http.ResponseWriter, *http.Request) {})\n\n\treq := httptest.NewRequest(\"GET\", \"http://example.com/users/abc?id=-2\", nil)\n\tmatch := new(RouteMatch)\n\tok := r.Match(req, match)\n\tif !ok {\n\t\tt.Fatalf(\"expected router to match the request\")\n\t}\n\tif match.MatchErr != nil {\n\t\tt.Fatalf(\"expected MatchErr to be nil after successful match, got %v\", match.MatchErr)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLookStaleMatchErrClearedOnSuccessfulMatch$' ./",
+  "bug_manifestation": "A successful Route.Match against a router whose earlier route left match.MatchErr == ErrNotFound (query regexp mismatch) returns true but leaves MatchErr == ErrNotFound set on the RouteMatch, because the narrowed condition at route.go:90 only clears ErrMethodMismatch. Correct behaviour clears the stale error so callers of Router.Match see a clean successful match."
+ }
+}

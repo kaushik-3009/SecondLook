@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 15015,
+  "output_tokens": 954,
+  "cache_read_tokens": 320,
+  "cache_write_tokens": 0,
+  "latency_ms": 14519,
+  "cost_override": 0.00081109314,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "version.go",
+    "line": 442,
+    "end_line": 442,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Scan silently drops non-string values instead of handling []byte, failing for common SQL drivers",
+    "explanation": "Many database drivers (e.g. database/sql with Postgres, SQLite) return version strings as []byte, not string. The type assertion `s, _ = value.(string)` silently yields \"\" for []byte, so NewVersion(\"\") fails with 'Invalid Semantic Version' even though the stored value is a perfectly valid version like '1.2.3'. A correct implementation should either handle []byte or return a proper type error for unexpected types.",
+    "failing_scenario": "Store '1.2.3' in a column and scan via db.QueryRow(...).Scan(&ver) with a driver that returns []byte (e.g. lib/pq). Scan receives []byte(\"1.2.3\"), the assertion yields empty string, NewVersion(\"\") errors, and the scan fails with 'Invalid Semantic Version'. Expected: ver is 1.2.3.",
+    "confidence": 0.85,
+    "suggested_fix": {
+     "start_line": 441,
+     "end_line": 442,
+     "replacement": "\tsvar string\n\tswitch val := value.(type) {\n\tcase string:\n\t\tsvar = val\n\tcase []byte:\n\t\tsvar = string(val)\n\tdefault:\n\t\treturn fmt.Errorf(\"unexpected type %T for Version\", value)\n\t}"
+    },
+    "rule_id": "silent-error-swallow"
+   },
+   {
+    "path": "constraints.go",
+    "line": 71,
+    "end_line": 75,
+    "severity": "low",
+    "category": "logic",
+    "title": "Validate no longer emits the dedicated prerelease message, changing documented error output",
+    "explanation": "The removed special case produced a clear message ('X is a prerelease version and the constraint is only looking for release versions') once per OR-group for prerelease versions failing release-only constraints. Now callers of Validate on prerelease versions get the generic constraint message instead (e.g. '1.0.0-alpha is less than 1.1'). Behavior (pass/fail) is preserved only if c.check internally handles the prerelease case; the error messages returned to users regress. If c.check does NOT include the prerelease guard, Validate would also change results.",
+    "failing_scenario": "c, _ := NewConstraint(\">=1.1\"); v, _ := NewVersion(\"0.5.0-alpha\"); _, msgs := c.Validate(v). Before: msgs contains the dedicated prerelease message. After: msgs contains '0.5.0-alpha is less than 1.1' (or, if c.check lacks the prerelease guard, an incorrect different result entirely).",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "behavior-regression"
+   }
+  ]
+ }
+}

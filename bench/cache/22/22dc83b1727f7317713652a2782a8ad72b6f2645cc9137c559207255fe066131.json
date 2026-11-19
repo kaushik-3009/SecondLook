@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 14201,
+  "output_tokens": 397,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2255,
+  "cost_override": 0.0006627951,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "count_secondlook_test.go",
+  "test_code": "package pflag\n\nimport \"testing\"\n\nfunc TestSecondLookCountUsageNoSentinel(t *testing.T) {\n\tf := NewFlagSet(\"test\", ContinueOnError)\n\tvar c int\n\tf.CountVarP(&c, \"verbose\", \"v\", \"a counter\")\n\n\tusages := f.FlagUsages()\n\tif !containsLine(usages, \"-v, --verbose\") {\n\t\tt.Fatalf(\"expected count flag in usage output, got:\\n%s\", usages)\n\t}\n\tif containsLine(usages, \"[=-1]\") {\n\t\tt.Fatalf(\"usage output must not show the internal count sentinel value, got:\\n%s\", usages)\n\t}\n}\n\nfunc containsLine(s, substr string) bool {\n\treturn len(s) >= len(substr) && indexOf(s, substr) >= 0\n}\n\nfunc indexOf(s, substr string) int {\n\tfor i := 0; i+len(substr) <= len(s); i++ {\n\t\tif s[i:i+len(substr)] == substr {\n\t\t\treturn i\n\t\t}\n\t}\n\treturn -1\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' -v .",
+  "bug_manifestation": "The usage string for count flags now includes the internal NoOptDefVal sentinel \"[=-1]\" instead of omitting it, because the \"count\" case was removed from FlagUsagesWrapped and NoOptDefVal was changed from \"+1\" to \"-1\"."
+ }
+}

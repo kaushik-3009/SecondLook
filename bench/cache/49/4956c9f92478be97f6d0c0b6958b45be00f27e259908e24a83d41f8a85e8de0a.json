@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 10111,
+  "output_tokens": 480,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2846,
+  "cost_override": 0.00050785218,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "The PR removes the dedicated prerelease error message from Constraints.Validate. A deterministic unit test can assert that Validate returns the documented prerelease message for a prerelease version failing a release-only constraint.",
+  "test_path": "constraints_secondlook_test.go",
+  "test_code": "package semver\n\nimport (\n\t\"strings\"\n\t\"testing\"\n)\n\n// TestSecondLookPrereleaseValidateMessage asserts that Validate reports the\n// dedicated prerelease message for a prerelease version that fails a\n// release-only constraint, instead of the generic constraint message.\nfunc TestSecondLookPrereleaseValidateMessage(t *testing.T) {\n\tc, err := NewConstraint(\">=1.1\")\n\tif err != nil {\n\t\tt.Fatalf(\"unexpected error creating constraint: %s\", err)\n\t}\n\n\tv, err := NewVersion(\"0.5.0-alpha\")\n\tif err != nil {\n\t\tt.Fatalf(\"unexpected error parsing version: %s\", err)\n\t}\n\n\tok, errs := c.Validate(v)\n\tif ok {\n\t\tt.Fatal(\"expected validation to fail for prerelease version 0.5.0-alpha against >=1.1\")\n\t}\n\n\tif len(errs) == 0 {\n\t\tt.Fatal(\"expected at least one validation error\")\n\t}\n\n\twant := \"is a prerelease version and the constraint is only looking for release versions\"\n\tfound := false\n\tfor _, e := range errs {\n\t\tif strings.Contains(e.Error(), want) {\n\t\t\tfound = true\n\t\t\tbreak\n\t\t}\n\t}\n\tif !found {\n\t\tt.Fatalf(\"expected error containing %q, got %v\", want, errs)\n\t}\n}",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "Constraint message for prerelease version is generic constraint message instead of prerelease-specific message."
+ }
+}

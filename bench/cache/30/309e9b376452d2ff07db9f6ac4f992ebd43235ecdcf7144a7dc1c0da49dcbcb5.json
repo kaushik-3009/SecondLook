@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 11300,
+  "output_tokens": 769,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 4974,
+  "cost_override": 0.00060993504,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "mux_secondlook_test.go",
+  "test_code": "package mux\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// TestSecondLookOmitRouterFromContext verifies that when the Router is served\n// with OmitRouterFromContext(true), RouterFromRequest yields nil inside the\n// handler, as documented by OmitRouterFromContext.\nfunc TestSecondLookOmitRouterFromContext(t *testing.T) {\n\tvar gotRouter *Router\n\n\trouter := NewRouter()\n\trouter.OmitRouterFromContext(true)\n\trouter.HandleFunc(\"/path\", func(w http.ResponseWriter, req *http.Request) {\n\t\tgotRouter = RouterFromRequest(req)\n\t})\n\n\treq := httptest.NewRequest(http.MethodGet, \"/path\", nil)\n\trec := httptest.NewRecorder()\n\trouter.ServeHTTP(rec, req)\n\n\tif gotRouter != nil {\n\t\tt.Fatalf(\"expected RouterFromRequest to be nil with OmitRouterFromContext(true), got %#v\", gotRouter)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' .",
+  "bug_manifestation": "RouterFromRequest still returns the Router from inside a handler after OmitRouterFromContext(true) because ServeHTTP / requestWithRouteAndVars never consult the omitRouterFromContext flag."
+ }
+}

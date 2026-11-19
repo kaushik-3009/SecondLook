@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3597,
+  "output_tokens": 150,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1245,
+  "cost_override": 0.00017688726,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "Scan (line 475-489, new in this PR) only accepts string via type assertion; []byte silently yields empty string and Scan errors with 'Version string empty'. The test legitimately exercises Scan with []byte, a value many SQL drivers produce, and its expectation (1.2.3 parsed) is correct per the SQL.Scanner contract. BASE build failure is because Scan did not exist before the PR, so the bug was introduced by this PR."
+ }
+}

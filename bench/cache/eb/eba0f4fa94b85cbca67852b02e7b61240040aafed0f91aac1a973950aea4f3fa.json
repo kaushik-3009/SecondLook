@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 4828,
+  "output_tokens": 679,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 6389,
+  "cost_override": 0.00032443488,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "middleware/compress.go",
+    "line": 374,
+    "end_line": 375,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Close() can now close the raw underlying ResponseWriter instead of the compressor",
+    "explanation": "The change switches the type assertion from cw.w (the compression writer actually installed on the compressor) to cw.writer(). Depending on which writer writer() returns \u2014 particularly when no encoder is active or when writer() falls back to the embedded http.ResponseWriter \u2014 Close() may now close a writer it does not own. If the underlying ResponseWriter implements io.WriteCloser (e.g. an http2 response writer or a custom wrapper in tests), calling Close() on it via the middleware's deferred cw.Close() (compress.go:207) closes the connection-level writer mid-handler instead of finalizing the compression stream, producing truncated/invalid response bodies.",
+    "failing_scenario": "Wrap a handler with the compressor where the underlying ResponseWriter also implements io.WriteCloser and no compression encoding is negotiated (client sends no Accept-Encoding). cw.writer() returns the raw ResponseWriter, the assertion succeeds, and c.Close() closes the underlying writer; subsequent writes/flushes by the server fail, and the client receives a truncated response. Expected: Close() should target the compressor-owned writer only.",
+    "confidence": 0.3,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": "CLOSE_NOT_OWNED"
+   }
+  ]
+ }
+}

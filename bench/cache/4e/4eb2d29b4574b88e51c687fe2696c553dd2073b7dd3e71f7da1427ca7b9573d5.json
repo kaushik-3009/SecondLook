@@ -1,0 +1,34 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 6190,
+  "output_tokens": 3359,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 23414,
+  "cost_override": 0.00086925564,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "value_source.go",
+    "line": 219,
+    "end_line": 222,
+    "severity": "high",
+    "category": "logic",
+    "title": "MapSource.Lookup never finds non-dotted (top-level) keys",
+    "explanation": "The Lookup body only handles keys containing '.' (the `if sections := strings.Split(name, \".\"); len(sections) > 1 {` branch at line 196). There is no fallback branch to look the key up directly in `ms.m`. Any single-section key, e.g. `\"foo\"` in map `{\"foo\": \"bar\"}`, falls straight through to `return nil, false` \u2014 the value is never found even though it exists. A MapValueSource built for such a key always reports not-found, so flags sourced from the map silently fall back to defaults. Expected: `ms.m[name]` is checked when the name has no '.' delimiters (i.e. an `else if val, ok := ms.m[name]; ok { return val, true }` branch before the final return).",
+    "failing_scenario": "NewMapValueSource(\"foo\", NewMapSource(\"test\", map[any]any{\"foo\": \"bar\"})).Lookup() currently returns (\"\", false); it should return (\"bar\", true).",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 219,
+     "end_line": 222,
+     "replacement": "\t}\n\n\tif val, ok := ms.m[name]; ok {\n\t\treturn val, true\n\t}\n\n\treturn nil, false"
+    },
+    "rule_id": "failing_tests_present_but_not_executed"
+   }
+  ]
+ }
+}

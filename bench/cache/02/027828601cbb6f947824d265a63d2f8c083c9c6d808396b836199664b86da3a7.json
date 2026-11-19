@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 5567,
+  "output_tokens": 130,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1682,
+  "cost_override": 0.00025515666,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises the real `mappingByPtr`/`setByForm` code with an empty form value plus `default=` tags \u2014 no mocks. It fails on HEAD (F==0, S=="
+ }
+}

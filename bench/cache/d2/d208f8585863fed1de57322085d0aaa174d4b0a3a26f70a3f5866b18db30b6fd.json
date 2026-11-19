@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2937,
+  "output_tokens": 197,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 1390,
+  "cost_override": 0.00015800598,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "yes",
+  "explanation": "The test exercises real Validate code with an unmocked constraint and a reasonable expectation: the pre-PR code emitted a dedicated prerelease message. It passes on BASE and fails on HEAD, which returns the generic '0.5.0-alpha is less than 1.1' message. The failure is directly caused by the removed special case claimed in the bug report, so the regression is demonstrated and was introduced by this PR."
+ }
+}

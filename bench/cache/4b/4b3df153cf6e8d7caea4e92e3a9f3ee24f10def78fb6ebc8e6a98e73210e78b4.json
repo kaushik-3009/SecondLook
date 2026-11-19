@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2625,
+  "output_tokens": 197,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 9206,
+  "cost_override": 0.00014503302,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "not_demonstrated",
+  "introduced_by_pr": "no",
+  "explanation": "The test fails identically on BASE, so the defect is not attributable to this PR. Moreover, the test's expectation is debatable: the code intentionally delegates Close() (and Flush/Hijack/Push) to the underlying writer; closing an underlying writer that implements io.WriteCloser is the same behaviour before and after the change, so the assertion targets behaviour the middleware never promised to avoid."
+ }
+}

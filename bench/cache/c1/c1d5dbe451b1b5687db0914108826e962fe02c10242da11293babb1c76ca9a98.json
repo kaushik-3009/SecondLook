@@ -1,0 +1,18 @@
+{
+ "stage": "judge",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 2601,
+  "output_tokens": 261,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 2229,
+  "cost_override": 0.00015569334,
+  "provider": "Wafer"
+ },
+ "output": {
+  "verdict": "confirmed",
+  "introduced_by_pr": "unknown",
+  "explanation": "On HEAD, Lookup(\"foo\") falls through the dotted-key branch (len(sections) > 1 is false for \"foo\") and returns nil,false without ever checking ms.m \u2014 exactly the claimed defect. The test's expectations are correct: a top-level key present in the map should be found (NewMapValueSource is exported specifically for such use, and the not-found checks for \"nope\"/\"nope.nested\" also match intent). The BASE run fails to build because the test calls the exported MapSource.Lookup, which doesn't exist before this PR (only the unexported lookup did) \u2014 an infra/test-API mismatch, so it neither confirms nor refutes that the bug predates the PR."
+ }
+}

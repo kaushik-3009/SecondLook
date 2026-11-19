@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 3560,
+  "output_tokens": 10976,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 67820,
+  "cost_override": 0.00214741296,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "middleware/strip_secondlook_test.go",
+  "test_code": "package middleware\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\n\t\"github.com/go-chi/chi\"\n)\n\nfunc TestSecondLookRedirectSlashesPreservesQuery(t *testing.T) {\n\tt.Parallel()\n\n\tr := chi.NewRouter()\n\tr.Use(RedirectSlashes)\n\tr.Get(\"/path\", func(w http.ResponseWriter, r *http.Request) {})\n\n\treq := httptest.NewRequest(\"GET\", \"/path/?key=value\", nil)\n\trec := httptest.NewRecorder()\n\tr.ServeHTTP(rec, req)\n\n\tres := rec.Result()\n\tdefer res.Body.Close()\n\n\tif res.StatusCode != http.StatusMovedPermanently {\n\t\tt.Fatalf(\"expected 301, got %d\", res.StatusCode)\n\t}\n\tloc := res.Header.Get(\"Location\")\n\tif loc != \"/path?key=value\" {\n\t\tt.Errorf(\"redirect Location should preserve the query string, got %q, want %q\", loc, \"/path?key=value\")\n\t}\n}",
+  "command": "export GOTOOLCHAIN=local GOSUMDB=off GOPRIVATE='*' GOFLAGS=-mod=mod; D=\"$(go env GOMODCACHE)/cache/download/golang.org/x/net/@v\"; V=\"\"; if [ -d \"$D\" ]; then for cand in $(ls \"$D\" | sed -n 's/^v\\(.*\\)\\.info$/\\1/p' | sort -rV); do g=\"$(sed -n 's/^go //p' \"$D/v$cand.mod\" 2>/dev/null | head -1)\"; if [ -z \"$g\" ] || awk -v a=\"$g\" -v b=\"1.24\" 'BEGIN{exit !(a<=b)}'; then V=\"$cand\"; break; fi; done; fi; if [ -n \"$V\" ]; then go mod edit -require=golang.org/x/net@v$V; go mod download golang.org/x/net >/dev/null 2>&1 || true; else GOFLAGS=-mod=mod GOSUMDB=off go get golang.org/x/net@v0.23.0 || true; fi; go test -count=1 -run '^TestSecondLook' ./middleware/; rc=$?; git checkout -- go.mod go.sum 2>/dev/null || true; exit $rc",
+  "bug_manifestation": "GET /path/?key=value through RedirectSlashes yields 301 with Location: /path \u2014 the query string is dropped because the new code no longer appends r.URL.RawQuery to the redirect target, so clients following the redirect silently lose all query parameters."
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "stage": "candidates",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 7884,
+  "output_tokens": 2695,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 0,
+  "latency_ms": 18008,
+  "cost_override": 0.00081873792,
+  "provider": "Wafer"
+ },
+ "output": {
+  "candidates": [
+   {
+    "path": "route.go",
+    "line": 90,
+    "end_line": 90,
+    "severity": "medium",
+    "category": "logic",
+    "title": "Successful match can now leave a stale non-method MatchErr on the RouteMatch",
+    "explanation": "The old code cleared match.MatchErr whenever a route fully matched and had a handler, regardless of which error was stored. The narrowed condition only clears ErrMethodMismatch. Consider this sequence against the same router: (1) a route fails with a query-regexp mismatch \u2014 the for-loop at route.go:62-66 sets matchErr = ErrNotFound, breaks, and line 85-86 stores match.MatchErr = ErrNotFound on the shared RouteMatch; (2) the next route fully matches and returns true. Previously the block at line 90 cleared the leftover ErrNotFound and set match.Handler; now a successful match leaves MatchErr = ErrNotFound set on the RouteMatch. Router.Match still returns true, so ServeHTTP serves the handler, but any caller using the public Router.Match API (or middleware inspecting RouteMatch.MatchErr) sees a successful match carrying ErrNotFound. Failing test: build a router with a POST route for /users/{id} (no query constraint) and a GET route for /users/{id} with QueriesRegexp(\"id\", \"[0-9]+\"); request GET /users/abc?id=-2 followed by a request that fully matches a later route sharing the shared *RouteMatch \u2014 the returned match has true but MatchErr == ErrNotFound, whereas before the PR MatchErr was nil.",
+    "failing_scenario": "GET request against a router whose earlier route failed with ErrNotFound (query regexp) and whose later route matches fully: route.Match returns true with match.MatchErr == ErrNotFound instead of nil.",
+    "confidence": 0.5,
+    "suggested_fix": {
+     "start_line": 90,
+     "end_line": 90,
+     "replacement": "\tif match.MatchErr != nil && r.handler != nil {"
+    },
+    "rule_id": ""
+   },
+   {
+    "path": "mux.go",
+    "line": 293,
+    "end_line": 295,
+    "severity": "high",
+    "category": "api-misuse",
+    "title": "OmitRouterFromContext is a no-op \u2014 ServeHTTP never reads omitRouterFromContext",
+    "explanation": "The PR adds OmitRouterFromContext which sets r.omitRouterFromContext, and the doc claims \"RouterFromRequest will yield nil with this option\". The diff touches no code in ServeHTTP or in the context-building path (the analogous OmitRouteFromContext feature required a corresponding check in ServeHTTP before RouterFromRequest/RouteFromRequest could return nil). If nothing consumes the new flag, requests served after OmitRouterFromContext(true) still carry the Router in the request context, and RouterFromRequest(req) keeps returning the router instead of nil. Failing test: r := NewRouter(); r.OmitRouterFromContext(true); r.ServeHTTP(rec, req); if RouterFromRequest(req) != nil { t.Fatal }. If the flag is in fact checked in an unshown hunk, discard this candidate.",
+    "failing_scenario": "router.OmitRouterFromContext(true); ServeHTTP with any request; RouterFromRequest(req) still returns the router instead of nil.",
+    "confidence": 0.35,
+    "suggested_fix": {
+     "start_line": 0,
+     "end_line": 0,
+     "replacement": ""
+    },
+    "rule_id": ""
+   }
+  ]
+ }
+}

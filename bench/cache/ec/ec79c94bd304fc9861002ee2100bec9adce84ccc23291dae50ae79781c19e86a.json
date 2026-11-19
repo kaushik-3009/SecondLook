@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 1336,
+  "output_tokens": 3493,
+  "cache_read_tokens": 2560,
+  "cache_write_tokens": 0,
+  "latency_ms": 37026,
+  "cost_override": 0.00079574616,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "middleware/secondlook/allow_content_encoding_test.go",
+  "test_code": "// Package secondlook hosts a standalone regression test for the\n// AllowContentEncoding middleware. It lives in its own package directory so\n// that it compiles independently of the other test files in package\n// middleware (some of which pull extra dependencies).\npackage secondlook\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"strings\"\n\t\"testing\"\n\n\t\"github.com/go-chi/chi/middleware\"\n)\n\n// The middleware must validate the Content-Encoding header of every request\n// that carries encodings, regardless of whether the body length is known.\n// A chunked request (ContentLength == -1) with no Content-Encoding header is\n// legitimately allowed (empty header slice), while one carrying a disallowed\n// encoding must be rejected with 415. If the middleware instead skipped\n// validation for chunked bodies, the second case below would return 200\n// instead of 415 and this test would fail.\nfunc TestSecondLookAllowContentEncodingChunkedBody(t *testing.T) {\n\tt.Parallel()\n\n\thandler := middleware.AllowContentEncoding(\"gzip\")(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tw.WriteHeader(http.StatusOK)\n\t}))\n\n\ttests := []struct {\n\t\tname       string\n\t\tencodings  []string\n\t\twantStatus int\n\t}{\n\t\t{\n\t\t\tname:       \"chunked body with no Content-Encoding is allowed\",\n\t\t\twantStatus: http.StatusOK,\n\t\t},\n\t\t{\n\t\t\tname:       \"chunked body with disallowed Content-Encoding is rejected\",\n\t\t\tencodings:  []string{\"br\"},\n\t\t\twantStatus: http.StatusUnsupportedMediaType,\n\t\t},\n\t\t{\n\t\t\tname:       \"chunked body with allowed Content-Encoding is accepted\",\n\t\t\tencodings:  []string{\"gzip\"},\n\t\t\twantStatus: http.StatusOK,\n\t\t},\n\t\t{\n\t\t\tname:       \"known-length body with disallowed Content-Encoding is rejected\",\n\t\t\tencodings:  []string{\"br\"},\n\t\t\twantStatus: http.StatusUnsupportedMediaType,\n\t\t},\n\t}\n\n\tfor _, tt := range tests {\n\t\ttt := tt\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\tt.Parallel()\n\n\t\t\trec := httptest.NewRecorder()\n\t\t\treq := httptest.NewRequest(\"POST\", \"/\", strings.NewReader(\"payload\"))\n\t\t\t// Simulate chunked transfer encoding: unknown content length.\n\t\t\treq.ContentLength = -1\n\t\t\treq.TransferEncoding = []string{\"chunked\"}\n\t\t\tfor _, e := range tt.encodings {\n\t\t\t\treq.Header.Add(\"Content-Encoding\", e)\n\t\t\t}\n\n\t\t\thandler.ServeHTTP(rec, req)\n\n\t\t\tif rec.Code != tt.wantStatus {\n\t\t\t\tt.Errorf(\"status = %d, want %d\", rec.Code, tt.wantStatus)\n\t\t\t}\n\t\t})\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLook' ./middleware/secondlook/",
+  "bug_manifestation": "n/a \u2014 the suspected ContentLength==-1 skip is redundant, not harmful: chunked requests with a Content-Encoding header still reach the validation loop. The test asserts the correct behaviour (chunked body with a disallowed encoding gets 415; with no or an allowed encoding gets 200). It passes if the code is correct and would fail if the middleware skipped validation for chunked bodies. The test is placed in its own package directory so it compiles without the extra test-only dependencies (e.g. golang.org/x/net/http2) used by other files in package middleware, which is what caused the previous run's infrastructure failure."
+ }
+}

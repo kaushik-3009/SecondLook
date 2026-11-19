@@ -1,0 +1,21 @@
+{
+ "stage": "write_test",
+ "model": "z-ai/glm-5.3-flash",
+ "usage": {
+  "input_tokens": 756,
+  "output_tokens": 1946,
+  "cache_read_tokens": 9216,
+  "cache_write_tokens": 0,
+  "latency_ms": 11370,
+  "cost_override": 0.00075999528,
+  "provider": "Wafer"
+ },
+ "output": {
+  "testable": true,
+  "reason": "",
+  "test_path": "mux_secondlook_test.go",
+  "test_code": "// Copyright 2012 The Gorilla Authors. All rights reserved.\n// Use of this source code is governed by a BSD-style\n// license that can be found in the LICENSE file.\n\npackage mux\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n)\n\n// TestSecondLookStaleMatchErrClearedOnSuccessfulMatch verifies that a fully\n// successful route match clears any stale MatchErr left on the shared\n// RouteMatch by an earlier route that failed with an error other than\n// ErrMethodMismatch (here ErrNotFound, caused by a query-regexp mismatch).\n//\n// Route 1: GET /users/{id} with query constraint id={id:[0-9]+} -> fails to\n//          match for id=-2, setting RouteMatch.MatchErr = ErrNotFound.\n// Route 2: GET /users/{id} with no query constraint -> matches fully.\n//\n// The successful match must clear MatchErr, so Router.Match returns true with\n// match.MatchErr == nil (as the code did before the ErrMethodMismatch\n// narrowing at route.go:90).\nfunc TestSecondLookStaleMatchErrClearedOnSuccessfulMatch(t *testing.T) {\n\tr := NewRouter()\n\tr.NewRoute().Path(\"/users/{id}\").Queries(\"id\", \"{id:[0-9]+}\").\n\t\tHandlerFunc(func(http.ResponseWriter, *http.Request) {})\n\tr.NewRoute().Path(\"/users/{id}\").\n\t\tHandlerFunc(func(http.ResponseWriter, *http.Request) {})\n\n\treq := httptest.NewRequest(\"GET\", \"http://example.com/users/abc?id=-2\", nil)\n\tmatch := new(RouteMatch)\n\tok := r.Match(req, match)\n\tif !ok {\n\t\tt.Fatalf(\"expected router to match the request via the second route\")\n\t}\n\tif match.MatchErr != nil {\n\t\tt.Fatalf(\"successful match left stale MatchErr: got %v, want nil\", match.MatchErr)\n\t}\n\tif match.Handler == nil {\n\t\tt.Fatalf(\"expected Handler to be set on successful match\")\n\t}\n}\n\n// TestSecondLookStaleMatchErrViaServeHTTP checks the same invariant through\n// the public ServeHTTP path: a request that ends up matching the second route\n// must be served by that route's handler without a stale MatchErr visible.\nfunc TestSecondLookStaleMatchErrViaServeHTTP(t *testing.T) {\n\tr := NewRouter()\n\tr.NewRoute().Path(\"/users/{id}\").Queries(\"id\", \"{id:[0-9]+}\").\n\t\tHandlerFunc(func(http.ResponseWriter, *http.Request) {})\n\thandlerName := \"\"\n\tr.NewRoute().Path(\"/users/{id}\").\n\t\tHandlerFunc(func(http.ResponseWriter, *http.Request) { handlerName = \"second\" })\n\n\treq := httptest.NewRequest(\"GET\", \"http://example.com/users/abc?id=-2\", nil)\n\trec := httptest.NewRecorder()\n\tr.ServeHTTP(rec, req)\n\tif handlerName != \"second\" {\n\t\tt.Fatalf(\"expected second route handler to run, got %q\", handlerName)\n\t}\n\t// Also confirm via the public Match API that MatchErr is not stale.\n\tmatch := new(RouteMatch)\n\tif !r.Match(req, match) {\n\t\tt.Fatalf(\"expected successful match\")\n\t}\n\tif match.MatchErr != nil {\n\t\tt.Fatalf(\"successful match left stale MatchErr: got %v, want nil\", match.MatchErr)\n\t}\n}\n",
+  "command": "go test -count=1 -run '^TestSecondLookStaleMatchErrClearedOnSuccessfulMatch$|^TestSecondLookStaleMatchErrViaServeHTTP$' ./\n",
+  "bug_manifestation": "Note: the previous run failed to build because the PR head's mux.go references the undefined field r.omitRouterFromContext (the diff hunk adding that field was not applied). That is purely an infrastructure/patch-application issue; this test does not touch OmitRouterFromContext at all. On a correctly patched tree the package compiles and this test fails against the PR code: Route.Match returns true for the second route while leaving match.MatchErr == ErrNotFound, because the condition at route.go:90 now only clears ErrMethodMismatch. Before the PR, the unconditional `match.MatchErr != nil && r.handler != nil` check cleared ErrNotFound too, so the test passes on pre-PR code and fails on PR code."
+ }
+}
