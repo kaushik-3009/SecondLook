@@ -7,6 +7,22 @@ configuration or the database schema (migrations are always additive and run aut
 ## [Unreleased]
 
 ### Added
+- **A passing test must reach the code.** Every test run records which lines of the suspected file executed
+  (Python, Go, plain Node). A test that passes without running the flagged lines no longer drops the
+  suspicion: the retry is told why, and if no test reaches the code the result is inconclusive.
+- **Fix checked.** For a proven bug, the suggested fix is applied and the proving test rerun. Comments say
+  "Fix checked" when it passes; a fix that doesn't make the test pass is not offered.
+- **Your own tests, on both branches.** Related existing Python tests and the tests of changed Go packages run
+  on the pull request and on its base. A test that passes before and fails after is posted as a confirmed bug,
+  without a model (`existing_tests`).
+- **More checks without a model**: Go and JavaScript files the change leaves unparseable, and Python names the
+  change uses without defining or importing them (pyflakes), only where the base was fine.
+- **Before and after.** The model sees each changed function as it was before the pull request.
+- **Learns from your team.** Unproven comments of a kind a repository keeps dismissing are held back (proven
+  ones still post); `ignore_categories` silences a kind entirely (`learn_from_feedback`).
+- Options `double_check_refutations` (a second test before dropping a suspicion) and `explore` (a probe script
+  before the test).
+- `python -m bench.evidence` replays a run's stored tests to measure these, with no model calls.
 - **Syntax check without a model**: a pull request that leaves a Python file unparseable (for example, function
   bodies replaced by `# ... rest unchanged` placeholder comments) gets a confirmed comment with the parser error.
   Only failures the pull request introduces are reported; no false alarms on the 202 Python pull requests of the

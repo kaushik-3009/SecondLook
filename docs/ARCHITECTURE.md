@@ -52,7 +52,28 @@ Verification details:
 - The test-writing call gets the candidate, the line-numbered file, the diff, the test framework and an
   existing related test as a style example. It must assert *correct* behaviour.
 - Runs are classified per language as `pass` / `fail` / `infra` (import errors, compile errors, no tests
-  collected, `[setup failed]`, timeouts…). `infra` triggers up to two repair rounds with the output fed back.
+  collected, `[setup failed]`, timeouts…). `infra` triggers up to two repair rounds with the output fed back;
+  a missing package gets the project's declared dependencies in the feedback.
+- **Coverage gate** (`coverage.py`). Every run records which lines of the suspected file executed: a line
+  tracer loaded through `sitecustomize` for Python, `-coverprofile` for Go, `NODE_V8_COVERAGE` for plain
+  Node runners. A test that passes *without executing the flagged lines* refutes nothing: the retry is told
+  so, and if no test reaches the code the outcome is `inconclusive` rather than `refuted`. Unsupported runners
+  (jest, vitest, TypeScript, Java) report "unknown" and keep the old rule.
+- **Fix check.** For a confirmed bug with a suggested fix, the fix is applied to a copy and the proving test
+  rerun. Passing fixes are labelled as checked; failing ones are not offered.
+- **Options.** `double_check_refutations` asks for a second, differently-angled test before a suspicion is
+  dropped; `explore` runs a model-written probe script first so the test starts from observed behaviour.
+
+Evidence that needs no model runs around the model stages:
+
+| Check | When | Posts |
+|---|---|---|
+| Parse check (`static_checks.py`) | before stage 1 | a changed Python/Go/JS file that no longer parses (its base did) |
+| Undefined names (pyflakes) | before stage 1 | a name the change uses but never defines or imports, on a changed line |
+| Existing tests (`existing_tests.py`) | before verification | a related existing test (Python) or package test (Go) that passes on base and fails on head |
+
+Feedback (`learning.py`): unproven comments in a category a repository's team keeps dismissing (👎 or
+deleted at least 3 times, 3x more than 👍 or fixed, last 180 days) are held back and listed in the summary.
 - Dependency installation (`prepare`) is the only step with network access. Its result is cached per
   repo by a hash of the dependency manifests, image and setup script (`envcache/`), so most reviews pay
   only a reflink copy.

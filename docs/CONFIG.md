@@ -34,8 +34,28 @@ deep_review: false
 # List suspicions that weren't posted (with the reason) in a collapsed section of the review summary
 show_unproven: true
 
-# Model-free checks, e.g. a changed Python file that no longer parses (posted as a confirmed bug)
+# Model-free checks, posted as confirmed bugs: changed Python, Go or JavaScript files that no longer
+# parse, and Python names the change uses without defining or importing them
 static_checks: true
+
+# Run the project's own tests near the change on the PR and on its base (Python, Go). A test that
+# passes before and fails after is posted as a confirmed bug, with no model call.
+existing_tests: true
+
+# Before dropping a suspicion because its test passed, require a second, differently-angled test to
+# pass too. About one extra model call per dropped suspicion.
+double_check_refutations: false
+
+# Let the model run a short probe script against the PR code before writing each test, so its
+# expectations start from real behaviour. About one extra model call and sandbox run per suspicion.
+explore: false
+
+# Kinds of comment never to post (the `category` shown on each comment)
+ignore_categories: []
+
+# Go quiet on unproven kinds of comment this repository's team keeps dismissing (👎 or deleted at
+# least 3 times, 3x more often than 👍 or fixed). Comments proven by a test always post.
+learn_from_feedback: true
 
 # Suggest fixes as GitHub suggestion blocks when the fix fits the commented lines
 suggestions: true

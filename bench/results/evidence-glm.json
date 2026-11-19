@@ -1,0 +1,135 @@
+{
+ "run": "glm",
+ "only": [
+  "coverage",
+  "existing",
+  "fixes"
+ ],
+ "summary": {
+  "prs": 6,
+  "errors": 0,
+  "refuted_rerun_passed": 2,
+  "coverage_known": 2,
+  "refuted_missed_code": 0,
+  "refuted_reached_code": 2,
+  "hit_rate_missed": null,
+  "hit_rate_reached": 1.0,
+  "missed_hits": 0,
+  "missed_hits_high_conf": 0,
+  "missed_nonhits_high_conf": 0,
+  "fixes_checked": 1,
+  "fixes_passed": 1,
+  "fixes_failed": 0,
+  "fixes_unknown": 1,
+  "existing_bug_prs_flagged": 0,
+  "existing_bug_prs_hit": 0,
+  "existing_clean_prs_flagged": 0,
+  "bug_prs": 4,
+  "clean_prs": 2
+ },
+ "rows": [
+  {
+   "id": "go-cobra-22b6179-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [
+    {
+     "path": "command.go",
+     "line": 1508,
+     "title": "LocalFlags no longer includes flags that shadow a parent persistent flag",
+     "confidence": 0.92,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-gin-4fe5f3e",
+   "kind": "clean",
+   "language": "go",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "go-semver-dc380bb-d",
+   "kind": "bug",
+   "language": "go",
+   "coverage": [],
+   "fixes": [
+    {
+     "path": "version.go",
+     "title": "Version.Scan silently fails on non-string values (e.g. []byte from databases)",
+     "hit": false,
+     "result": "unknown",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "js-yargs-66f12c8-d",
+   "kind": "bug",
+   "language": "javascript",
+   "coverage": [
+    {
+     "path": "lib/minimist.js",
+     "line": 50,
+     "title": "Removed default propagation to aliases in minimist",
+     "confidence": 0.6,
+     "hit": true,
+     "class": "pass",
+     "supported": true,
+     "reached": true
+    }
+   ],
+   "fixes": [
+    {
+     "path": "index.js",
+     "title": "Strict mode flags options defined only via default/boolean/string/count as unknown",
+     "hit": false,
+     "result": "passed",
+     "posted": true
+    }
+   ],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "py-loguru-6c9fbed",
+   "kind": "clean",
+   "language": "python",
+   "coverage": [],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  },
+  {
+   "id": "ts-yargs-b5accd6-d",
+   "kind": "bug",
+   "language": "typescript",
+   "coverage": [
+    {
+     "path": "lib/yargs-factory.ts",
+     "line": 1038,
+     "title": "`this.parsed` restore happens before an async parse completes in the no-args path",
+     "confidence": 0.55,
+     "hit": true,
+     "class": "infra",
+     "supported": false,
+     "reached": null
+    }
+   ],
+   "fixes": [],
+   "existing": [],
+   "error": null
+  }
+ ]
+}
