@@ -11,7 +11,7 @@ configuration or the database schema (migrations are always additive and run aut
 Evidence over opinion. On a 39-PR sample, against 0.5.0 on the same pull requests: precision 60% → 70%, false
 comments per clean PR 0.27 → 0.13, the same share of bugs found, and lower cost per review. Replaying the main
 run's stored tests showed why: 40% of the tests that "refuted" a suspicion never ran the suspected code, and
-26% of suggested fixes didn't make the failing test pass.
+a third of the suggested fixes that could be checked didn't make the failing test pass.
 
 ### Added
 - **A passing test must reach the code.** Every test run records which lines of the suspected file executed

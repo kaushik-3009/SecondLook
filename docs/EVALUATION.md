@@ -228,7 +228,7 @@ calls, to estimate what the 0.6.0 evidence changes would have done (`bench/resul
   code is necessary, not sufficient: hence the optional `double_check_refutations`.
 
 **Fix check.** 78 posted, confirmed comments carried a suggested fix. Applying it and rerunning the proving
-test: **42 fixes passed, 20 failed** (26% of fixes were wrong), 16 couldn't be judged. From 0.6.0 those 20 are
+test: **42 fixes passed, 20 failed** (a third of those that could be judged were wrong), 16 couldn't be judged. From 0.6.0 those 20 are
 withheld and the 42 are labelled "Fix checked".
 
 **End to end, with the model** (`bench/runs/glm-v06`, 39 PRs from the same stratified sample as the

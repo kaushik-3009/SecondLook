@@ -42,7 +42,7 @@
       <p>On the same pull requests as 0.5.0: precision up from 60% to 70%, half as many comments on clean pull requests, the same share of bugs found, and a lower cost per review.</p>
       <ul>
         <li><b>A passing test must reach the code.</b> A test that passes without running the suspected lines no longer clears a suspicion. In our benchmark, 40% of such tests never got there.</li>
-        <li><b>Fix checked.</b> Suggested fixes are applied and the failing test rerun. A fix that passes is labelled; one that doesn't is not offered. A quarter of fixes failed this check.</li>
+        <li><b>Fix checked.</b> Suggested fixes are applied and the failing test rerun. A fix that passes is labelled; one that doesn't is not offered. A third of the fixes we could check failed it.</li>
         <li><b>Your own tests, on both branches.</b> Existing tests near the change run before and after it. One that starts failing is reported, with no model involved.</li>
         <li><b>Broken files and undefined names, caught without a model</b> in Python, Go and JavaScript.</li>
         <li><b>Before and after.</b> The reviewer sees each changed function as it was before your change.</li>
