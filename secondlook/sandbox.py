@@ -272,7 +272,7 @@ class Sandbox:
                          timeout=int(os.environ.get("SANDBOX_SETUP_TIMEOUT", "0")) or max(self.timeout, 900))
         if res.exit_code == 0:
             marker.write_text(str(time.time()))
-            if cached:
+            if cached and os.environ.get("SECONDLOOK_ENV_CACHE_READONLY") != "1":
                 # Unique per call: several worker *threads* share a pid.
                 tmp = cached.with_name(f"{cached.name}.tmp{os.getpid()}-{threading.get_ident()}-{time.monotonic_ns()}")
                 shutil.rmtree(tmp, ignore_errors=True)

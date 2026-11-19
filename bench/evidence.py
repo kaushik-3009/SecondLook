@@ -141,6 +141,15 @@ def main(argv=None) -> int:
     (common.cache_root() / "bench-work").mkdir(parents=True, exist_ok=True)
     preds = {r["id"]: r for r in common.read_jsonl(common.RUNS / args.run / "predictions.jsonl")}
     insts = [i for i in common.load_instances(common.run_dataset(args.run)) if i["id"] in preds]
+    if only <= {"coverage", "fixes"}:
+        # Only pull requests that have something to replay.
+        def wanted(p):
+            for c in p.get("candidates", []):
+                o = (c.get("verification") or {}).get("outcome")
+                if ("coverage" in only and o == "refuted") or ("fixes" in only and o == "confirmed" and c.get("fix")):
+                    return True
+            return False
+        insts = [i for i in insts if wanted(preds[i["id"]])]
     if args.sample:
         insts = random.Random(7).sample(insts, min(args.sample, len(insts)))
     sandbox = Sandbox(args.sandbox, timeout=180)
