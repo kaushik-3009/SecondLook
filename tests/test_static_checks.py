@@ -127,3 +127,60 @@ def test_python_candidates_are_not_executed_when_a_changed_file_does_not_parse(t
     model_cand = next(c for c in res.candidates if c.category == "logic")
     assert model_cand.verification["outcome"] == "not_executed"
     assert "does not parse" in model_cand.verification["not_executed_reason"]
+
+
+def test_new_undefined_name_is_reported_on_the_changed_line(tmp_path):
+    base = "from functools import partial\n\n\ndef get_in(keys, d):\n    return d\n"
+    head = "from functools import partial\n\n\ndef get_in(keys, d):\n    return reduce(lambda a, k: a[k], keys, d)\n"
+    diff, hd, bd = _repo(tmp_path, {"t.py": base}, {"t.py": head})
+    found = static_checks.undefined_names(diffmod.parse(diff), hd, bd)
+    assert [(c.title, c.line, c.tier) for c in found] == [("`reduce` is not defined", 5, "confirmed")]
+    assert "NameError" in found[0].verification["static"]["error"]
+
+
+def test_undefined_name_already_in_base_or_dynamic_namespace_is_ignored(tmp_path):
+    base = "def f():\n    return missing\n"
+    diff, hd, bd = _repo(tmp_path, {"a.py": base, "b.py": "x = 1\n"},
+                         {"a.py": base + "\n\ndef g():\n    return missing\n",
+                          "b.py": "from os.path import *\nx = join('a', 'b')\n"})
+    assert static_checks.undefined_names(diffmod.parse(diff), hd, bd) == []
+
+
+def test_go_file_broken_by_the_pr(tmp_path):
+    import shutil
+    import pytest
+    if not shutil.which("gofmt"):
+        pytest.skip("gofmt not installed")
+    good = "package m\n\nfunc F() int {\n\treturn 1\n}\n"
+    bad = "package m\n\nfunc F() int {\n\treturn 1\n\n// ... rest unchanged\n"
+    diff, hd, bd = _repo(tmp_path, {"m.go": good, "ok.go": "package m\n"}, {"m.go": bad, "ok.go": "package m\n\nvar X = 1\n"})
+    found = static_checks.parse_regressions_go_js(diffmod.parse(diff), hd, bd)
+    assert [c.path for c in found] == ["m.go"] and found[0].verification["static"]["check"] == "go-parse"
+
+
+def test_js_file_broken_by_the_pr_but_not_new_or_already_broken_files(tmp_path):
+    import shutil
+    import pytest
+    if not shutil.which("node"):
+        pytest.skip("node not installed")
+    diff, hd, bd = _repo(tmp_path,
+                         {"a.js": "function f() {\n  return 1;\n}\nmodule.exports = f;\n", "old.js": "const x = <div/>;\n"},
+                         {"a.js": "function f() {\n  return 1;\n\nmodule.exports = f;\n", "old.js": "const x = <div/>;\nconst y = 2;\n",
+                          "new.js": "export default <App/>;\n"})
+    found = static_checks.parse_regressions_go_js(diffmod.parse(diff), hd, bd)
+    assert [c.path for c in found] == ["a.js"]
+    assert "SyntaxError" in found[0].verification["static"]["error"]
+
+
+def test_context_shows_each_changed_function_before_the_pr(tmp_path):
+    from secondlook import context as ctxmod
+    base = "def keep():\n    return 0\n\n\ndef f(x):\n    return x + 1\n"
+    head = "def keep():\n    return 0\n\n\ndef f(x):\n    return x + 2\n\n\ndef new_one():\n    return 5\n"
+    diff, hd, bd = _repo(tmp_path, {"m.py": base}, {"m.py": head})
+    ctx = ctxmod.build(hd, "o/r", "t", "", diff, rc.RepoConfig(), base_dir=bd)
+    by = {f.name: f for f in ctx.functions}
+    assert by["f"].before == "def f(x):\n    return x + 1" and by["f"].before_start == 5
+    assert by["new_one"].before == ""
+    text = ctx.render()
+    assert "Before this pull request" in text and "(New in this pull request.)" in text
+    assert "    5  def f(x):\n    6      return x + 1" in text

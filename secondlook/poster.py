@@ -87,6 +87,7 @@ _UNPROVEN_WHY = {
     "below_severity": "below your severity threshold",
     "over_limit": "over the comment limit for one pull request",
     "not_verified_budget": "not checked: too many suspicions for one review",
+    "team_dismissed": "not proven, and your team usually dismisses this kind of comment",
 }
 
 

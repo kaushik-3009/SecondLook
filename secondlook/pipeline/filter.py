@@ -56,6 +56,10 @@ def select(
         elif c.category != "custom-rule" and (STYLE_RX.search(c.title) and c.category in ("other",)
                                                or STYLE_RX.search(c.title + " " + c.explanation[:80]) and c.severity == "low"):
             c.dropped_reason = "style"
+        elif c.category in cfg.ignore_categories:
+            c.dropped_reason = "ignored_category"
+        elif c.tier != "confirmed" and c.category in cfg.quiet_categories:
+            c.dropped_reason = "team_dismissed"  # learned from this repo's feedback; proof still posts
         elif c.tier == "refuted":
             c.dropped_reason = c.dropped_reason or "refuted"
         elif c.path not in by_path:

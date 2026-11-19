@@ -39,7 +39,8 @@ def run_review(
     timings: dict[str, float] = {}
     t0 = time.monotonic()
 
-    ctx = ctxmod.build(inp.head_dir, inp.repo, inp.title, inp.body, inp.diff, cfg, repo_context=opts.repo_context)
+    ctx = ctxmod.build(inp.head_dir, inp.repo, inp.title, inp.body, inp.diff, cfg, repo_context=opts.repo_context,
+                       base_dir=inp.base_dir if opts.repo_context else None)
     rendered_len = len(ctx.render())
     timings["context"] = time.monotonic() - t0
     check_cancelled()
@@ -49,6 +50,14 @@ def run_review(
     if opts.static_checks and cfg.static_checks:
         all_files = diffmod.parse(inp.diff)  # every changed file, including ones too large to show the model
         static = static_checks.syntax_regressions(all_files, inp.head_dir, inp.base_dir)
+        parse_failed = {c.path for c in static}
+        try:
+            static += [c for c in static_checks.undefined_names(all_files, inp.head_dir, inp.base_dir)
+                       if c.path not in parse_failed]
+            static += static_checks.parse_regressions_go_js(
+                all_files, inp.head_dir, inp.base_dir, sandbox if cfg.sandbox.enabled else None)
+        except Exception:  # noqa: BLE001 - optional evidence must never fail a review
+            log.exception("static checks failed")
     unparseable = {c.path for c in static if c.category == "syntax-error"}
 
     t = time.monotonic()

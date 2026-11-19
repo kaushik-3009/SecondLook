@@ -68,6 +68,10 @@ class RepoConfig:
     existing_tests: bool = True  # run the project's own tests near the change on both branches (Python, Go)
     double_check_refutations: bool = False  # a second, different test must also pass before a suspicion is dropped
     explore: bool = False  # the model runs a short probe script before writing each test
+    ignore_categories: list[str] = field(default_factory=list)  # never post these kinds of comment
+    learn_from_feedback: bool = True  # go quiet on unproven kinds of comment this team keeps dismissing
+    # Filled in by the service from this repository's feedback (not read from the file).
+    quiet_categories: list[str] = field(default_factory=list)
     skip_drafts: bool = True
     skip_authors: list[str] = field(default_factory=lambda: ["dependabot[bot]", "renovate[bot]"])
     sandbox: SandboxConfig = field(default_factory=SandboxConfig)
@@ -162,6 +166,8 @@ def parse(text: str | None) -> RepoConfig:
     take("existing_tests", bool)
     take("double_check_refutations", bool)
     take("explore", bool)
+    take("ignore_categories", list, lambda v: all(isinstance(x, str) for x in v))
+    take("learn_from_feedback", bool)
     take("unproven_min_confidence", (int, float), lambda v: 0 <= v <= 1)
     take("skip_drafts", bool)
     take("skip_authors", list, lambda v: all(isinstance(x, str) for x in v))

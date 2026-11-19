@@ -65,6 +65,8 @@ class Function:
     start: int
     end: int
     source: str
+    before: str | None = None      # the same function on the base branch; "" = added by this PR
+    before_start: int = 0
 
 
 @dataclass
@@ -94,6 +96,11 @@ class ReviewContext:
             parts.append("\n## Full source of functions touched by the diff\n")
             for fn in self.functions:
                 parts.append(f"### {fn.path}:{fn.start}-{fn.end} `{fn.name}`\n```\n{_numbered(fn.source, fn.start)}\n```")
+                if fn.before == "":
+                    parts.append("(New in this pull request.)")
+                elif fn.before:
+                    parts.append(f"Before this pull request (base branch, its own line numbers):\n```\n"
+                                 f"{_numbered(fn.before, fn.before_start)}\n```")
         if self.callers:
             parts.append("\n## Call sites of touched functions elsewhere in the repo\n")
             for name, sites in self.callers.items():
@@ -193,6 +200,24 @@ def _git(repo_dir: str, *args: str, timeout: int = 30) -> str:
         return ""
 
 
+def _base_version(base_dir: str, old_path: str | None, lang: str, name: str, near: int) -> tuple[str, int] | None:
+    """The same-named function in the base version of the file: (source, start line).
+    ("", 0) when the file existed but the function didn't; None when it can't be told."""
+    if not old_path:
+        return ("", 0)
+    src = safe_read(base_dir, old_path)
+    if src is None:
+        return None
+    defs = python_functions(src) if lang == "python" else brace_functions(src, lang)
+    same = [d for d in defs if d[0] == name]
+    if not same:
+        return ("", 0)
+    _, s, e = min(same, key=lambda d: abs(d[1] - near))
+    if e - s > 300:
+        e = s + 299
+    return "\n".join(src.splitlines()[s - 1 : e]), s
+
+
 def find_callers(repo_dir: str, name: str, exclude: tuple[str, int, int], limit: int = 8) -> list[str]:
     if len(name) < 3 or name in ("__init__", "main", "init", "New", "String", "Error", "constructor", "render"):
         return []
@@ -272,6 +297,7 @@ def build(
     *,
     repo_context: bool = True,
     budget_chars: int = 150_000,
+    base_dir: str | None = None,
 ) -> ReviewContext:
     files = diffmod.parse(diff_text)
     reviewed, skipped = [], []
@@ -314,7 +340,13 @@ def build(
             if used + len(body_src) > budget_chars * 0.8:
                 break
             used += len(body_src) + 100
-            ctx.functions.append(Function(name, f.path, s, e, body_src))
+            fn = Function(name, f.path, s, e, body_src)
+            if base_dir:
+                before = _base_version(base_dir, f.old_path, lang, name, s)
+                if before is not None and before[0] != body_src and used + len(before[0]) <= budget_chars * 0.8:
+                    fn.before, fn.before_start = before
+                    used += len(before[0]) + 80
+            ctx.functions.append(fn)
             names.append(name)
             sites = find_callers(repo_dir, name, (f.path, s, e))
             if sites:

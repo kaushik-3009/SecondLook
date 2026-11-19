@@ -16,7 +16,7 @@ import time
 import traceback
 from datetime import datetime, timezone
 
-from . import billing, checkout, db, poster, queue
+from . import billing, checkout, db, learning, poster, queue
 from . import repo_config as rc
 from .config import get_settings
 from .github.client import GitHub, GitHubError
@@ -69,6 +69,8 @@ def handle_review(job: queue.Job, ctl: Control | None = None) -> None:
                (head_sha, base_ref_sha, review_id))
 
     cfg = rc.parse(load_config_text(gh, repo, base_ref_sha))
+    if cfg.learn_from_feedback:
+        cfg.quiet_categories = learning.quiet_categories(db, repo)
     db.execute("UPDATE reviews SET config=%s WHERE id=%s", (db.json(cfg.to_dict()), review_id))
     if not cfg.enabled:
         return _finish_review(review_id, "skipped", "disabled_by_config")
