@@ -36,14 +36,18 @@
   </div>
 
   <section class="release">
-    <div><div class="ver">Next</div><div class="date">Unreleased</div></div>
+    <div><div class="ver">0.6.0</div><div class="date">November 19, 2026</div></div>
     <div class="prose">
-      <h3>Learned from real projects</h3>
+      <h3>Evidence over opinion</h3>
+      <p>On the same pull requests as 0.5.0: precision up from 60% to 70%, half as many comments on clean pull requests, the same share of bugs found, and a lower cost per review.</p>
       <ul>
-        <li><b>Broken files, caught without a model</b>: if a pull request leaves a Python file that no longer parses, Second Look says so with the parser's error. No false alarms on the 202 Python pull requests of our benchmark.</li>
-        <li><b>Suspicions it didn't post</b> are listed, collapsed, in the review summary, with the reason each was held back.</li>
-        <li><b><code>secondlook suggest-config</code></b> writes the sandbox's database and cache services from your <code>docker-compose.yml</code>.</li>
-        <li>A generated test that failed only because it imported a missing package is retried with the project's actual dependencies.</li>
+        <li><b>A passing test must reach the code.</b> A test that passes without running the suspected lines no longer clears a suspicion. In our benchmark, 40% of such tests never got there.</li>
+        <li><b>Fix checked.</b> Suggested fixes are applied and the failing test rerun. A fix that passes is labelled; one that doesn't is not offered. A quarter of fixes failed this check.</li>
+        <li><b>Your own tests, on both branches.</b> Existing tests near the change run before and after it. One that starts failing is reported, with no model involved.</li>
+        <li><b>Broken files and undefined names, caught without a model</b> in Python, Go and JavaScript.</li>
+        <li><b>Before and after.</b> The reviewer sees each changed function as it was before your change.</li>
+        <li><b>Learns from your team.</b> Kinds of comment a repository keeps dismissing go quiet there, unless a test proves them.</li>
+        <li><b>Suspicions it didn't post</b> are listed in the review summary, and <code>secondlook suggest-config</code> sets up test databases and caches from your <code>docker-compose.yml</code>.</li>
       </ul>
     </div>
   </section>

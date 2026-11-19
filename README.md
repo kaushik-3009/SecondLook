@@ -12,7 +12,7 @@ failing output and a one-click fix. Set `min_tier: confirmed` and it posts nothi
 
 [Website](https://second-look-gamma.vercel.app) · [Docs](https://second-look-gamma.vercel.app/docs) · [Benchmarks](https://second-look-gamma.vercel.app/benchmarks) · [Changelog](CHANGELOG.md)
 
-![version](https://img.shields.io/badge/version-0.5.0-2742c9) ![python](https://img.shields.io/badge/python-3.11%2B-2742c9) ![languages](https://img.shields.io/badge/reviews-Python%20·%20JS%2FTS%20·%20Go%20·%20Java-5b6577)
+![version](https://img.shields.io/badge/version-0.6.0-2742c9) ![python](https://img.shields.io/badge/python-3.11%2B-2742c9) ![languages](https://img.shields.io/badge/reviews-Python%20·%20JS%2FTS%20·%20Go%20·%20Java-5b6577)
 
 </div>
 
