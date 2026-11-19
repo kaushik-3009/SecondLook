@@ -23,12 +23,16 @@ failing output and a one-click fix. Set `min_tier: confirmed` and it posts nothi
 AI review comments are mostly guesses, so teams learn to skip them. Second Look treats each suspicion as a hypothesis
 and tries to break it by running code before anyone sees it:
 
-1. **Suspect.** Reads the change with the full functions it touches, their callers, related tests and your conventions.
-   A suspicion only counts if it names exact inputs, the wrong result and the right one.
+1. **Suspect.** First, evidence that needs no model: your own tests near the change, run on both branches, and files
+   the change leaves unparseable or names it uses without defining. Then the model reads each changed function before
+   and after, its callers, related tests and your conventions. A suspicion only counts if it names exact inputs, the
+   wrong result and the right one.
 2. **Prove.** Writes a focused test asserting the correct behaviour and runs it offline in a locked-down container,
-   on your branch and on `main`. A strict second check rejects tests with the wrong expectation.
+   on your branch and on `main`. A passing test only refutes a suspicion if it actually executed the suspected lines,
+   and a strict second check rejects tests with the wrong expectation.
 3. **Speak.** Drops refuted suspicions, style nits and duplicates; ranks the rest, caps them per pull request and posts
-   them inline with the test, its output and a suggested fix.
+   them inline with the test and its output. Suggested fixes are applied and the test rerun first: a fix marked
+   "checked" makes the failing test pass.
 
 <p align="center"><img src="docs/assets/architecture.svg" width="820" alt="Architecture: GitHub webhooks go to the web service, which queues work in Postgres; workers suspect, prove in a sandbox and speak back to GitHub"></p>
 

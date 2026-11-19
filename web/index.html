@@ -89,18 +89,18 @@
         <article class="stage">
           <span class="k">1 · Suspect</span>
           <h3>Find bugs with a concrete failing case</h3>
-          <p>It reads the change in context: the full functions you touched, their callers, related tests and your team's conventions. A suspicion only counts if it names exact inputs, the wrong result and the right one.</p>
+          <p>First, checks that need no model: your own tests near the change, run on both branches, and files the change leaves broken. Then the model reads each changed function before and after, its callers and related tests. A suspicion only counts if it names exact inputs, the wrong result and the right one.</p>
         </article>
         <article class="stage">
           <span class="k">2 · Prove</span>
           <h3>Write a test and run it twice</h3>
-          <p>It writes a focused test asserting the correct behaviour and runs it offline in a locked-down container, first on your branch, then on main. A strict second check throws out tests with the wrong expectation.</p>
+          <p>It writes a focused test asserting the correct behaviour and runs it offline in a locked-down container, on your branch and on main. A passing test only counts if it actually ran the suspected lines, and a strict second check throws out tests with the wrong expectation.</p>
           <div class="chips"><span class="pill fail">fails on your PR</span><span class="pill pass">passes on main</span></div>
         </article>
         <article class="stage">
           <span class="k">3 · Speak</span>
           <h3>Comment only on what survived</h3>
-          <p>Refuted suspicions, style nits and duplicates are dropped. What's left is ranked, capped per pull request and posted inline, with the test, its output and a fix you can commit in one click.</p>
+          <p>Refuted suspicions, style nits and duplicates are dropped. What's left is posted inline with the test and its output. Each suggested fix is applied and the test rerun first, so a fix marked "checked" makes the test pass.</p>
         </article>
       </div>
     </div>
@@ -116,6 +116,7 @@
           <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--add-bg)"/><path d="M5.5 9.2l2.2 2.2 4.6-4.8" fill="none" stroke="var(--pass)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Proof attached.</b> The test, its failing output and the passing run on main sit under every confirmed comment.</span></li>
           <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--add-bg)"/><path d="M5.5 9.2l2.2 2.2 4.6-4.8" fill="none" stroke="var(--pass)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>No repeat comments.</b> When you push again, existing comments are updated in place, never duplicated.</span></li>
           <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--add-bg)"/><path d="M5.5 9.2l2.2 2.2 4.6-4.8" fill="none" stroke="var(--pass)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Threads close themselves.</b> Fix the flagged lines and the conversation resolves on the next push.</span></li>
+          <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--add-bg)"/><path d="M5.5 9.2l2.2 2.2 4.6-4.8" fill="none" stroke="var(--pass)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Learns what your team ignores.</b> Kinds of comment your team keeps dismissing go quiet in that repository, unless a test proves them.</span></li>
           <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--add-bg)"/><path d="M5.5 9.2l2.2 2.2 4.6-4.8" fill="none" stroke="var(--pass)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Force-push friendly.</b> A new push cancels the review of the old commit, so feedback is never about code that's gone.</span></li>
         </ul>
       </div>

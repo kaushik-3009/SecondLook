@@ -12,3 +12,4 @@ bench/runs/*/work/
 .claude/settings.local.json
 .claude/settings.json
 .vercel/
+bench/runs/*/evidence-progress-*.jsonl

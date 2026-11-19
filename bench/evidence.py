@@ -144,13 +144,21 @@ def main(argv=None) -> int:
     if args.sample:
         insts = random.Random(7).sample(insts, min(args.sample, len(insts)))
     sandbox = Sandbox(args.sandbox, timeout=180)
-    rows = []
-    with ThreadPoolExecutor(max_workers=args.jobs) as ex:
-        futs = {ex.submit(one, i, preds[i["id"]], sandbox, only): i["id"] for i in insts}
+    # Resumable: finished pull requests are appended to a progress file as they complete.
+    progress = common.RUNS / args.run / f"evidence-progress-{'-'.join(sorted(only))}.jsonl"
+    rows = [r for r in common.read_jsonl(progress) if not r.get("error")]
+    done = {r["id"] for r in rows}
+    todo = [i for i in insts if i["id"] not in done]
+    with ThreadPoolExecutor(max_workers=args.jobs) as ex, open(progress, "a") as fh:
+        futs = {ex.submit(one, i, preds[i["id"]], sandbox, only): i["id"] for i in todo}
         for n, f in enumerate(as_completed(futs), 1):
-            rows.append(f.result())
-            if n % 10 == 0:
-                print(f"{n}/{len(insts)}", file=sys.stderr, flush=True)
+            r = f.result()
+            fh.write(json.dumps(r) + "\n")
+            fh.flush()
+            if not r.get("error"):
+                rows.append(r)
+            print(f"{n}/{len(todo)} {r['id']} {r.get('error') or ''}", file=sys.stderr, flush=True)
+    rows = [r for r in rows if r["id"] in {i["id"] for i in insts}]
     rows.sort(key=lambda r: r["id"])
     summary = summarize(rows)
     out = common.RESULTS / f"evidence-{args.run}.json"

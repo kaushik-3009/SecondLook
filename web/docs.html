@@ -108,7 +108,12 @@ docker run -d --env-file .env --privileged secondlook worker</pre>
 <span class="k">suggestions:</span> <span class="s">true</span>
 <span class="k">deep_review:</span> <span class="s">false</span>            <span class="c"># a second, recall-focused pass</span>
 <span class="k">show_unproven:</span> <span class="s">true</span>           <span class="c"># list held-back suspicions in the summary</span>
-<span class="k">static_checks:</span> <span class="s">true</span>           <span class="c"># report changed files that no longer parse</span>
+<span class="k">static_checks:</span> <span class="s">true</span>           <span class="c"># broken files and undefined names, no model</span>
+<span class="k">existing_tests:</span> <span class="s">true</span>          <span class="c"># your own nearby tests, on both branches</span>
+<span class="k">double_check_refutations:</span> <span class="s">false</span> <span class="c"># a second test before dropping a suspicion</span>
+<span class="k">explore:</span> <span class="s">false</span>                <span class="c"># probe the code before writing the test</span>
+<span class="k">ignore_categories:</span> []           <span class="c"># kinds of comment never to post</span>
+<span class="k">learn_from_feedback:</span> <span class="s">true</span>     <span class="c"># go quiet on kinds your team dismisses</span>
 <span class="k">skip_drafts:</span> <span class="s">true</span>
 <span class="k">conventions:</span> |
   <span class="s">Errors are returned, never panicked, outside main packages.</span>
@@ -125,7 +130,7 @@ docker run -d --env-file .env --privileged secondlook worker</pre>
     - { <span class="k">name:</span> <span class="s">db</span>, <span class="k">image:</span> <span class="s">postgres:16</span>, <span class="k">env:</span> { <span class="k">POSTGRES_PASSWORD:</span> <span class="s">test</span> }, <span class="k">ready:</span> <span class="s">pg_isready -U postgres</span> }</pre>
     <h3>Confidence tiers</h3>
     <ul>
-      <li><span class="pill pass">confirmed</span>: a generated test fails on the pull request and passes on the base branch.</li>
+      <li><span class="pill pass">confirmed</span>: a generated test fails on the pull request and passes on the base branch, one of your existing tests does, or the change leaves a file that no longer parses or uses a name it never defines. A generated test that <em>passes</em> only drops a suspicion if it ran the suspected lines.</li>
       <li><span class="pill warn">plausible</span>: couldn't be executed (for example, it needs an external service), and the model is at least 85% confident (<code>unproven_min_confidence</code>). Suspicions refuted by a passing test are never posted.</li>
       <li><span class="pill dim">unverified</span>: neither. Never posted with the default settings.</li>
     </ul>
