@@ -231,6 +231,14 @@ calls, to estimate what the 0.6.0 evidence changes would have done (`bench/resul
 test: **42 fixes passed, 20 failed** (26% of fixes were wrong), 16 couldn't be judged. From 0.6.0 those 20 are
 withheld and the 42 are labelled "Fix checked".
 
+**End to end, with the model** (`bench/runs/glm-v06`, 39 PRs from the same stratified sample as the
+no-context ablation, $0.09). On the same pull requests, 0.5.0 → 0.6.0: precision **60% → 70%**, false comments
+per clean PR **0.27 → 0.13**, bugs found **54% → 54%**, cost $0.0029 → $0.0023 per PR, p50 latency 52 s → 41 s.
+Confirmed comments were 85% precise (11 of 13). A sample this small moves a lot with a handful of comments,
+so treat it as a direction. (This run's per-check fields, such as which fixes were checked, weren't saved by
+the benchmark writer at the time; a replay from the cache can't reproduce them because judge prompts contain
+live test output. The breakdowns above come from the 123-PR replay instead.)
+
 **Existing tests** on a random sample of 40 Python and Go PRs: 1 of 31 bug PRs flagged (on the real bug),
 0 of 9 clean PRs. That this benchmark gives the check little to find is expected: every bug in it shipped,
 so by construction it got past the project's own CI. The check targets everyday regressions, where a
