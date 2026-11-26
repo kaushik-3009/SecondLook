@@ -9,6 +9,7 @@ broken, flaky in both runs, or need missing services stay silent.
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
@@ -21,8 +22,10 @@ from .types import Candidate
 
 log = logging.getLogger(__name__)
 
-SUPPORTED = ("python", "go")
+SUPPORTED = ("python", "go", "javascript", "typescript")
+JS = ("javascript", "typescript")
 MAX_PY_FILES = 4
+MAX_JS_FILES = 4
 MAX_GO_PACKAGES = 3
 MAX_REPORTED = 3
 
@@ -40,6 +43,32 @@ def _first_changed_line(fd: diffmod.FileDiff) -> int | None:
     return lines[0] if lines else None
 
 
+def js_runner(repo_dir: str) -> str | None:
+    """jest, vitest or mocha, from the root package.json (dependencies or the test script)."""
+    from ..context import safe_read
+
+    text = safe_read(repo_dir, "package.json")
+    if not text:
+        return None
+    try:
+        pkg = json.loads(text)
+    except ValueError:
+        return None
+    deps = {**(pkg.get("dependencies") or {}), **(pkg.get("devDependencies") or {})}
+    script = ((pkg.get("scripts") or {}).get("test") or "")
+    for runner in ("vitest", "jest", "mocha"):
+        if runner in deps or re.search(rf"\b{runner}\b", script):
+            return runner
+    return None
+
+
+def _js_command(runner: str, test_file: str) -> str:
+    f = shlex.quote(test_file)
+    return {"jest": f"npx --no-install jest --ci --runTestsByPath {f}",
+            "vitest": f"npx --no-install vitest run {f}",
+            "mocha": f"npx --no-install mocha {f}"}[runner]
+
+
 def plan(files: list[diffmod.FileDiff], head_dir: str, base_dir: str) -> list[dict]:
     """Which test runs to do: [{language, command(ids), target file, ...}]."""
     runs: list[dict] = []
@@ -53,6 +82,17 @@ def plan(files: list[diffmod.FileDiff], head_dir: str, base_dir: str) -> list[di
     for t, fd in list(py_tests.items())[:MAX_PY_FILES]:
         runs.append({"language": "python", "target": fd, "test_file": t,
                      "command": f"python -m pytest -q -rf -p no:cacheprovider {shlex.quote(t)}"})
+    runner = js_runner(head_dir) if any(language_of(f.path) in JS for f in sources) else None
+    if runner and runner == js_runner(base_dir):
+        js_tests: dict[str, diffmod.FileDiff] = {}
+        for fd in (f for f in sources if language_of(f.path) in JS):
+            for t in related_tests(head_dir, fd.path, []):
+                if language_of(t) in JS and t not in js_tests and os.path.isfile(os.path.join(base_dir, t)):
+                    js_tests[t] = fd
+        for t, fd in list(js_tests.items())[:MAX_JS_FILES]:
+            # Pass/fail per test file: runners report failing test names in too many formats to parse.
+            runs.append({"language": language_of(fd.path), "target": fd, "test_file": t, "runner": runner,
+                         "command": _js_command(runner, t)})
     seen_pkgs: set[str] = set()
     for fd in (f for f in sources if language_of(f.path) == "go"):
         pkg = str(Path(fd.path).parent) or "."
@@ -80,6 +120,8 @@ def _failed(language: str, output: str) -> list[str]:
 
 
 def _base_command(run: dict, names: list[str]) -> str:
+    if run["language"] in JS:
+        return run["command"]
     if run["language"] == "python":
         return "python -m pytest -q -rf -p no:cacheprovider " + " ".join(shlex.quote(n) for n in names)
     pkg = run["package"]
@@ -105,13 +147,17 @@ def regressions(verifier, files: list[diffmod.FileDiff], head_dir: str, base_dir
         head = verifier._run(head_dir, lang, t)
         if head.error or head.timed_out or head.exit_code == 0:
             continue
-        failed = _failed(lang, head.output)
+        if lang in JS:
+            # Whole test file; a module-resolution or syntax error is infrastructure, not a result.
+            failed = [run["test_file"]] if classify(lang, head) == "fail" else []
+        else:
+            failed = _failed(lang, head.output)
         if not failed:
             continue  # collection/build error or similar: not a test result
         base = verifier._run(base_dir, lang, {**t, "command": _base_command(run, failed)})
         if base.error or base.timed_out or classify(lang, base) != "pass":
             continue  # also fails (or can't run) before the change: not this PR's doing
-        still = [n for n in failed if n not in _failed(lang, base.output)]
+        still = failed if lang in JS else [n for n in failed if n not in _failed(lang, base.output)]
         if not still:
             continue
         fd = run["target"]
