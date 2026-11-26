@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="web/favicon.svg" width="56" alt="">
+<img src="web/favicon.svg" width="56" alt="Second Look logo">
 
 # Second Look
 
@@ -8,7 +8,8 @@
 
 Second Look reviews every pull request, writes a test for each bug it suspects and runs it in an isolated sandbox,
 against your change and against `main`. Suspicions whose test passes are dropped; bugs it proves come with the
-failing output and a one-click fix. Set `min_tier: confirmed` and it posts nothing it hasn't proven.
+failing output and a suggested fix that has been rerun against the test. Set `min_tier: confirmed` and it posts
+nothing it hasn't proven.
 
 [Website](https://second-look-gamma.vercel.app) · [Docs](https://second-look-gamma.vercel.app/docs) · [Benchmarks](https://second-look-gamma.vercel.app/benchmarks) · [Changelog](CHANGELOG.md)
 
@@ -16,12 +17,12 @@ failing output and a one-click fix. Set `min_tier: confirmed` and it posts nothi
 
 </div>
 
-<p align="center"><img src="docs/assets/review-comment.png" width="640" alt="A Second Look review comment: the bug, a failing test on the pull request, a passing run on main, and a suggested fix"></p>
+<p align="center"><img src="docs/assets/review-comment.png" width="760" alt="A Second Look review comment on a pull request: an off-by-one bug confirmed by a failing test, with a suggested fix marked as checked"></p>
 
 ## Why
 
-AI review comments are mostly guesses, so teams learn to skip them. Second Look treats each suspicion as a hypothesis
-and tries to break it by running code before anyone sees it:
+A review comment is only useful if it's right, and most can't be checked without running the code. Second Look
+treats each suspicion as a hypothesis and tries to break it by running code before anyone sees it:
 
 1. **Suspect.** First, evidence that needs no model: your own tests near the change, run on both branches, and files
    the change leaves unparseable or names it uses without defining. Then the model reads each changed function before
@@ -33,6 +34,9 @@ and tries to break it by running code before anyone sees it:
 3. **Speak.** Drops refuted suspicions, style nits and duplicates; ranks the rest, caps them per pull request and posts
    them inline with the test and its output. Suggested fixes are applied and the test rerun first: a fix marked
    "checked" makes the failing test pass.
+
+GitHub sends webhooks to the web service, which queues the review in Postgres; a worker runs the three stages and
+posts back to GitHub.
 
 <p align="center"><img src="docs/assets/architecture.svg" width="820" alt="Architecture: GitHub webhooks go to the web service, which queues work in Postgres; workers suspect, prove in a sandbox and speak back to GitHub"></p>
 
@@ -60,14 +64,14 @@ The previous version, 0.5.0, was also measured on all 275 pull requests in the b
 | | |
 |---|---|
 | **Proof attached** | Confirmed comments include the generated test, its failing output and the passing run on `main`. |
-| **Quiet by default** | Comments update in place on new pushes and resolve themselves when you fix the flagged lines. |
+| **Comments stay current** | Comments update in place on new pushes and resolve themselves when you fix the flagged lines. |
 | **Force-push aware** | A new push cancels the review of the old commit mid-flight; nothing is posted about code that's gone. |
 | **Per-repo policy** | `.secondlook.yml`: severity and confidence thresholds, ignored paths, conventions, custom rules, sandbox setup. Org-wide defaults from your `.github` repository. |
 | **Any model** | GLM-5.3-Flash through OpenRouter by default (about a quarter of a cent per review). Any other OpenRouter model, with an ordered provider list and automatic fallback, or Claude through the Anthropic API. |
 | **Tests that need services** | Postgres, Redis or any container next to your tests, with no internet. `secondlook suggest-config` drafts the setup from your `docker-compose.yml`. |
 | **Keeps the proof** | With the GitHub App, reply `@second-look add test` to a confirmed comment and the test that proved the bug is committed to your branch. |
 | **Spend control** | Hard budget per process and a monthly budget per installation. |
-| **Production-grade** | Verified, deduplicated webhooks; a durable queue with leases and retries; GitHub rate limits per installation; a dashboard with accept rates, latency and cost per review. |
+| **Service** | Verified, deduplicated webhooks; a durable queue with leases and retries; GitHub rate limits per installation; a dashboard with accept rates, latency and cost per review. |
 | **Sandboxed** | Tests run with no network, no capabilities and strict limits. Tokens never enter the checkout; symlinks in pull requests are never followed. |
 
 <p align="center"><img src="docs/assets/dashboard.png" width="560" alt="The Second Look dashboard"></p>
@@ -96,17 +100,6 @@ jobs:
 Re-runs edit their earlier comments instead of duplicating them, and threads resolve when the flagged lines change.
 The Action uses GLM-5.3-Flash through OpenRouter unless you set `model`; you pay OpenRouter directly.
 
-### Locally
-
-```bash
-pip install -e .
-
-# Try it on a local branch, no GitHub needed
-export OPENROUTER_API_KEY=sk-or-...
-export OPENROUTER_PROVIDERS=wafer/us,tenstorrent/fp8,darkbloom/fp4
-python -m secondlook.cli review-local ./my-repo --base main --head my-branch --model z-ai/glm-5.3-flash
-```
-
 ### As a GitHub App on your own server (Fly.io, one command)
 
 ```bash
@@ -117,14 +110,6 @@ It creates the Fly app, a Postgres database, sandbox storage and secrets, deploy
 and prints a setup link. Open it, click **Create GitHub App**, then **Install on repositories**: the App is
 created with the right permissions and its credentials go straight into your database. Any other Docker host:
 `docker compose up -d`, then the same `/setup` link. Details in [the deployment guide](docs/DEPLOY.md).
-
-```yaml
-# .secondlook.yml
-severity_threshold: medium
-min_tier: confirmed        # only post execution-proven bugs
-max_comments: 3
-ignore_paths: ["migrations/**"]
-```
 
 ## Documentation
 
@@ -137,13 +122,6 @@ ignore_paths: ["migrations/**"]
 | [Evaluation](docs/EVALUATION.md) | How the benchmark is built and scored |
 | [Security](SECURITY.md) | Threat model and reporting |
 
-## Development
+## Contributing
 
-```bash
-pip install -e '.[dev]'
-make test        # needs Postgres (TEST_DATABASE_URL)
-make bench       # recompute every benchmark result from committed data, offline
-make help        # all targets
-```
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for branching, the release process and what each kind of change needs.
+Running it locally, development and benchmarks: see [CONTRIBUTING.md](CONTRIBUTING.md).

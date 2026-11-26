@@ -10,6 +10,28 @@ make bench         # rescoring from committed data must reproduce bench/results/
 
 `SL_DOCKER_TESTS=1 make test` also runs the sandbox tests against Docker.
 
+## Run a review locally
+
+No GitHub needed: review a branch of any local repository.
+
+```bash
+pip install -e .
+export OPENROUTER_API_KEY=sk-or-...
+export OPENROUTER_PROVIDERS=wafer/us,tenstorrent/fp8,darkbloom/fp4
+python -m secondlook.cli review-local ./my-repo --base main --head my-branch --model z-ai/glm-5.3-flash
+```
+
+A minimal `.secondlook.yml` (every option: [docs/CONFIG.md](docs/CONFIG.md)):
+
+```yaml
+severity_threshold: medium
+min_tier: confirmed        # only post execution-proven bugs
+max_comments: 3
+ignore_paths: ["migrations/**"]
+```
+
+`make help` lists every target.
+
 ## Branches and commits
 
 - `main` is always releasable. Work on short-lived branches (`feat/…`, `fix/…`, `bench/…`) and merge by PR.
