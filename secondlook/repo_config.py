@@ -65,7 +65,8 @@ class RepoConfig:
     deep_review: bool = False  # second, recall-focused pass: finds more, costs one more model call
     show_unproven: bool = True  # list suspicions that weren't posted, collapsed, in the review summary
     static_checks: bool = True  # model-free checks, e.g. a changed Python file that no longer parses
-    existing_tests: bool = True  # run the project's own tests near the change on both branches (Python, Go)
+    existing_tests: bool = True  # run the project's own tests near the change on both branches
+    type_checks: bool = True  # tsc / go vet / mypy on both branches: report errors the change introduces
     double_check_refutations: bool = False  # a second, different test must also pass before a suspicion is dropped
     explore: bool = False  # the model runs a short probe script before writing each test
     ignore_categories: list[str] = field(default_factory=list)  # never post these kinds of comment
@@ -164,6 +165,7 @@ def parse(text: str | None) -> RepoConfig:
     take("show_unproven", bool)
     take("static_checks", bool)
     take("existing_tests", bool)
+    take("type_checks", bool)
     take("double_check_refutations", bool)
     take("explore", bool)
     take("ignore_categories", list, lambda v: all(isinstance(x, str) for x in v))

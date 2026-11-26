@@ -46,7 +46,13 @@ def format_comment(c: Candidate, *, app_slug: str = "second-look") -> str:
     static = c.verification.get("static")
     existing = c.verification.get("existing_tests")
     if static:
-        tier_line = "✅ **Confirmed without a model**: the parser rejects this file, and the base branch's version parsed."
+        check = static.get("check", "")
+        why = ("the project's type checker reports this with the change and not without it"
+               if check in ("tsc", "go vet", "mypy") else
+               "this name is used but never defined or imported, and the base branch didn't have the problem"
+               if check == "undefined-name" else
+               "the parser rejects this file, and the base branch's version parsed")
+        tier_line = f"✅ **Confirmed without a model** (`{check}`): {why}."
     elif existing:
         tier_line = "✅ **Confirmed by your own tests**: they pass on the base branch and fail with this change."
     if tier_line:

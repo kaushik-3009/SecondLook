@@ -38,9 +38,14 @@ show_unproven: true
 # parse, and Python names the change uses without defining or importing them
 static_checks: true
 
-# Run the project's own tests near the change on the PR and on its base (Python, Go). A test that
-# passes before and fails after is posted as a confirmed bug, with no model call.
+# Run the project's own tests near the change on the PR and on its base (Python, Go, and JS/TS with
+# jest, vitest or mocha). A test that passes before and fails after is posted as a confirmed bug,
+# with no model call.
 existing_tests: true
+
+# Run the project's type checker on both branches: tsc (with a tsconfig.json), go vet, and mypy (when
+# the project configures it). Errors the change introduces on changed lines are posted as confirmed.
+type_checks: true
 
 # Before dropping a suspicion because its test passed, require a second, differently-angled test to
 # pass too. About one extra model call per dropped suspicion.

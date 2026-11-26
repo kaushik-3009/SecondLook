@@ -111,6 +111,7 @@ docker compose up -d --build
 <span class="k">show_unproven:</span> <span class="s">true</span>           <span class="c"># list held-back suspicions in the summary</span>
 <span class="k">static_checks:</span> <span class="s">true</span>           <span class="c"># broken files and undefined names, no model</span>
 <span class="k">existing_tests:</span> <span class="s">true</span>          <span class="c"># your own nearby tests, on both branches</span>
+<span class="k">type_checks:</span> <span class="s">true</span>             <span class="c"># new tsc / go vet / mypy errors</span>
 <span class="k">double_check_refutations:</span> <span class="s">false</span> <span class="c"># a second test before dropping a suspicion</span>
 <span class="k">explore:</span> <span class="s">false</span>                <span class="c"># probe the code before writing the test</span>
 <span class="k">ignore_categories:</span> []           <span class="c"># kinds of comment never to post</span>

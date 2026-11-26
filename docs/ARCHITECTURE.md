@@ -56,9 +56,11 @@ Verification details:
   a missing package gets the project's declared dependencies in the feedback.
 - **Coverage gate** (`coverage.py`). Every run records which lines of the suspected file executed: a line
   tracer loaded through `sitecustomize` for Python, `-coverprofile` for Go, `NODE_V8_COVERAGE` for plain
-  Node runners. A test that passes *without executing the flagged lines* refutes nothing: the retry is told
+  Node runners, istanbul through jest/vitest (TypeScript via source maps), JaCoCo for Maven. A test that
+  passes *without executing the flagged lines* refutes nothing: the retry is told
   so, and if no test reaches the code the outcome is `inconclusive` rather than `refuted`. Unsupported runners
-  (jest, vitest, TypeScript, Java) report "unknown" and keep the old rule.
+  (Gradle, ts-node/tsx, vitest without a coverage provider, Maven projects that set their own `argLine`)
+  report "unknown" and keep the old rule.
 - **Fix check.** For a confirmed bug with a suggested fix, the fix is applied to a copy and the proving test
   rerun. Passing fixes are labelled as checked; failing ones are not offered.
 - **Options.** `double_check_refutations` asks for a second, differently-angled test before a suspicion is
@@ -70,7 +72,8 @@ Evidence that needs no model runs around the model stages:
 |---|---|---|
 | Parse check (`static_checks.py`) | before stage 1 | a changed Python/Go/JS file that no longer parses (its base did) |
 | Undefined names (pyflakes) | before stage 1 | a name the change uses but never defines or imports, on a changed line |
-| Existing tests (`existing_tests.py`) | before verification | a related existing test (Python) or package test (Go) that passes on base and fails on head |
+| Existing tests (`existing_tests.py`) | before verification | a related existing test (Python, JS/TS via jest, vitest or mocha) or package test (Go) that passes on base and fails on head |
+| Type checks (`type_checks.py`) | before verification | a `tsc`, `go vet` or `mypy` error on a changed line that the base didn't have |
 
 Feedback (`learning.py`): unproven comments in a category a repository's team keeps dismissing (👎 or
 deleted at least 3 times, 3x more than 👍 or fixed, last 180 days) are held back and listed in the summary.

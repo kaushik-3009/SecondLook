@@ -7,6 +7,11 @@ configuration or the database schema (migrations are always additive and run aut
 ## [Unreleased]
 
 ### Added
+- **Coverage gate for more runners**: jest and vitest (TypeScript included, through source maps) and Maven
+  (JaCoCo). A passing test there now also has to reach the suspected lines.
+- **Existing tests for JavaScript and TypeScript** (jest, vitest, mocha), alongside Python and Go.
+- **New type errors, without a model**: `tsc`, `go vet` and `mypy` run on both branches; errors the change
+  introduces on changed lines are posted as confirmed (`type_checks`).
 - **One-command install on Fly.io**: `./deploy/fly-deploy.sh <app>` creates the app, Postgres, sandbox storage
   and secrets, deploys, and prints a setup link.
 - **`/setup` creates the GitHub App in one click** (GitHub's app-manifest flow): permissions, events and the
@@ -16,6 +21,10 @@ configuration or the database schema (migrations are always additive and run aut
 ### Changed
 - The benchmarks page and README show the current version, compared on the same pull requests with the
   previous version and a simple baseline, in plain terms.
+
+### Fixed
+- Java: dependency setup now fetches surefire's test-framework provider, so offline test runs of JUnit 5
+  projects start.
 
 ## [0.6.0] - 2026-11-19
 

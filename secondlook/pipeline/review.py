@@ -13,7 +13,7 @@ from ..repo_config import RepoConfig
 from ..sandbox import Sandbox
 from . import candidates as stage1
 from . import filter as stage3
-from . import existing_tests, static_checks
+from . import existing_tests, static_checks, type_checks
 from .types import Candidate, ReviewInputs, ReviewOptions, ReviewResult
 from .verify import Verifier
 
@@ -78,6 +78,11 @@ def run_review(
             log.exception("existing tests check failed")
             regs = []
         static = static + regs
+    if opts.verify and cfg.type_checks and sandbox is not None and cfg.sandbox.enabled and not unparseable:
+        try:
+            static = static + type_checks.new_errors(verifier, all_files or diffmod.parse(inp.diff), inp.head_dir, inp.base_dir)
+        except Exception:  # noqa: BLE001 - optional evidence must never fail a review
+            log.exception("type checks failed")
     timings["existing_tests"] = time.monotonic() - t
 
     t = time.monotonic()
