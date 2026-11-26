@@ -31,8 +31,8 @@ def test_module_level_lines_count_only_when_flagged_directly():
 
 
 def test_transforming_js_runners_and_other_languages_are_left_alone():
-    assert coverage.instrument("javascript", "npx jest t.test.js", "lib.js") == ("npx jest t.test.js", {})
-    assert coverage.instrument("typescript", "npx vitest run", "lib.ts") == ("npx vitest run", {})
+    assert coverage.instrument("javascript", "npx karma start", "lib.js") == ("npx karma start", {})
+    assert coverage.instrument("typescript", "npx ts-node t.ts", "lib.ts") == ("npx ts-node t.ts", {})
     assert coverage.instrument("java", "mvn test", "A.java") == ("mvn test", {})
     cmd, files = coverage.instrument("python", "python -m pytest t.py", "pkg/lib.py")
     assert "SLCOV_TARGET='pkg/lib.py'" in cmd and ".slcovhook/sitecustomize.py" in files
@@ -87,3 +87,35 @@ def test_go_and_node_in_docker(tmp_path):
         r = sb.run(str(js), "javascript", cmd, {"t_sl.js": f"const t=require('node:test');const l=require('./lib');t('x',()=>l.{call});\n", **files})
         assert r.exit_code == 0, r.output
         assert coverage.reached(coverage.executed("javascript", r.output, "lib.js"), 1, 3) is expect
+
+
+def test_jest_and_vitest_get_istanbul_flags_on_the_runner_segment():
+    cmd, files = coverage.instrument("javascript", "npm ci >/dev/null && npx jest --ci src/a.sl.test.js", "src/a.js")
+    assert files == {}
+    jest_part = cmd.split("&&")[1]
+    assert "--coverage --coverageReporters=json" in jest_part and "--collectCoverageFrom='src/a.js'" in jest_part
+    assert "--coverageThreshold='{}'" in jest_part  # a project's thresholds can't fail the run
+    v, _ = coverage.instrument("typescript", "npx vitest run src/a.sl.test.ts", "src/a.ts")
+    assert "node_modules/@vitest/coverage-v8" in v and "--coverage.include='src/a.ts'" in v
+    assert "else npx vitest run src/a.sl.test.ts; fi" in v  # unchanged without a coverage provider
+    assert coverage.instrument("typescript", "npx tsx src/a.sl.test.ts", "src/a.ts") == ("npx tsx src/a.sl.test.ts", {})
+
+
+def test_istanbul_and_jacoco_output_is_parsed():
+    out = '@@SLCOV@@ {"lines": [2, 3, 4], "calls": [1]}\nPASS\n'
+    cov = coverage.executed("javascript", out, "src/a.js")
+    assert coverage.reached(cov, 3, 3) is True and coverage.reached(cov, 7, 8) is False
+    jout = "@@SLCOV@@java 5 3\n@@SLCOV@@java 6 2\n@@SLCOV@@java 8 0\nBUILD SUCCESS\n"
+    jc = coverage.executed("java", jout, "src/main/java/com/ex/Calc.java")
+    assert jc["lines"] == {5, 6}
+    assert coverage.reached(jc, 8, 8) is False and coverage.reached(jc, 4, 6) is True
+    assert coverage.strip(jout) == "BUILD SUCCESS"
+
+
+def test_java_needs_maven_and_a_standard_layout():
+    cmd, _ = coverage.instrument("java", "mvn $MAVEN_ARGS -Dtest=X test", "src/main/java/com/ex/Calc.java")
+    assert '"-DargLine=-javaagent:' in cmd and "destfile=$__w/.slcov/jacoco.exec" in cmd
+    assert "! grep -q argLine pom.xml" in cmd  # projects with their own argLine keep it
+    assert "-v pkg='com/ex' -v f='Calc.java'" in cmd
+    assert coverage.instrument("java", "./gradlew test", "src/main/java/A.java") == ("./gradlew test", {})
+    assert coverage.instrument("java", "mvn test", "lib/A.java") == ("mvn test", {})

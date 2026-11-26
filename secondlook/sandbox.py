@@ -83,6 +83,14 @@ DEFAULT_SETUP = {
     "java": (
         "if [ -f pom.xml ]; then mvn -q -B -Dmaven.repo.local=/work/.slm2 -DskipTests "
         "  dependency:go-offline test-compile 2>&1 | tail -10; "
+        # Surefire resolves its test-framework provider (e.g. surefire-junit-platform) only when tests
+        # actually run, so run the project's tests once now, while there is network (results ignored,
+        # time-capped), or offline test runs can't start.
+        "  timeout 600 mvn -q -B -Dmaven.repo.local=/work/.slm2 test -Dmaven.test.failure.ignore=true "
+        "    -DfailIfNoTests=false 2>&1 | tail -5; "
+        # JaCoCo agent + CLI, so test runs can report which lines executed (secondlook/coverage.py).
+        "  for a in org.jacoco:org.jacoco.agent:0.8.12:jar:runtime org.jacoco:org.jacoco.cli:0.8.12:jar:nodeps; do "
+        "    mvn -q -B -Dmaven.repo.local=/work/.slm2 dependency:get -Dartifact=$a -Dtransitive=false >/dev/null 2>&1 || true; done; "
         "elif [ -f gradlew ]; then chmod +x gradlew; GRADLE_USER_HOME=/work/.slgradle ./gradlew --no-daemon -q testClasses 2>&1 | tail -10; "
         "elif [ -f build.gradle ] || [ -f build.gradle.kts ]; then GRADLE_USER_HOME=/work/.slgradle gradle --no-daemon -q testClasses 2>&1 | tail -10; fi; "
         "test -d /work/.slm2 || test -d /work/.slgradle"
