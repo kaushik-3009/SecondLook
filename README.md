@@ -4,41 +4,18 @@
 
 # Second Look
 
-**Code review that proves the bug before it comments.**
+**Code review that tries to prove each bug before it comments.**
 
-Second Look reviews every pull request, writes a test for each bug it suspects and runs it in an isolated sandbox,
-against your change and against `main`. Suspicions whose test passes are dropped; bugs it proves come with the
-failing output and a suggested fix that has been rerun against the test. Set `min_tier: confirmed` and it posts
-nothing it hasn't proven.
+A GitHub reviewer for Python, JavaScript/TypeScript, Go and Java. For each bug it suspects, it writes a test and runs
+it in a sandbox on your branch and on `main`, and comments with the failing output and a suggested fix checked against that test.
 
-[Website](https://second-look-gamma.vercel.app) · [Docs](https://second-look-gamma.vercel.app/docs) · [Benchmarks](https://second-look-gamma.vercel.app/benchmarks) · [Changelog](CHANGELOG.md)
+[Website](https://second-look-gamma.vercel.app) · [Docs](https://second-look-gamma.vercel.app/docs) · [Benchmarks](https://second-look-gamma.vercel.app/benchmarks) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 ![version](https://img.shields.io/badge/version-0.6.0-2742c9) ![python](https://img.shields.io/badge/python-3.11%2B-2742c9) ![languages](https://img.shields.io/badge/reviews-Python%20·%20JS%2FTS%20·%20Go%20·%20Java-5b6577)
 
 </div>
 
 <p align="center"><img src="docs/assets/review-comment.png" width="760" alt="A Second Look review comment on a pull request: an off-by-one bug confirmed by a failing test, with a suggested fix marked as checked"></p>
-
-## Why
-
-A review comment is only useful if it's right, and most can't be checked without running the code. Second Look
-treats each suspicion as a hypothesis and tries to break it by running code before anyone sees it:
-
-1. **Suspect.** First, evidence that needs no model: your own tests near the change, run on both branches, and files
-   the change leaves unparseable or names it uses without defining. Then the model reads each changed function before
-   and after, its callers, related tests and your conventions. A suspicion only counts if it names exact inputs, the
-   wrong result and the right one.
-2. **Prove.** Writes a focused test asserting the correct behaviour and runs it offline in a locked-down container,
-   on your branch and on `main`. A passing test only refutes a suspicion if it actually executed the suspected lines,
-   and a strict second check rejects tests with the wrong expectation.
-3. **Speak.** Drops refuted suspicions, style nits and duplicates; ranks the rest, caps them per pull request and posts
-   them inline with the test and its output. Suggested fixes are applied and the test rerun first: a fix marked
-   "checked" makes the failing test pass.
-
-GitHub sends webhooks to the web service, which queues the review in Postgres; a worker runs the three stages and
-posts back to GitHub.
-
-<p align="center"><img src="docs/assets/architecture.svg" width="820" alt="Architecture: GitHub webhooks go to the web service, which queues work in Postgres; workers suspect, prove in a sandbox and speak back to GitHub"></p>
 
 ## Results
 
@@ -59,6 +36,30 @@ When a failing test proved the bug, Second Look was right **85%** of the time (1
 The previous version, 0.5.0, was also measured on all 275 pull requests in the benchmark: 59% of comments pointed at the real bug, 0.31 comments per clean pull request, 53% of bugs found.
 <!-- bench:end -->
 
+On 13 commits from two real Python services, replayed as pull requests and checked by hand, 4 of its 6 comments
+were real bugs, and the authors later fixed 3 of them on their own. With Redis and Postgres added to the sandbox, it
+also proved a race that refunds the same tickets twice, still present in that code.
+
+## How it works
+
+Each suspicion is treated as a hypothesis, and Second Look tries to break it by running code before anyone sees it:
+
+1. **Suspect.** First, evidence that needs no model: your own tests near the change, run on both branches, and files
+   the change leaves unparseable or names it uses without defining. Then the model reads each changed function before
+   and after, its callers, related tests and your conventions. A suspicion only counts if it names exact inputs, the
+   wrong result and the right one.
+2. **Prove.** Writes a focused test asserting the correct behaviour and runs it offline in a locked-down container,
+   on your branch and on `main`. A passing test only refutes a suspicion if it actually executed the suspected lines,
+   and a strict second check rejects tests with the wrong expectation.
+3. **Speak.** Drops refuted suspicions, style nits and duplicates; ranks the rest, caps them per pull request and posts
+   them inline with the test and its output. Suggested fixes are applied and the test rerun first: a fix marked
+   "checked" makes the failing test pass.
+
+GitHub sends webhooks to the web service, which queues the review in Postgres; a worker runs the three stages and
+posts back to GitHub.
+
+<p align="center"><img src="docs/assets/architecture.svg" width="820" alt="Architecture: GitHub webhooks go to the web service, which queues work in Postgres; workers suspect, prove in a sandbox and speak back to GitHub"></p>
+
 ## Features
 
 | | |
@@ -78,38 +79,9 @@ The previous version, 0.5.0, was also measured on all 275 pull requests in the b
 
 ## Quick start
 
-### As a GitHub Action (no server)
-
-```yaml
-# .github/workflows/second-look.yml
-on: pull_request
-permissions: { contents: read, pull-requests: write }
-jobs:
-  review:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: kaushik-3009/SecondLook@v0
-        with:
-          openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}
-          min-tier: confirmed        # only post execution-proven bugs
-          fail-on: none              # or "confirmed" to block the merge
-```
-
-Re-runs edit their earlier comments instead of duplicating them, and threads resolve when the flagged lines change.
-The Action uses GLM-5.3-Flash through OpenRouter unless you set `model`; you pay OpenRouter directly.
-
-### As a GitHub App on your own server (Fly.io, one command)
-
-```bash
-./deploy/fly-deploy.sh my-second-look      # or: make deploy-fly APP=my-second-look
-```
-
-It creates the Fly app, a Postgres database, sandbox storage and secrets, deploys a web machine and a worker,
-and prints a setup link. Open it, click **Create GitHub App**, then **Install on repositories**: the App is
-created with the right permissions and its credentials go straight into your database. Any other Docker host:
-`docker compose up -d`, then the same `/setup` link. Details in [the deployment guide](docs/DEPLOY.md).
+- **GitHub Action**, no server: add one workflow file ([setup](https://second-look-gamma.vercel.app/docs#action)).
+- **Your own server**: `./deploy/fly-deploy.sh my-second-look` deploys to Fly.io and prints a link that creates the
+  GitHub App in one click ([deployment guide](docs/DEPLOY.md)).
 
 ## Documentation
 

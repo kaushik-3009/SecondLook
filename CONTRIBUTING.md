@@ -10,6 +10,34 @@ make bench         # rescoring from committed data must reproduce bench/results/
 
 `SL_DOCKER_TESTS=1 make test` also runs the sandbox tests against Docker.
 
+## Use it on a repository
+
+As a GitHub Action, with no server:
+
+```yaml
+# .github/workflows/second-look.yml
+on: pull_request
+permissions: { contents: read, pull-requests: write }
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: kaushik-3009/SecondLook@v0
+        with:
+          openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}
+          min-tier: confirmed        # only post execution-proven bugs
+          fail-on: none              # or "confirmed" to block the merge
+```
+
+The Action uses GLM-5.3-Flash through OpenRouter unless you set `model`; you pay OpenRouter directly.
+
+As a GitHub App on your own server: `./deploy/fly-deploy.sh my-second-look` (or `make deploy-fly APP=...`) creates
+the Fly app, a Postgres database, sandbox storage and secrets, deploys a web machine and a worker, and prints a
+setup link. Open it, click **Create GitHub App**, then **Install on repositories**. On any other Docker host,
+`docker compose up -d` and the same `/setup` link. Details: [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Run a review locally
 
 No GitHub needed: review a branch of any local repository.
