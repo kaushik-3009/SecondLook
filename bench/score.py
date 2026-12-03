@@ -3,7 +3,7 @@
     python -m bench.score                 # every run in bench/runs/, writes bench/results/
     python -m bench.score full no-verify  # specific runs
 
-Metrics (see docs/EVALUATION.md for definitions):
+Metrics:
   recall                 share of bug PRs with >=1 posted comment matching the ground truth
   candidate_recall       same, over all stage-1 candidates (what filtering could at most keep)
   precision_auto         matched posted comments / all posted comments (lower bound: an

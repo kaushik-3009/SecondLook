@@ -3,6 +3,8 @@ name = "secondlook"
 dynamic = ["version"]
 description = "A GitHub App that reviews pull requests, confirms suspected bugs by executing tests in a sandbox, and posts only high-confidence inline comments."
 requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
   "fastapi>=0.110",
   "uvicorn>=0.29",

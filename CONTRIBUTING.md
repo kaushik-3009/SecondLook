@@ -36,7 +36,7 @@ The Action uses GLM-5.3-Flash through OpenRouter unless you set `model`; you pay
 As a GitHub App on your own server: `./deploy/fly-deploy.sh my-second-look` (or `make deploy-fly APP=...`) creates
 the Fly app, a Postgres database, sandbox storage and secrets, deploys a web machine and a worker, and prints a
 setup link. Open it, click **Create GitHub App**, then **Install on repositories**. On any other Docker host,
-`docker compose up -d` and the same `/setup` link. Details: [docs/DEPLOY.md](docs/DEPLOY.md).
+`docker compose up -d` and the same `/setup` link. Details: [setup guide](https://second-look-gamma.vercel.app/docs#install).
 
 ## Run a review locally
 
@@ -49,7 +49,7 @@ export OPENROUTER_PROVIDERS=wafer/us,tenstorrent/fp8,darkbloom/fp4
 python -m secondlook.cli review-local ./my-repo --base main --head my-branch --model z-ai/glm-5.3-flash
 ```
 
-A minimal `.secondlook.yml` (every option: [docs/CONFIG.md](docs/CONFIG.md)):
+A minimal `.secondlook.yml` (every option: [configuration](https://second-look-gamma.vercel.app/docs#config)):
 
 ```yaml
 severity_threshold: medium

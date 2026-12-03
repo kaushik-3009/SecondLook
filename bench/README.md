@@ -12,7 +12,7 @@
 | `oracle.py` | run each fix's own regression test in the sandbox → `results/oracle.json` |
 | `cache/` | content-addressed LLM responses (commit it to make runs replayable) |
 
-Reproduce committed results: `make bench`. Method and metric definitions: [`docs/EVALUATION.md`](../docs/EVALUATION.md).
+Reproduce committed results: `make bench`. Method and results: the [benchmarks page](https://second-look-gamma.vercel.app/benchmarks).
 
 ## Source code in the datasets
 

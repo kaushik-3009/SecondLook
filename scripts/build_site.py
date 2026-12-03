@@ -9,7 +9,7 @@ and rewrites the README results block, so the site never drifts from `make bench
 The site shows one reviewer, the current version (CURRENT_RUN), compared on the
 same pull requests with the previous version and a simple baseline. The larger
 run of the previous version (LARGE_RUN) is mentioned separately. Every other
-experiment lives in docs/EVALUATION.md and bench/results/REPORT.md.
+experiment lives in bench/results/REPORT.md.
 """
 from __future__ import annotations
 

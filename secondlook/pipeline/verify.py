@@ -171,7 +171,7 @@ class Verifier:
                 return
         else:
             v["outcome"] = "not_executed"
-        # Could not settle it by execution. Default policy (measured, see docs/EVALUATION.md): the
+        # Could not settle it by execution. Default policy (measured on the benchmark): the
         # model's own confidence decides. A skeptic pass is optional; on the benchmark it vetoed too
         # many real bugs.
         if not skeptic:

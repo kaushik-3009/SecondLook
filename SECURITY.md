@@ -1,7 +1,6 @@
 # Security
 
-Second Look executes code from pull requests, so its security model matters. See also
-`docs/ARCHITECTURE.md` → *Security notes*.
+Second Look executes code from pull requests, so its security model matters.
 
 ## Threat model in one paragraph
 
