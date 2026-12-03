@@ -22,8 +22,6 @@
       <a href="/#how">How it works</a>
       <a href="/benchmarks">Benchmarks</a>
       <a href="/docs" aria-current="page">Docs</a>
-      <a href="/pricing">Pricing</a>
-      <a href="/changelog">Changelog</a>
       <a class="btn primary" href="/docs#install">Get started</a>
     </nav>
   </div>
@@ -44,7 +42,7 @@
 
   <article class="prose">
     <h1 id="overview" style="font-size:2.4rem">Documentation</h1>
-    <p class="lede">Second Look is a self-hosted GitHub App. It runs as two processes, a web service that receives GitHub webhooks and serves the dashboard, and workers that review pull requests and run tests in a sandbox. Both share one Postgres database.</p>
+    <p class="lede">Second Look runs either as a GitHub Action inside your pull request checks, or as a GitHub App on your own server. The app runs as two processes: a web service that receives GitHub webhooks and serves the dashboard, and workers that review pull requests and run tests in a sandbox. Both share one Postgres database.</p>
 
     <h2 id="install">Install</h2>
     <p>There are two ways to run Second Look. Pick one.</p>
@@ -159,9 +157,6 @@ INSTALLATION_MONTHLY_BUDGET_USD=20</pre>
       <li><b>Failures</b>: GitHub and model errors retry with backoff; jobs that keep failing are parked and shown on the dashboard.</li>
     </ul>
 
-    <h3>Plans and quotas (hosted)</h3>
-    <p>Each installation has a plan. The free plan includes a monthly allowance of private-repository reviews; public repositories are never limited. When an installation reaches its allowance, the pull request gets a neutral check explaining why, and no model is called. Set <code>STRIPE_SECRET_KEY</code>, <code>STRIPE_PRICE_TEAM</code> and <code>STRIPE_WEBHOOK_SECRET</code> to let users upgrade from the dashboard; point a Stripe webhook at <code>/billing/stripe</code>.</p>
-
     <h2 id="security">Security</h2>
     <p>Pull request code is untrusted. It only ever runs inside the sandbox: a throw-away container with no network, all Linux capabilities dropped, no privilege escalation, memory, CPU and process limits and a timeout. Installing dependencies is the only step with network access, and it never sees credentials: GitHub tokens are passed to git as a transient header and are never written to the checkout. Files in a pull request are never read through symbolic links, so a pull request can't make the reviewer read files from the host.</p>
     <p>Keep the GitHub private key, webhook secret, model keys and database URL in your platform's secret store, and set a dashboard token.</p>
@@ -174,14 +169,14 @@ INSTALLATION_MONTHLY_BUDGET_USD=20</pre>
     <h3>Which languages are supported?</h3>
     <p>Python, JavaScript, TypeScript, Go and Java (Maven or Gradle) have built-in sandbox setups. Other languages are reviewed, and can be executed if you set <code>sandbox.setup</code> and an image.</p>
     <h3>How much does it cost?</h3>
-    <p>With GLM-5.3-Flash, a typical review costs about <span data-metric="cost_pr3">$0.0023</span> in model fees. Use the monthly budget to cap spend per installation.</p>
+    <p>Second Look is free. You pay your model provider directly, and the cost depends on the model and on the size of your pull requests. A monthly budget caps spend per installation. The <a href="/benchmarks">benchmarks</a> list the measured cost for the model we tested.</p>
   </article>
 </main>
 
 <footer class="site-foot">
   <div class="wrap">
     <span>© 2026 Second Look · v<span data-metric="version">0.7.0</span></span>
-    <nav aria-label="Footer"><a href="/docs">Docs</a><a href="/pricing">Pricing</a><a href="/benchmarks">Benchmarks</a><a href="/changelog">Changelog</a><a href="/docs#security">Security</a></nav>
+    <nav aria-label="Footer"><a href="/docs">Docs</a><a href="/benchmarks">Benchmarks</a><a href="/docs#security">Security</a></nav>
   </div>
 </footer>
 <script src="/site.js" defer></script>

@@ -27,6 +27,7 @@ CURRENT_RUN, CURRENT_VERSION = "glm-v06", "0.6.0"
 PREVIOUS_RUN, PREVIOUS_VERSION = "glm", "0.5.0"
 LARGE_RUN = "glm"            # the previous version, on every pull request in the benchmark
 BASELINE_RUN = "heuristic"   # always comments on the biggest change
+MODEL_NAME = "GLM-5.3-Flash"  # the model the published runs used; cost figures are for this model only
 
 
 def pct(v, nd=0):
@@ -87,7 +88,8 @@ def main() -> int:
 
     page = (WEB / "_benchmarks.tmpl.html").read_text()
     repl = {
-        "VERSION": CURRENT_VERSION, "N": str(cur["instances"]),
+        "VERSION": CURRENT_VERSION, "N": str(cur["instances"]), "MODEL": esc(MODEL_NAME),
+        "BUGS": str(cur.get("bug_prs", "—")), "CLEAN": str(cur.get("clean_prs", "—")),
         "PREC": pct(cur["precision_auto"]), "FP": num(cur["false_comments_per_clean_pr"]),
         "RECALL": pct(cur["recall"]), "COST": money(cur["cost_per_pr"]),
         "TABLE": "\n".join(rows),
@@ -109,7 +111,7 @@ def main() -> int:
         "confirmed_precision2": pct(conf.get("precision")) if conf.get("posted") else None,
         "plausible_precision": pct(plaus.get("precision")) if plaus.get("posted") else None,
         "fp_clean": num(cur["false_comments_per_clean_pr"]), "fp_clean2": num(cur["false_comments_per_clean_pr"]),
-        "precision": pct(cur["precision_auto"]),
+        "precision": pct(cur["precision_auto"]), "recall": pct(cur["recall"]),
         "base_precision": pct(base.get("precision_auto")), "base_fp": num(base.get("false_comments_per_clean_pr")),
         "cost_pr": money(cur["cost_per_pr"]), "cost_pr2": f"≈ {money(cur['cost_per_pr'])} / PR",
         "cost_pr3": money(cur["cost_per_pr"]), "version": __version__, "version_b": CURRENT_VERSION,
@@ -122,7 +124,7 @@ def main() -> int:
         "fp_w": 100 * (cur["false_comments_per_clean_pr"] or 0) / fp_top,
         "base_fp_w": 100 * (base.get("false_comments_per_clean_pr") or 0) / fp_top,
     }
-    for f in ("index.html", "docs.html", "changelog.html", "benchmarks.html", "pricing.html"):
+    for f in ("index.html", "docs.html", "benchmarks.html"):
         p = WEB / f
         t = p.read_text()
         for k, v in metrics.items():
@@ -144,7 +146,7 @@ def main() -> int:
     if conf.get("posted"):
         md += ["", f"When a failing test proved the bug, Second Look was right **{pct(conf.get('precision'))}** of the time "
                    f"({conf.get('correct')} of {conf.get('posted')}). A comment counts as right only if it lands within three lines "
-                   f"of the fix the project shipped. Model cost: {money(cur['cost_per_pr'])} per pull request."]
+                   f"of the fix the project shipped. Reviews used {MODEL_NAME}; model cost was {money(cur['cost_per_pr'])} per pull request."]
     if big:
         md += ["", f"The previous version, {PREVIOUS_VERSION}, was also measured on all {big.get('instances')} pull requests "
                    f"in the benchmark: {pct(big.get('precision_auto'))} of comments pointed at the real bug, "

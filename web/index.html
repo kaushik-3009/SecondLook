@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Second Look — code review that proves the bug</title>
-<meta name="description" content="Second Look reviews your pull requests, writes a test for every suspected bug and runs it in a sandbox. Suspicions whose test passes are dropped, and proven bugs come with the failing test and a fix.">
-<meta property="og:title" content="Second Look — code review that proves the bug">
-<meta property="og:description" content="Proven bugs come with a failing test and a checked fix. Measured on real pull requests.">
+<title>Second Look — code review that runs a test before it comments</title>
+<meta name="description" content="Second Look reviews your pull requests, writes a test for each suspected bug and runs it in a sandbox. Suspicions whose test passes are dropped; bugs a test proves are posted with the failing output and a checked fix.">
+<meta property="og:title" content="Second Look — code review that runs a test before it comments">
+<meta property="og:description" content="A GitHub code reviewer that tests each suspected bug before it comments.">
 <meta property="og:image" content="/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -26,8 +26,6 @@
       <a href="/#how">How it works</a>
       <a href="/benchmarks">Benchmarks</a>
       <a href="/docs">Docs</a>
-      <a href="/pricing">Pricing</a>
-      <a href="/changelog">Changelog</a>
       <a class="btn primary" href="/docs#install">Get started</a>
     </nav>
   </div>
@@ -37,16 +35,16 @@
   <section class="wrap hero">
     <div>
       <p class="eyebrow">AI code review for GitHub</p>
-      <h1 style="margin-top:14px">Code review that <em>proves the bug</em> before it comments.</h1>
-      <p class="lede">Second Look reads every pull request, writes a test for each bug it suspects and runs that test in an isolated sandbox, against your change and against main. If its test passes, the suspicion is dropped. Want only proven bugs? One setting, and it posts nothing else.</p>
+      <h1 style="margin-top:14px">Code review that <em>tests each bug</em> before it comments.</h1>
+      <p class="lede">Second Look reads every pull request, writes a test for each bug it suspects and runs it in an isolated sandbox, against your change and against main. If the test passes, the suspicion is dropped. With <code>min_tier: confirmed</code>, it posts only bugs a test has proven.</p>
       <div class="cta">
         <a class="btn primary" href="/docs#install">Install on your repos</a>
         <a class="btn" href="/benchmarks">See the benchmarks</a>
       </div>
       <div class="facts">
-        <div class="fact"><b data-metric="confirmed_precision">85%</b><span>of test-proven comments point at the real bug</span></div>
-        <div class="fact"><b data-metric="fp_clean">0.13</b><span>comments per clean pull request</span></div>
-        <div class="fact"><b data-metric="cost_pr">$0.0023</b><span>model cost per pull request</span></div>
+        <div class="fact"><b data-metric="precision">70%</b><span>of comments point at the real bug</span></div>
+        <div class="fact"><b data-metric="fp_clean">0.13</b><span>comments on a clean pull request, on average</span></div>
+        <div class="fact"><b data-metric="recall">54%</b><span>of real bugs found, on our <a href="/benchmarks">benchmark</a></span></div>
       </div>
     </div>
 
@@ -82,8 +80,8 @@
     <div class="wrap">
       <div class="head">
         <p class="eyebrow">How it works</p>
-        <h2>Suspect. Prove. Then speak.</h2>
-        <p class="lede">Most AI review comments are guesses, and teams learn to ignore them. Second Look treats each suspicion as a hypothesis and tries to break it by running code before anyone sees it.</p>
+        <h2>Every suspicion is tested before it's posted.</h2>
+        <p class="lede">A review comment is only useful if it's right. Second Look treats each suspicion as a hypothesis and tries to break it by running code before anyone sees it.</p>
       </div>
       <div class="stages">
         <article class="stage">
@@ -109,9 +107,9 @@
   <section class="band">
     <div class="wrap split wide-right">
       <div class="stack">
-        <p class="eyebrow">Signal, not noise</p>
-        <h2>Fewer comments. Each one earns its place.</h2>
-        <p class="lede">A reviewer that's wrong half the time trains everyone to skip it. Second Look throws away every suspicion its own test refutes, and labels what it proved and what it only reasoned about.</p>
+        <p class="eyebrow">On your pull requests</p>
+        <h2>What a review looks like.</h2>
+        <p class="lede">Each comment says whether a test proved it or the model only reasoned about it. Suspicions refuted by their own test are never posted.</p>
         <ul class="checklist">
           <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--add-bg)"/><path d="M5.5 9.2l2.2 2.2 4.6-4.8" fill="none" stroke="var(--pass)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Proof attached.</b> The test, its failing output and the passing run on main sit under every confirmed comment.</span></li>
           <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--add-bg)"/><path d="M5.5 9.2l2.2 2.2 4.6-4.8" fill="none" stroke="var(--pass)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>No repeat comments.</b> When you push again, existing comments are updated in place, never duplicated.</span></li>
@@ -138,7 +136,7 @@
             <div class="tile"><span class="k">Reviews</span><span class="v">412</span></div>
             <div class="tile"><span class="k">Accept rate</span><span class="v ok">81%</span></div>
             <div class="tile"><span class="k">p50 latency</span><span class="v">71s</span></div>
-            <div class="tile"><span class="k">Cost / PR</span><span class="v">$0.002</span></div>
+            <div class="tile"><span class="k">Lines fixed</span><span class="v">64%</span></div>
           </div>
           <svg class="spark" viewBox="0 0 400 64" preserveAspectRatio="none" aria-hidden="true">
             <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
@@ -159,9 +157,9 @@
         </div>
       </figure>
       <div class="stack">
-        <p class="eyebrow">Know it's working</p>
-        <h2>Every review, measured.</h2>
-        <p class="lede">See what was posted and what was thrown away, how often developers accept or dismiss comments, how often they change the flagged lines, and what each review cost and took. Illustrative figures shown.</p>
+        <p class="eyebrow">Dashboard</p>
+        <h2>See how reviews are received.</h2>
+        <p class="lede">What was posted and what was dropped, how often developers accept or dismiss comments, how often they change the flagged lines, and how long and how much each review took. The figures shown are an example.</p>
         <ul class="checklist">
           <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--accent-soft)"/><circle cx="9" cy="9" r="3" fill="var(--accent)"/></svg><span><b>Accept and dismiss rates</b> from 👍 and 👎 on each comment.</span></li>
           <li><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="var(--accent-soft)"/><circle cx="9" cy="9" r="3" fill="var(--accent)"/></svg><span><b>Why each suspicion was dropped</b>: refuted by a test, below your threshold, or a duplicate.</span></li>
@@ -174,7 +172,7 @@
   <section class="band" id="results">
     <div class="wrap">
       <div class="head">
-        <p class="eyebrow">Measured, not claimed</p>
+        <p class="eyebrow">Benchmarks</p>
         <h2>Tested on real bugs from real projects.</h2>
         <p class="lede">We took bug fixes from 27 popular Python, JavaScript and Go projects, reverted them to recreate the buggy pull request, mixed each one with unrelated real changes and added clean pull requests to count false alarms.</p>
       </div>
@@ -208,16 +206,16 @@
   <section class="band alt">
     <div class="wrap">
       <div class="head">
-        <p class="eyebrow">Built for production</p>
-        <h2>Safe to point at every repository.</h2>
+        <p class="eyebrow">Under the hood</p>
+        <h2>How it runs.</h2>
       </div>
       <div class="grid3">
         <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="7" width="12" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 7V5a3 3 0 016 0v2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></span><h3>Sandboxed execution</h3><p>Tests run offline in throw-away containers with no network, no privileges and strict limits. Your credentials never enter them.</p></div>
         <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h12M9 3v12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Your rules, per repository</h3><p>Severity and confidence thresholds, paths to skip, team conventions and custom rules, in one small config file on your main branch.</p></div>
         <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 13l4-4 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h3>Rate-limit aware</h3><p>Stays within GitHub's limits per installation across all workers, and within your model provider's limits.</p></div>
-        <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 6v3l2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Durable by design</h3><p>Every webhook is verified, deduplicated and queued. Crashed work resumes and is never posted twice.</p></div>
+        <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 6v3l2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Reliable delivery</h3><p>Every webhook is verified, deduplicated and queued. Work from a crashed worker is picked up again and never posted twice.</p></div>
         <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 5h10M4 9h10M4 13h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Python, JavaScript, TypeScript, Go, Java</h3><p>Dependencies install once per lockfile and are cached, so most reviews start running tests in seconds. Databases and caches can run alongside your tests.</p></div>
-        <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v14M2 9h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" transform="rotate(45 9 9)"/></svg></span><h3>Spend you control</h3><p>A monthly budget per installation. Reviews past the cap are skipped and recorded, never billed.</p></div>
+        <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v14M2 9h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" transform="rotate(45 9 9)"/></svg></span><h3>Spending limits</h3><p>A monthly model budget per installation. Reviews past it are skipped and recorded.</p></div>
       </div>
     </div>
   </section>
@@ -225,14 +223,14 @@
   <section class="band">
     <div class="wrap">
       <div class="head">
-        <p class="eyebrow">Bring your own model</p>
-        <h2>Pennies per pull request.</h2>
-        <p class="lede">Use Claude directly or any model on OpenRouter. Pick providers in order of price, and Second Look moves down the list when one is busy or down.</p>
+        <p class="eyebrow">Models</p>
+        <h2>Use the model you choose.</h2>
+        <p class="lede">Claude through the Anthropic API, or any model on OpenRouter. With OpenRouter you list providers in order, and Second Look moves to the next one when a provider is rate-limited or down. Cost and accuracy depend on the model; you pay the provider directly and can cap monthly spend.</p>
       </div>
       <div class="models" style="margin-top:32px">
-        <div class="model"><span class="name">GLM-5.3-Flash</span><span class="price" data-metric="cost_pr2">≈ $0.0023 / PR</span><span class="note">Default. Fast and very cheap.</span></div>
-        <div class="model"><span class="name">ERNIE 5.5 Flash</span><span class="price">free tier</span><span class="note">50% recall in our benchmark sample.</span></div>
-        <div class="model"><span class="name">Claude Opus 5.5</span><span class="price">$4 / $20 per M tokens</span><span class="note">Strongest reasoning for hard codebases.</span></div>
+        <div class="model"><span class="name">GLM-5.3-Flash</span><span class="price">default</span><span class="note">The model behind our published benchmarks.</span></div>
+        <div class="model"><span class="name">Any OpenRouter model</span><span class="price">your choice</span><span class="note">With an ordered list of providers.</span></div>
+        <div class="model"><span class="name">Claude</span><span class="price">Anthropic API</span><span class="note">Set <code>SECONDLOOK_MODEL</code> to a Claude model.</span></div>
       </div>
     </div>
   </section>
@@ -241,8 +239,8 @@
     <div class="wrap split">
       <div class="stack">
         <p class="eyebrow">Get started</p>
-        <h2>Running on your repositories this afternoon.</h2>
-        <p class="lede">Add Second Look to a repository as a GitHub Action in two minutes, or run it as a GitHub App on your own server: one command deploys it to Fly.io, and one click connects it to GitHub. Your code never leaves your infrastructure.</p>
+        <h2>Two ways to run it.</h2>
+        <p class="lede">Add it to a repository as a GitHub Action with one workflow file, or run it as a GitHub App on your own server: one command deploys it to Fly.io and one click connects it to GitHub. Tests run on your machines; only the code under review is sent to the model provider.</p>
         <div class="cta"><a class="btn primary" href="/docs#install">Read the setup guide</a><a class="btn" href="/docs#config">Configuration</a></div>
       </div>
       <pre class="code"><span class="c"># .secondlook.yml</span>
@@ -261,7 +259,7 @@
 <footer class="site-foot">
   <div class="wrap">
     <span>© 2026 Second Look · v<span data-metric="version">0.7.0</span></span>
-    <nav aria-label="Footer"><a href="/docs">Docs</a><a href="/pricing">Pricing</a><a href="/benchmarks">Benchmarks</a><a href="/changelog">Changelog</a><a href="/docs#security">Security</a></nav>
+    <nav aria-label="Footer"><a href="/docs">Docs</a><a href="/benchmarks">Benchmarks</a><a href="/docs#security">Security</a></nav>
   </div>
 </footer>
 <script src="/site.js" defer></script>

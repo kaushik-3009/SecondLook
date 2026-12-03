@@ -31,7 +31,7 @@ Version 0.6.0 on 39 real pull requests, next to the previous version and a simpl
 | Second Look 0.5.0 (previous version) | 60% | 0.27 | 54% |
 | Simple baseline: always comments on the biggest change | 23% | 1.00 | 38% |
 
-When a failing test proved the bug, Second Look was right **85%** of the time (11 of 13). A comment counts as right only if it lands within three lines of the fix the project shipped. Model cost: $0.0023 per pull request.
+When a failing test proved the bug, Second Look was right **85%** of the time (11 of 13). A comment counts as right only if it lands within three lines of the fix the project shipped. Reviews used GLM-5.3-Flash; model cost was $0.0023 per pull request.
 
 The previous version, 0.5.0, was also measured on all 275 pull requests in the benchmark: 59% of comments pointed at the real bug, 0.31 comments per clean pull request, 53% of bugs found.
 <!-- bench:end -->
@@ -68,7 +68,7 @@ posts back to GitHub.
 | **Comments stay current** | Comments update in place on new pushes and resolve themselves when you fix the flagged lines. |
 | **Force-push aware** | A new push cancels the review of the old commit mid-flight; nothing is posted about code that's gone. |
 | **Per-repo policy** | `.secondlook.yml`: severity and confidence thresholds, ignored paths, conventions, custom rules, sandbox setup. Org-wide defaults from your `.github` repository. |
-| **Any model** | GLM-5.3-Flash through OpenRouter by default (about a quarter of a cent per review). Any other OpenRouter model, with an ordered provider list and automatic fallback, or Claude through the Anthropic API. |
+| **Any model** | GLM-5.3-Flash through OpenRouter by default, any other OpenRouter model with an ordered provider list and automatic fallback, or Claude through the Anthropic API. You pay the provider directly. |
 | **Tests that need services** | Postgres, Redis or any container next to your tests, with no internet. `secondlook suggest-config` drafts the setup from your `docker-compose.yml`. |
 | **Keeps the proof** | With the GitHub App, reply `@second-look add test` to a confirmed comment and the test that proved the bug is committed to your branch. |
 | **Spend control** | Hard budget per process and a monthly budget per installation. |

@@ -22,8 +22,6 @@
       <a href="/#how">How it works</a>
       <a href="/benchmarks" aria-current="page">Benchmarks</a>
       <a href="/docs">Docs</a>
-      <a href="/pricing">Pricing</a>
-      <a href="/changelog">Changelog</a>
       <a class="btn primary" href="/docs#install">Get started</a>
     </nav>
   </div>
@@ -34,13 +32,13 @@
     <div class="head">
       <p class="eyebrow">Benchmarks · version {{VERSION}}</p>
       <h1 style="font-size:clamp(2.2rem,1.6rem + 2.4vw,3.2rem)">How often is Second Look right?</h1>
-      <p class="lede">We test Second Look on bugs that real open-source projects shipped and later fixed, and on clean pull requests where any comment is a false alarm. These are the results for version {{VERSION}} on {{N}} real pull requests.</p>
+      <p class="lede">We test Second Look on bugs that real open-source projects shipped and later fixed, and on clean pull requests where any comment is a false alarm. Below: version {{VERSION}} on {{N}} real pull requests ({{BUGS}} with a known bug, {{CLEAN}} clean), reviewing with {{MODEL}}. Results depend on the model.</p>
     </div>
     <div class="facts four">
       <div class="fact"><b>{{PREC}}</b><span>of its comments point at the real bug</span></div>
       <div class="fact"><b>{{FP}}</b><span>comments on a clean pull request, on average</span></div>
       <div class="fact"><b>{{RECALL}}</b><span>of bugs found</span></div>
-      <div class="fact"><b>{{COST}}</b><span>model cost per pull request</span></div>
+      <div class="fact"><b>{{COST}}</b><span>model cost per pull request with {{MODEL}}</span></div>
     </div>
   </section>
 
@@ -71,7 +69,7 @@
         </div>
         <div class="card">
           <p class="eyebrow">The larger benchmark</p>
-          <p class="muted">The previous version, {{BIG_VERSION}}, was also measured on all {{BIG_N}} pull requests in the benchmark: {{BIG_PREC}} of its comments pointed at the real bug, {{BIG_FP}} comments per clean pull request, {{BIG_RECALL}} of bugs found, {{BIG_COST}} per pull request.</p>
+          <p class="muted">The previous version, {{BIG_VERSION}}, was also measured on all {{BIG_N}} pull requests in the benchmark: {{BIG_PREC}} of its comments pointed at the real bug, {{BIG_FP}} comments per clean pull request, {{BIG_RECALL}} of bugs found, at {{BIG_COST}} per pull request in model cost.</p>
         </div>
       </div>
     </div>
@@ -80,7 +78,7 @@
   <section class="band alt" id="in-practice">
     <div class="wrap">
       <div class="head"><p class="eyebrow">In practice</p><h2>Two real projects, replayed commit by commit</h2>
-        <p class="lede">Benchmarks reconstruct pull requests from history. We also replayed the recent commits of two real Python services as if each were a pull request, then checked every comment by hand.</p></div>
+        <p class="lede">The benchmark rebuilds pull requests from history. We also replayed recent commits of two real Python services as pull requests and checked every comment by hand.</p></div>
       <div class="split" style="align-items:start;margin-top:28px">
         <div class="card">
           <p class="eyebrow">Distributed object store · erasure coding, FastAPI</p>
@@ -104,7 +102,7 @@
       </div>
       <div class="card" style="margin-top:24px">
         <p class="eyebrow">What it taught us</p>
-        <p class="muted">One commit replaced function bodies with <code>"# ... rest unchanged"</code> placeholders, so the service could not start. Every generated test failed on import, which correctly counts as inconclusive rather than proof, so nothing was posted. Second Look now parses every changed Python file first and reports a file the pull request broke, without a model. It also lists suspicions it didn't post in the review summary: here, that list held a ticket-leak bug in the reservation script that we later confirmed by hand.</p>
+        <p class="muted">One commit replaced function bodies with <code>"# ... rest unchanged"</code> placeholders, so the service couldn't start. Every generated test then failed on import, which counts as inconclusive, so nothing was posted. Second Look now checks that every changed file still parses before writing any test. The review summary also lists suspicions that weren't posted; here it held a ticket-leak bug that we later confirmed by hand.</p>
       </div>
     </div>
   </section>
@@ -128,7 +126,7 @@
 <footer class="site-foot">
   <div class="wrap">
     <span>© 2026 Second Look · v<span data-metric="version">1.0.0</span></span>
-    <nav aria-label="Footer"><a href="/docs">Docs</a><a href="/pricing">Pricing</a><a href="/benchmarks">Benchmarks</a><a href="/changelog">Changelog</a><a href="/docs#security">Security</a></nav>
+    <nav aria-label="Footer"><a href="/docs">Docs</a><a href="/benchmarks">Benchmarks</a><a href="/docs#security">Security</a></nav>
   </div>
 </footer>
 <script src="/site.js" defer></script>
