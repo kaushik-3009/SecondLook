@@ -15,7 +15,7 @@ it in a sandbox on your branch and on `main`, and comments with the failing outp
 
 </div>
 
-<p align="center"><img src="docs/assets/review-comment.png" width="760" alt="A Second Look review comment on a pull request: an off-by-one bug confirmed by a failing test, with a suggested fix marked as checked"></p>
+<p align="center"><img src="docs/assets/how-it-works.svg" width="820" alt="One review, animated: three suspicions; the first is proven by a test that fails on the pull request and passes on main, the other two are dropped; the proven bug is posted with its test output and a checked fix"></p>
 
 ## Results
 
@@ -54,6 +54,10 @@ Each suspicion is treated as a hypothesis, and Second Look tries to break it by 
 3. **Speak.** Drops refuted suspicions, style nits and duplicates; ranks the rest, caps them per pull request and posts
    them inline with the test and its output. Suggested fixes are applied and the test rerun first: a fix marked
    "checked" makes the failing test pass.
+
+A posted comment, as it appears on the pull request:
+
+<p align="center"><img src="docs/assets/review-comment.png" width="680" alt="A Second Look review comment on a pull request: an off-by-one bug confirmed by a failing test, with a suggested fix marked as checked"></p>
 
 GitHub sends webhooks to the web service, which queues the review in Postgres; a worker runs the three stages and
 posts back to GitHub.

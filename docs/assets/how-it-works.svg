@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 400" width="880" height="400" role="img" aria-label="One review, animated: three suspicions; the first is proven by a test that fails on the pull request and passes on main, the other two are dropped; the proven bug is posted with its test output and a checked fix">
+<style>
+.bg{fill:var(--bg)} .bar{fill:var(--panel);stroke:var(--line)} .col{fill:var(--panel);stroke:var(--line)}
+.card{fill:var(--bg);stroke:var(--line)} .comment{fill:var(--bg);stroke:var(--accent)} .code{fill:var(--codebg)}
+.add{fill:var(--addbg)} .okline{fill:none;stroke:var(--pass);stroke-width:2} .av{fill:var(--accent)} .pillp{fill:var(--addbg)}
+.ln{stroke:var(--muted);stroke-width:1.6;fill:none} .arrowhead{fill:var(--muted)}
+text{font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:14px;fill:var(--ink)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.t{font-weight:600} .m{fill:var(--muted)} .small{font-size:12px} .b{fill:var(--ink)}
+.k{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;letter-spacing:.08em;fill:var(--accent);text-transform:uppercase}
+.fail{fill:var(--fail)} .pass{fill:var(--pass)} .avt{fill:#fff} .codet{fill:var(--fail)} .addt{fill:var(--pass)}
+:root{--bg:#ffffff;--panel:#f5f7fa;--line:#dde2ea;--ink:#141a26;--muted:#5b6577;--accent:#2742c9;--pass:#1f7a43;
+--fail:#b3261e;--codebg:#fcebea;--addbg:#e7f6ec}
+@media (prefers-color-scheme: dark){:root{--bg:#0d1117;--panel:#161b22;--line:#30363d;--ink:#e6edf3;--muted:#9aa4b5;
+--accent:#8ea2ff;--pass:#6fd08f;--fail:#f2837a;--codebg:#3a1716;--addbg:#12301e}}
+
+@keyframes s0{0.00%{opacity:0} 1.43%{opacity:0} 3.93%{opacity:1} 92.86%{opacity:1} 96.43%{opacity:0} 100.00%{opacity:0}} .s0{animation:s0 14.0s linear infinite;}
+@keyframes s1{0.00%{opacity:0} 5.00%{opacity:0} 7.50%{opacity:1} 92.86%{opacity:1} 96.43%{opacity:0} 100.00%{opacity:0}} .s1{animation:s1 14.0s linear infinite;}
+@keyframes s2{0.00%{opacity:0} 24.29%{opacity:0} 26.79%{opacity:1} 92.86%{opacity:1} 96.43%{opacity:0} 100.00%{opacity:0}} .s2{animation:s2 14.0s linear infinite;}
+@keyframes s3{0.00%{opacity:0} 58.57%{opacity:0} 61.07%{opacity:1} 92.86%{opacity:1} 96.43%{opacity:0} 100.00%{opacity:0}} .s3{animation:s3 14.0s linear infinite;}
+@keyframes s4{0.00%{opacity:0} 22.86%{opacity:0} 25.36%{opacity:1} 92.86%{opacity:1} 96.43%{opacity:0} 100.00%{opacity:0}} .s4{animation:s4 14.0s linear infinite;}
+@keyframes s5{0.00%{opacity:0} 57.14%{opacity:0} 59.64%{opacity:1} 92.86%{opacity:1} 96.43%{opacity:0} 100.00%{opacity:0}} .s5{animation:s5 14.0s linear infinite;}
+@keyframes s6{0.00%{opacity:0} 8.57%{opacity:0} 11.07%{opacity:1} 92.86%{opacity:1} 96.43%{opacity:0} 100.00%{opacity:0}} .s6{animation:s6 14.0s linear infinite;}
+@keyframes d7{0.00%{opacity:0} 12.86%{opacity:0} 15.36%{opacity:1} 45.71%{opacity:1} 48.57%{opacity:0.38} 92.86%{opacity:0.38} 96.43%{opacity:0} 100.00%{opacity:0}} .d7{animation:d7 14.0s linear infinite;}
+@keyframes d8{0.00%{opacity:0} 17.14%{opacity:0} 19.64%{opacity:1} 52.86%{opacity:1} 55.71%{opacity:0.38} 92.86%{opacity:0.38} 96.43%{opacity:0} 100.00%{opacity:0}} .d8{animation:d8 14.0s linear infinite;}
+@keyframes s9{0.00%{opacity:0} 27.14%{opacity:0} 29.64%{opacity:1} 92.86%{opacity:1} 96.43%{opacity:0} 100.00%{opacity:0}} .s9{animation:s9 14.0s linear infinite;}
+@keyframes s10{0.00%{opacity:0} 32.86%{opacity:0} 35.36%{opacity:1} 92.86%{opacity:1} 96.43%{opacity:0} 100.00%{opacity:0}} .s10{animation:s10 14.0s linear infinite;}
+@keyframes s11{0.00%{opacity:0} 32.86%{opacity:0} 35.36%{opacity:1} 92.86%{opacity:1} 96.43%{opacity:0} 100.00%{opacity:0}} .s11{animation:s11 14.0s linear infinite;}
+@keyframes s12{0.00%{opacity:0} 37.86%{opacity:0} 40.36%{opacity:1} 92.86%{opacity:1} 96.43%{opacity:0} 100.00%{opacity:0}} .s12{animation:s12 14.0s linear infinite;}
+@keyframes s13{0.00%{opacity:0} 42.14%{opacity:0} 44.64%{opacity:1} 92.86%{opacity:1} 96.43%{opacity:0} 100.00%{opacity:0}} .s13{animation:s13 14.0s linear infinite;}
+@keyframes s14{0.00%{opacity:0} 49.29%{opacity:0} 51.79%{opacity:1} 92.86%{opacity:1} 96.43%{opacity:0} 100.00%{opacity:0}} .s14{animation:s14 14.0s linear infinite;}
+@keyframes s15{0.00%{opacity:0} 62.14%{opacity:0} 64.64%{opacity:1} 92.86%{opacity:1} 96.43%{opacity:0} 100.00%{opacity:0}} .s15{animation:s15 14.0s linear infinite;}
+@keyframes s16{0.00%{opacity:0} 66.43%{opacity:0} 68.93%{opacity:1} 92.86%{opacity:1} 96.43%{opacity:0} 100.00%{opacity:0}} .s16{animation:s16 14.0s linear infinite;}
+@keyframes s17{0.00%{opacity:0} 70.00%{opacity:0} 72.50%{opacity:1} 92.86%{opacity:1} 96.43%{opacity:0} 100.00%{opacity:0}} .s17{animation:s17 14.0s linear infinite;}
+@keyframes s18{0.00%{opacity:0} 74.29%{opacity:0} 76.79%{opacity:1} 92.86%{opacity:1} 96.43%{opacity:0} 100.00%{opacity:0}} .s18{animation:s18 14.0s linear infinite;}
+@keyframes s19{0.00%{opacity:0} 79.29%{opacity:0} 81.79%{opacity:1} 92.86%{opacity:1} 96.43%{opacity:0} 100.00%{opacity:0}} .s19{animation:s19 14.0s linear infinite;}
+@media (prefers-reduced-motion: reduce){.a{animation:none !important;opacity:1 !important}}</style>
+<rect x="0" y="0" width="880" height="400" rx="14" class="bg"/>
+<g class="a s0">
+<rect x="24" y="18" width="832" height="44" rx="8" class="bar"/>
+<text x="44" y="45" class="t" text-anchor="start">Pull request #482</text>
+<text x="178" y="45" class="m" text-anchor="start">Avoid negative slicing in last_n</text>
+<text x="836" y="45" class="mono m" text-anchor="end">mylib/seq.py  +2 −1</text>
+</g>
+<g class="a s1">
+<rect x="24" y="82" width="252" height="296" rx="12" class="col"/>
+<text x="40" y="108" class="t" text-anchor="start">1 · Suspect</text>
+<text x="40" y="126" class="m small" text-anchor="start">the model reads the change</text>
+</g>
+<g class="a s2">
+<rect x="314" y="82" width="252" height="296" rx="12" class="col"/>
+<text x="330" y="108" class="t" text-anchor="start">2 · Prove</text>
+<text x="330" y="126" class="m small" text-anchor="start">a test runs in the sandbox</text>
+</g>
+<g class="a s3">
+<rect x="604" y="82" width="252" height="296" rx="12" class="col"/>
+<text x="620" y="108" class="t" text-anchor="start">3 · Speak</text>
+<text x="620" y="126" class="m small" text-anchor="start">only what was proven</text>
+</g>
+<g class="a s4">
+<path d="M282 230 L308 230" class="ln"/><path d="M308 225 L314 230 L308 235 Z" class="arrowhead"/>
+</g>
+<g class="a s5">
+<path d="M572 230 L598 230" class="ln"/><path d="M598 225 L604 230 L598 235 Z" class="arrowhead"/>
+</g>
+<g class="a s6">
+<rect x="40" y="146" width="220" height="52" rx="8" class="card"/>
+<text x="54" y="168" class="k" text-anchor="start">suspected</text>
+<text x="54" y="187" class="mono b" text-anchor="start">last_n returns n−1 items</text>
+</g>
+<g class="a d7">
+<rect x="40" y="214" width="220" height="52" rx="8" class="card"/>
+<text x="54" y="236" class="k" text-anchor="start">suspected</text>
+<text x="54" y="255" class="mono b" text-anchor="start">total([]) raises an error</text>
+</g>
+<g class="a d8">
+<rect x="40" y="282" width="220" height="52" rx="8" class="card"/>
+<text x="54" y="304" class="k" text-anchor="start">suspected</text>
+<text x="54" y="323" class="mono b" text-anchor="start">rename last_n for clarity</text>
+</g>
+<g class="a s9">
+<rect x="330" y="146" width="220" height="52" rx="8" class="card"/>
+<text x="344" y="168" class="m small" text-anchor="start">on this PR</text>
+<text x="536" y="168" class="fail mono" text-anchor="end">✗ fails</text>
+</g>
+<g class="a s10">
+<text x="344" y="188" class="m small" text-anchor="start">same test on main</text>
+</g>
+<g class="a s11">
+<text x="536" y="188" class="pass mono" text-anchor="end">✓ passes</text>
+</g>
+<g class="a s12">
+<rect x="40" y="146" width="220" height="52" rx="8" class="okline"/>
+<rect x="330" y="146" width="220" height="52" rx="8" class="okline"/>
+</g>
+<g class="a s13">
+<rect x="330" y="214" width="220" height="52" rx="8" class="card"/>
+<text x="344" y="236" class="m small" text-anchor="start">on this PR</text>
+<text x="536" y="236" class="pass mono" text-anchor="end">✓ passes</text>
+<text x="344" y="256" class="m small" text-anchor="start">the code was right: dropped</text>
+</g>
+<g class="a s14">
+<rect x="330" y="282" width="220" height="52" rx="8" class="card"/>
+<text x="344" y="304" class="m small" text-anchor="start">style, not a bug</text>
+<text x="344" y="324" class="m small" text-anchor="start">dropped, never posted</text>
+</g>
+<g class="a s15">
+<rect x="620" y="146" width="220" height="188" rx="10" class="comment"/>
+<rect x="634" y="160" width="18" height="18" rx="4" class="av"/>
+<text x="643" y="173" class="avt small" text-anchor="middle" font-weight="700">S</text>
+<text x="660" y="174" class="t small" text-anchor="start">second-look</text>
+<text x="634" y="202" class="t small" text-anchor="start">last_n returns n−1 items</text>
+</g>
+<g class="a s16">
+<text x="634" y="224" class="pass small" text-anchor="start">✓ confirmed by a failing test</text>
+</g>
+<g class="a s17">
+<rect x="634" y="234" width="192" height="26" rx="6" class="code"/>
+<text x="642" y="251" class="mono codet small" text-anchor="start">assert [5] == [4, 5]</text>
+</g>
+<g class="a s18">
+<text x="634" y="282" class="m small" text-anchor="start">fix checked: the test passes</text>
+<rect x="634" y="290" width="192" height="26" rx="6" class="add"/>
+<text x="642" y="307" class="mono addt small" text-anchor="start">start = len(items) - n</text>
+</g>
+<g class="a s19">
+<text x="634" y="360" class="m small" text-anchor="start">2 suspicions dropped</text>
+</g>
+</svg>

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Second Look — code review that runs a test before it comments</title>
+<title>Second Look — code review that tries to prove each bug before it comments</title>
 <meta name="description" content="Second Look reviews your pull requests, writes a test for each suspected bug and runs it in a sandbox. Suspicions whose test passes are dropped; bugs a test proves are posted with the failing output and a checked fix.">
-<meta property="og:title" content="Second Look — code review that runs a test before it comments">
+<meta property="og:title" content="Second Look — code review that tries to prove each bug before it comments">
 <meta property="og:description" content="A GitHub code reviewer that tests each suspected bug before it comments.">
 <meta property="og:image" content="/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -26,6 +26,7 @@
       <a href="/#how">How it works</a>
       <a href="/benchmarks">Benchmarks</a>
       <a href="/docs">Docs</a>
+      <a href="https://github.com/kaushik-3009/SecondLook" aria-label="Second Look on GitHub"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
       <a class="btn primary" href="/docs#install">Get started</a>
     </nav>
   </div>
@@ -35,7 +36,7 @@
   <section class="wrap hero">
     <div>
       <p class="eyebrow">AI code review for GitHub</p>
-      <h1 style="margin-top:14px">Code review that <em>tests each bug</em> before it comments.</h1>
+      <h1 style="margin-top:14px">Code review that tries to <em>prove each bug</em> before it comments.</h1>
       <p class="lede">Second Look reads every pull request, writes a test for each bug it suspects and runs it in an isolated sandbox, against your change and against main. If the test passes, the suspicion is dropped. With <code>min_tier: confirmed</code>, it posts only bugs a test has proven.</p>
       <div class="cta">
         <a class="btn primary" href="/docs#install">Install on your repos</a>
@@ -80,7 +81,7 @@
     <div class="wrap">
       <div class="head">
         <p class="eyebrow">How it works</p>
-        <h2>Every suspicion is tested before it's posted.</h2>
+        <h2>It tries to prove each suspicion before posting it.</h2>
         <p class="lede">A review comment is only useful if it's right. Second Look treats each suspicion as a hypothesis and tries to break it by running code before anyone sees it.</p>
       </div>
       <div class="stages">
@@ -173,7 +174,7 @@
     <div class="wrap">
       <div class="head">
         <p class="eyebrow">Benchmarks</p>
-        <h2>Tested on real bugs from real projects.</h2>
+        <h2>Tested on bugs that open-source projects shipped.</h2>
         <p class="lede">We took bug fixes from 27 popular Python, JavaScript and Go projects, reverted them to recreate the buggy pull request, mixed each one with unrelated real changes and added clean pull requests to count false alarms.</p>
       </div>
       <div class="split" style="margin-top:36px;align-items:start">
@@ -214,7 +215,7 @@
         <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9h12M9 3v12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Your rules, per repository</h3><p>Severity and confidence thresholds, paths to skip, team conventions and custom rules, in one small config file on your main branch.</p></div>
         <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 13l4-4 3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h3>Rate-limit aware</h3><p>Stays within GitHub's limits per installation across all workers, and within your model provider's limits.</p></div>
         <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 6v3l2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Reliable delivery</h3><p>Every webhook is verified, deduplicated and queued. Work from a crashed worker is picked up again and never posted twice.</p></div>
-        <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 5h10M4 9h10M4 13h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Python, JavaScript, TypeScript, Go, Java</h3><p>Dependencies install once per lockfile and are cached, so most reviews start running tests in seconds. Databases and caches can run alongside your tests.</p></div>
+        <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 5h10M4 9h10M4 13h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><h3>Python, JavaScript, TypeScript, Go, Java</h3><p>Dependencies install once per lockfile and are cached, so later reviews skip the install. Databases and caches can run alongside your tests.</p></div>
         <div class="feat"><span class="ico"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v14M2 9h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" transform="rotate(45 9 9)"/></svg></span><h3>Spending limits</h3><p>A monthly model budget per installation. Reviews past it are skipped and recorded.</p></div>
       </div>
     </div>
@@ -225,7 +226,7 @@
       <div class="stack">
         <p class="eyebrow">Models</p>
         <h2>Use the model you choose.</h2>
-        <p class="lede">Cost and accuracy depend on the model, so the choice is yours. You pay the provider directly, and a monthly budget caps what each installation can spend.</p>
+        <p class="lede">Cost and accuracy depend on the model you pick. You pay the provider directly, and a monthly budget caps what each installation can spend.</p>
         <ul class="optlist">
           <li><span class="opt-k">Default</span><span><b>GLM-5.3-Flash</b> through OpenRouter, the model behind our <a href="/benchmarks">benchmarks</a>.</span></li>
           <li><span class="opt-k">OpenRouter</span><span><b>Any model</b> available on OpenRouter.</span></li>
@@ -269,7 +270,7 @@
 <footer class="site-foot">
   <div class="wrap">
     <span>© 2026 Second Look · v<span data-metric="version">0.7.0</span></span>
-    <nav aria-label="Footer"><a href="/docs">Docs</a><a href="/benchmarks">Benchmarks</a><a href="/docs#security">Security</a></nav>
+    <nav aria-label="Footer"><a href="/docs">Docs</a><a href="/benchmarks">Benchmarks</a><a href="/docs#security">Security</a><a href="https://github.com/kaushik-3009/SecondLook">GitHub</a></nav>
   </div>
 </footer>
 <script src="/site.js" defer></script>
