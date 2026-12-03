@@ -228,19 +228,19 @@
         <p class="lede">Cost and accuracy depend on the model, so the choice is yours. You pay the provider directly, and a monthly budget caps what each installation can spend.</p>
         <ul class="optlist">
           <li><span class="opt-k">Default</span><span><b>GLM-5.3-Flash</b> through OpenRouter, the model behind our <a href="/benchmarks">benchmarks</a>.</span></li>
-          <li><span class="opt-k">OpenRouter</span><span><b>Any model</b> on OpenRouter, with the providers you allow, in the order you prefer.</span></li>
+          <li><span class="opt-k">OpenRouter</span><span><b>Any model</b> available on OpenRouter.</span></li>
           <li><span class="opt-k">Anthropic</span><span><b>Claude</b> through the Anthropic API: set <code>SECONDLOOK_MODEL</code> to a Claude model.</span></li>
         </ul>
       </div>
-      <figure class="chain" aria-label="Provider fallback: the first provider is rate-limited, so the second one answers">
-        <figcaption><span>Provider order</span><span class="muted">one review request</span></figcaption>
+      <figure class="chain" aria-label="Choosing the model: one setting">
+        <figcaption><span>Choosing the model</span><span class="muted">one setting</span></figcaption>
         <ol>
-          <li><span class="n">1</span><span class="prov">wafer/us</span><span class="pill fail">rate-limited</span></li>
-          <li><span class="n">2</span><span class="prov">tenstorrent/fp8</span><span class="pill pass">answered · valid JSON</span></li>
-          <li class="idle"><span class="n">3</span><span class="prov">darkbloom/fp4</span><span class="pill dim">not needed</span></li>
+          <li><span class="n">1</span><span class="prov">GLM-5.3-Flash</span><span class="pill pass">default</span></li>
+          <li><span class="n">2</span><span class="prov">Any model on OpenRouter</span><span class="pill dim">OpenRouter key</span></li>
+          <li><span class="n">3</span><span class="prov">Claude</span><span class="pill dim">Anthropic key</span></li>
         </ol>
-        <pre class="code"><span class="k">OPENROUTER_PROVIDERS</span>=wafer/us,tenstorrent/fp8,darkbloom/fp4</pre>
-        <p class="note">Providers are tried strictly in this order, and no others are used. An answer in the wrong format also moves the request to the next provider.</p>
+        <pre class="code"><span class="k">SECONDLOOK_MODEL</span>=z-ai/glm-5.3-flash</pre>
+        <p class="note">Each installation also gets a monthly spending limit.</p>
       </figure>
     </div>
   </section>
