@@ -221,17 +221,27 @@
   </section>
 
   <section class="band">
-    <div class="wrap">
-      <div class="head">
+    <div class="wrap split wide-right">
+      <div class="stack">
         <p class="eyebrow">Models</p>
         <h2>Use the model you choose.</h2>
-        <p class="lede">Claude through the Anthropic API, or any model on OpenRouter. With OpenRouter you list providers in order, and Second Look moves to the next one when a provider is rate-limited or down. Cost and accuracy depend on the model; you pay the provider directly and can cap monthly spend.</p>
+        <p class="lede">Cost and accuracy depend on the model, so the choice is yours. You pay the provider directly, and a monthly budget caps what each installation can spend.</p>
+        <ul class="optlist">
+          <li><span class="opt-k">Default</span><span><b>GLM-5.3-Flash</b> through OpenRouter, the model behind our <a href="/benchmarks">benchmarks</a>.</span></li>
+          <li><span class="opt-k">OpenRouter</span><span><b>Any model</b> on OpenRouter, with the providers you allow, in the order you prefer.</span></li>
+          <li><span class="opt-k">Anthropic</span><span><b>Claude</b> through the Anthropic API: set <code>SECONDLOOK_MODEL</code> to a Claude model.</span></li>
+        </ul>
       </div>
-      <div class="models" style="margin-top:32px">
-        <div class="model"><span class="name">GLM-5.3-Flash</span><span class="price">default</span><span class="note">The model behind our published benchmarks.</span></div>
-        <div class="model"><span class="name">Any OpenRouter model</span><span class="price">your choice</span><span class="note">With an ordered list of providers.</span></div>
-        <div class="model"><span class="name">Claude</span><span class="price">Anthropic API</span><span class="note">Set <code>SECONDLOOK_MODEL</code> to a Claude model.</span></div>
-      </div>
+      <figure class="chain" aria-label="Provider fallback: the first provider is rate-limited, so the second one answers">
+        <figcaption><span>Provider order</span><span class="muted">one review request</span></figcaption>
+        <ol>
+          <li><span class="n">1</span><span class="prov">wafer/us</span><span class="pill fail">rate-limited</span></li>
+          <li><span class="n">2</span><span class="prov">tenstorrent/fp8</span><span class="pill pass">answered · valid JSON</span></li>
+          <li class="idle"><span class="n">3</span><span class="prov">darkbloom/fp4</span><span class="pill dim">not needed</span></li>
+        </ol>
+        <pre class="code"><span class="k">OPENROUTER_PROVIDERS</span>=wafer/us,tenstorrent/fp8,darkbloom/fp4</pre>
+        <p class="note">Providers are tried strictly in this order, and no others are used. An answer in the wrong format also moves the request to the next provider.</p>
+      </figure>
     </div>
   </section>
 

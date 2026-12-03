@@ -261,3 +261,25 @@ footer.site-foot a:hover { color: var(--ink); }
 .glossary dt { font-weight: 600; font-size: .92rem; }
 .glossary dd { margin: 0; color: var(--muted); font-size: .9rem; }
 @media (max-width: 760px) { .glossary { grid-template-columns: minmax(0, 1fr); } }
+
+/* Models section: options list and provider fallback figure */
+.optlist { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 14px; }
+.optlist li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; align-items: baseline; color: var(--muted); }
+.optlist li b { color: var(--ink); font-weight: 600; }
+.opt-k { font: 600 11px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.chain { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.chain figcaption { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font: 600 12px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.chain figcaption .muted { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.chain ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; position: relative; }
+.chain li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; position: relative; }
+.chain li + li { border-top: 1px dashed var(--line); }
+.chain .n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--mono); background: var(--accent-soft); color: var(--accent); }
+.chain .prov { font: 500 .92rem var(--mono); overflow-wrap: anywhere; }
+.chain li.idle .prov, .chain li.idle .n { opacity: .55; }
+.chain .pill { justify-self: end; }
+.chain pre.code { margin: 0; font-size: .8rem; overflow-x: auto; }
+@media (max-width: 520px) {
+  .optlist li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .chain li { grid-template-columns: 24px minmax(0, 1fr); }
+  .chain .pill { grid-column: 2; justify-self: start; }
+}
