@@ -6,6 +6,8 @@ configuration or the database schema (migrations are always additive and run aut
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-03
+
 ### Added
 - MIT licence.
 - **Coverage gate for more runners**: jest and vitest (TypeScript included, through source maps) and Maven
@@ -202,7 +204,8 @@ progress when this was cut (165 of 275 pull requests scored); its results here a
 - Benchmark mined from 27 repositories (324 PRs, Python / JS-TS / Go), scorer with bootstrap CIs, hand
   labelling, ablation runner, replay cache; deploy config for Fly.io, docker-compose, CI.
 
-[Unreleased]: https://github.com/kaushik-3009/SecondLook/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/kaushik-3009/SecondLook/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/kaushik-3009/SecondLook/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/kaushik-3009/SecondLook/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/kaushik-3009/SecondLook/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/kaushik-3009/SecondLook/compare/v0.3.0...v0.4.0

@@ -1,2 +1,2 @@
 """Second Look: a GitHub App that reviews PRs and only speaks up when it has proof."""
-__version__ = "0.6.0"
+__version__ = "0.7.0"
