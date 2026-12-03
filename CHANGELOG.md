@@ -7,6 +7,7 @@ configuration or the database schema (migrations are always additive and run aut
 ## [Unreleased]
 
 ### Added
+- MIT licence.
 - **Coverage gate for more runners**: jest and vitest (TypeScript included, through source maps) and Maven
   (JaCoCo). A passing test there now also has to reach the suspected lines.
 - **Existing tests for JavaScript and TypeScript** (jest, vitest, mocha), alongside Python and Go.

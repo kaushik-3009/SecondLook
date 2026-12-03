@@ -11,7 +11,7 @@ it in a sandbox on your branch and on `main`, and comments with the failing outp
 
 [Website](https://second-look-gamma.vercel.app) · [Docs](https://second-look-gamma.vercel.app/docs) · [Benchmarks](https://second-look-gamma.vercel.app/benchmarks) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-![version](https://img.shields.io/badge/version-0.6.0-2742c9) ![license](https://img.shields.io/badge/license-MIT-2742c9) ![python](https://img.shields.io/badge/python-3.11%2B-2742c9) ![languages](https://img.shields.io/badge/reviews-Python%20·%20JS%2FTS%20·%20Go%20·%20Java-5b6577)
+![version](https://img.shields.io/badge/version-0.7.0-2742c9) ![license](https://img.shields.io/badge/license-MIT-2742c9) ![python](https://img.shields.io/badge/python-3.11%2B-2742c9) ![languages](https://img.shields.io/badge/reviews-Python%20·%20JS%2FTS%20·%20Go%20·%20Java-5b6577)
 
 </div>
 
